@@ -61,6 +61,14 @@ import { readDrillHistory } from './utils/drill-history';
 import { sweepStaleJobDirs } from './utils/job-dir-sweep';
 import { compactChain, type CompactProgress } from './imaging/compact-engine';
 import { compactCloudChain } from './imaging/cloud-compact';
+import {
+  clipForNotification,
+  failureMessageFromResult,
+  formatNotificationBytes,
+  notifyOperationResult
+} from './utils/operation-notify';
+import type { CloneJobResult, JobResult, RestoreJobResult } from './imaging/imaging-job';
+import type { FileBackupResult, FileRestoreResult } from './files/types';
 
 const HELPER_FLAG = '--opbs-helper';
 
@@ -91,6 +99,63 @@ function notify(title: string, body: string): void {
     new Notification({ title, body }).show();
   } catch {
     // Notifications are best-effort (e.g. headless CLI mode).
+  }
+}
+
+interface OperationNoticeLabels<T> {
+  successTitle: string;
+  failureTitle: string;
+  successBody: (result: T) => string;
+  /** Used when an IPC handler returns `{ ok: false }` instead of throwing. */
+  failureBody?: (result: T) => string;
+}
+
+function operationErrorMessage(error: unknown): string {
+  return clipForNotification(error instanceof Error ? error.message : String(error));
+}
+
+function warningSuffix(warnings: readonly string[] | undefined): string {
+  return warnings && warnings.length > 0 ? ` with ${warnings.length} warning(s)` : '';
+}
+
+function sendOperationNotice(
+  kind: 'success' | 'failure',
+  title: string,
+  body: string
+): void {
+  void notifyOperationResult(settingsManager.getSettings().notifications, kind, title, body);
+}
+
+/** Announce the terminal outcome of an interactive GUI operation. */
+function announceOperationResult<T>(labels: OperationNoticeLabels<T>, result: T): void {
+  const failure = failureMessageFromResult(result);
+  if (failure !== undefined) {
+    sendOperationNotice(
+      'failure',
+      labels.failureTitle,
+      labels.failureBody?.(result) ?? clipForNotification(failure)
+    );
+    return;
+  }
+  sendOperationNotice('success', labels.successTitle, labels.successBody(result));
+}
+
+function announceOperationFailure(title: string, error: unknown): void {
+  sendOperationNotice('failure', title, operationErrorMessage(error));
+}
+
+/** Wrap throwing IPC handlers without letting a toast failure change the result. */
+async function runInteractiveOperation<T>(
+  labels: OperationNoticeLabels<T>,
+  run: () => Promise<T>
+): Promise<T> {
+  try {
+    const result = await run();
+    announceOperationResult(labels, result);
+    return result;
+  } catch (error) {
+    announceOperationFailure(labels.failureTitle, error);
+    throw error;
   }
 }
 
@@ -676,7 +741,17 @@ function setupIpcHandlers(): void {
   });
 
   // Backup operations
-  ipcMain.handle('start-backup', async (_, rawConfig) => {
+  ipcMain.handle('start-backup', async (_, rawConfig) =>
+    runInteractiveOperation<JobResult>(
+      {
+        successTitle: 'OPBS backup completed',
+        failureTitle: 'OPBS backup failed',
+        successBody: (result) =>
+          `Backup completed${warningSuffix(result.warnings)} — ${formatNotificationBytes(
+            result.bytesWritten
+          )} written.`
+      },
+      async () => {
     let config = rawConfig;
     const repoTarget: string | undefined =
       typeof config?.repoDir === 'string' && config.repoDir ? config.repoDir : undefined;
@@ -769,8 +844,10 @@ function setupIpcHandlers(): void {
         result.warnings.push('Journal NOT anchored off-box: the S3 flush failed.');
       }
     }
-    return result;
-  });
+        return result;
+      }
+    )
+  );
 
   ipcMain.handle('cancel-backup', async () => {
     return backupManager.cancelBackup();
@@ -828,9 +905,19 @@ function setupIpcHandlers(): void {
   });
 
   // Restore operations
-  ipcMain.handle('start-restore', async (_, config) => {
-    return restoreManager.startRestore(config);
-  });
+  ipcMain.handle('start-restore', async (_, config) =>
+    runInteractiveOperation<RestoreJobResult>(
+      {
+        successTitle: 'OPBS restore completed',
+        failureTitle: 'OPBS restore failed',
+        successBody: (result) =>
+          `Restore completed${warningSuffix(result.warnings)} — ${result.targetsRestored} target(s), ${formatNotificationBytes(
+            result.bytesWritten
+          )} written.`
+      },
+      () => restoreManager.startRestore(config)
+    )
+  );
 
   ipcMain.handle('cancel-restore', async () => {
     return restoreManager.cancelRestore();
@@ -883,9 +970,19 @@ function setupIpcHandlers(): void {
   });
 
   // Partition copy (disk-to-disk clone)
-  ipcMain.handle('start-clone', async (_, config) => {
-    return cloneManager.startClone(config);
-  });
+  ipcMain.handle('start-clone', async (_, config) =>
+    runInteractiveOperation<CloneJobResult>(
+      {
+        successTitle: 'OPBS clone completed',
+        failureTitle: 'OPBS clone failed',
+        successBody: (result) =>
+          `Clone completed${warningSuffix(result.warnings)} — ${result.targetsRestored} target(s), ${formatNotificationBytes(
+            result.bytesWritten
+          )} copied.`
+      },
+      () => cloneManager.startClone(config)
+    )
+  );
 
   ipcMain.handle('cancel-clone', async () => {
     return cloneManager.cancelClone();
@@ -2396,11 +2493,26 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
         quarantinePath?: string;
       }
     ) => {
+      const dryRun = options.dryRun === true;
+      const labels: OperationNoticeLabels<FileBackupResult> = {
+        successTitle: dryRun ? 'OPBS file backup dry run completed' : 'OPBS file backup completed',
+        failureTitle: 'OPBS file backup failed',
+        successBody: (result) =>
+          `File backup${dryRun ? ' dry run' : ''} completed${warningSuffix(result.warnings)} — ${formatNotificationBytes(
+            result.bytesRead
+          )} read, ${result.filesRead} file(s).`,
+        failureBody: (result) =>
+          clipForNotification(
+            result.mirror?.problems.join('; ') ||
+              failureMessageFromResult(result) ||
+              'File backup did not complete'
+          )
+      };
       try {
         const { runFileBackup } = await import('./files/backup');
-        return await runFileBackup(options.config, {
+        const result = await runFileBackup(options.config, {
           ...fileKeyOptions(options),
-          dryRun: options.dryRun === true,
+          dryRun,
           ...(options.mirrorTarget ? { mirrorTarget: options.mirrorTarget } : {}),
           applyMirror: options.applyMirror === true,
           allowDeletes: options.allowDeletes === true,
@@ -2416,7 +2528,10 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
             }
           }
         });
+        announceOperationResult(labels, result);
+        return result;
       } catch (error) {
+        announceOperationFailure(labels.failureTitle, error);
         return fileError(error);
       }
     }
@@ -2464,9 +2579,17 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
         keyfile?: string;
       }
     ) => {
+      const labels: OperationNoticeLabels<FileRestoreResult> = {
+        successTitle: 'OPBS file restore completed',
+        failureTitle: 'OPBS file restore failed',
+        successBody: (result) =>
+          `File restore completed${warningSuffix(result.warnings)} — ${result.restored.length} file(s) restored to ${path.basename(
+            result.target
+          )}.`
+      };
       try {
         const { restoreFileSnapshot } = await import('./files/restore');
-        return restoreFileSnapshot({
+        const result = restoreFileSnapshot({
           ...fileKeyOptions(options),
           repoDir: options.repo,
           id: options.id,
@@ -2474,7 +2597,10 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
           include: options.include ?? [],
           overwrite: options.overwrite ?? 'skip'
         });
+        announceOperationResult(labels, result);
+        return result;
       } catch (error) {
+        announceOperationFailure(labels.failureTitle, error);
         return fileError(error);
       }
     }
