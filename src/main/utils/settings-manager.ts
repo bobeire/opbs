@@ -266,7 +266,7 @@ const DEFAULT_SETTINGS: AppSettings = {
     enabled: true,
     webhookUrl: '',
     notifyOnFailure: true,
-    notifyOnSuccess: false
+    notifyOnSuccess: true
   },
   scheduledVerification: {
     enabled: false,

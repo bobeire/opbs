@@ -174,7 +174,7 @@ const DEFAULT_SETTINGS: Settings = {
     enabled: true,
     webhookUrl: '',
     notifyOnFailure: true,
-    notifyOnSuccess: false
+    notifyOnSuccess: true
   },
   scheduledVerification: {
     enabled: false,

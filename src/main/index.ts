@@ -71,6 +71,9 @@ import type { CloneJobResult, JobResult, RestoreJobResult } from './imaging/imag
 import type { FileBackupResult, FileRestoreResult } from './files/types';
 
 const HELPER_FLAG = '--opbs-helper';
+/** Matches electron-builder's `build.appId` so Windows attributes toasts to
+ *  the OPBS Start-menu shortcut instead of showing `electron.app.opbs`. */
+const APP_USER_MODEL_ID = 'com.rhitcs.opbs';
 
 let mainWindow: BrowserWindow | null = null;
 let aboutWindow: BrowserWindow | null = null;
@@ -525,6 +528,9 @@ function syncNativeTheme(theme: unknown): void {
 }
 
 function main(): void {
+  if (process.platform === 'win32') {
+    app.setAppUserModelId(APP_USER_MODEL_ID);
+  }
   // Headless CLI mode: run the requested command and exit without a window.
   const cliIndex = process.argv.indexOf('--cli');
   if (cliIndex !== -1) {
