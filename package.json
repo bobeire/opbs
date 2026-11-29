@@ -1,6 +1,6 @@
 {
   "name": "opbs",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "OPBS - Open Pickle Backup System: FOSS disk imaging backup for Windows",
   "author": "RHITCS",
   "license": "GPL-3.0-only",
