@@ -51,7 +51,7 @@ function usage(): string {
     '  repo init <dir|s3://bucket/prefix> [--lock-days N] [--remote s3://bucket/prefix]',
     '           [--remote-lock GOVERNANCE|COMPLIANCE] [--passphrase p] [--keyfile f]',
     '  repo list <dir|s3://bucket/prefix> [--json]',
-    '  repo verify <dir|s3://bucket/prefix> [--fast] [--anchor <target>] [--json] [--passphrase p] [--keyfile f]',
+    '  repo verify <dir|s3://bucket/prefix> [--fast] [--anchor <target>] [--json] [--json-out FILE] [--passphrase p] [--keyfile f]',
     '  repo anchor <dir|s3://bucket/prefix> --to <target> [--passphrase p] [--keyfile f]',
     '  repo prune <dir|s3://bucket/prefix> [--dry-run] [--json] [--passphrase p] [--keyfile f]',
     '  repo unlock <dir|s3://bucket/prefix> <image|--all> [--passphrase p] [--keyfile f]',
@@ -219,8 +219,12 @@ async function runRepoAction(
           }
           report.ok = report.problems.length === 0;
         }
-        if (ctx.opts.json) {
-          console.log(JSON.stringify(report, null, 2));
+        const jsonOutPath = flagValue(ctx.argv, '--json-out');
+        if (jsonOutPath) {
+          fs.writeFileSync(jsonOutPath, JSON.stringify(report, null, 2), 'utf-8');
+        }
+        if (ctx.opts.json || jsonOutPath) {
+          if (ctx.opts.json) console.log(JSON.stringify(report, null, 2));
           return report.ok ? 0 : 1;
         }
         const active = report.states.filter((s) => s.active).length;

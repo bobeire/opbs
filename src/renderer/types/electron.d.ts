@@ -15,6 +15,15 @@ interface ApiBrowseNode {
   isEncrypted?: boolean;
 }
 
+interface ImageProtectionCheckResult {
+  ok: boolean;
+  problems: Array<{ kind: string; detail: string }>;
+  journalSeq: number;
+  filesChecked: number;
+  checkedAt: string;
+  baselineUpdated: boolean;
+}
+
 interface ApiImageSummary {
   totalSize: number;
   partitions: Array<{
@@ -171,6 +180,7 @@ declare global {
       updateScheduledBackup: (id: string, updates: any) => Promise<any>;
       deleteScheduledBackup: (id: string) => Promise<boolean>;
       validateCron: (expression: string) => Promise<boolean>;
+      checkImageProtection: () => Promise<ImageProtectionCheckResult>;
       addBackupProfile: (config: any) => Promise<any>;
       updateBackupProfile: (id: string, updates: any) => Promise<any>;
       deleteBackupProfile: (id: string) => Promise<boolean>;

@@ -85,6 +85,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   updateScheduledBackup: (id: string, updates: unknown) => ipcRenderer.invoke('update-scheduled-backup', id, updates),
   deleteScheduledBackup: (id: string) => ipcRenderer.invoke('delete-scheduled-backup', id),
   validateCron: (expression: string) => ipcRenderer.invoke('validate-cron', expression),
+  checkImageProtection: () => ipcRenderer.invoke('check-image-protection'),
   addBackupProfile: (config: unknown) => ipcRenderer.invoke('add-backup-profile', config),
   updateBackupProfile: (id: string, updates: unknown) => ipcRenderer.invoke('update-backup-profile', id, updates),
   deleteBackupProfile: (id: string) => ipcRenderer.invoke('delete-backup-profile', id),

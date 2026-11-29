@@ -1256,6 +1256,11 @@ function setupIpcHandlers(): void {
     return scheduler.validate(typeof expression === 'string' ? expression : '');
   });
 
+  // Read-only image protection audit for the Settings "Check now" button.
+  ipcMain.handle('check-image-protection', async () => {
+    return scheduler.checkImageProtection();
+  });
+
   // Backup profiles
   ipcMain.handle('add-backup-profile', async (_, config) => {
     return settingsManager.addBackupProfile(config);

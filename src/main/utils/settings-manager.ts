@@ -38,6 +38,12 @@ export interface AppSettings {
   scrubWhileIdle: boolean;
   /** Scheduled self-healing scrub: read back + repair from `.opar` parity. */
   scheduledScrub: ScheduledScrub;
+  /**
+   * Opt-in image protection: a cheap sentinel audit (no content reads) plus a
+   * scheduled full SHA-256 `repo verify`. Strictly read-only — never prunes,
+   * unlocks, repairs or deletes anything.
+   */
+  imageProtection: ImageProtectionSettings;
   /** Anonymous crash/error reporting (opt-in). */
   errorReporting: ErrorReportingConfig;
   /** Register OPBS as the Windows handler/context menu for `.opbs` images. */
@@ -160,6 +166,21 @@ export interface ScheduledScrub {
   notifyOnFailure: boolean;
   /** Alert (webhook/toast) only after this many consecutive failing scrubs. */
   alertAfter?: number;
+}
+
+export interface ImageProtectionSettings {
+  /** Opt-in: existing installs stay unprotected until the user enables it. */
+  enabled: boolean;
+  /** OPBS repository directory to audit (not a plain backup folder). */
+  repoDir: string;
+  /** Minutes between cheap sentinel audits (journal + file metadata only). */
+  sentinelIntervalMinutes: number;
+  /** Cron for the full `repo verify` (reads and hashes every image volume). */
+  verifyCronExpression: string;
+  /** Alert through the existing notification settings when a check fails. */
+  notifyOnFailure: boolean;
+  /** Only needed for passphrase-keyed repositories; keyfiles need no secret. */
+  passphrase?: string;
 }
 
 export interface ScheduledBackup {
@@ -302,6 +323,13 @@ const DEFAULT_SETTINGS: AppSettings = {
     notifyOnFailure: true,
     alertAfter: 2
   },
+  imageProtection: {
+    enabled: false,
+    repoDir: '',
+    sentinelIntervalMinutes: 60,
+    verifyCronExpression: '0 3 * * *',
+    notifyOnFailure: true
+  },
   scheduledBackups: [],
   backupProfiles: [],
   errorReporting: {
@@ -357,6 +385,9 @@ function forEachSecret(settings: AppSettings, fn: (value: string) => string): vo
   if (settings.scheduledMigrateDrill?.passphrase) {
     settings.scheduledMigrateDrill.passphrase = fn(settings.scheduledMigrateDrill.passphrase);
   }
+  if (settings.imageProtection?.passphrase) {
+    settings.imageProtection.passphrase = fn(settings.imageProtection.passphrase);
+  }
   for (const profile of settings.backupProfiles) {
     if (profile.passphrase) profile.passphrase = fn(profile.passphrase);
   }
@@ -402,6 +433,7 @@ export class SettingsManager {
           sftp: { ...DEFAULT_SETTINGS.cloud.sftp, ...(parsed?.cloud?.sftp || {}) },
           ftp: { ...DEFAULT_SETTINGS.cloud.ftp, ...(parsed?.cloud?.ftp || {}) }
         },
+        imageProtection: { ...DEFAULT_SETTINGS.imageProtection, ...(parsed?.imageProtection || {}) },
         // Old files have no mode; malformed values must not produce an
         // unusable shell. Both cases deliberately land on Advanced.
         interfaceMode: normalizeInterfaceMode(parsed?.interfaceMode)
@@ -485,6 +517,10 @@ export class SettingsManager {
     this.settings = {
       ...this.settings,
       ...updates,
+      imageProtection: {
+        ...this.settings.imageProtection,
+        ...(updates.imageProtection || {})
+      },
       interfaceMode:
         updates.interfaceMode === undefined
           ? this.settings.interfaceMode

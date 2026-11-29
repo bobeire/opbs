@@ -4,8 +4,14 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { BackupManager, BackupConfig } from '../backup/manager';
-import { ScheduledBackup, ScheduledVerification, ScheduledRestoreDrill, ScheduledMigrateDrill, ScheduledScrub, SettingsManager } from '../utils/settings-manager';
+import { ScheduledBackup, ScheduledVerification, ScheduledRestoreDrill, ScheduledMigrateDrill, ScheduledScrub, ImageProtectionSettings, SettingsManager } from '../utils/settings-manager';
 import { UndecryptableSecretError } from '../utils/secret-store';
+import { notifyOperationResult } from '../utils/operation-notify';
+import {
+  runImageGuardSentinel as auditImageRepository,
+  sentinelCron,
+  type ImageGuardReport
+} from '../utils/image-guard';
 import { applyRetention, findNewestImage, pickDrillImage, resolveScheduledRetention, scanBackupDirectory, type BackupImageEntry } from './retention';
 import { cloudImageEntries } from './retention-s3';
 import { isCloudImageLocation, materializeImageFromCloud, type StagedCloudImage } from '../imaging/cloud-restore';
@@ -30,9 +36,15 @@ function getCron(): { schedule: (expr: string, fn: () => void) => ScheduledTask;
   return require('node-cron') as { schedule: (expr: string, fn: () => void) => ScheduledTask; validate: (expr: string) => boolean };
 }
 
-function electronApp(): { isPackaged: boolean; getAppPath: () => string } | null {
+function electronApp(): {
+  isPackaged: boolean;
+  getAppPath: () => string;
+  getPath?: (name: string) => string;
+} | null {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const electron = require('electron') as { app?: { isPackaged: boolean; getAppPath: () => string } };
+  const electron = require('electron') as {
+    app?: { isPackaged: boolean; getAppPath: () => string; getPath?: (name: string) => string };
+  };
   return electron.app ?? null;
 }
 
@@ -40,6 +52,8 @@ const VERIFY_TASK_ID = 'scheduled-verify';
 const SCRUB_TASK_ID = 'idle-scrub';
 const DRILL_TASK_ID = 'scheduled-drill';
 const MIGRATE_DRILL_TASK_ID = 'scheduled-migrate-drill';
+const IMAGE_GUARD_TASK_ID = 'image-guard-sentinel';
+const IMAGE_GUARD_VERIFY_TASK_ID = 'image-guard-verify';
 
 interface RetryState {
   /** Number of retries already attempted after the original failure. */
@@ -84,6 +98,7 @@ export class BackupScheduler {
   private migrateDrillFailures = new ConsecutiveFailureTracker();
   private scrubFailures = new ConsecutiveFailureTracker();
   private retries: Map<string, RetryState> = new Map();
+  private imageGuardStartupDone = false;
 
   constructor(backupManager: BackupManager, settingsManager: SettingsManager) {
     this.backupManager = backupManager;
@@ -121,6 +136,19 @@ export class BackupScheduler {
 
     if (settings.scheduledScrub.enabled && settings.scheduledScrub.destinationPath) {
       this.scheduleConfiguredScrub(settings.scheduledScrub);
+    }
+
+    if (settings.imageProtection?.enabled && settings.imageProtection.repoDir) {
+      this.scheduleImageProtection(settings.imageProtection);
+      // One startup audit per app session, after the disk has settled. No
+      // settings save should be able to trigger a fresh "startup" run.
+      if (!this.imageGuardStartupDone) {
+        this.imageGuardStartupDone = true;
+        const config = settings.imageProtection;
+        setTimeout(() => {
+          void this.auditImageProtection(config);
+        }, 30_000);
+      }
     }
 
     logger.info(`Scheduler started with ${this.tasks.size} tasks`);
@@ -286,6 +314,176 @@ export class BackupScheduler {
     this.tasks.set(SCRUB_TASK_ID, task);
     logger.info(`Scheduled scrub at ${config.cronExpression} (scope: ${config.scope}, repair enabled)`);
     return true;
+  }
+
+  /**
+   * Opt-in image protection: a cheap metadata sentinel and a full SHA-256
+   * `repo verify`. Both are read-only; neither prunes, unlocks or repairs.
+   */
+  scheduleImageProtection(config: ImageProtectionSettings): boolean {
+    for (const id of [IMAGE_GUARD_TASK_ID, IMAGE_GUARD_VERIFY_TASK_ID]) {
+      const existing = this.tasks.get(id);
+      if (existing) {
+        existing.stop();
+        this.tasks.delete(id);
+      }
+    }
+
+    const sentinel = sentinelCron(config.sentinelIntervalMinutes);
+    if (getCron().validate(sentinel)) {
+      this.tasks.set(
+        IMAGE_GUARD_TASK_ID,
+        getCron().schedule(sentinel, () => {
+          void this.auditImageProtection(config);
+        })
+      );
+      logger.info(`Image protection sentinel scheduled at ${sentinel}`);
+    } else {
+      logger.error(`Invalid image protection sentinel interval: ${config.sentinelIntervalMinutes}`);
+    }
+
+    if (!getCron().validate(config.verifyCronExpression)) {
+      logger.error(`Invalid image protection verify expression: ${config.verifyCronExpression}`);
+      return false;
+    }
+    this.tasks.set(
+      IMAGE_GUARD_VERIFY_TASK_ID,
+      getCron().schedule(config.verifyCronExpression, () => {
+        void this.runImageGuardFullVerify(config);
+      })
+    );
+    logger.info(`Image protection full verify scheduled at ${config.verifyCronExpression}`);
+    return true;
+  }
+
+  /** Anchor only when it belongs to this repository, never another repo's. */
+  private anchorForRepo(repoDir: string): string {
+    const settings = this.settingsManager.getSettings();
+    if (!settings.lastRepoAnchorTarget || !settings.lastRepoDir) return '';
+    try {
+      return path.resolve(settings.lastRepoDir) === path.resolve(repoDir) ? settings.lastRepoAnchorTarget : '';
+    } catch {
+      return '';
+    }
+  }
+
+  private async reportImageGuardFailure(
+    title: string,
+    details: string[],
+    destinationPath: string,
+    notifyOnFailure: boolean
+  ): Promise<void> {
+    const body =
+      details.slice(0, 5).join('; ') + (details.length > 5 ? ` (+${details.length - 5} more)` : '');
+    logger.warn(`${title}: ${body}`);
+    broadcastActivity({
+      kind: 'failure',
+      title,
+      body,
+      backupName: 'Image protection',
+      bytesWritten: 0,
+      destinationPath,
+      error: body,
+      timestamp: new Date().toISOString()
+    });
+    if (notifyOnFailure) {
+      await notifyOperationResult(
+        this.settingsManager.getSettings().notifications,
+        'failure',
+        title,
+        body
+      );
+    }
+  }
+
+  /** Public entry point for the Settings "Check now" button (read-only). */
+  async checkImageProtection(): Promise<ImageGuardReport> {
+    return this.auditImageProtection(this.settingsManager.getSettings().imageProtection);
+  }
+
+  private async auditImageProtection(config: ImageProtectionSettings): Promise<ImageGuardReport> {
+    const settings = this.settingsManager.getSettings();
+    const baselineDir = electronApp()?.getPath?.('userData') ?? path.join(os.tmpdir(), 'opbs-image-guard');
+    const report = await auditImageRepository(config.repoDir, {
+      ...(config.passphrase ? { passphrase: config.passphrase } : {}),
+      ...(this.anchorForRepo(config.repoDir) ? { anchorTarget: this.anchorForRepo(config.repoDir) } : {}),
+      baselineDir,
+      ...cloudStoreOptionsFrom(settings)
+    });
+    if (!report.ok) {
+      await this.reportImageGuardFailure(
+        'OPBS image protection FAILED',
+        report.problems.map((problem) => `[${problem.kind}] ${problem.detail}`),
+        config.repoDir,
+        config.notifyOnFailure
+      );
+    } else {
+      logger.info(
+        `Image protection sentinel OK: ${report.filesChecked} file(s), journal seq ${report.journalSeq}` +
+          (report.baselineUpdated ? ' (baseline refreshed)' : '')
+      );
+    }
+    return report;
+  }
+
+  /**
+   * Scheduled full verification in a detached child (`--cli repo verify`).
+   * Unlike the sentinel this reads every volume and compares SHA-256 against
+   * the signed journal. It still changes nothing on disk.
+   */
+  private async runImageGuardFullVerify(config: ImageProtectionSettings): Promise<void> {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opbs-imguard-'));
+    const outPath = path.join(tmpDir, 'result.json');
+    const args: string[] = ['--cli', 'repo', 'verify', config.repoDir, '--json', '--json-out', outPath];
+    const anchorTarget = this.anchorForRepo(config.repoDir);
+    if (anchorTarget) args.push('--anchor', anchorTarget);
+    if (config.passphrase) {
+      const passFile = path.join(tmpDir, 'passphrase.txt');
+      fs.writeFileSync(passFile, config.passphrase, { mode: 0o600 });
+      args.push('--passphrase-file', passFile);
+    }
+
+    const app = electronApp();
+    const argv = app?.isPackaged ? args : [app ? app.getAppPath() : process.cwd(), ...args];
+    await new Promise<void>((resolve) => {
+      const child = spawn(process.execPath, argv, { windowsHide: true, detached: true, stdio: 'ignore' });
+      child.unref();
+      child.on('error', (error) => {
+        logger.error(`Image protection verify could not start:`, error);
+        resolve();
+      });
+      child.on('close', async () => {
+        try {
+          if (!fs.existsSync(outPath)) {
+            logger.error('Image protection verify produced no result');
+            return;
+          }
+          const result = JSON.parse(fs.readFileSync(outPath, 'utf-8')) as {
+            ok: boolean;
+            problems?: Array<{ kind: string; detail: string }>;
+          };
+          if (!result.ok) {
+            await this.reportImageGuardFailure(
+              'OPBS image verification FAILED',
+              (result.problems ?? []).map((problem) => `[${problem.kind}] ${problem.detail}`),
+              config.repoDir,
+              config.notifyOnFailure
+            );
+          } else {
+            logger.info(`Image protection full verify OK: ${config.repoDir}`);
+          }
+        } catch (error) {
+          logger.error(`Image protection verify result handling failed:`, error);
+        } finally {
+          try {
+            fs.rmSync(tmpDir, { recursive: true, force: true });
+          } catch {
+            /* best-effort */
+          }
+          resolve();
+        }
+      });
+    });
   }
 
   /** Periodic restore drill: prove that the newest image restores + validates. */

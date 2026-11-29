@@ -50,6 +50,24 @@ interface ScheduledScrub {
   alertAfter?: number;
 }
 
+interface ImageProtectionSettings {
+  enabled: boolean;
+  repoDir: string;
+  sentinelIntervalMinutes: number;
+  verifyCronExpression: string;
+  notifyOnFailure: boolean;
+  passphrase?: string;
+}
+
+interface ImageProtectionCheckResult {
+  ok: boolean;
+  problems: Array<{ kind: string; detail: string }>;
+  journalSeq: number;
+  filesChecked: number;
+  checkedAt: string;
+  baselineUpdated: boolean;
+}
+
 interface S3Profile {
   region: string;
   endpoint: string;
@@ -120,6 +138,7 @@ interface Settings {
   scheduledDrill: ScheduledRestoreDrill;
   scheduledMigrateDrill: ScheduledMigrateDrill;
   scheduledScrub: ScheduledScrub;
+  imageProtection: ImageProtectionSettings;
   cloud: CloudSettings;
   errorReporting: { enabled: boolean; endpoint: string };
   fileAssociations: boolean;
@@ -143,6 +162,7 @@ type LoadedSettings = Omit<
   | 'scheduledDrill'
   | 'scheduledMigrateDrill'
   | 'scheduledScrub'
+  | 'imageProtection'
   | 'cloud'
   | 'errorReporting'
 > & {
@@ -151,6 +171,7 @@ type LoadedSettings = Omit<
   scheduledDrill?: Partial<ScheduledRestoreDrill>;
   scheduledMigrateDrill?: Partial<ScheduledMigrateDrill>;
   scheduledScrub?: Partial<ScheduledScrub>;
+  imageProtection?: Partial<ImageProtectionSettings>;
   cloud?: {
     s3?: Partial<S3Profile>;
     sftp?: Partial<SftpProfile>;
@@ -210,6 +231,13 @@ const DEFAULT_SETTINGS: Settings = {
     notifyOnFailure: true,
     alertAfter: 2
   },
+  imageProtection: {
+    enabled: false,
+    repoDir: '',
+    sentinelIntervalMinutes: 60,
+    verifyCronExpression: '0 3 * * *',
+    notifyOnFailure: true
+  },
   cloud: {
     s3: {
       region: 'us-east-1',
@@ -265,6 +293,27 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
   const [helperTaskLoading, setHelperTaskLoading] = useState(false);
   const [helperTaskError, setHelperTaskError] = useState<string | null>(null);
   const [migrateDrillLast, setMigrateDrillLast] = useState<MigrateDrillRecord | null>(null);
+  const [imageCheckRunning, setImageCheckRunning] = useState(false);
+  const [imageCheckResult, setImageCheckResult] = useState<ImageProtectionCheckResult | null>(null);
+
+  const handleImageProtectionCheck = async () => {
+    setImageCheckRunning(true);
+    setImageCheckResult(null);
+    try {
+      setImageCheckResult(await window.electronAPI.checkImageProtection());
+    } catch (error) {
+      setImageCheckResult({
+        ok: false,
+        problems: [{ kind: 'error', detail: error instanceof Error ? error.message : String(error) }],
+        journalSeq: 0,
+        filesChecked: 0,
+        checkedAt: new Date().toISOString(),
+        baselineUpdated: false
+      });
+    } finally {
+      setImageCheckRunning(false);
+    }
+  };
 
   useEffect(() => {
     let alive = true;
@@ -329,6 +378,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
     scheduledDrill: { ...DEFAULT_SETTINGS.scheduledDrill, ...(loaded?.scheduledDrill || {}) },
     scheduledMigrateDrill: { ...DEFAULT_SETTINGS.scheduledMigrateDrill, ...(loaded?.scheduledMigrateDrill || {}) },
     scheduledScrub: { ...DEFAULT_SETTINGS.scheduledScrub, ...(loaded?.scheduledScrub || {}) },
+    imageProtection: { ...DEFAULT_SETTINGS.imageProtection, ...(loaded?.imageProtection || {}) },
     cloud: {
       s3: { ...DEFAULT_SETTINGS.cloud.s3, ...(loaded?.cloud?.s3 || {}) },
       sftp: { ...DEFAULT_SETTINGS.cloud.sftp, ...(loaded?.cloud?.sftp || {}) },
@@ -372,6 +422,13 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
     const dir = await window.electronAPI.selectDirectory();
     if (dir) {
       handleChange('scheduledScrub', { ...settings.scheduledScrub, destinationPath: dir });
+    }
+  };
+
+  const handleSelectRepoDir = async () => {
+    const dir = await window.electronAPI.selectDirectory();
+    if (dir) {
+      handleChange('imageProtection', { ...settings.imageProtection, repoDir: dir });
     }
   };
 
@@ -1107,6 +1164,124 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         )}
       </div>
 
+      <div className="settings-section">
+        <h2>Image protection</h2>
+        <p className="field-hint">
+          Opt-in monitoring for an OPBS repository (not a plain backup folder). A quick,
+          read-only sentinel checks the signed journal and file metadata on startup and
+          on an interval; a scheduled full <code>repo verify</code> reads and hashes the
+          images. Nothing here repairs, unlocks, prunes or deletes anything.
+        </p>
+
+        <div className="setting-item">
+          <label className="checkbox-label">
+            <input
+              type="checkbox"
+              checked={settings.imageProtection.enabled}
+              onChange={(e) =>
+                handleChange('imageProtection', {
+                  ...settings.imageProtection,
+                  enabled: e.target.checked
+                })
+              }
+            />
+            Enable image protection
+          </label>
+        </div>
+
+        {settings.imageProtection.enabled && (
+          <>
+            <div className="setting-item">
+              <label>Repository directory:</label>
+              <div className="path-input">
+                <input
+                  type="text"
+                  value={settings.imageProtection.repoDir}
+                  readOnly
+                  placeholder="Select the OPBS repository to monitor..."
+                />
+                <button onClick={handleSelectRepoDir}>Browse</button>
+              </div>
+            </div>
+            <div className="setting-item">
+              <label>Quick check interval (minutes, 5–1440):</label>
+              <input
+                type="number"
+                min={5}
+                max={1440}
+                value={settings.imageProtection.sentinelIntervalMinutes}
+                onChange={(e) =>
+                  handleChange('imageProtection', {
+                    ...settings.imageProtection,
+                    sentinelIntervalMinutes: Number(e.target.value)
+                  })
+                }
+              />
+            </div>
+            <div className="setting-item">
+              <label>Full verification cron:</label>
+              <input
+                type="text"
+                value={settings.imageProtection.verifyCronExpression}
+                onChange={(e) =>
+                  handleChange('imageProtection', {
+                    ...settings.imageProtection,
+                    verifyCronExpression: e.target.value
+                  })
+                }
+                placeholder="0 3 * * * (daily at 03:00)"
+              />
+            </div>
+            <div className="setting-item">
+              <label>Repository passphrase (only for passphrase-keyed repos):</label>
+              <PassphraseInput
+                value={settings.imageProtection.passphrase ?? ''}
+                onChange={(value) =>
+                  handleChange('imageProtection', { ...settings.imageProtection, passphrase: value })
+                }
+                ariaLabel="Image protection repository passphrase"
+              />
+            </div>
+            <div className="setting-item">
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={settings.imageProtection.notifyOnFailure}
+                  onChange={(e) =>
+                    handleChange('imageProtection', {
+                      ...settings.imageProtection,
+                      notifyOnFailure: e.target.checked
+                    })
+                  }
+                />
+                Notify me if a check fails (uses the Notification settings)
+              </label>
+            </div>
+            <div className="setting-item">
+              <button
+                className="btn-secondary"
+                onClick={() => void handleImageProtectionCheck()}
+                disabled={imageCheckRunning || !settings.imageProtection.repoDir}
+              >
+                {imageCheckRunning ? 'Checking…' : 'Check now (quick)'}
+              </button>
+            </div>
+            {imageCheckResult && (
+              <div className={imageCheckResult.ok ? 'success-message' : 'error-message'}>
+                <p>
+                  {imageCheckResult.ok
+                    ? `Last check OK — ${imageCheckResult.filesChecked} file(s) checked, journal seq ${imageCheckResult.journalSeq}${imageCheckResult.baselineUpdated ? ' (baseline refreshed)' : ''}.`
+                    : `Last check FAILED — ${imageCheckResult.problems.length} problem(s).`}
+                </p>
+                {!imageCheckResult.ok &&
+                  imageCheckResult.problems.slice(0, 5).map((problem, index) => (
+                    <p key={index}>[{problem.kind}] {problem.detail}</p>
+                  ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
 
       <div className="settings-section">
         <h2>Cloud (S3)</h2>
