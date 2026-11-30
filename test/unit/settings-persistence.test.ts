@@ -125,4 +125,21 @@ describe('settings persistence', () => {
     const manager = new SettingsManager();
     expect(manager.getSettings().jobPriority).toBe('normal');
   });
+
+  it('backfills an unknown language to system default and keeps English', async () => {
+    const file = await settingsPath();
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({ language: 'klingon' }));
+
+    const { SettingsManager } = await import('../../src/main/utils/settings-manager');
+    const manager = new SettingsManager();
+    expect(manager.getSettings().language).toBe('system');
+
+    manager.updateSettings({ language: 'en' });
+    expect(manager.getSettings().language).toBe('en');
+
+    // A malformed update from IPC normalizes back to following the OS.
+    manager.updateSettings({ language: 'fr' as never });
+    expect(manager.getSettings().language).toBe('system');
+  });
 });

@@ -75,6 +75,9 @@ export interface AppSettings {
   /** Renderer shell to show. Missing/unknown values backfill to the current
    *  Advanced experience so existing installs are unchanged. */
   interfaceMode: 'advanced' | 'standard';
+  /** UI language. `'system'` follows the OS; English is the only shipped
+   *  language today and is also the fallback for every other locale. */
+  language: 'system' | 'en';
   /** Opt-in CPU priority for disk backup/restore/clone/drill jobs. Applies to
    *  the elevated helper (and its worker threads); default is normal. */
   jobPriority: JobPriority;
@@ -268,6 +271,11 @@ export function normalizeInterfaceMode(value: unknown): AppSettings['interfaceMo
   return value === 'standard' ? 'standard' : 'advanced';
 }
 
+/** Only English ships today; anything else (missing/malformed) follows the OS. */
+export function normalizeLanguage(value: unknown): AppSettings['language'] {
+  return value === 'en' ? 'en' : 'system';
+}
+
 const DEFAULT_SETTINGS: AppSettings = {
   theme: 'dark',
   windowState: null,
@@ -276,6 +284,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   // First run starts in Standard. Files that already exist are normalized to
   // Advanced below, so upgrading installs keep the interface they know.
   interfaceMode: 'standard',
+  language: 'system',
   jobPriority: 'normal',
   defaultCompression: 3,
   defaultVerification: true,
@@ -442,6 +451,7 @@ export class SettingsManager {
         // Old files have no mode; malformed values must not produce an
         // unusable shell. Both cases deliberately land on Advanced.
         interfaceMode: normalizeInterfaceMode(parsed?.interfaceMode),
+        language: normalizeLanguage(parsed?.language),
         jobPriority: normalizeJobPriority(parsed?.jobPriority)
       };
     } catch (error) {
@@ -531,6 +541,10 @@ export class SettingsManager {
         updates.interfaceMode === undefined
           ? this.settings.interfaceMode
           : normalizeInterfaceMode(updates.interfaceMode),
+      language:
+        updates.language === undefined
+          ? this.settings.language
+          : normalizeLanguage(updates.language),
       jobPriority:
         updates.jobPriority === undefined
           ? this.settings.jobPriority

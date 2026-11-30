@@ -21,6 +21,7 @@ import SplashScreen from './components/SplashScreen';
 import StandardHome from './components/StandardHome';
 import { applyTheme } from './lib/theme';
 import { normalizeInterfaceMode, type InterfaceMode } from './lib/interface-mode';
+import { useI18n } from './lib/i18n/I18nProvider';
 
 type Page =
   | 'dashboard'
@@ -94,6 +95,7 @@ interface BackupProgress {
 }
 
 function App() {
+  const { t, setLanguage } = useI18n();
   const [currentPage, setCurrentPage] = useState<Page>('dashboard');
   const [backupIntent, setBackupIntent] = useState<BackupIntent | null>(null);
   const [restoreIntent, setRestoreIntent] = useState<{ imagePath?: string; mode?: 'restore' | 'clone' } | null>(null);
@@ -144,6 +146,7 @@ function App() {
     void window.electronAPI.getSettings().then((s) => {
       applyTheme(s?.theme);
       setInterfaceMode(normalizeInterfaceMode(s?.interfaceMode));
+      setLanguage(s?.language);
     });
     // `--open-page <page>` startup flag: pulled here (not pushed at
     // did-finish-load) so the nav can't race listener registration.
@@ -153,7 +156,7 @@ function App() {
     // Update check happens in main at startup (initAutoUpdater); calling it
     // here too would make background checks indistinguishable from the
     // manual "Check for updates" button.
-  }, []);
+  }, [setLanguage]);
 
   // A staged recovery restore runs outside OPBS (reboot into WinRE); report
   // its result once when OPBS next starts. A restore that is staged but has
@@ -352,7 +355,7 @@ function App() {
       <nav className="sidebar">
         <div className="sidebar-header">
           <h1>OPBS</h1>
-          <p>Open Pickle Backup System</p>
+          <p>{t('app.tagline')}</p>
         </div>
         
         {interfaceMode === 'standard' ? (
@@ -363,7 +366,7 @@ function App() {
                 onClick={() => setCurrentPage('dashboard')}
               >
                 <span className="nav-icon">🏠</span>
-                Home
+                {t('nav.home')}
               </button>
             </li>
             <li>
@@ -375,8 +378,8 @@ function App() {
                 }}
               >
                 <span className="nav-icon">💾</span>
-                New Backup
-                {backupRunning && <span className="nav-badge">Running</span>}
+                {t('nav.newBackup')}
+                {backupRunning && <span className="nav-badge">{t('nav.running')}</span>}
               </button>
             </li>
             <li>
@@ -385,7 +388,7 @@ function App() {
                 onClick={() => setCurrentPage('files')}
               >
                 <span className="nav-icon">📁</span>
-                Files &amp; Folders
+                {t('nav.filesAndFolders')}
               </button>
             </li>
             <li>
@@ -397,7 +400,7 @@ function App() {
                 }}
               >
                 <span className="nav-icon">♻️</span>
-                Restore
+                {t('nav.restore')}
               </button>
             </li>
             <li>
@@ -409,7 +412,7 @@ function App() {
                 }}
               >
                 <span className="nav-icon">🗂️</span>
-                Browse Files
+                {t('nav.browseFiles')}
               </button>
             </li>
             <li>
@@ -418,7 +421,7 @@ function App() {
                 onClick={() => setCurrentPage('media')}
               >
                 <span className="nav-icon">💿</span>
-                Recovery Media
+                {t('nav.recoveryMedia')}
               </button>
             </li>
             <li>
@@ -427,7 +430,7 @@ function App() {
                 onClick={() => setCurrentPage('settings')}
               >
                 <span className="nav-icon">⚙️</span>
-                Settings
+                {t('nav.settings')}
               </button>
             </li>
           </ul>
@@ -439,7 +442,7 @@ function App() {
                 onClick={() => setCurrentPage('dashboard')}
               >
                 <span className="nav-icon">📊</span>
-                Dashboard
+                {t('nav.dashboard')}
               </button>
             </li>
             <li>
@@ -448,8 +451,8 @@ function App() {
               onClick={() => setCurrentPage('backup')}
             >
               <span className="nav-icon">💾</span>
-              New Backup
-              {backupRunning && <span className="nav-badge">Running</span>}
+              {t('nav.newBackup')}
+              {backupRunning && <span className="nav-badge">{t('nav.running')}</span>}
             </button>
             </li>
             <li>
@@ -458,7 +461,7 @@ function App() {
               onClick={() => setCurrentPage('files')}
             >
               <span className="nav-icon">📁</span>
-              File Backups
+              {t('nav.fileBackups')}
             </button>
             </li>
             <li>
@@ -467,7 +470,7 @@ function App() {
               onClick={() => setCurrentPage('restore')}
             >
               <span className="nav-icon">♻️</span>
-              Restore
+              {t('nav.restore')}
             </button>
             </li>
             <li>
@@ -476,7 +479,7 @@ function App() {
               onClick={() => setCurrentPage('migrate')}
             >
               <span className="nav-icon">🚚</span>
-              Migrate
+              {t('nav.migrate')}
             </button>
             </li>
             <li>
@@ -485,7 +488,7 @@ function App() {
               onClick={() => setCurrentPage('copy')}
             >
               <span className="nav-icon">📤</span>
-              Partition Copy
+              {t('nav.partitionCopy')}
             </button>
             </li>
             <li>
@@ -494,7 +497,7 @@ function App() {
               onClick={() => setCurrentPage('disks')}
             >
               <span className="nav-icon">🔧</span>
-              Disk Tools
+              {t('nav.diskTools')}
             </button>
             </li>
             <li>
@@ -503,7 +506,7 @@ function App() {
               onClick={() => setCurrentPage('repositories')}
             >
               <span className="nav-icon">🗄️</span>
-              Repositories
+              {t('nav.repositories')}
             </button>
             </li>
             <li>
@@ -512,7 +515,7 @@ function App() {
               onClick={() => setCurrentPage('schedules')}
             >
               <span className="nav-icon">🕐</span>
-              Schedules
+              {t('nav.schedules')}
             </button>
             </li>
             <li>
@@ -521,7 +524,7 @@ function App() {
               onClick={() => setCurrentPage('builder')}
             >
               <span className="nav-icon">📝</span>
-              Config Builder
+              {t('nav.configBuilder')}
             </button>
             </li>
             <li>
@@ -530,7 +533,7 @@ function App() {
               onClick={() => setCurrentPage('browse')}
             >
               <span className="nav-icon">🗂️</span>
-              Browse Files
+              {t('nav.browseFiles')}
             </button>
             </li>
             <li>
@@ -539,7 +542,7 @@ function App() {
               onClick={() => setCurrentPage('media')}
             >
               <span className="nav-icon">💿</span>
-              Recovery Media
+              {t('nav.recoveryMedia')}
             </button>
             </li>
             <li>
@@ -548,7 +551,7 @@ function App() {
               onClick={() => setCurrentPage('vss')}
             >
               <span className="nav-icon">🧊</span>
-              Volume Shadow Copy
+              {t('nav.volumeShadowCopy')}
             </button>
             </li>
             <li>
@@ -557,7 +560,7 @@ function App() {
               onClick={() => setCurrentPage('network')}
             >
               <span className="nav-icon">🌐</span>
-              Network
+              {t('nav.network')}
             </button>
             </li>
             <li>
@@ -566,7 +569,7 @@ function App() {
               onClick={() => setCurrentPage('logs')}
             >
               <span className="nav-icon">📜</span>
-              Logs
+              {t('nav.logs')}
             </button>
             </li>
             <li>
@@ -575,7 +578,7 @@ function App() {
               onClick={() => setCurrentPage('settings')}
             >
               <span className="nav-icon">⚙️</span>
-              Settings
+              {t('nav.settings')}
             </button>
             </li>
         </ul>

@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { applyTheme } from '../lib/theme';
 import { normalizeInterfaceMode, type InterfaceMode } from '../lib/interface-mode';
+import { normalizeLanguage, type AppLanguage } from '../lib/i18n/language';
+import { useI18n } from '../lib/i18n/I18nProvider';
 import { PassphraseInput } from './PassphraseInput';
 import { SchedulePicker } from './SchedulePicker';
 
@@ -147,6 +149,7 @@ interface Settings {
   adkPromptDisabled: boolean;
   checkForUpdatesOnStartup: boolean;
   interfaceMode: InterfaceMode;
+  language: AppLanguage;
   jobPriority: 'normal' | 'below-normal' | 'idle';
 }
 
@@ -277,10 +280,12 @@ const DEFAULT_SETTINGS: Settings = {
   adkPromptDisabled: false,
   checkForUpdatesOnStartup: true,
   interfaceMode: 'advanced',
+  language: 'system',
   jobPriority: 'normal'
 };
 
 function Settings({ onInterfaceModeSaved }: SettingsProps) {
+  const { t, setLanguage } = useI18n();
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [hasChanges, setHasChanges] = useState(false);
   const [s3Checking, setS3Checking] = useState(false);
@@ -388,7 +393,8 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
       ftp: { ...DEFAULT_SETTINGS.cloud.ftp, ...(loaded?.cloud?.ftp || {}) }
     },
     errorReporting: { ...DEFAULT_SETTINGS.errorReporting, ...(loaded?.errorReporting || {}) },
-    interfaceMode: normalizeInterfaceMode(loaded?.interfaceMode)
+    interfaceMode: normalizeInterfaceMode(loaded?.interfaceMode),
+    language: normalizeLanguage(loaded?.language)
   });
 
   const handleSave = async () => {
@@ -397,6 +403,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
     setSettings(merged);
     applyTheme(saved?.theme ?? settings.theme);
     onInterfaceModeSaved?.(merged.interfaceMode);
+    setLanguage(merged.language);
     setHasChanges(false);
   };
 
@@ -546,10 +553,10 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
 
   return (
     <div className="settings">
-      <h1>Settings</h1>
+      <h1>{t('settings.title')}</h1>
 
       <div className="settings-section">
-        <h2>Appearance</h2>
+        <h2>{t('settings.appearance')}</h2>
         <div className="target-kind-toggle">
           {(['system', 'light', 'dark'] as const).map((mode) => (
             <label key={mode} className={`target-kind-option ${settings.theme === mode ? 'selected' : ''}`}>
@@ -559,17 +566,22 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                 checked={settings.theme === mode}
                 onChange={() => handleChange('theme', mode)}
               />
-              {mode === 'system' ? 'Match Windows' : mode === 'light' ? 'Light' : 'Dark'}
+              {mode === 'system'
+                ? t('settings.theme.system')
+                : mode === 'light'
+                  ? t('settings.theme.light')
+                  : t('settings.theme.dark')}
             </label>
           ))}
         </div>
 
-        <h3 className="settings-subheading">Interface view</h3>
-        <p className="field-hint">
-          Advanced is the current full view. Standard shows a shorter home page and sidebar.
-          Choose a view, then use Save Settings to apply it.
-        </p>
-        <div className="target-kind-toggle" role="radiogroup" aria-label="Interface view">
+        <h3 className="settings-subheading">{t('settings.interfaceView')}</h3>
+        <p className="field-hint">{t('settings.interfaceView.help')}</p>
+        <div
+          className="target-kind-toggle"
+          role="radiogroup"
+          aria-label={t('settings.interfaceView')}
+        >
           {(['advanced', 'standard'] as const).map((mode) => (
             <label
               key={mode}
@@ -581,9 +593,25 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                 checked={settings.interfaceMode === mode}
                 onChange={() => handleChange('interfaceMode', mode)}
               />
-              {mode === 'advanced' ? 'Advanced' : 'Standard'}
+              {mode === 'advanced'
+                ? t('settings.interfaceView.advanced')
+                : t('settings.interfaceView.standard')}
             </label>
           ))}
+        </div>
+
+        <h3 className="settings-subheading">{t('settings.language')}</h3>
+        <div className="setting-item">
+          <label htmlFor="language-select">{t('settings.language')}:</label>
+          <select
+            id="language-select"
+            value={settings.language}
+            onChange={(e) => handleChange('language', e.target.value as AppLanguage)}
+          >
+            <option value="system">{t('settings.language.system')}</option>
+            <option value="en">{t('settings.language.english')}</option>
+          </select>
+          <div className="setting-help">{t('settings.language.help')}</div>
         </div>
       </div>
 
