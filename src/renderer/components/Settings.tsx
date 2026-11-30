@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { applyTheme } from '../lib/theme';
 import { normalizeInterfaceMode, type InterfaceMode } from '../lib/interface-mode';
 import { PassphraseInput } from './PassphraseInput';
+import { SchedulePicker } from './SchedulePicker';
 
 interface NotificationSettings {
   enabled: boolean;
@@ -789,17 +790,15 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         {settings.scheduledVerification.enabled && (
           <>
             <div className="setting-item">
-              <label>Cron expression:</label>
-              <input
-                type="text"
+              <label>When to run:</label>
+              <SchedulePicker
                 value={settings.scheduledVerification.cronExpression}
-                onChange={(e) =>
+                onChange={(cronExpression) =>
                   handleChange('scheduledVerification', {
                     ...settings.scheduledVerification,
-                    cronExpression: e.target.value
+                    cronExpression
                   })
                 }
-                placeholder="0 2 * * * (daily at 02:00)"
               />
             </div>
             <div className="setting-item">
@@ -877,17 +876,15 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         {settings.scheduledDrill.enabled && (
           <>
             <div className="setting-item">
-              <label>Cron expression:</label>
-              <input
-                type="text"
+              <label>When to run:</label>
+              <SchedulePicker
                 value={settings.scheduledDrill.cronExpression}
-                onChange={(e) =>
+                onChange={(cronExpression) =>
                   handleChange('scheduledDrill', {
                     ...settings.scheduledDrill,
-                    cronExpression: e.target.value
+                    cronExpression
                   })
                 }
-                placeholder="0 3 * * 0 (weekly Sunday at 03:00)"
               />
             </div>
             <div className="setting-item">
@@ -997,17 +994,15 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         {settings.scheduledMigrateDrill.enabled && (
           <>
             <div className="setting-item">
-              <label>Cron expression:</label>
-              <input
-                type="text"
+              <label>When to run:</label>
+              <SchedulePicker
                 value={settings.scheduledMigrateDrill.cronExpression}
-                onChange={(e) =>
+                onChange={(cronExpression) =>
                   handleChange('scheduledMigrateDrill', {
                     ...settings.scheduledMigrateDrill,
-                    cronExpression: e.target.value
+                    cronExpression
                   })
                 }
-                placeholder="0 5 * * 0 (weekly Sunday at 05:00)"
               />
             </div>
             <div className="setting-item">
@@ -1108,17 +1103,15 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         {settings.scheduledScrub.enabled && (
           <>
             <div className="setting-item">
-              <label>Cron expression:</label>
-              <input
-                type="text"
+              <label>When to run:</label>
+              <SchedulePicker
                 value={settings.scheduledScrub.cronExpression}
-                onChange={(e) =>
+                onChange={(cronExpression) =>
                   handleChange('scheduledScrub', {
                     ...settings.scheduledScrub,
-                    cronExpression: e.target.value
+                    cronExpression
                   })
                 }
-                placeholder="0 4 * * 1 (weekly Monday at 04:00)"
               />
             </div>
             <div className="setting-item">
