@@ -439,7 +439,7 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
   };
 
   const formatDate = (ts: number): string => {
-    return new Date(ts).toLocaleDateString('en-US', {
+    return new Date(ts).toLocaleDateString(undefined, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',

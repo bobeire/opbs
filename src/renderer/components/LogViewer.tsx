@@ -77,7 +77,7 @@ function LogViewer({ onClose }: { onClose: () => void }) {
   };
 
   const formatDate = (ms: number): string =>
-    new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    new Date(ms).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
   return (
     <div className="log-viewer">
