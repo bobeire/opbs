@@ -264,6 +264,37 @@
       </div>
 
       <div class="card">
+        <h3><span class="icon">📑</span> Versioned file/folder backups</h3>
+        <p>
+          Back up selected files and folders into an OPBS repository as
+          encrypted, immutable versions. Verify and restore a whole version or
+          selected paths, with an opt-in one-way mirror that is plan-only by
+          default. No live watcher, two-way sync or cloud destination.
+          <a href="https://github.com/bobeire/opbs/blob/main/docs/file-backup.md" target="_blank">Details ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🔔</span> Completion notifications</h3>
+        <p>
+          Interactive backups, restores, clones and file operations can notify
+          when they finish, using the existing Settings → Notifications toggles
+          for success, failure and webhooks. Delivery is best effort and never
+          changes the operation result.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🛡</span> Opt-in image protection</h3>
+        <p>
+          Optional read-only checks for OPBS repositories: quick sentinel checks
+          plus scheduled full <code>repo verify</code>, with failure
+          notifications. No pruning, unlocking, repair, deletion, live watcher
+          or kernel driver &mdash; nothing is written to the repository.
+        </p>
+      </div>
+
+      <div class="card">
         <h3><span class="icon">💿</span> Macrium image support</h3>
         <p>
           Read, browse, mount and restore Macrium Reflect 7/8 (.mrimg) and
@@ -434,7 +465,7 @@
         portable exe (it unpacks to a fresh temp folder every launch).
       </p>
       <p class="meta">
-        Releases up to 0.6.124 are unsigned &mdash; see the
+        Builds are unsigned &mdash; see the
         <a href="code-signing.html">code signing policy</a> and the
         <a href="privacy.html">privacy policy</a>.
       </p>

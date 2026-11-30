@@ -89,13 +89,11 @@
   </p>
 
   <div class="note">
-    <strong>Status, 2026-11-18:</strong> no published build is signed yet:
-    <code>Get-AuthenticodeSignature</code> on 0.6.124 returns
-    <code>NotSigned</code>. OPBS's application to the
-    <a href="https://signpath.org" target="_blank">SignPath Foundation</a>
-    programme is in preparation. This page describes the arrangement that
-    applies once it is accepted; it is not a claim that a signed build exists
-    today.
+    <strong>Status, 2026-11-30:</strong> no published build is signed yet:
+    <code>Get-AuthenticodeSignature</code> on 1.2.2 returns
+    <code>NotSigned</code>. This page describes the arrangement that would
+    apply with a signing certificate; it is not a claim that a signed build
+    exists today.
   </div>
 
   <h2>Signing arrangement</h2>
@@ -162,8 +160,8 @@
   <p>
     Compare the SHA256 in the release notes with
     <code>Get-FileHash &lt;file&gt; -Algorithm SHA256</code>. An unsigned build
-    reports <code>NotSigned</code> — that is accurate for every release up to and
-    including 0.6.124, and it is not an error.
+    reports <code>NotSigned</code> — that is accurate for published builds,
+    including 1.2.2, and it is not an error.
   </p>
 
   <h2>Privacy</h2>
