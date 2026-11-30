@@ -8,6 +8,7 @@ import { BackupManager } from './backup/manager';
 import { RestoreManager } from './restore/manager';
 import { BackupScheduler } from './backup/scheduler';
 import { SettingsManager, normalizeInterfaceMode } from './utils/settings-manager';
+import type { JobPriority } from './utils/process-priority';
 import { logger } from './utils/logger';
 import { initAutoUpdater, checkForUpdates, quitAndInstall } from './utils/auto-updater';
 import { discoverNetworkMachines, enumerateShares, testNetworkDestination } from './utils/network';
@@ -716,6 +717,8 @@ interface UnattendedBackupSchedule {
   usnFullScanThreshold?: number;
   vssConsistency?: 'application' | 'crash';
   passphrase?: string;
+  /** CPU priority written into the unattended job config (default normal). */
+  priority?: JobPriority;
 }
 
 /** Progress payload emitted by the elevated mount helper (only the fields the
@@ -758,7 +761,7 @@ function setupIpcHandlers(): void {
           )} written.`
       },
       async () => {
-    let config = rawConfig;
+    let config = { ...rawConfig, priority: settingsManager.getSettings().jobPriority };
     const repoTarget: string | undefined =
       typeof config?.repoDir === 'string' && config.repoDir ? config.repoDir : undefined;
     let repoSession: import('./imaging/repo-s3').RepoSession | undefined;
@@ -887,7 +890,10 @@ function setupIpcHandlers(): void {
 
   ipcMain.handle('register-unattended-backup-task', async (_, scheduleId: string, schedule: UnattendedBackupSchedule) => {
     const { registerUnattendedBackupTask } = await import('./utils/task-scheduler');
-    await registerUnattendedBackupTask(scheduleId, schedule);
+    await registerUnattendedBackupTask(scheduleId, {
+      ...schedule,
+      priority: settingsManager.getSettings().jobPriority
+    });
     // Mark the schedule as unattended in settings.
     settingsManager.updateScheduledBackup(scheduleId, { unattended: true });
     return true;
@@ -921,7 +927,7 @@ function setupIpcHandlers(): void {
             result.bytesWritten
           )} written.`
       },
-      () => restoreManager.startRestore(config)
+      () => restoreManager.startRestore({ ...config, priority: settingsManager.getSettings().jobPriority })
     )
   );
 
@@ -986,7 +992,7 @@ function setupIpcHandlers(): void {
             result.bytesWritten
           )} copied.`
       },
-      () => cloneManager.startClone(config)
+      () => cloneManager.startClone({ ...config, priority: settingsManager.getSettings().jobPriority })
     )
   );
 
@@ -1202,6 +1208,7 @@ function setupIpcHandlers(): void {
   });
 
   ipcMain.handle('update-settings', async (_, updates) => {
+    const previousPriority = settingsManager.getSettings().jobPriority;
     const result = settingsManager.updateSettings(updates);
     syncNativeTheme(result.theme);
     if (result.logLevel) {
@@ -1219,6 +1226,24 @@ function setupIpcHandlers(): void {
       }
     }
     scheduler.resyncFromSettings();
+    if (result.jobPriority !== previousPriority) {
+      // Unattended runs read their priority from a job-config file, so changing
+      // the setting only takes effect for them once each config is rewritten.
+      const { registerUnattendedBackupTask } = await import('./utils/task-scheduler');
+      for (const backup of result.scheduledBackups.filter((b) => b.unattended)) {
+        try {
+          await registerUnattendedBackupTask(backup.id, {
+            ...backup,
+            priority: result.jobPriority
+          });
+        } catch (error) {
+          logger.warn(
+            `Could not re-register unattended backup "${backup.name}" after the priority change: ` +
+              `${error instanceof Error ? error.message : String(error)}`
+          );
+        }
+      }
+    }
     return result;
   });
 

@@ -6,6 +6,7 @@ import { FtpProfileSettings } from './ftp';
 import { ErrorReportingConfig } from './error-reporter';
 import { encryptSecret, decryptSecret, isSecretEncrypted } from './secret-store';
 import { logger } from './logger';
+import { JobPriority, normalizeJobPriority } from './process-priority';
 
 export interface AppSettings {
   defaultCompression: number;
@@ -74,6 +75,9 @@ export interface AppSettings {
   /** Renderer shell to show. Missing/unknown values backfill to the current
    *  Advanced experience so existing installs are unchanged. */
   interfaceMode: 'advanced' | 'standard';
+  /** Opt-in CPU priority for disk backup/restore/clone/drill jobs. Applies to
+   *  the elevated helper (and its worker threads); default is normal. */
+  jobPriority: JobPriority;
 }
 
 /** Persisted main-window geometry; sanitized by utils/window-state.ts. */
@@ -272,6 +276,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   // First run starts in Standard. Files that already exist are normalized to
   // Advanced below, so upgrading installs keep the interface they know.
   interfaceMode: 'standard',
+  jobPriority: 'normal',
   defaultCompression: 3,
   defaultVerification: true,
   backupLocation: '',
@@ -436,7 +441,8 @@ export class SettingsManager {
         imageProtection: { ...DEFAULT_SETTINGS.imageProtection, ...(parsed?.imageProtection || {}) },
         // Old files have no mode; malformed values must not produce an
         // unusable shell. Both cases deliberately land on Advanced.
-        interfaceMode: normalizeInterfaceMode(parsed?.interfaceMode)
+        interfaceMode: normalizeInterfaceMode(parsed?.interfaceMode),
+        jobPriority: normalizeJobPriority(parsed?.jobPriority)
       };
     } catch (error) {
       // Do NOT fall through to a silent default here. The next save() would
@@ -524,7 +530,11 @@ export class SettingsManager {
       interfaceMode:
         updates.interfaceMode === undefined
           ? this.settings.interfaceMode
-          : normalizeInterfaceMode(updates.interfaceMode)
+          : normalizeInterfaceMode(updates.interfaceMode),
+      jobPriority:
+        updates.jobPriority === undefined
+          ? this.settings.jobPriority
+          : normalizeJobPriority(updates.jobPriority)
     };
     this.save();
     return this.getSettings();

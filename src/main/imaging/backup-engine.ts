@@ -21,6 +21,7 @@ import { S3Store, resolveS3Config, buildObjectLock, S3Config } from '../utils/s3
 import { SftpStore, resolveSftpConfig, SftpConfig } from '../utils/sftp';
 import { FtpStore, resolveFtpConfig, FtpConfig } from '../utils/ftp';
 import { logger } from '../utils/logger';
+import { JobPriority, normalizeJobPriority } from '../utils/process-priority';
 
 export interface BackupJobConfig {
   sourceDiskIndex: number;
@@ -99,6 +100,8 @@ export interface BackupJobConfig {
   repoDir?: string;
   /** Lock window in days for the journaled image (repository default when unset). */
   repoLockDays?: number;
+  /** CPU priority for the elevated helper (default normal). */
+  priority?: JobPriority;
 }
 
 export interface BackupCoordinator {
@@ -422,6 +425,7 @@ export class ImagingEngine implements BackupCoordinator {
 
     return {
       type: 'backup',
+      priority: normalizeJobPriority(config.priority),
       imagePath,
       blockSize: config.blockSize ?? DEFAULT_BLOCK_SIZE,
       compressionLevel,

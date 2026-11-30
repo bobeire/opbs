@@ -12,6 +12,7 @@ import { applyRetention, planRetention, scanBackupDirectory, pickDrillImage, gro
 import { checkDiskHealth } from '../utils/disk-health';
 import { registerScheduledTask, removeScheduledTask, listScheduledTasks } from '../utils/task-scheduler';
 import { decryptSecret, isSecretEncrypted } from '../utils/secret-store';
+import { isJobPriority, type JobPriority } from '../utils/process-priority';
 import { dispatchHelperJob } from '../helper/job-runner';
 import { createStyle } from './console-style';
 import type { RecoveryMenuDeps } from './restore-wizard';
@@ -178,7 +179,7 @@ Commands:
   resume-list [directory]                List interrupted (resumable) images in a directory
                                          (default: backup location). Shows how many frames were
                                          already written so a later backup --resume can continue.
-  backup <config.json> [--elevated] [--zstd] [--threads N] [--read-lanes N] [--used-blocks-only] [--resume]
+  backup <config.json> [--elevated] [--zstd] [--threads N] [--read-lanes N] [--priority normal|below-normal|idle] [--used-blocks-only] [--resume]
                            [--usn] [--usn-full-scan-threshold PCT] [--vss-crash-consistent] [--read-unlocked-volume-no-vss] [--repo <dir>] [--lock-days N]
                            Run a backup job (config as JSON file). With --repo, the image is
                            written into the repository's images/ directory and journaled as
@@ -190,17 +191,20 @@ Commands:
                            crash-consistent snapshot (not application-consistent).
                            --read-lanes N (2-8) keeps N source reads in flight; experimental,
                            default is one read at a time.
+                           --priority normal|below-normal|idle sets the job process CPU
+                           priority (default: normal). Lower priorities leave more CPU for
+                           other work while a backup/restore/clone/drill runs.
                             --read-unlocked-volume-no-vss reads unlocked BitLocker volume devices
                             from boot media in decrypted form without VSS (no USN); expect no
                             point-in-time guarantee.
-  restore <config.json> [--elevated] [--threads N] [--layout P:OFF[:SIZE],...] [--table-scheme gpt|mbr|auto] [--confirm-layout] [--no-write-table] [--acknowledge-same-disk] Run a restore job (config as JSON file; imagePath accepts .opbs, .mrimgx, and .mrimg).
+  restore <config.json> [--elevated] [--threads N] [--priority normal|below-normal|idle] [--layout P:OFF[:SIZE],...] [--table-scheme gpt|mbr|auto] [--confirm-layout] [--no-write-table] [--acknowledge-same-disk] Run a restore job (config as JSON file; imagePath accepts .opbs, .mrimgx, and .mrimg).
   wizard                             Interactive restore wizard: scans the drives for backup
                                      images (.opbs/.mrimgx/.mrimg), picks a target disk and partitions, preflights,
                                      asks for confirmation, then restores with live progress.
                                      The recovery media runs this automatically when no
                                      restore config is staged (run as administrator).
-  drill <config.json> [--elevated] [--json-out FILE]  Restore the newest image in a directory
-  drill --dir <dir> --disk <targetDiskIndex> [--verify] [--elevated] [--json-out FILE]
+  drill <config.json> [--elevated] [--priority normal|below-normal|idle] [--json-out FILE]  Restore the newest image in a directory
+  drill --dir <dir> --disk <targetDiskIndex> [--verify] [--elevated] [--priority normal|below-normal|idle] [--json-out FILE]
                            Restore drill: writes an image to a scratch disk, reads it
                            back, and validates the filesystems so "restores work" is
                            proven. Exits 0 only when the restore AND validation pass.
@@ -210,7 +214,7 @@ Commands:
                                      compression ratios, total disk vs image size,
                                      and estimated restore time.
                                      (default: backup location).
-  clone <config.json> [--elevated] [--used-blocks-only] [--layout P:OFF[:SIZE],...] [--table-scheme gpt|mbr|auto] [--confirm-layout] [--no-write-table] [--acknowledge-same-disk]
+  clone <config.json> [--elevated] [--priority normal|below-normal|idle] [--used-blocks-only] [--layout P:OFF[:SIZE],...] [--table-scheme gpt|mbr|auto] [--confirm-layout] [--no-write-table] [--acknowledge-same-disk]
                            Clone live partitions to a different local disk.
   verify <image.opbs> [--passphrase p] Verify a single image (no elevation needed).
   verify --dir <directory> [--scope newest|all] [--passphrase p] [--json-out FILE]
@@ -671,15 +675,29 @@ function cmdAnalytics(ctx: CommandContext): Promise<number> {
   return Promise.resolve(0);
 }
 
+/** Parse the additive `--priority` flag shared by the disk-job commands. */
+function parsePriorityFlag(argv: string[]): JobPriority | undefined {
+  const raw = flagValue(argv, '--priority');
+  if (raw === undefined) return undefined;
+  if (!isJobPriority(raw)) {
+    throw new Error('--priority must be one of: normal, below-normal, idle');
+  }
+  return raw;
+}
+
 async function cmdBackup(ctx: CommandContext): Promise<number> {
   const configPath = ctx.argv[0];
   if (!configPath) {
     console.error(
-      'Usage: backup <config.json> [--elevated] [--zstd] [--threads N] [--read-lanes N] [--used-blocks-only] [--resume] [--usn] [--usn-full-scan-threshold PCT] [--vss-crash-consistent] [--read-unlocked-volume-no-vss] [--source-vhd <path>] [--repo <dir|s3://bucket/prefix>] [--lock-days N]'
+      'Usage: backup <config.json> [--elevated] [--zstd] [--threads N] [--read-lanes N] [--priority normal|below-normal|idle] [--used-blocks-only] [--resume] [--usn] [--usn-full-scan-threshold PCT] [--vss-crash-consistent] [--read-unlocked-volume-no-vss] [--source-vhd <path>] [--repo <dir|s3://bucket/prefix>] [--lock-days N]'
     );
     return 1;
   }
   const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+  const priority = parsePriorityFlag(ctx.argv);
+  if (priority) {
+    config.priority = priority;
+  }
 
   // Unattended task configs carry the passphrase as an `enc:v1:` safeStorage
   // blob (written by the GUI); hand-written configs stay plaintext and pass
@@ -910,11 +928,15 @@ function renderRestorePlan(plan: RestoreJob): string {
 async function cmdRestore(ctx: CommandContext): Promise<number> {
   const configPath = ctx.argv[0];
   if (!configPath) {
-    console.error('Usage: restore <config.json> [--preflight] [--elevated] [--threads N] [--layout P:OFF[:SIZE],...] [--table-scheme gpt|mbr|auto] [--confirm-layout] [--no-write-table] [--acknowledge-same-disk] [--region R] [--result <path>]');
+    console.error('Usage: restore <config.json> [--preflight] [--elevated] [--threads N] [--priority normal|below-normal|idle] [--layout P:OFF[:SIZE],...] [--table-scheme gpt|mbr|auto] [--confirm-layout] [--no-write-table] [--acknowledge-same-disk] [--region R] [--result <path>]');
     console.error('imagePath accepts a local .opbs/.mrimgx/.mrimg file, or an s3://, sftp://, ftp:// .opbs URI (the chain is staged to a temp dir first).');
     return 1;
   }
   const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+  const priority = parsePriorityFlag(ctx.argv);
+  if (priority) {
+    config.priority = priority;
+  }
 
   // Accept GUI/WinPE-era aliases for parity with configs written by older
   // media and docs. The canonical keys are imagePath / targetDiskIndex.
@@ -1375,6 +1397,7 @@ async function cmdDrill(ctx: CommandContext): Promise<number> {
     compressionThreads?: number;
     validateAfterWrite?: boolean;
     passphrase?: string;
+    priority?: JobPriority;
   };
 
   const dirFlag = flagValue(ctx.argv, '--dir');
@@ -1388,7 +1411,7 @@ async function cmdDrill(ctx: CommandContext): Promise<number> {
     // drill's configured passphrase).
     const diskFlag = flagValue(ctx.argv, '--disk');
     if (diskFlag === undefined) {
-      console.error('Usage: drill --dir <directory> --disk <targetDiskIndex> [--verify] [--elevated] [--json-out FILE]');
+      console.error('Usage: drill --dir <directory> --disk <targetDiskIndex> [--verify] [--elevated] [--priority normal|below-normal|idle] [--json-out FILE]');
       return 1;
     }
     const diskIndex = Number(diskFlag);
@@ -1416,7 +1439,7 @@ async function cmdDrill(ctx: CommandContext): Promise<number> {
   } else {
     const configPath = ctx.argv[0];
     if (!configPath) {
-      console.error('Usage: drill [<config.json>|--dir <dir> --disk <targetDiskIndex>] [--elevated] [--json-out FILE]');
+      console.error('Usage: drill [<config.json>|--dir <dir> --disk <targetDiskIndex>] [--elevated] [--priority normal|below-normal|idle] [--json-out FILE]');
       return 1;
     }
     config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
@@ -1428,6 +1451,10 @@ async function cmdDrill(ctx: CommandContext): Promise<number> {
 
   config.validateAfterWrite = true;
   config.applyDeltas = config.applyDeltas ?? true;
+  const priority = parsePriorityFlag(ctx.argv);
+  if (priority) {
+    config.priority = priority;
+  }
 
   // Cloud drill configs stage the chain to a temp dir (like cmdRestore); the
   // ORIGINAL URI is what gets reported so drill history keeps a durable label.
@@ -1522,11 +1549,15 @@ async function cmdClone(ctx: CommandContext): Promise<number> {
   const configPath = ctx.argv[0];
   if (!configPath) {
     console.error(
-      'Usage: clone <config.json> [--elevated] [--used-blocks-only] [--layout P:OFF[:SIZE],...] [--table-scheme gpt|mbr|auto] [--confirm-layout] [--no-write-table] [--acknowledge-same-disk]'
+      'Usage: clone <config.json> [--elevated] [--priority normal|below-normal|idle] [--used-blocks-only] [--layout P:OFF[:SIZE],...] [--table-scheme gpt|mbr|auto] [--confirm-layout] [--no-write-table] [--acknowledge-same-disk]'
     );
     return 1;
   }
   const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+  const priority = parsePriorityFlag(ctx.argv);
+  if (priority) {
+    config.priority = priority;
+  }
 
   if (ctx.argv.includes('--used-blocks-only')) {
     config.usedBlocksOnly = true;

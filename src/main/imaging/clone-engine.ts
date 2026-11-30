@@ -5,6 +5,7 @@ import { buildRestoreTablePlan, GPT_EFI_SYSTEM_GUID, RestoreTableOptions, Restor
 import { mbrTypeForFs } from './fs/file-browse';
 import { launchElevatedJob } from '../helper/launcher';
 import { logger } from '../utils/logger';
+import { JobPriority, normalizeJobPriority } from '../utils/process-priority';
 import { canUseVssSnapshot } from '../utils/disk-tools';
 
 export interface CloneJobConfig {
@@ -34,6 +35,8 @@ export interface CloneJobConfig {
   tableDiskGuid?: string;
   tableTypeGuids?: Record<number, string>;
   tableBootPartition?: number;
+  /** CPU priority for the elevated helper (default normal). */
+  priority?: JobPriority;
 }
 
 export interface CloneCoordinator {
@@ -251,6 +254,7 @@ export class CloneEngine implements CloneCoordinator {
 
     return {
       type: 'clone',
+      priority: normalizeJobPriority(config.priority),
       sourceDiskIndex: config.sourceDiskIndex,
       partitions: items,
       targets,

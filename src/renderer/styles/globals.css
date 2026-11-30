@@ -944,6 +944,13 @@ body {
   font-weight: 500;
 }
 
+.setting-help {
+  margin-top: 6px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
 /* BitLocker status row in the backup wizard: label + status text + action button */
 .bitlocker-status-row {
   display: flex;

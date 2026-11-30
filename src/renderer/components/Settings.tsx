@@ -146,6 +146,7 @@ interface Settings {
   adkPromptDisabled: boolean;
   checkForUpdatesOnStartup: boolean;
   interfaceMode: InterfaceMode;
+  jobPriority: 'normal' | 'below-normal' | 'idle';
 }
 
 interface SettingsProps {
@@ -274,7 +275,8 @@ const DEFAULT_SETTINGS: Settings = {
   fileAssociations: true,
   adkPromptDisabled: false,
   checkForUpdatesOnStartup: true,
-  interfaceMode: 'advanced'
+  interfaceMode: 'advanced',
+  jobPriority: 'normal'
 };
 
 function Settings({ onInterfaceModeSaved }: SettingsProps) {
@@ -601,6 +603,22 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
           </select>
         </div>
         
+        <div className="setting-item">
+          <label>Disk Job Priority:</label>
+          <select
+            value={settings.jobPriority}
+            onChange={(e) => handleChange('jobPriority', e.target.value as Settings['jobPriority'])}
+          >
+            <option value="normal">Normal — default priority</option>
+            <option value="below-normal">Below normal — keep the PC responsive</option>
+            <option value="idle">Idle — use only spare CPU</option>
+          </select>
+          <div className="setting-help">
+            Lowers the CPU priority of disk backup, restore, clone and drill jobs while they run. It can make
+            them take longer when other apps are busy; it does not change the data written or saved.
+          </div>
+        </div>
+
         <div className="setting-item">
           <label className="checkbox-label">
             <input

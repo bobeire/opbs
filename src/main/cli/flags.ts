@@ -37,6 +37,7 @@ export function flagValues(argv: string[], name: string): string[] {
 /** Flags that consume the following token as their value. */
 export const VALUE_FLAGS = [
   '--lock-days',
+  '--priority',
   '--passphrase',
   '--passphrase-file',
   '--keyfile',

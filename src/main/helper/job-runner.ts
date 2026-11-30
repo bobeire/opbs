@@ -6,6 +6,7 @@ import { collectAndWriteSidecar } from '../utils/bitlocker-capture';
 import { loadNative } from '../utils/native-loader';
 import type { PipeClient } from '../utils/pipe-ipc';
 import { readAndConsumeJob } from './job-file';
+import { applyProcessPriority } from '../utils/process-priority';
 import {
   ImageHeader,
   PartitionEntryMeta,
@@ -192,6 +193,10 @@ export async function runBackupJob(
     }
     return;
   }
+
+  // Opt-in CPU priority: worker threads inherit the process priority, so this
+  // covers compression, checksums, hashing and encryption in one place.
+  applyProcessPriority(job.priority);
 
   const warnings: string[] = [];
   const blockSize = job.blockSize > 0 ? job.blockSize : DEFAULT_BLOCK_SIZE;
@@ -1771,6 +1776,7 @@ export async function runRestoreJob(
 ): Promise<void> {
   const start = Date.now();
   const job = readAndConsumeJob<RestoreJob>(jobPath);
+  applyProcessPriority(job.priority);
   const native: NativeImagingApi = nativeApi ?? loadNative<NativeImagingApi>();
 
   // Record that a restore has started, before anything is written. If this
@@ -3102,6 +3108,7 @@ export async function runCloneJob(
   }
 
   const warnings: string[] = [...(job.warnings ?? [])];
+  applyProcessPriority(job.priority);
   const blockSize = job.blockSize > 0 ? job.blockSize : DEFAULT_BLOCK_SIZE;
   // Progress denominator: a shrunk target writes fewer bytes than its source
   // partition (the tail beyond the new boundary is skipped), so count the

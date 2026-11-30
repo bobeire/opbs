@@ -66,6 +66,29 @@ describe('buildUnattendedBackupConfig', () => {
     expect(config.passphrase).toBe('plainpw');
     mocks.available = true;
   });
+
+  it('carries the job priority into the config and defaults it to normal', () => {
+    const lower = buildUnattendedBackupConfig({
+      sourceDiskIndex: 0,
+      sourcePartitions: [2],
+      destinationPath: 'D:\\bk',
+      compressionLevel: 3,
+      verificationEnabled: true,
+      incremental: false,
+      priority: 'below-normal'
+    });
+    expect(lower.priority).toBe('below-normal');
+
+    const byDefault = buildUnattendedBackupConfig({
+      sourceDiskIndex: 0,
+      sourcePartitions: [2],
+      destinationPath: 'D:\\bk',
+      compressionLevel: 3,
+      verificationEnabled: true,
+      incremental: false
+    });
+    expect(byDefault.priority).toBe('normal');
+  });
 });
 
 describe('buildSchTasksArgs', () => {

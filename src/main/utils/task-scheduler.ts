@@ -6,6 +6,7 @@ import * as os from 'os';
 import { logger } from './logger';
 import { encryptSecret } from './secret-store';
 import { windowsPowerShellEnv } from './powershell-env';
+import { JobPriority, normalizeJobPriority } from './process-priority';
 
 /**
  * `electron` is required lazily so the WinPE CLI (plain node.exe) can load this
@@ -402,6 +403,8 @@ export function buildUnattendedBackupConfig(schedule: {
   /** VSS snapshot consistency: 'application' (default) or crash-consistent fast path. */
   vssConsistency?: 'application' | 'crash';
   passphrase?: string;
+  /** CPU priority for the elevated helper (default normal). */
+  priority?: JobPriority;
 }): Record<string, unknown> {
   const config: Record<string, unknown> = {
     sourceDiskIndex: schedule.sourceDiskIndex,
@@ -424,6 +427,7 @@ export function buildUnattendedBackupConfig(schedule: {
       ? { usnFullScanThreshold: schedule.usnFullScanThreshold }
       : {}),
     ...(schedule.vssConsistency === 'crash' ? { vssConsistency: 'crash' } : {}),
+    priority: normalizeJobPriority(schedule.priority),
     // For incremental: omit baseImagePath - the CLI resolves it dynamically
     // via findNewestImage() so each run picks up the latest chain.
   };
@@ -458,6 +462,8 @@ export async function registerUnattendedBackupTask(
     usnFullScanThreshold?: number;
     vssConsistency?: 'application' | 'crash';
     passphrase?: string;
+    /** CPU priority for the elevated helper (default normal). */
+    priority?: JobPriority;
   }
 ): Promise<void> {
   const taskDir = getUnattendedTaskDir();

@@ -892,6 +892,7 @@ OPBS.exe --cli verify D:\OPBS\img_0_1746300000000.opbs --passphrase secret
 OPBS.exe --cli backup job-backup.json
 OPBS.exe --cli restore job-restore.json
 OPBS.exe --cli restore job-restore.json --threads 4
+OPBS.exe --cli backup job-backup.json --priority below-normal
 OPBS.exe --cli prune D:\OPBS --keep-full 3 --keep-deltas 3 --dry-run
 OPBS.exe --cli health 0
 OPBS.exe --cli new-config example.json
@@ -938,6 +939,13 @@ Example `job-backup.json`:
 `compressionType` is `"zstd"` (default recommendation) or `"deflate"`;
 `compressionThreads` (0 = synchronous, 1+ = multithreaded) is optional and
 defaults to a sensible count on the app path.
+
+`priority` (config key, or `--priority` on `backup`, `restore`, `clone` and
+`drill`) is `"normal"` (default), `"below-normal"` or `"idle"`. It sets the CPU
+priority of the job process, which also covers its worker threads. Matching the
+same option in **Settings → Backup Defaults**, lowering it leaves more CPU for
+other work while a job runs; it can make the job itself take longer when the
+machine is busy and does not change the image or its contents.
 
 These config files can be written by hand, generated as templates with
 `--cli new-config`, or built from a form in the GUI: **sidebar → Config Builder**

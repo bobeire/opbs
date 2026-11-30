@@ -1,3 +1,5 @@
+import type { JobPriority } from '../utils/process-priority';
+
 export type ReadSource = 'volume' | 'physical';
 
 export type VssConsistency = 'application' | 'crash';
@@ -108,6 +110,8 @@ export interface ResumeCheckpoint {
 
 export interface ImagingJob {
   type: 'backup';
+  /** CPU priority applied by the helper before any work (absent = normal). */
+  priority?: JobPriority;
   imagePath: string;
   blockSize: number;
   compressionLevel: number;
@@ -203,6 +207,8 @@ export interface RestoreTarget {
 
 export interface RestoreJob {
   type: 'restore';
+  /** CPU priority applied by the helper before any work (absent = normal). */
+  priority?: JobPriority;
   imagePath: string;
   verifyBeforeWrite: boolean;
   targets: RestoreTarget[];
@@ -361,6 +367,8 @@ export interface RestoreJobResult {
  *  onto another local disk (optionally laying a fresh partition table). */
 export interface CloneJob {
   type: 'clone';
+  /** CPU priority applied by the helper before any work (absent = normal). */
+  priority?: JobPriority;
   sourceDiskIndex: number;
   /** Source partitions to clone. */
   partitions: ImagingPartition[];

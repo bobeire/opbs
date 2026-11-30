@@ -573,6 +573,7 @@ export class BackupScheduler {
         verifyBeforeWrite: config.verifyBeforeWrite !== false,
         applyDeltas: true,
         compressionThreads: 0,
+        priority: this.settingsManager.getSettings().jobPriority,
         ...(picked.encrypted && config.passphrase ? { passphrase: config.passphrase } : {})
       };
       fs.writeFileSync(configPath, JSON.stringify(drillConfig));
@@ -1098,7 +1099,8 @@ export class BackupScheduler {
         ? { usnFullScanThreshold: config.usnFullScanThreshold }
         : {}),
       ...(baseImagePath ? { baseImagePath } : {}),
-      ...(config.passphrase ? { passphrase: config.passphrase } : {})
+      ...(config.passphrase ? { passphrase: config.passphrase } : {}),
+      priority: settings.jobPriority
     };
 
     try {

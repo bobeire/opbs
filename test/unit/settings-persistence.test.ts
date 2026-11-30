@@ -115,4 +115,14 @@ describe('settings persistence', () => {
     expect(fs.readdirSync(path.dirname(file)).some((f) => f.endsWith('.tmp'))).toBe(false);
     expect(() => JSON.parse(fs.readFileSync(file, 'utf-8'))).not.toThrow();
   });
+
+  it('backfills an unknown job priority to normal', async () => {
+    const file = await settingsPath();
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({ jobPriority: 'turbo' }));
+
+    const { SettingsManager } = await import('../../src/main/utils/settings-manager');
+    const manager = new SettingsManager();
+    expect(manager.getSettings().jobPriority).toBe('normal');
+  });
 });

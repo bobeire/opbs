@@ -29,6 +29,7 @@ import { buildRestoreTablePlan, RestoreTableOptions, RestoreTablePlan } from './
 import { launchElevatedJob } from '../helper/launcher';
 import { logger } from '../utils/logger';
 import { VirtualDiskTarget, resolveVirtualDiskSize } from '../utils/virtual-disk';
+import { JobPriority, normalizeJobPriority } from '../utils/process-priority';
 
 export { resolveImageChain };
 
@@ -91,6 +92,8 @@ export interface RestoreJobConfig {
    * so free space cannot retain post-backup data. Defaults to true.
    */
   clearFreeSpace?: boolean;
+  /** CPU priority for the elevated helper (default normal). */
+  priority?: JobPriority;
 }
 
 export interface RestoreCoordinator {
@@ -704,6 +707,7 @@ export class RestoreEngine implements RestoreCoordinator {
 
     return {
       type: 'restore',
+      priority: normalizeJobPriority(config.priority),
       // The primary source is always the chain ROOT: resolveImageChain is
       // root-first and job-runner applies sources in order (later deltas
       // overwrite). Picking a delta as imagePath must not demote it to the
