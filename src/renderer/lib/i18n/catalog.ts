@@ -9,6 +9,7 @@
  */
 export const en = {
   'app.tagline': 'Open Pickle Backup System',
+  'app.loadingPage': 'Loading…',
 
   'nav.home': 'Home',
   'nav.dashboard': 'Dashboard',

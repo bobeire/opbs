@@ -292,6 +292,9 @@ test(
       expect((await activeNav.textContent()) ?? '').toMatch(target.label);
       const content = win.locator('.main-content');
       await content.waitFor({ state: 'visible' });
+      // Pages are lazy-loaded into the main content, so wait for the target
+      // page's heading before asserting that its content rendered.
+      await content.locator('h1', { hasText: target.heading }).first().waitFor({ state: 'visible' });
       expect((await content.textContent()) ?? '').toMatch(target.heading);
 
       // Passphrase UI (discussion #8): wherever a secret field is on screen,

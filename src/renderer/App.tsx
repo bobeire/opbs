@@ -1,27 +1,30 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import Dashboard from './components/Dashboard';
-import BackupWizard from './components/BackupWizard';
-import RestoreWizard from './components/RestoreWizard';
-import MigrateWizard from './components/MigrateWizard';
-import Settings from './components/Settings';
-import Schedules from './components/Schedules';
-import ConfigBuilder from './components/ConfigBuilder';
-import VssView from './components/VssView';
-import BrowseView from './components/BrowseView';
-import MediaView from './components/MediaView';
-import LogViewer from './components/LogViewer';
-import NetworkView from './components/NetworkView';
-import PartitionCopy from './components/PartitionCopy';
-import DiskTools from './components/DiskTools';
-import Repositories from './components/Repositories';
-import FileBackupView from './components/FileBackupView';
 import ToastHost from './components/ToastHost';
 import AdkPrompt from './components/AdkPrompt';
 import SplashScreen from './components/SplashScreen';
-import StandardHome from './components/StandardHome';
 import { applyTheme } from './lib/theme';
 import { normalizeInterfaceMode, type InterfaceMode } from './lib/interface-mode';
 import { useI18n } from './lib/i18n/I18nProvider';
+
+// Pages load on first visit so the startup bundle stays focused on the shell
+// and dashboard. Each import is a separate renderer chunk.
+const BackupWizard = lazy(() => import('./components/BackupWizard'));
+const RestoreWizard = lazy(() => import('./components/RestoreWizard'));
+const MigrateWizard = lazy(() => import('./components/MigrateWizard'));
+const Settings = lazy(() => import('./components/Settings'));
+const Schedules = lazy(() => import('./components/Schedules'));
+const ConfigBuilder = lazy(() => import('./components/ConfigBuilder'));
+const VssView = lazy(() => import('./components/VssView'));
+const BrowseView = lazy(() => import('./components/BrowseView'));
+const MediaView = lazy(() => import('./components/MediaView'));
+const LogViewer = lazy(() => import('./components/LogViewer'));
+const NetworkView = lazy(() => import('./components/NetworkView'));
+const PartitionCopy = lazy(() => import('./components/PartitionCopy'));
+const DiskTools = lazy(() => import('./components/DiskTools'));
+const Repositories = lazy(() => import('./components/Repositories'));
+const FileBackupView = lazy(() => import('./components/FileBackupView'));
+const StandardHome = lazy(() => import('./components/StandardHome'));
 
 type Page =
   | 'dashboard'
@@ -600,7 +603,9 @@ function App() {
       </nav>
       
       <main className="main-content">
-        {renderPage()}
+        <Suspense fallback={<div className="loading">{t('app.loadingPage')}</div>}>
+          {renderPage()}
+        </Suspense>
       </main>
 
       <ToastHost />
