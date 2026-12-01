@@ -372,7 +372,9 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
       await window.electronAPI.registerHelperTask();
       setHelperTaskRegistered(true);
     } catch (e: unknown) {
-      setHelperTaskError(e instanceof Error ? e.message : 'Registration failed');
+      setHelperTaskError(
+        e instanceof Error ? e.message : t('settings.elevation.registrationFailed')
+      );
     } finally {
       setHelperTaskLoading(false);
     }
@@ -479,7 +481,10 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
       const result = await window.electronAPI.verifyS3();
       setS3Result(result.ok ? { ok: true, count: result.keys?.length ?? 0 } : { ok: false, error: result.error });
     } catch (e: unknown) {
-      setS3Result({ ok: false, error: e instanceof Error ? e.message : 'Connection failed' });
+      setS3Result({
+        ok: false,
+        error: e instanceof Error ? e.message : t('settings.common.connectionFailedBare')
+      });
     } finally {
       setS3Checking(false);
     }
@@ -494,7 +499,10 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
       const result = await window.electronAPI.verifySftp();
       setSftpResult(result.ok ? { ok: true, count: result.count ?? 0 } : { ok: false, error: result.error });
     } catch (e: unknown) {
-      setSftpResult({ ok: false, error: e instanceof Error ? e.message : 'Connection failed' });
+      setSftpResult({
+        ok: false,
+        error: e instanceof Error ? e.message : t('settings.common.connectionFailedBare')
+      });
     } finally {
       setSftpChecking(false);
     }
@@ -509,7 +517,10 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
       const result = await window.electronAPI.verifyFtp();
       setFtpResult(result.ok ? { ok: true, count: result.count ?? 0 } : { ok: false, error: result.error });
     } catch (e: unknown) {
-      setFtpResult({ ok: false, error: e instanceof Error ? e.message : 'Connection failed' });
+      setFtpResult({
+        ok: false,
+        error: e instanceof Error ? e.message : t('settings.common.connectionFailedBare')
+      });
     } finally {
       setFtpChecking(false);
     }
@@ -519,9 +530,15 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
     setExportResult(null);
     const res = await window.electronAPI.exportSettings();
     if (res.ok) {
-      setExportResult({ ok: true, message: `Exported to ${res.path}` });
+      setExportResult({
+        ok: true,
+        message: t('settings.settingsBackup.exported', { path: String(res.path) })
+      });
     } else if (!res.canceled) {
-      setExportResult({ ok: false, message: res.error ?? 'Export failed' });
+      setExportResult({
+        ok: false,
+        message: res.error ?? t('settings.settingsBackup.exportFailed')
+      });
     }
   };
 
@@ -533,9 +550,12 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
       setSettings(merged);
       onInterfaceModeSaved?.(merged.interfaceMode);
       setHasChanges(false);
-      setImportResult({ ok: true, message: 'Settings imported.' });
+      setImportResult({ ok: true, message: t('settings.settingsBackup.imported') });
     } else if (!res.canceled) {
-      setImportResult({ ok: false, message: res.error ?? 'Import failed' });
+      setImportResult({
+        ok: false,
+        message: res.error ?? t('settings.settingsBackup.importFailed')
+      });
     }
   };
 
@@ -616,35 +636,34 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
       </div>
 
       <div className="settings-section">
-        <h2>Backup Defaults</h2>
+        <h2>{t('settings.backupDefaults.title')}</h2>
         
         <div className="setting-item">
-          <label>Default Compression Level:</label>
+          <label>{t('settings.backupDefaults.compression')}</label>
           <select
             value={settings.defaultCompression}
             onChange={(e) => handleChange('defaultCompression', parseInt(e.target.value))}
           >
-            <option value={0}>None</option>
-            <option value={1}>Fast</option>
-            <option value={3}>Balanced</option>
-            <option value={6}>Best</option>
-            <option value={9}>Maximum</option>
+            <option value={0}>{t('settings.backupDefaults.compression.none')}</option>
+            <option value={1}>{t('settings.backupDefaults.compression.fast')}</option>
+            <option value={3}>{t('settings.backupDefaults.compression.balanced')}</option>
+            <option value={6}>{t('settings.backupDefaults.compression.best')}</option>
+            <option value={9}>{t('settings.backupDefaults.compression.maximum')}</option>
           </select>
         </div>
         
         <div className="setting-item">
-          <label>Disk Job Priority:</label>
+          <label>{t('settings.backupDefaults.jobPriority')}</label>
           <select
             value={settings.jobPriority}
             onChange={(e) => handleChange('jobPriority', e.target.value as Settings['jobPriority'])}
           >
-            <option value="normal">Normal — default priority</option>
-            <option value="below-normal">Below normal — keep the PC responsive</option>
-            <option value="idle">Idle — use only spare CPU</option>
+            <option value="normal">{t('settings.backupDefaults.jobPriority.normal')}</option>
+            <option value="below-normal">{t('settings.backupDefaults.jobPriority.belowNormal')}</option>
+            <option value="idle">{t('settings.backupDefaults.jobPriority.idle')}</option>
           </select>
           <div className="setting-help">
-            Lowers the CPU priority of disk backup, restore, clone and drill jobs while they run. It can make
-            them take longer when other apps are busy; it does not change the data written or saved.
+            {t('settings.backupDefaults.jobPriority.help')}
           </div>
         </div>
 
@@ -655,43 +674,43 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
               checked={settings.defaultVerification}
               onChange={(e) => handleChange('defaultVerification', e.target.checked)}
             />
-            Enable verification by default
+            {t('settings.backupDefaults.verify')}
           </label>
         </div>
         
         <div className="setting-item">
-          <label>Default Backup Location:</label>
+          <label>{t('settings.backupDefaults.location')}</label>
           <div className="path-input">
             <input
               type="text"
               value={settings.backupLocation}
               readOnly
-              placeholder="Select a folder..."
+              placeholder={t('settings.common.selectFolder')}
             />
-            <button onClick={handleSelectBackupLocation}>Browse</button>
+            <button onClick={handleSelectBackupLocation}>{t('settings.common.browse')}</button>
           </div>
         </div>
       </div>
       
       <div className="settings-section">
-        <h2>Logging</h2>
+        <h2>{t('settings.logging.title')}</h2>
         
         <div className="setting-item">
-          <label>Log Level:</label>
+          <label>{t('settings.logging.level')}</label>
           <select
             value={settings.logLevel}
             onChange={(e) => handleChange('logLevel', e.target.value as Settings['logLevel'])}
           >
-            <option value="debug">Debug</option>
-            <option value="info">Info</option>
-            <option value="warn">Warning</option>
-            <option value="error">Error</option>
+            <option value="debug">{t('settings.logging.debug')}</option>
+            <option value="info">{t('settings.logging.info')}</option>
+            <option value="warn">{t('settings.logging.warn')}</option>
+            <option value="error">{t('settings.logging.error')}</option>
           </select>
         </div>
       </div>
       
       <div className="settings-section">
-        <h2>Retention</h2>
+        <h2>{t('settings.retention.title')}</h2>
         
         <div className="setting-item">
           <label className="checkbox-label">
@@ -700,14 +719,14 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
               checked={settings.autoCleanup}
               onChange={(e) => handleChange('autoCleanup', e.target.checked)}
             />
-            Enable automatic cleanup of old backups
+            {t('settings.retention.autoCleanup')}
           </label>
         </div>
         
         {settings.autoCleanup && (
           <>
             <div className="setting-item">
-              <label>Keep backups for (days):</label>
+              <label>{t('settings.retention.keepDays')}</label>
               <input
                 type="number"
                 value={settings.retentionDays}
@@ -717,7 +736,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
               />
             </div>
             <div className="setting-item">
-              <label>Full chains to keep:</label>
+              <label>{t('settings.retention.keepFull')}</label>
               <input
                 type="number"
                 value={settings.keepFull}
@@ -727,7 +746,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
               />
             </div>
             <div className="setting-item">
-              <label>Trailing deltas per chain:</label>
+              <label>{t('settings.retention.keepDeltas')}</label>
               <input
                 type="number"
                 value={settings.keepDeltasPerFull}
@@ -741,9 +760,9 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
       </div>
 
       <div className="settings-section">
-        <h2>Chain Compaction</h2>
+        <h2>{t('settings.compaction.title')}</h2>
         <div className="setting-item">
-          <label>Auto-compact after backup (deltas, 0 = off):</label>
+          <label>{t('settings.compaction.afterBackup')}</label>
           <input
             type="number"
             value={settings.compactAfterDeltas}
@@ -753,37 +772,34 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
           />
         </div>
         <p className="field-hint">
-          When a scheduled backup leaves a chain with at least this many deltas, flatten it into a
-          single verified image before retention runs. The old chain members are removed after the
-          new image is in place. 0 disables automatic compaction.
+          {t('settings.compaction.help')}
         </p>
       </div>
       
       <div className="settings-section">
-        <h2>Backup Elevation</h2>
+        <h2>{t('settings.elevation.title')}</h2>
         <p className="field-hint">
-          Backups need raw disk access and VSS, which require elevation. Register
-          the OPBS Helper task once — backups and scheduled backups then run
-          elevated without a UAC prompt.
+          {t('settings.elevation.help')}
         </p>
 
         <div className="setting-item">
           {helperTaskRegistered ? (
             <p className="success-message" style={{ margin: 0, padding: '8px 12px' }}>
-              OPBS Helper task is registered. Backups run without UAC prompts.
+              {t('settings.elevation.registered')}
             </p>
           ) : (
             <>
               <p className="field-hint" style={{ marginBottom: 8 }}>
-                Not registered — every backup triggers a UAC prompt. Scheduled
-                backups at 2am will fail if nobody is at the machine.
+                {t('settings.elevation.notRegistered')}
               </p>
               <button
                 className="btn-primary"
                 onClick={registerHelperTask}
                 disabled={helperTaskLoading}
               >
-                {helperTaskLoading ? 'Registering...' : 'Register Helper Task (one-time UAC)'}
+                {helperTaskLoading
+                  ? t('settings.elevation.registering')
+                  : t('settings.elevation.register')}
               </button>
               {helperTaskError && <p className="error-message" style={{ marginTop: 8 }}>{helperTaskError}</p>}
             </>
@@ -792,11 +808,9 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
       </div>
       
       <div className="settings-section">
-        <h2>Scheduled Verification</h2>
+        <h2>{t('settings.verification.title')}</h2>
         <p className="field-hint">
-          Verifies images on a schedule while the app is running (no elevation needed).
-          For always-on headless verification or backups, register a Windows Task
-          Scheduler task from the CLI instead.
+          {t('settings.verification.help')}
         </p>
 
         <div className="setting-item">
@@ -811,14 +825,14 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                 })
               }
             />
-            Enable scheduled verification
+            {t('settings.verification.enable')}
           </label>
         </div>
 
         {settings.scheduledVerification.enabled && (
           <>
             <div className="setting-item">
-              <label>When to run:</label>
+              <label>{t('settings.common.when')}</label>
               <SchedulePicker
                 value={settings.scheduledVerification.cronExpression}
                 onChange={(cronExpression) =>
@@ -830,7 +844,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
               />
             </div>
             <div className="setting-item">
-              <label>Images to check:</label>
+              <label>{t('settings.verification.images')}</label>
               <select
                 value={settings.scheduledVerification.scope}
                 onChange={(e) =>
@@ -840,20 +854,20 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                   })
                 }
               >
-                <option value="newest">Newest image</option>
-                <option value="all">All images</option>
+                <option value="newest">{t('settings.common.newestImage')}</option>
+                <option value="all">{t('settings.common.allImages')}</option>
               </select>
             </div>
             <div className="setting-item">
-              <label>Backup directory:</label>
+              <label>{t('settings.common.backupDirectory')}</label>
               <div className="path-input">
                 <input
                   type="text"
                   value={settings.scheduledVerification.destinationPath}
                   readOnly
-                  placeholder="Select a folder..."
+                  placeholder={t('settings.common.selectFolder')}
                 />
-                <button onClick={handleSelectVerificationDir}>Browse</button>
+                <button onClick={handleSelectVerificationDir}>{t('settings.common.browse')}</button>
               </div>
             </div>
             <div className="setting-item">
@@ -868,7 +882,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                     })
                   }
                 />
-                Notify on verification failure
+                {t('settings.verification.notifyFailure')}
               </label>
             </div>
           </>
@@ -876,13 +890,11 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
       </div>
 
       <div className="settings-section">
-        <h2>Scheduled Restore Drills</h2>
+        <h2>{t('settings.drill.title')}</h2>
         <p className="field-hint">
-          Periodically restores the newest unencrypted backup in a directory onto a
-          scratch disk, reads it back from the disk, and validates the filesystems.
-          This proves "restores work" end to end — restoring is the part you only
-          find out about at the worst moment. <strong>Destructive:</strong> the
-          target disk is overwritten, so dedicate a scratch disk you can afford to lose.
+          {t('settings.drill.helpBefore')}
+          <strong>{t('settings.drill.helpStrong')}</strong>
+          {t('settings.drill.helpAfter')}
         </p>
 
         <div className="setting-item">
@@ -897,14 +909,14 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                 })
               }
             />
-            Enable scheduled restore drills
+            {t('settings.drill.enable')}
           </label>
         </div>
 
         {settings.scheduledDrill.enabled && (
           <>
             <div className="setting-item">
-              <label>When to run:</label>
+              <label>{t('settings.common.when')}</label>
               <SchedulePicker
                 value={settings.scheduledDrill.cronExpression}
                 onChange={(cronExpression) =>
@@ -916,19 +928,19 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
               />
             </div>
             <div className="setting-item">
-              <label>Backup directory:</label>
+              <label>{t('settings.common.backupDirectory')}</label>
               <div className="path-input">
                 <input
                   type="text"
                   value={settings.scheduledDrill.destinationPath}
                   readOnly
-                  placeholder="Select the folder with the image to drill..."
+                  placeholder={t('settings.drill.directoryPlaceholder')}
                 />
-                <button onClick={handleSelectDrillDir}>Browse</button>
+                <button onClick={handleSelectDrillDir}>{t('settings.common.browse')}</button>
               </div>
             </div>
             <div className="setting-item">
-              <label>Image passphrase (leave empty if images are not encrypted):</label>
+              <label>{t('settings.common.imagePassphrase')}</label>
               <PassphraseInput
                 value={settings.scheduledDrill.passphrase ?? ''}
                 onChange={(v) =>
@@ -937,12 +949,12 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                     passphrase: v
                   })
                 }
-                placeholder="Lets drills restore encrypted images"
-                ariaLabel="Scheduled drill image passphrase"
+                placeholder={t('settings.drill.passphrasePlaceholder')}
+                ariaLabel={t('settings.drill.passphraseAria')}
               />
             </div>
             <div className="setting-item">
-              <label>Target (scratch) disk — will be overwritten:</label>
+              <label>{t('settings.drill.target')}</label>
               <select
                 value={settings.scheduledDrill.targetDiskIndex}
                 onChange={(e) =>
@@ -954,7 +966,11 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
               >
                 {disks.map((disk) => (
                   <option key={disk.index} value={disk.index}>
-                    Disk {disk.index} — {disk.model || 'unknown'} ({formatSize(disk.size)})
+                    {t('settings.drill.diskOption', {
+                      index: disk.index,
+                      model: disk.model || t('settings.common.unknown'),
+                      size: formatSize(disk.size)
+                    })}
                   </option>
                 ))}
               </select>
@@ -971,7 +987,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                     })
                   }
                 />
-                Verify the chain before writing
+                {t('settings.drill.verifyBeforeWrite')}
               </label>
             </div>
             <div className="setting-item">
@@ -986,7 +1002,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                     })
                   }
                 />
-                Notify when a drill fails
+                {t('settings.common.notifyDrillFailure')}
               </label>
             </div>
           </>
@@ -994,13 +1010,13 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
       </div>
 
       <div className="settings-section">
-        <h2>Scheduled Migration Drills</h2>
+        <h2>{t('settings.migrateDrill.title')}</h2>
         <p className="field-hint">
-          Periodically builds a dry-run migration plan (<code>migrate plan</code> — the
-          same thing the Migrate wizard runs) against the newest backup image in a
-          directory, for the profile you name below. <strong>Read-only:</strong> nothing
-          is ever written — the drill only proves the image still yields a complete,
-          refusal-free plan while it is still a backup you could migrate from.
+          {t('settings.migrateDrill.helpBefore')}
+          <code>migrate plan</code>
+          {t('settings.migrateDrill.helpMid')}
+          <strong>{t('settings.migrateDrill.helpStrong')}</strong>
+          {t('settings.migrateDrill.helpAfter')}
         </p>
 
         <div className="setting-item">
@@ -1015,14 +1031,14 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                 })
               }
             />
-            Enable scheduled migration drills
+            {t('settings.migrateDrill.enable')}
           </label>
         </div>
 
         {settings.scheduledMigrateDrill.enabled && (
           <>
             <div className="setting-item">
-              <label>When to run:</label>
+              <label>{t('settings.common.when')}</label>
               <SchedulePicker
                 value={settings.scheduledMigrateDrill.cronExpression}
                 onChange={(cronExpression) =>
@@ -1034,19 +1050,19 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
               />
             </div>
             <div className="setting-item">
-              <label>Backup directory:</label>
+              <label>{t('settings.common.backupDirectory')}</label>
               <div className="path-input">
                 <input
                   type="text"
                   value={settings.scheduledMigrateDrill.destinationPath}
                   readOnly
-                  placeholder="Select the folder with the image to drill..."
+                  placeholder={t('settings.drill.directoryPlaceholder')}
                 />
-                <button onClick={handleSelectMigrateDrillDir}>Browse</button>
+                <button onClick={handleSelectMigrateDrillDir}>{t('settings.common.browse')}</button>
               </div>
             </div>
             <div className="setting-item">
-              <label>Profile to plan for:</label>
+              <label>{t('settings.migrateDrill.profile')}</label>
               <input
                 type="text"
                 value={settings.scheduledMigrateDrill.profile}
@@ -1056,11 +1072,11 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                     profile: e.target.value
                   })
                 }
-                placeholder="e.g. rober (a user under Users/ in the image)"
+                placeholder={t('settings.migrateDrill.profilePlaceholder')}
               />
             </div>
             <div className="setting-item">
-              <label>Image passphrase (leave empty if images are not encrypted):</label>
+              <label>{t('settings.common.imagePassphrase')}</label>
               <PassphraseInput
                 value={settings.scheduledMigrateDrill.passphrase ?? ''}
                 onChange={(v) =>
@@ -1069,8 +1085,8 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                     passphrase: v
                   })
                 }
-                placeholder="Lets drills plan against encrypted images"
-                ariaLabel="Scheduled migrate drill image passphrase"
+                placeholder={t('settings.migrateDrill.passphrasePlaceholder')}
+                ariaLabel={t('settings.migrateDrill.passphraseAria')}
               />
             </div>
             <div className="setting-item">
@@ -1085,18 +1101,25 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                     })
                   }
                 />
-                Notify when a drill fails
+                {t('settings.common.notifyDrillFailure')}
               </label>
             </div>
             {settings.scheduledMigrateDrill.destinationPath && (
               <p className="field-hint">
                 {migrateDrillLast
-                  ? `Last drill: ${migrateDrillLast.ok ? 'PASSED' : 'FAILED'} — ${new Date(migrateDrillLast.at).toLocaleString()}`
-                  : 'No migration drills recorded yet.'}
+                  ? t(
+                      migrateDrillLast.ok
+                        ? 'settings.migrateDrill.lastPassed'
+                        : 'settings.migrateDrill.lastFailed',
+                      { at: new Date(migrateDrillLast.at).toLocaleString() }
+                    )
+                  : t('settings.migrateDrill.none')}
                 {migrateDrillLast && migrateDrillLast.ok && typeof migrateDrillLast.plannedFiles === 'number' && (
-                  <> — {migrateDrillLast.plannedFiles} file(s) planned</>
+                  <>{t('settings.migrateDrill.plannedFiles', { count: migrateDrillLast.plannedFiles })}</>
                 )}
-                {migrateDrillLast && !migrateDrillLast.ok && migrateDrillLast.error ? ` — ${migrateDrillLast.error}` : ''}
+                {migrateDrillLast && !migrateDrillLast.ok && migrateDrillLast.error
+                  ? t('settings.migrateDrill.error', { error: migrateDrillLast.error })
+                  : ''}
               </p>
             )}
           </>
@@ -1104,12 +1127,11 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
       </div>
 
       <div className="settings-section">
-        <h2>Scheduled Scrub</h2>
+        <h2>{t('settings.scrub.title')}</h2>
         <p className="field-hint">
-          Self-healing against bit-rot: read back every block of every image on
-          a schedule and rebuild any corrupted block from the XOR parity
-          sidecar (<code>.opar</code>) written automatically after each backup.
-          A block is repaired — not just reported — whenever parity exists.
+          {t('settings.scrub.helpBefore')}
+          <code>.opar</code>
+          {t('settings.scrub.helpAfter')}
         </p>
 
         <div className="setting-item">
@@ -1124,14 +1146,14 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                 })
               }
             />
-            Enable scheduled scrub
+            {t('settings.scrub.enable')}
           </label>
         </div>
 
         {settings.scheduledScrub.enabled && (
           <>
             <div className="setting-item">
-              <label>When to run:</label>
+              <label>{t('settings.common.when')}</label>
               <SchedulePicker
                 value={settings.scheduledScrub.cronExpression}
                 onChange={(cronExpression) =>
@@ -1143,19 +1165,19 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
               />
             </div>
             <div className="setting-item">
-              <label>Backup directory:</label>
+              <label>{t('settings.common.backupDirectory')}</label>
               <div className="path-input">
                 <input
                   type="text"
                   value={settings.scheduledScrub.destinationPath}
                   readOnly
-                  placeholder="Select the folder with images to scrub..."
+                  placeholder={t('settings.scrub.folderPlaceholder')}
                 />
-                <button onClick={handleSelectScrubDir}>Browse</button>
+                <button onClick={handleSelectScrubDir}>{t('settings.common.browse')}</button>
               </div>
             </div>
             <div className="setting-item">
-              <label>Scope:</label>
+              <label>{t('settings.scrub.scope')}</label>
               <select
                 value={settings.scheduledScrub.scope}
                 onChange={(e) =>
@@ -1165,8 +1187,8 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                   })
                 }
               >
-                <option value="all">All images</option>
-                <option value="newest">Newest image only</option>
+                <option value="all">{t('settings.scrub.scopeAll')}</option>
+                <option value="newest">{t('settings.scrub.scopeNewest')}</option>
               </select>
             </div>
             <div className="setting-item">
@@ -1181,7 +1203,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                     })
                   }
                 />
-                Repair corrupted blocks from parity when available
+                {t('settings.scrub.repair')}
               </label>
             </div>
             <div className="setting-item">
@@ -1196,7 +1218,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                     })
                   }
                 />
-                Notify when a scrub still reports failures
+                {t('settings.scrub.notifyFailure')}
               </label>
             </div>
           </>
@@ -1204,12 +1226,11 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
       </div>
 
       <div className="settings-section">
-        <h2>Image protection</h2>
+        <h2>{t('settings.imageProtection.title')}</h2>
         <p className="field-hint">
-          Opt-in monitoring for an OPBS repository (not a plain backup folder). A quick,
-          read-only sentinel checks the signed journal and file metadata on startup and
-          on an interval; a scheduled full <code>repo verify</code> reads and hashes the
-          images. Nothing here repairs, unlocks, prunes or deletes anything.
+          {t('settings.imageProtection.helpBefore')}
+          <code>repo verify</code>
+          {t('settings.imageProtection.helpAfter')}
         </p>
 
         <div className="setting-item">
@@ -1224,26 +1245,26 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                 })
               }
             />
-            Enable image protection
+            {t('settings.imageProtection.enable')}
           </label>
         </div>
 
         {settings.imageProtection.enabled && (
           <>
             <div className="setting-item">
-              <label>Repository directory:</label>
+              <label>{t('settings.imageProtection.repoDir')}</label>
               <div className="path-input">
                 <input
                   type="text"
                   value={settings.imageProtection.repoDir}
                   readOnly
-                  placeholder="Select the OPBS repository to monitor..."
+                  placeholder={t('settings.imageProtection.repoPlaceholder')}
                 />
-                <button onClick={handleSelectRepoDir}>Browse</button>
+                <button onClick={handleSelectRepoDir}>{t('settings.common.browse')}</button>
               </div>
             </div>
             <div className="setting-item">
-              <label>Quick check interval (minutes, 5–1440):</label>
+              <label>{t('settings.imageProtection.interval')}</label>
               <input
                 type="number"
                 min={5}
@@ -1258,7 +1279,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
               />
             </div>
             <div className="setting-item">
-              <label>Full verification cron:</label>
+              <label>{t('settings.imageProtection.cron')}</label>
               <input
                 type="text"
                 value={settings.imageProtection.verifyCronExpression}
@@ -1268,17 +1289,17 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                     verifyCronExpression: e.target.value
                   })
                 }
-                placeholder="0 3 * * * (daily at 03:00)"
+                placeholder={t('settings.imageProtection.cronPlaceholder')}
               />
             </div>
             <div className="setting-item">
-              <label>Repository passphrase (only for passphrase-keyed repos):</label>
+              <label>{t('settings.imageProtection.passphrase')}</label>
               <PassphraseInput
                 value={settings.imageProtection.passphrase ?? ''}
                 onChange={(value) =>
                   handleChange('imageProtection', { ...settings.imageProtection, passphrase: value })
                 }
-                ariaLabel="Image protection repository passphrase"
+                ariaLabel={t('settings.imageProtection.passphraseAria')}
               />
             </div>
             <div className="setting-item">
@@ -1293,7 +1314,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                     })
                   }
                 />
-                Notify me if a check fails (uses the Notification settings)
+                {t('settings.imageProtection.notifyFailure')}
               </label>
             </div>
             <div className="setting-item">
@@ -1302,19 +1323,36 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                 onClick={() => void handleImageProtectionCheck()}
                 disabled={imageCheckRunning || !settings.imageProtection.repoDir}
               >
-                {imageCheckRunning ? 'Checking…' : 'Check now (quick)'}
+                {imageCheckRunning
+                  ? t('settings.imageProtection.checking')
+                  : t('settings.imageProtection.checkNow')}
               </button>
             </div>
             {imageCheckResult && (
               <div className={imageCheckResult.ok ? 'success-message' : 'error-message'}>
                 <p>
                   {imageCheckResult.ok
-                    ? `Last check OK — ${imageCheckResult.filesChecked} file(s) checked, journal seq ${imageCheckResult.journalSeq}${imageCheckResult.baselineUpdated ? ' (baseline refreshed)' : ''}.`
-                    : `Last check FAILED — ${imageCheckResult.problems.length} problem(s).`}
+                    ? t(
+                        imageCheckResult.baselineUpdated
+                          ? 'settings.imageProtection.checkOkBaseline'
+                          : 'settings.imageProtection.checkOk',
+                        {
+                          files: imageCheckResult.filesChecked,
+                          seq: imageCheckResult.journalSeq
+                        }
+                      )
+                    : t('settings.imageProtection.checkFailed', {
+                        count: imageCheckResult.problems.length
+                      })}
                 </p>
                 {!imageCheckResult.ok &&
                   imageCheckResult.problems.slice(0, 5).map((problem, index) => (
-                    <p key={index}>[{problem.kind}] {problem.detail}</p>
+                    <p key={index}>
+                      {t('settings.imageProtection.problem', {
+                        kind: problem.kind,
+                        detail: problem.detail
+                      })}
+                    </p>
                   ))}
               </div>
             )}
@@ -1323,65 +1361,65 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
       </div>
 
       <div className="settings-section">
-        <h2>Cloud (S3)</h2>
+        <h2>{t('settings.s3.title')}</h2>
         <p className="field-hint">
-          Credentials for backing up to <code>s3://bucket/prefix</code> destinations.
-          The destination URI in the backup wizard still determines which bucket and
-          prefix are written; the profile here supplies the access keys, region and
-          endpoint. Any <code>AWS_ACCESS_KEY_ID</code>/<code>AWS_SECRET_ACCESS_KEY</code>
-          environment variables take precedence when set.
+          {t('settings.s3.helpBefore')}
+          <code>s3://bucket/prefix</code>
+          {t('settings.s3.helpMid')}
+          <code>AWS_ACCESS_KEY_ID</code>/<code>AWS_SECRET_ACCESS_KEY</code>
+          {t('settings.s3.helpAfter')}
         </p>
 
         <div className="setting-item">
-          <label>Region:</label>
+          <label>{t('settings.s3.region')}</label>
           <input
             type="text"
             value={settings.cloud.s3.region}
             onChange={(e) => handleS3Change('region', e.target.value)}
-            placeholder="us-east-1"
+            placeholder={t('settings.s3.regionPlaceholder')}
           />
         </div>
         <div className="setting-item">
-          <label>Endpoint (optional, custom/S3-compatible):</label>
+          <label>{t('settings.s3.endpoint')}</label>
           <input
             type="text"
             value={settings.cloud.s3.endpoint}
             onChange={(e) => handleS3Change('endpoint', e.target.value)}
-            placeholder="https://minio.local"
+            placeholder={t('settings.s3.endpointPlaceholder')}
           />
         </div>
         <div className="setting-item">
-          <label>Default bucket:</label>
+          <label>{t('settings.s3.bucket')}</label>
           <input
             type="text"
             value={settings.cloud.s3.bucket}
             onChange={(e) => handleS3Change('bucket', e.target.value)}
-            placeholder="my-backups"
+            placeholder={t('settings.s3.bucketPlaceholder')}
           />
         </div>
         <div className="setting-item">
-          <label>Default prefix:</label>
+          <label>{t('settings.s3.prefix')}</label>
           <input
             type="text"
             value={settings.cloud.s3.prefix}
             onChange={(e) => handleS3Change('prefix', e.target.value)}
-            placeholder="opbs/"
+            placeholder={t('settings.s3.prefixPlaceholder')}
           />
         </div>
         <div className="setting-item">
-          <label>Access Key ID:</label>
+          <label>{t('settings.s3.accessKey')}</label>
           <PassphraseInput
             value={settings.cloud.s3.accessKeyId}
             onChange={(v) => handleS3Change('accessKeyId', v)}
-            ariaLabel="S3 access key ID"
+            ariaLabel={t('settings.s3.accessKeyAria')}
           />
         </div>
         <div className="setting-item">
-          <label>Secret Access Key:</label>
+          <label>{t('settings.s3.secretKey')}</label>
           <PassphraseInput
             value={settings.cloud.s3.secretAccessKey}
             onChange={(v) => handleS3Change('secretAccessKey', v)}
-            ariaLabel="S3 secret access key"
+            ariaLabel={t('settings.s3.secretKeyAria')}
           />
         </div>
         <div className="setting-item">
@@ -1391,24 +1429,24 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
               checked={settings.cloud.s3.forcePathStyle}
               onChange={(e) => handleS3Change('forcePathStyle', e.target.checked)}
             />
-            Force path-style requests (MinIO and most S3-compatible endpoints)
+            {t('settings.s3.forcePathStyle')}
           </label>
         </div>
 
         <div className="setting-item">
-          <label>Object Lock (WORM) mode:</label>
+          <label>{t('settings.s3.objectLock')}</label>
           <select
             value={settings.cloud.s3.objectLockMode}
             onChange={(e) => handleS3Change('objectLockMode', e.target.value)}
           >
-            <option value="">Off</option>
-            <option value="GOVERNANCE">GOVERNANCE (bypassable by admins)</option>
-            <option value="COMPLIANCE">COMPLIANCE (cannot be shortened)</option>
+            <option value="">{t('settings.s3.objectLockOff')}</option>
+            <option value="GOVERNANCE">{t('settings.s3.objectLockGovernance')}</option>
+            <option value="COMPLIANCE">{t('settings.s3.objectLockCompliance')}</option>
           </select>
         </div>
         {settings.cloud.s3.objectLockMode && (
           <div className="setting-item">
-            <label>Lock retention (days):</label>
+            <label>{t('settings.s3.retention')}</label>
             <input
               type="number"
               min={1}
@@ -1424,53 +1462,55 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
           </div>
         )}
         <p className="field-hint">
-          When set, every object uploaded to an <code>s3://</code> destination (images, sidecars, manual chain
-          uploads) carries S3 Object Lock retention headers and becomes undeletable/unmodifiable in S3 for the
-          retention window — <strong>true WORM</strong>, even against a local admin. The bucket must have Object
-          Lock enabled (with or without a default retention); otherwise the upload fails with an S3 error.
+          {t('settings.s3.hintBefore')}
+          <code>s3://</code>
+          {t('settings.s3.hintMid')}
+          <strong>{t('settings.s3.hintStrong')}</strong>
+          {t('settings.s3.hintAfter')}
         </p>
 
         {s3Result && (
           s3Result.ok ? (
             <div className="success-message">
-              <p>Connected — {s3Result.count} key(s) listed in the default location.</p>
+              <p>{t('settings.cloud.connectedKeys', { count: s3Result.count ?? 0 })}</p>
             </div>
           ) : (
             <div className="error-message">
-              <p>Connection failed: {s3Result.error}</p>
+              <p>{t('settings.common.connectionFailed', { error: s3Result.error ?? '' })}</p>
             </div>
           )
         )}
 
         <div className="setting-item">
           <button className="btn-secondary" onClick={() => void handleTestS3()} disabled={s3Checking}>
-            {s3Checking ? 'Testing…' : 'Test Connection'}
+            {s3Checking
+              ? t('settings.common.testing')
+              : t('settings.common.testConnection')}
           </button>
         </div>
       </div>
 
       <div className="settings-section">
-        <h2>Cloud (SFTP)</h2>
+        <h2>{t('settings.sftp.title')}</h2>
         <p className="field-hint">
-          Credentials for backing up to <code>sftp://user@host/path</code> destinations.
-          The destination URI in the backup wizard still determines the host and
-          folder; the profile here supplies credentials and a fallback path. Any
+          {t('settings.sftp.helpBefore')}
+          <code>sftp://user@host/path</code>
+          {t('settings.sftp.helpMid')}
           <code>SFTP_USER</code>/<code>SFTP_PASSWORD</code>/<code>SFTP_PRIVATE_KEY</code>
-          environment variables take precedence when set. Private key may be a PEM
-          file path.
+          {t('settings.sftp.helpAfter')}
         </p>
 
         <div className="setting-item">
-          <label>Host:</label>
+          <label>{t('settings.common.host')}</label>
           <input
             type="text"
             value={settings.cloud.sftp.host}
             onChange={(e) => handleSftpChange('host', e.target.value)}
-            placeholder="backup.example.com"
+            placeholder={t('settings.common.hostPlaceholder')}
           />
         </div>
         <div className="setting-item">
-          <label>Port:</label>
+          <label>{t('settings.common.port')}</label>
           <input
             type="number"
             value={settings.cloud.sftp.port}
@@ -1478,7 +1518,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
           />
         </div>
         <div className="setting-item">
-          <label>Username:</label>
+          <label>{t('settings.common.username')}</label>
           <input
             type="text"
             value={settings.cloud.sftp.username}
@@ -1487,74 +1527,78 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
           />
         </div>
         <div className="setting-item">
-          <label>Password:</label>
+          <label>{t('settings.common.password')}</label>
           <PassphraseInput
             value={settings.cloud.sftp.password}
             onChange={(v) => handleSftpChange('password', v)}
-            ariaLabel="SFTP password"
+            ariaLabel={t('settings.sftp.passwordAria')}
           />
         </div>
         <div className="setting-item">
-          <label>Private key (PEM file path):</label>
+          <label>{t('settings.sftp.privateKey')}</label>
           <input
             type="text"
             value={settings.cloud.sftp.privateKey}
             onChange={(e) => handleSftpChange('privateKey', e.target.value)}
-            placeholder="C:\\keys\\backup_ed25519"
+            placeholder={t('settings.sftp.privateKeyPlaceholder')}
           />
         </div>
         <div className="setting-item">
-          <label>Default remote path:</label>
+          <label>{t('settings.common.remotePath')}</label>
           <input
             type="text"
             value={settings.cloud.sftp.remotePath}
             onChange={(e) => handleSftpChange('remotePath', e.target.value)}
-            placeholder="opbs"
+            placeholder={t('settings.common.remotePathPlaceholder')}
           />
         </div>
 
         {sftpResult && (
           sftpResult.ok ? (
             <div className="success-message">
-              <p>Connected — {sftpResult.count} file(s) listed in the default location.</p>
+              <p>{t('settings.cloud.connectedFiles', { count: sftpResult.count ?? 0 })}</p>
             </div>
           ) : (
             <div className="error-message">
-              <p>Connection failed: {sftpResult.error}</p>
+              <p>{t('settings.common.connectionFailed', { error: sftpResult.error ?? '' })}</p>
             </div>
           )
         )}
 
         <div className="setting-item">
           <button className="btn-secondary" onClick={() => void handleTestSftp()} disabled={sftpChecking}>
-            {sftpChecking ? 'Testing…' : 'Test Connection'}
+            {sftpChecking
+              ? t('settings.common.testing')
+              : t('settings.common.testConnection')}
           </button>
         </div>
       </div>
 
       <div className="settings-section">
-        <h2>Cloud (FTP/FTPS)</h2>
+        <h2>{t('settings.ftp.title')}</h2>
         <p className="field-hint">
-          Credentials for backing up to <code>ftp://user@host/path</code> destinations.
-          The destination URI in the backup wizard still determines the host and folder;
-          the profile here supplies credentials, a fallback path and the TLS mode.
-          <code>FTP_USER</code>/<code>FTP_PASSWORD</code> environment variables take
-          precedence when set. Plain FTP passes credentials and file names in cleartext —
-          prefer <strong>Explicit TLS</strong> (<code>ftps://</code>) unless the server is
-          legacy-only. Images themselves stay AES-256-GCM encrypted regardless.
+          {t('settings.ftp.helpBefore')}
+          <code>ftp://user@host/path</code>
+          {t('settings.ftp.helpMid1')}
+          <code>FTP_USER</code>/<code>FTP_PASSWORD</code>
+          {t('settings.ftp.helpMid2')}
+          <strong>{t('settings.ftp.helpStrong')}</strong>
+          {t('settings.ftp.helpMid3')}
+          <code>ftps://</code>
+          {t('settings.ftp.helpAfter')}
         </p>
 
         <div className="setting-item">
-          <label>Host:</label>
+          <label>{t('settings.common.host')}</label>
           <input
             type="text"
             value={settings.cloud.ftp.host}
             onChange={(e) => handleFtpChange('host', e.target.value)}
-            placeholder="backup.example.com"
+            placeholder={t('settings.common.hostPlaceholder')}
           />
         </div>
         <div className="setting-item">
-          <label>Port:</label>
+          <label>{t('settings.common.port')}</label>
           <input
             type="number"
             value={settings.cloud.ftp.port}
@@ -1562,7 +1606,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
           />
         </div>
         <div className="setting-item">
-          <label>Username:</label>
+          <label>{t('settings.common.username')}</label>
           <input
             type="text"
             value={settings.cloud.ftp.username}
@@ -1571,55 +1615,57 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
           />
         </div>
         <div className="setting-item">
-          <label>Password:</label>
+          <label>{t('settings.common.password')}</label>
           <PassphraseInput
             value={settings.cloud.ftp.password}
             onChange={(v) => handleFtpChange('password', v)}
-            ariaLabel="FTP password"
+            ariaLabel={t('settings.ftp.passwordAria')}
           />
         </div>
         <div className="setting-item">
-          <label>Default remote path:</label>
+          <label>{t('settings.common.remotePath')}</label>
           <input
             type="text"
             value={settings.cloud.ftp.remotePath}
             onChange={(e) => handleFtpChange('remotePath', e.target.value)}
-            placeholder="opbs"
+            placeholder={t('settings.common.remotePathPlaceholder')}
           />
         </div>
         <div className="setting-item">
-          <label>Connection security:</label>
+          <label>{t('settings.ftp.security')}</label>
           <select
             value={settings.cloud.ftp.secure}
             onChange={(e) => handleFtpChange('secure', e.target.value)}
           >
-            <option value="explicit">Explicit TLS (ftps://, recommended)</option>
-            <option value="implicit">Implicit TLS (port 990)</option>
-            <option value="plain">Plain FTP (unencrypted)</option>
+            <option value="explicit">{t('settings.ftp.secureExplicit')}</option>
+            <option value="implicit">{t('settings.ftp.secureImplicit')}</option>
+            <option value="plain">{t('settings.ftp.securePlain')}</option>
           </select>
         </div>
 
         {ftpResult && (
           ftpResult.ok ? (
             <div className="success-message">
-              <p>Connected — {ftpResult.count} file(s) listed in the default location.</p>
+              <p>{t('settings.cloud.connectedFiles', { count: ftpResult.count ?? 0 })}</p>
             </div>
           ) : (
             <div className="error-message">
-              <p>Connection failed: {ftpResult.error}</p>
+              <p>{t('settings.common.connectionFailed', { error: ftpResult.error ?? '' })}</p>
             </div>
           )
         )}
 
         <div className="setting-item">
           <button className="btn-secondary" onClick={() => void handleTestFtp()} disabled={ftpChecking}>
-            {ftpChecking ? 'Testing…' : 'Test Connection'}
+            {ftpChecking
+              ? t('settings.common.testing')
+              : t('settings.common.testConnection')}
           </button>
         </div>
       </div>
       
       <div className="settings-section">
-        <h2>Notifications</h2>
+        <h2>{t('settings.notifications.title')}</h2>
         
         <div className="setting-item">
           <label className="checkbox-label">
@@ -1633,7 +1679,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                 })
               }
             />
-            Enable notifications
+            {t('settings.notifications.enable')}
           </label>
         </div>
         
@@ -1651,7 +1697,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                     })
                   }
                 />
-                Notify on failure
+                {t('settings.notifications.failure')}
               </label>
             </div>
             <div className="setting-item">
@@ -1666,11 +1712,11 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                     })
                   }
                 />
-                Notify on success
+                {t('settings.notifications.success')}
               </label>
             </div>
             <div className="setting-item">
-              <label>Webhook URL (optional):</label>
+              <label>{t('settings.notifications.webhook')}</label>
               <input
                 type="text"
                 value={settings.notifications.webhookUrl}
@@ -1680,7 +1726,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                     webhookUrl: e.target.value
                   })
                 }
-                placeholder="https://example.com/hook"
+                placeholder={t('settings.notifications.webhookPlaceholder')}
               />
             </div>
 </>
@@ -1688,10 +1734,9 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
       </div>
       
       <div className="settings-section">
-        <h2>Error Reporting</h2>
+        <h2>{t('settings.errorReporting.title')}</h2>
         <p className="field-hint">
-          Opt in to send anonymous crash and error reports. Stack traces are stripped of
-          local file paths before anything leaves this machine.
+          {t('settings.errorReporting.help')}
         </p>
         <div className="setting-item">
           <label className="checkbox-label">
@@ -1705,11 +1750,11 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                 })
               }
             />
-            Send anonymous error reports
+            {t('settings.errorReporting.enable')}
           </label>
         </div>
         <div className="setting-item">
-          <label>Error reporting endpoint URL:</label>
+          <label>{t('settings.errorReporting.endpoint')}</label>
           <input
             type="text"
             value={settings.errorReporting.endpoint}
@@ -1719,20 +1764,18 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                 endpoint: e.target.value
               })
             }
-            placeholder="https://your-server.example.com/report"
+            placeholder={t('settings.errorReporting.endpointPlaceholder')}
           />
           <p className="field-hint">
-            Reports are batched and posted as JSON. Leave empty to only log errors locally.
+            {t('settings.errorReporting.hint')}
           </p>
         </div>
       </div>
 
       <div className="settings-section">
-        <h2>File Associations</h2>
+        <h2>{t('settings.fileAssociations.title')}</h2>
         <p className="field-hint">
-          Register OPBS as the Windows handler for .opbs backup images. This enables
-          the right-click menu (browse, mount, restore, verify) plus double-click to
-          open. Changes apply immediately and persist across updates.
+          {t('settings.fileAssociations.help')}
         </p>
         <div className="setting-item">
           <label className="checkbox-label">
@@ -1741,13 +1784,13 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
               checked={settings.fileAssociations}
               onChange={(e) => handleChange('fileAssociations', e.target.checked)}
             />
-            Associate .opbs images with OPBS
+            {t('settings.fileAssociations.enable')}
           </label>
         </div>
       </div>
 
       <div className="settings-section">
-        <h2>Startup</h2>
+        <h2>{t('settings.startup.title')}</h2>
         <div className="setting-item">
           <label className="checkbox-label">
             <input
@@ -1755,12 +1798,10 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
               checked={!settings.adkPromptDisabled}
               onChange={(e) => handleChange('adkPromptDisabled', !e.target.checked)}
             />
-            Show the Windows ADK prompt at startup
+            {t('settings.startup.adkPrompt')}
           </label>
           <p className="field-hint">
-            The Windows ADK prompt offers to install the ADK needed to build
-            recovery media. If you only back up, browse and restore images, you
-            can switch the prompt off here.
+            {t('settings.startup.adkHelp')}
           </p>
         </div>
         <div className="setting-item">
@@ -1770,23 +1811,18 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
               checked={settings.checkForUpdatesOnStartup}
               onChange={(e) => handleChange('checkForUpdatesOnStartup', e.target.checked)}
             />
-            Check for updates at startup
+            {t('settings.startup.checkUpdates')}
           </label>
           <p className="field-hint">
-            When on, OPBS silently checks for new versions when it starts and
-            downloads one in the background to install when you quit. When off,
-            OPBS never contacts GitHub on its own — no startup check and no
-            error toast if a firewall blocks it. The manual "Check for updates"
-            button always works. Takes effect on the next launch.
+            {t('settings.startup.checkUpdatesHelp')}
           </p>
         </div>
       </div>
 
       <div className="settings-section">
-        <h2>Settings Backup</h2>
+        <h2>{t('settings.settingsBackup.title')}</h2>
         <p className="field-hint">
-          Export your settings and scheduled backups to a JSON file, or restore
-          them from a previous export.
+          {t('settings.settingsBackup.help')}
         </p>
 
         {exportResult && (
@@ -1816,11 +1852,11 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
 
         <div className="setting-item">
           <button className="btn-secondary" onClick={() => void handleExport()}>
-            Export settings
+            {t('settings.settingsBackup.export')}
           </button>
           <span style={{ marginLeft: 12 }}>
             <button className="btn-secondary" onClick={() => void handleImport()}>
-              Import settings
+              {t('settings.settingsBackup.import')}
             </button>
           </span>
         </div>
@@ -1832,7 +1868,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
           disabled={!hasChanges}
           onClick={handleSave}
         >
-          Save Settings
+          {t('settings.save')}
         </button>
       </div>
     </div>

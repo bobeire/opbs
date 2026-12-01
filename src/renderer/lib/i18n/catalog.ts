@@ -46,6 +46,271 @@ export const en = {
   'settings.language.help':
     'Additional languages appear here when translations are available. Anything not translated falls back to English.',
 
+  'settings.common.browse': 'Browse',
+  'settings.common.when': 'When to run:',
+  'settings.common.backupDirectory': 'Backup directory:',
+  'settings.common.selectFolder': 'Select a folder...',
+  'settings.common.testing': 'Testing…',
+  'settings.common.testConnection': 'Test Connection',
+  'settings.common.connectionFailed': 'Connection failed: {error}',
+  'settings.common.connectionFailedBare': 'Connection failed',
+  'settings.common.host': 'Host:',
+  'settings.common.hostPlaceholder': 'backup.example.com',
+  'settings.common.port': 'Port:',
+  'settings.common.username': 'Username:',
+  'settings.common.password': 'Password:',
+  'settings.common.remotePath': 'Default remote path:',
+  'settings.common.remotePathPlaceholder': 'opbs',
+  'settings.common.newestImage': 'Newest image',
+  'settings.common.allImages': 'All images',
+  'settings.common.unknown': 'unknown',
+  'settings.common.notifyDrillFailure': 'Notify when a drill fails',
+  'settings.common.imagePassphrase':
+    'Image passphrase (leave empty if images are not encrypted):',
+
+  'settings.backupDefaults.title': 'Backup Defaults',
+  'settings.backupDefaults.compression': 'Default Compression Level:',
+  'settings.backupDefaults.compression.none': 'None',
+  'settings.backupDefaults.compression.fast': 'Fast',
+  'settings.backupDefaults.compression.balanced': 'Balanced',
+  'settings.backupDefaults.compression.best': 'Best',
+  'settings.backupDefaults.compression.maximum': 'Maximum',
+  'settings.backupDefaults.jobPriority': 'Disk Job Priority:',
+  'settings.backupDefaults.jobPriority.normal': 'Normal — default priority',
+  'settings.backupDefaults.jobPriority.belowNormal':
+    'Below normal — keep the PC responsive',
+  'settings.backupDefaults.jobPriority.idle': 'Idle — use only spare CPU',
+  'settings.backupDefaults.jobPriority.help':
+    'Lowers the CPU priority of disk backup, restore, clone and drill jobs while they run. It can make them take longer when other apps are busy; it does not change the data written or saved.',
+  'settings.backupDefaults.verify': 'Enable verification by default',
+  'settings.backupDefaults.location': 'Default Backup Location:',
+
+  'settings.logging.title': 'Logging',
+  'settings.logging.level': 'Log Level:',
+  'settings.logging.debug': 'Debug',
+  'settings.logging.info': 'Info',
+  'settings.logging.warn': 'Warning',
+  'settings.logging.error': 'Error',
+
+  'settings.retention.title': 'Retention',
+  'settings.retention.autoCleanup': 'Enable automatic cleanup of old backups',
+  'settings.retention.keepDays': 'Keep backups for (days):',
+  'settings.retention.keepFull': 'Full chains to keep:',
+  'settings.retention.keepDeltas': 'Trailing deltas per chain:',
+
+  'settings.compaction.title': 'Chain Compaction',
+  'settings.compaction.afterBackup':
+    'Auto-compact after backup (deltas, 0 = off):',
+  'settings.compaction.help':
+    'When a scheduled backup leaves a chain with at least this many deltas, flatten it into a single verified image before retention runs. The old chain members are removed after the new image is in place. 0 disables automatic compaction.',
+
+  'settings.elevation.title': 'Backup Elevation',
+  'settings.elevation.help':
+    'Backups need raw disk access and VSS, which require elevation. Register the OPBS Helper task once — backups and scheduled backups then run elevated without a UAC prompt.',
+  'settings.elevation.registered':
+    'OPBS Helper task is registered. Backups run without UAC prompts.',
+  'settings.elevation.notRegistered':
+    'Not registered — every backup triggers a UAC prompt. Scheduled backups at 2am will fail if nobody is at the machine.',
+  'settings.elevation.registering': 'Registering...',
+  'settings.elevation.register': 'Register Helper Task (one-time UAC)',
+  'settings.elevation.registrationFailed': 'Registration failed',
+
+  'settings.verification.title': 'Scheduled Verification',
+  'settings.verification.help':
+    'Verifies images on a schedule while the app is running (no elevation needed). For always-on headless verification or backups, register a Windows Task Scheduler task from the CLI instead.',
+  'settings.verification.enable': 'Enable scheduled verification',
+  'settings.verification.images': 'Images to check:',
+  'settings.verification.notifyFailure': 'Notify on verification failure',
+
+  'settings.drill.title': 'Scheduled Restore Drills',
+  'settings.drill.helpBefore':
+    'Periodically restores the newest unencrypted backup in a directory onto a scratch disk, reads it back from the disk, and validates the filesystems. This proves "restores work" end to end — restoring is the part you only find out about at the worst moment. ',
+  'settings.drill.helpStrong': 'Destructive:',
+  'settings.drill.helpAfter':
+    ' the target disk is overwritten, so dedicate a scratch disk you can afford to lose.',
+  'settings.drill.enable': 'Enable scheduled restore drills',
+  'settings.drill.directoryPlaceholder':
+    'Select the folder with the image to drill...',
+  'settings.drill.passphrasePlaceholder':
+    'Lets drills restore encrypted images',
+  'settings.drill.passphraseAria': 'Scheduled drill image passphrase',
+  'settings.drill.target': 'Target (scratch) disk — will be overwritten:',
+  'settings.drill.diskOption': 'Disk {index} — {model} ({size})',
+  'settings.drill.verifyBeforeWrite': 'Verify the chain before writing',
+
+  'settings.migrateDrill.title': 'Scheduled Migration Drills',
+  'settings.migrateDrill.helpBefore':
+    'Periodically builds a dry-run migration plan (',
+  'settings.migrateDrill.helpMid':
+    ' — the same thing the Migrate wizard runs) against the newest backup image in a directory, for the profile you name below. ',
+  'settings.migrateDrill.helpStrong': 'Read-only:',
+  'settings.migrateDrill.helpAfter':
+    ' nothing is ever written — the drill only proves the image still yields a complete, refusal-free plan while it is still a backup you could migrate from.',
+  'settings.migrateDrill.enable': 'Enable scheduled migration drills',
+  'settings.migrateDrill.profile': 'Profile to plan for:',
+  'settings.migrateDrill.profilePlaceholder':
+    'e.g. rober (a user under Users/ in the image)',
+  'settings.migrateDrill.passphrasePlaceholder':
+    'Lets drills plan against encrypted images',
+  'settings.migrateDrill.passphraseAria':
+    'Scheduled migrate drill image passphrase',
+  'settings.migrateDrill.lastPassed': 'Last drill: PASSED — {at}',
+  'settings.migrateDrill.lastFailed': 'Last drill: FAILED — {at}',
+  'settings.migrateDrill.none': 'No migration drills recorded yet.',
+  'settings.migrateDrill.plannedFiles': ' — {count} file(s) planned',
+  'settings.migrateDrill.error': ' — {error}',
+
+  'settings.scrub.title': 'Scheduled Scrub',
+  'settings.scrub.helpBefore':
+    'Self-healing against bit-rot: read back every block of every image on a schedule and rebuild any corrupted block from the XOR parity sidecar (',
+  'settings.scrub.helpAfter':
+    ') written automatically after each backup. A block is repaired — not just reported — whenever parity exists.',
+  'settings.scrub.enable': 'Enable scheduled scrub',
+  'settings.scrub.folderPlaceholder':
+    'Select the folder with images to scrub...',
+  'settings.scrub.scope': 'Scope:',
+  'settings.scrub.scopeAll': 'All images',
+  'settings.scrub.scopeNewest': 'Newest image only',
+  'settings.scrub.repair':
+    'Repair corrupted blocks from parity when available',
+  'settings.scrub.notifyFailure':
+    'Notify when a scrub still reports failures',
+
+  'settings.imageProtection.title': 'Image protection',
+  'settings.imageProtection.helpBefore':
+    'Opt-in monitoring for an OPBS repository (not a plain backup folder). A quick, read-only sentinel checks the signed journal and file metadata on startup and on an interval; a scheduled full ',
+  'settings.imageProtection.helpAfter':
+    ' reads and hashes the images. Nothing here repairs, unlocks, prunes or deletes anything.',
+  'settings.imageProtection.enable': 'Enable image protection',
+  'settings.imageProtection.repoDir': 'Repository directory:',
+  'settings.imageProtection.repoPlaceholder':
+    'Select the OPBS repository to monitor...',
+  'settings.imageProtection.interval':
+    'Quick check interval (minutes, 5–1440):',
+  'settings.imageProtection.cron': 'Full verification cron:',
+  'settings.imageProtection.cronPlaceholder': '0 3 * * * (daily at 03:00)',
+  'settings.imageProtection.passphrase':
+    'Repository passphrase (only for passphrase-keyed repos):',
+  'settings.imageProtection.passphraseAria':
+    'Image protection repository passphrase',
+  'settings.imageProtection.notifyFailure':
+    'Notify me if a check fails (uses the Notification settings)',
+  'settings.imageProtection.checking': 'Checking…',
+  'settings.imageProtection.checkNow': 'Check now (quick)',
+  'settings.imageProtection.checkOk':
+    'Last check OK — {files} file(s) checked, journal seq {seq}.',
+  'settings.imageProtection.checkOkBaseline':
+    'Last check OK — {files} file(s) checked, journal seq {seq} (baseline refreshed).',
+  'settings.imageProtection.checkFailed':
+    'Last check FAILED — {count} problem(s).',
+  'settings.imageProtection.problem': '[{kind}] {detail}',
+
+  'settings.s3.title': 'Cloud (S3)',
+  'settings.s3.helpBefore': 'Credentials for backing up to ',
+  'settings.s3.helpMid':
+    ' destinations. The destination URI in the backup wizard still determines which bucket and prefix are written; the profile here supplies the access keys, region and endpoint. Any ',
+  'settings.s3.helpAfter':
+    ' environment variables take precedence when set.',
+  'settings.s3.region': 'Region:',
+  'settings.s3.regionPlaceholder': 'us-east-1',
+  'settings.s3.endpoint': 'Endpoint (optional, custom/S3-compatible):',
+  'settings.s3.endpointPlaceholder': 'https://minio.local',
+  'settings.s3.bucket': 'Default bucket:',
+  'settings.s3.bucketPlaceholder': 'my-backups',
+  'settings.s3.prefix': 'Default prefix:',
+  'settings.s3.prefixPlaceholder': 'opbs/',
+  'settings.s3.accessKey': 'Access Key ID:',
+  'settings.s3.accessKeyAria': 'S3 access key ID',
+  'settings.s3.secretKey': 'Secret Access Key:',
+  'settings.s3.secretKeyAria': 'S3 secret access key',
+  'settings.s3.forcePathStyle':
+    'Force path-style requests (MinIO and most S3-compatible endpoints)',
+  'settings.s3.objectLock': 'Object Lock (WORM) mode:',
+  'settings.s3.objectLockOff': 'Off',
+  'settings.s3.objectLockGovernance':
+    'GOVERNANCE (bypassable by admins)',
+  'settings.s3.objectLockCompliance':
+    'COMPLIANCE (cannot be shortened)',
+  'settings.s3.retention': 'Lock retention (days):',
+  'settings.s3.hintBefore': 'When set, every object uploaded to an ',
+  'settings.s3.hintMid':
+    ' destination (images, sidecars, manual chain uploads) carries S3 Object Lock retention headers and becomes undeletable/unmodifiable in S3 for the retention window — ',
+  'settings.s3.hintStrong': 'true WORM',
+  'settings.s3.hintAfter':
+    ', even against a local admin. The bucket must have Object Lock enabled (with or without a default retention); otherwise the upload fails with an S3 error.',
+  'settings.cloud.connectedKeys':
+    'Connected — {count} key(s) listed in the default location.',
+  'settings.cloud.connectedFiles':
+    'Connected — {count} file(s) listed in the default location.',
+
+  'settings.sftp.title': 'Cloud (SFTP)',
+  'settings.sftp.helpBefore': 'Credentials for backing up to ',
+  'settings.sftp.helpMid':
+    ' destinations. The destination URI in the backup wizard still determines the host and folder; the profile here supplies credentials and a fallback path. Any ',
+  'settings.sftp.helpAfter':
+    ' environment variables take precedence when set. Private key may be a PEM file path.',
+  'settings.sftp.privateKey': 'Private key (PEM file path):',
+  'settings.sftp.privateKeyPlaceholder': 'C:\\\\keys\\\\backup_ed25519',
+  'settings.sftp.passwordAria': 'SFTP password',
+
+  'settings.ftp.title': 'Cloud (FTP/FTPS)',
+  'settings.ftp.helpBefore': 'Credentials for backing up to ',
+  'settings.ftp.helpMid1':
+    ' destinations. The destination URI in the backup wizard still determines the host and folder; the profile here supplies credentials, a fallback path and the TLS mode. ',
+  'settings.ftp.helpMid2':
+    ' environment variables take precedence when set. Plain FTP passes credentials and file names in cleartext — prefer ',
+  'settings.ftp.helpMid3': ' (',
+  'settings.ftp.helpAfter':
+    ') unless the server is legacy-only. Images themselves stay AES-256-GCM encrypted regardless.',
+  'settings.ftp.security': 'Connection security:',
+  'settings.ftp.helpStrong': 'Explicit TLS',
+  'settings.ftp.secureExplicit': 'Explicit TLS (ftps://, recommended)',
+  'settings.ftp.secureImplicit': 'Implicit TLS (port 990)',
+  'settings.ftp.securePlain': 'Plain FTP (unencrypted)',
+  'settings.ftp.passwordAria': 'FTP password',
+
+  'settings.notifications.title': 'Notifications',
+  'settings.notifications.enable': 'Enable notifications',
+  'settings.notifications.failure': 'Notify on failure',
+  'settings.notifications.success': 'Notify on success',
+  'settings.notifications.webhook': 'Webhook URL (optional):',
+  'settings.notifications.webhookPlaceholder': 'https://example.com/hook',
+
+  'settings.errorReporting.title': 'Error Reporting',
+  'settings.errorReporting.help':
+    'Opt in to send anonymous crash and error reports. Stack traces are stripped of local file paths before anything leaves this machine.',
+  'settings.errorReporting.enable': 'Send anonymous error reports',
+  'settings.errorReporting.endpoint': 'Error reporting endpoint URL:',
+  'settings.errorReporting.endpointPlaceholder':
+    'https://your-server.example.com/report',
+  'settings.errorReporting.hint':
+    'Reports are batched and posted as JSON. Leave empty to only log errors locally.',
+
+  'settings.fileAssociations.title': 'File Associations',
+  'settings.fileAssociations.help':
+    'Register OPBS as the Windows handler for .opbs backup images. This enables the right-click menu (browse, mount, restore, verify) plus double-click to open. Changes apply immediately and persist across updates.',
+  'settings.fileAssociations.enable': 'Associate .opbs images with OPBS',
+
+  'settings.startup.title': 'Startup',
+  'settings.startup.adkPrompt': 'Show the Windows ADK prompt at startup',
+  'settings.startup.adkHelp':
+    'The Windows ADK prompt offers to install the ADK needed to build recovery media. If you only back up, browse and restore images, you can switch the prompt off here.',
+  'settings.startup.checkUpdates': 'Check for updates at startup',
+  'settings.startup.checkUpdatesHelp':
+    'When on, OPBS silently checks for new versions when it starts and downloads one in the background to install when you quit. When off, OPBS never contacts GitHub on its own — no startup check and no error toast if a firewall blocks it. The manual "Check for updates" button always works. Takes effect on the next launch.',
+
+  'settings.settingsBackup.title': 'Settings Backup',
+  'settings.settingsBackup.help':
+    'Export your settings and scheduled backups to a JSON file, or restore them from a previous export.',
+  'settings.settingsBackup.export': 'Export settings',
+  'settings.settingsBackup.import': 'Import settings',
+  'settings.settingsBackup.exported': 'Exported to {path}',
+  'settings.settingsBackup.exportFailed': 'Export failed',
+  'settings.settingsBackup.imported': 'Settings imported.',
+  'settings.settingsBackup.importFailed': 'Import failed',
+
+  'settings.save': 'Save Settings',
+
   'dashboard.title': 'Dashboard',
   'dashboard.stats.systemDisks': 'System Disks',
   'dashboard.stats.totalStorage': 'Total Storage',
