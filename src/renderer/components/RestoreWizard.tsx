@@ -7,6 +7,8 @@ import {
   needsExplicitPlacement,
   parseByteOffset
 } from '../lib/restore-placement';
+import { useI18n } from '../lib/i18n/I18nProvider';
+import type { MessageKey } from '../lib/i18n/catalog';
 
 /** VHD/VHDX target state shared by the target step, preflight and start. */
 function virtualDiskFormatFromPath(p: string): 'vhd' | 'vhdx' {
@@ -130,22 +132,23 @@ function formatSpeed(bytesPerSec: number): string {
   return `${Math.round(bytesPerSec)} B/s`;
 }
 
-function phaseLabel(phase?: string): string {
+function phaseLabel(phase: string | undefined, t: (key: MessageKey) => string): string {
   switch (phase) {
     case 'reading_image':
-      return 'Reading image';
+      return t('restore.phase.readingImage');
     case 'restoring':
-      return 'Writing to target';
+      return t('restore.phase.writingTarget');
     case 'completed':
-      return 'Completed';
+      return t('restore.phase.completed');
     case 'error':
-      return 'Failed';
+      return t('restore.phase.failed');
     default:
-      return 'Preparing';
+      return t('restore.phase.preparing');
   }
 }
 
 function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: RestoreWizardProps) {
+  const { t } = useI18n();
   const isClone = mode === 'clone';
   const [currentStep, setCurrentStep] = useState<WizardStep>('select_image');
   const [imagePath, setImagePath] = useState(initialImagePath ?? '');
@@ -391,7 +394,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
             if (alive) setPreflight(res);
           })
           .catch((e: unknown) => {
-            if (alive) setPreflight({ ok: false, error: e instanceof Error ? e.message : 'Preflight failed' });
+            if (alive) setPreflight({ ok: false, error: e instanceof Error ? e.message : t('restore.error.preflightFailed') });
           })
           .finally(() => {
             if (alive) setPreflightLoading(false);
@@ -406,6 +409,9 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
     return () => {
       alive = false;
     };
+    // Preflight depends on the wizard inputs, not the message catalog; including
+    // `t` would re-probe the target whenever translations change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     imagePath,
     targetDiskIndex,
@@ -431,7 +437,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
       const result = await window.electronAPI.bitlockerUnlock(letter, unlockPassword.trim());
       if (result.ok) {
         setUnlockPassword('');
-        setUnlockNotice(`Volume ${letter}: unlocked. Re-checking the restore…`);
+        setUnlockNotice(t('restore.preflight.unlockNotice', { letter }));
         setPreflightNonce((n) => n + 1);
       } else {
         setUnlockError(result.error);
@@ -463,7 +469,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
         setImagePath(result.imagePath);
         setCloudProgress(null);
       } else {
-        setCloudError(result?.error ?? 'Download failed');
+        setCloudError(result?.error ?? t('restore.error.downloadFailed'));
       }
     } catch (error) {
       setCloudError(error instanceof Error ? error.message : String(error));
@@ -475,10 +481,10 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
   const handleSelectImage = async () => {
     const path = await window.electronAPI.selectFile({
       filters: [
-        { name: 'All supported backup images', extensions: ['opbs', 'mrimgx', 'mrimg'] },
-        { name: 'Backup Images', extensions: ['opbs'] },
-        { name: 'Macrium Reflect Images', extensions: ['mrimgx', 'mrimg'] },
-        { name: 'All Files', extensions: ['*'] }
+        { name: t('restore.filter.allSupported'), extensions: ['opbs', 'mrimgx', 'mrimg'] },
+        { name: t('restore.filter.backupImages'), extensions: ['opbs'] },
+        { name: t('restore.filter.macrium'), extensions: ['mrimgx', 'mrimg'] },
+        { name: t('restore.filter.allFiles'), extensions: ['*'] }
       ]
     });
     
@@ -496,7 +502,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
   const handleSelectVhd = async () => {
     const p = await window.electronAPI.selectSaveFile({
       name: vhdPath || 'restore-target.vhdx',
-      filters: [{ name: 'Virtual disks', extensions: ['vhdx', 'vhd'] }]
+      filters: [{ name: t('restore.filter.virtualDisks'), extensions: ['vhdx', 'vhd'] }]
     });
     if (p) setVhdPath(p);
   };
@@ -578,7 +584,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
         setRecoveryBitLocker(!!result.bitLockerSuspended);
         setRecoveryPhase('staged');
       } else {
-        setRecoveryError(result.error ?? 'Staging the restore failed.');
+        setRecoveryError(result.error ?? t('restore.error.stagingFailed'));
         setRecoveryPhase('idle');
       }
     } catch (error) {
@@ -592,7 +598,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
     try {
       const result = await window.electronAPI.recoveryReboot();
       if (!result.ok) {
-        setRecoveryError(result.error ?? 'The restart command failed.');
+        setRecoveryError(result.error ?? t('restore.error.restartFailed'));
         setRecoveryPhase('staged');
       }
     } catch (error) {
@@ -608,7 +614,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
     try {
       const result = await window.electronAPI.recoveryCleanup();
       if (!result.ok) {
-        setRecoveryError(result.error ?? 'Cancelling the staged restore failed.');
+        setRecoveryError(result.error ?? t('restore.error.cancelStagedFailed'));
         return;
       }
     } catch (error) {
@@ -664,42 +670,42 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
   // Why the button is unavailable, in words. A disabled button with no
   // explanation is a dead end — it looks like the app is broken.
   const startBlockedReason = !preflight
-    ? 'Waiting for the plan to be validated…'
+    ? t('restore.blocked.waiting')
     : !preflight.ok
       ? (friendlyPreflightError ??
         preflight.error ??
-        'This plan cannot run — see the message above.')
+        t('restore.error.planCannotRun'))
       : !targetReady
-        ? 'Choose a target first.'
+        ? t('restore.blocked.chooseTarget')
         : imageInfo?.encrypted && !appliedPassphrase.trim()
-          ? 'Enter the image passphrase on the previous step to restore.'
+          ? t('restore.blocked.enterPassphrase')
           : destructiveAckNeeded && !acknowledge
-            ? 'Tick the acknowledgement above to continue.'
-            : 'This restore cannot start yet.';
+            ? t('restore.blocked.acknowledge')
+            : t('restore.blocked.generic');
 
   const renderStep = () => {
     switch (currentStep) {
       case 'select_image':
         return (
           <div className="wizard-step">
-            <h2>Select Backup Image</h2>
+            <h2>{t('restore.step.selectImage')}</h2>
             
             <div className="image-selector">
               <div className="current-path">
-                <label>Backup Image File:</label>
+                <label>{t('restore.image.label')}</label>
                 <div className="path-input">
                   <input
                     type="text"
                     value={imagePath}
                     readOnly
-                    placeholder="Select an image file..."
+                    placeholder={t('restore.image.selectPlaceholder')}
                   />
-                  <button onClick={handleSelectImage}>Browse</button>
+                  <button onClick={handleSelectImage}>{t('restore.action.browse')}</button>
                 </div>
               </div>
 
               <div className="current-path">
-                <label>Fetch from cloud (s3://, sftp://, ftp://)</label>
+                <label>{t('restore.image.cloudLabel')}</label>
                 <div className="path-input">
                   <input
                     type="text"
@@ -709,52 +715,72 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                     disabled={cloudFetching}
                   />
                   <button onClick={handleFetchCloud} disabled={cloudFetching || !cloudUri.trim()}>
-                    {cloudFetching ? 'Fetching…' : 'Fetch'}
+                    {cloudFetching ? t('restore.image.fetching') : t('restore.image.fetch')}
                   </button>
                 </div>
               </div>
               {cloudError && <p className="warning-text">{cloudError}</p>}
               {cloudFetching && cloudProgress && (
                 <p>
-                  Downloading {cloudProgress.file} ({cloudProgress.fileIndex}/{cloudProgress.fileCount}) —{' '}
-                  {cloudProgress.bytesTotal > 0 ? Math.round((cloudProgress.bytesDone / cloudProgress.bytesTotal) * 100) : 0}%
-                  {' ('}
-                  {formatSize(cloudProgress.bytesDone)} of {formatSize(cloudProgress.bytesTotal)})
+                  {t('restore.image.downloading', {
+                    file: cloudProgress.file,
+                    fileIndex: cloudProgress.fileIndex,
+                    fileCount: cloudProgress.fileCount,
+                    percent:
+                      cloudProgress.bytesTotal > 0
+                        ? Math.round((cloudProgress.bytesDone / cloudProgress.bytesTotal) * 100)
+                        : 0,
+                    done: formatSize(cloudProgress.bytesDone),
+                    total: formatSize(cloudProgress.bytesTotal)
+                  })}
                 </p>
               )}
               {stagedFrom && !cloudFetching && (
-                <p>
-                  Staged {stagedFrom} — the temporary copy is removed after the restore finishes.
-                </p>
+                <p>{t('restore.image.staged', { stagedFrom })}</p>
               )}
               
               {imageInfo && (
                 <div className="image-info">
-                  <h3>Image Information</h3>
+                  <h3>{t('restore.image.infoTitle')}</h3>
                   <ul>
-                    <li>Total Size: {formatSize(imageInfo.totalSize)}</li>
-                    <li>Partitions: {imageInfo.partitions.length}</li>
-                    <li>Backup Date: {new Date(imageInfo.backupDate).toLocaleDateString()}</li>
+                    <li>{t('restore.image.totalSize', { size: formatSize(imageInfo.totalSize) })}</li>
+                    <li>{t('restore.image.partitions', { count: imageInfo.partitions.length })}</li>
                     <li>
-                      Type:{' '}
-                      {imageInfo.incremental
-                        ? `Incremental ${imageInfo.baseImagePath ? `(base: ${imageInfo.baseImagePath.split(/[\\/]/).pop()})` : ''}`
-                        : 'Full'}
+                      {t('restore.image.backupDate', {
+                        date: new Date(imageInfo.backupDate).toLocaleDateString()
+                      })}
                     </li>
-                    <li>Encryption: {imageInfo.encrypted ? (imageInfo.encryptionAlgorithm ?? 'AES-256-GCM') : 'None'}</li>
+                    <li>
+                      {imageInfo.incremental
+                        ? t('restore.image.typeIncremental', {
+                            base: imageInfo.baseImagePath
+                              ? t('restore.image.baseSuffix', {
+                                  name: imageInfo.baseImagePath.split(/[\\/]/).pop() ?? ''
+                                })
+                              : ''
+                          })
+                        : t('restore.image.typeFull')}
+                    </li>
+                    <li>
+                      {t('restore.image.encryption', {
+                        value: imageInfo.encrypted
+                          ? imageInfo.encryptionAlgorithm ?? t('restore.state.aes')
+                          : t('restore.state.none')
+                      })}
+                    </li>
                   </ul>
                 </div>
               )}
             </div>
             
             <div className="wizard-actions">
-              <button className="btn-secondary" onClick={onComplete}>Cancel</button>
+              <button className="btn-secondary" onClick={onComplete}>{t('restore.action.cancel')}</button>
               <button
                 className="btn-primary"
                 disabled={!imagePath || !imageInfo}
                 onClick={() => setCurrentStep('select_target')}
               >
-                Next
+                {t('restore.action.next')}
               </button>
             </div>
           </div>
@@ -763,7 +789,11 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
       case 'select_target':
         return (
           <div className="wizard-step">
-            <h2>{targetKind === 'vhd' ? 'Select Target Virtual Disk' : 'Select Target Disk'}</h2>
+            <h2>
+              {targetKind === 'vhd'
+                ? t('restore.step.selectTargetVirtualDisk')
+                : t('restore.step.selectTargetDisk')}
+            </h2>
 
             <div className="target-disk-selector">
               {!isClone && (
@@ -775,7 +805,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                       checked={targetKind === 'disk'}
                       onChange={() => setTargetKind('disk')}
                     />
-                    Physical disk
+                    {t('restore.target.physicalDisk')}
                   </label>
                   <label className={`target-kind-option ${targetKind === 'vhd' ? 'selected' : ''}`}>
                     <input
@@ -784,19 +814,19 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                       checked={targetKind === 'vhd'}
                       onChange={() => setTargetKind('vhd')}
                     />
-                    Virtual disk (VHD / VHDX)
+                    {t('restore.target.virtualDisk')}
                   </label>
                 </div>
               )}
               <p className="warning-text">
                 {targetKind === 'vhd'
-                  ? 'Warning: The restore writes into the virtual disk file, overwriting its contents!'
-                  : 'Warning: Restoring overwrites the selected partitions on the target disk with the image contents!'}
+                  ? t('restore.target.warningVirtual')
+                  : t('restore.target.warningDisk')}
               </p>
 
               {targetKind === 'disk' &&
                 (disksLoading ? (
-                  <div className="loading">Loading disks...</div>
+                  <div className="loading">{t('restore.target.loading')}</div>
                 ) : (
                   <div className="disk-list">
                     {disks.map((disk) => (
@@ -810,8 +840,8 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                         }}
                       >
                         <h3>{disk.model}</h3>
-                        <p>Size: {formatSize(disk.size)}</p>
-                        <p>Partitions: {disk.partitions.length}</p>
+                        <p>{t('restore.target.size', { size: formatSize(disk.size) })}</p>
+                        <p>{t('restore.target.partitions', { count: disk.partitions.length })}</p>
                       </div>
                     ))}
                   </div>
@@ -820,7 +850,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
               {targetKind === 'vhd' && (
                 <div className="vhd-target">
                   <div className="current-path">
-                    <label>Virtual Disk File (.vhd / .vhdx):</label>
+                    <label>{t('restore.target.vhdFileLabel')}</label>
                     <div className="path-input">
                       <input
                         type="text"
@@ -828,12 +858,12 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                         placeholder="D:\VMs\restore-target.vhdx"
                         onChange={(e) => setVhdPath(e.target.value)}
                       />
-                      <button onClick={() => void handleSelectVhd()}>Browse</button>
+                      <button onClick={() => void handleSelectVhd()}>{t('restore.action.browse')}</button>
                     </div>
                   </div>
                   <div className="vhd-options">
                     <div className="option-group">
-                      <label>Size (GB):</label>
+                      <label>{t('restore.target.sizeLabel')}</label>
                       <input
                         type="number"
                         min={1}
@@ -845,27 +875,25 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                       />
                     </div>
                     <div className="option-group">
-                      <label>Type:</label>
+                      <label>{t('restore.target.typeLabel')}</label>
                       <select
                         value={vhdType}
                         onChange={(e) => setVhdType(e.target.value as 'dynamic' | 'fixed')}
                       >
-                        <option value="dynamic">Dynamic (grows as data is written)</option>
-                        <option value="fixed">Fixed (pre-allocates the full size)</option>
+                        <option value="dynamic">{t('restore.target.dynamic')}</option>
+                        <option value="fixed">{t('restore.target.fixed')}</option>
                       </select>
                     </div>
                   </div>
                   <p className="field-hint">
-                    The size is only used when the file has to be created — an existing file's
-                    capacity is used as-is. A fresh file gets a new partition table so the restored
-                    volumes show up in Windows.
+                    {t('restore.target.vhdHint')}
                   </p>
                 </div>
               )}
 
               {targetReady && (
                 <div className="partition-selection">
-                  <h3>Select Partitions to Restore</h3>
+                  <h3>{t('restore.target.partitionTitle')}</h3>
                   <div className="partition-list">
                     {imageInfo?.partitions.map((partition) => {
                       const selected = targetPartitions.includes(partition.index);
@@ -900,12 +928,11 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                               }}
                             />
                             <span className="partition-info">
-                              Partition {partition.index}
-                              {' - '}
-                              {formatSize(partition.size)}
-                              {' ('}
-                              {partition.fsType}
-                              {')'}
+                              {t('restore.target.partitionInfo', {
+                                index: partition.index,
+                                size: formatSize(partition.size),
+                                fsType: partition.fsType
+                              })}
                             </span>
                           </label>
                           {selected && partition.fsType === 'NTFS' && (
@@ -915,7 +942,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                                 min={0}
                                 step="any"
                                 placeholder={formatSize(partition.size)}
-                                title="Target size in GB. Leave empty to keep the captured size; a smaller value shrinks the NTFS filesystem."
+                                title={t('restore.target.partitionSizeTitle')}
                                 value={partitionSizesGb[partition.index] ?? ''}
                                 onChange={(e) =>
                                   setPartitionSizesGb((prev) => ({
@@ -924,10 +951,12 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                                   }))
                                 }
                               />
-                              <span className="field-hint">GB</span>
+                              <span className="field-hint">{t('restore.target.unitGb')}</span>
                               {shrink && (
                                 <span className="field-hint">
-                                  (min {formatSize(shrink.minTargetBytes)})
+                                  {t('restore.target.minSize', {
+                                    size: formatSize(shrink.minTargetBytes)
+                                  })}
                                 </span>
                               )}
                             </span>
@@ -942,10 +971,8 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
               {targetReady && placementNeeded && (
                 <div className="warning-box">
                   <p>
-                    <strong>This image does not record where the selected partition started on the
-                    source disk.</strong> Entering a target start offset is required for this
-                    restore. This prompt is normal for this kind of image and does not mean the
-                    target drive is unsuitable.
+                    <strong>{t('restore.placement.warningStrong')}</strong>
+                    {t('restore.placement.warningBody')}
                   </p>
                   {imageInfo?.partitions
                     .filter(
@@ -955,13 +982,15 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                       const parsed = parseByteOffset(placementOffsets[p.index]);
                       return (
                         <div className="bitlocker-unlock-row" key={p.index}>
-                          <label>Partition {p.index} target offset (bytes):</label>
+                          <label>
+                            {t('restore.placement.offsetLabel', { index: p.index })}
+                          </label>
                           <input
                             type="text"
                             inputMode="numeric"
                             value={placementOffsets[p.index] ?? ''}
                             placeholder="1048576"
-                            aria-label={`Target offset for partition ${p.index} in bytes`}
+                            aria-label={t('restore.placement.offsetAria', { index: p.index })}
                             onChange={(e) =>
                               setPlacementOffsets((prev) => ({
                                 ...prev,
@@ -975,7 +1004,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                               setPlacementOffsets((prev) => ({ ...prev, [p.index]: '1048576' }))
                             }
                           >
-                            Use 1 MiB
+                            {t('restore.action.useOneMiB')}
                           </button>
                           {parsed !== undefined && (
                             <span className="field-hint">= {formatSize(parsed)}</span>
@@ -984,11 +1013,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                       );
                     })}
                   <p className="field-hint">
-                    Use the offset that matches the target drive's layout. "Use 1 MiB" fills in
-                    1048576 bytes, a common first-partition offset; choose it only if that is the
-                    layout you want. An unknown offset is never assumed to be 0, and a fresh GPT
-                    table cannot place a partition at byte 0. Changing it requires the
-                    destructive-layout acknowledgement on the next step.
+                    {t('restore.placement.hint')}
                   </p>
                 </div>
               )}
@@ -1001,7 +1026,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                         <p>
                           {friendlyPreflightError ??
                             preflight.error ??
-                            'This image is password-protected.'}
+                            t('restore.preflight.passwordProtected')}
                         </p>
                       </div>
                       <div className="bitlocker-unlock-row">
@@ -1011,25 +1036,25 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                           value={passphrase}
                           onChange={setPassphrase}
                           onEnter={applyPassphraseNow}
-                          placeholder="Image passphrase"
-                          ariaLabel="Image passphrase"
+                          placeholder={t('restore.preflight.imagePassphrase')}
+                          ariaLabel={t('restore.preflight.imagePassphrase')}
                         />
                         <button
                           className="btn-primary"
                           onClick={applyPassphraseNow}
                           disabled={preflightLoading || !passphrase.trim()}
                         >
-                          Check
+                          {t('restore.action.check')}
                         </button>
                       </div>
                       <p className="field-hint">
                         {preflightLoading
-                          ? 'Checking passphrase…'
-                          : 'Press Enter or Check to use this passphrase. The key is derived in the app; only the derived key is passed to the elevated helper.'}
+                          ? t('restore.preflight.checkingPassphrase')
+                          : t('restore.preflight.passphraseHint')}
                       </p>
                     </div>
                   ) : preflightLoading ? (
-                    <p className="field-hint">Checking target disk…</p>
+                    <p className="field-hint">{t('restore.preflight.checkingTarget')}</p>
                   ) : preflight && !preflight.ok && preflight.unlockRequired ? (
                     <div className="bitlocker-unlock-box">
                       <div className="error-message">
@@ -1046,8 +1071,12 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                           style={{ flex: 1, minWidth: 240 }}
                           value={unlockPassword}
                           onChange={setUnlockPassword}
-                          placeholder={`Recovery password for ${preflight.lockedLetter ?? ''}: (48 digits)`}
-                          ariaLabel={`BitLocker recovery password for ${preflight.lockedLetter ?? ''}`}
+                          placeholder={t('restore.preflight.recoveryPassword', {
+                            letter: preflight.lockedLetter ?? ''
+                          })}
+                          ariaLabel={t('restore.preflight.recoveryPasswordAria', {
+                            letter: preflight.lockedLetter ?? ''
+                          })}
                           disabled={unlockBusy}
                           onEnter={() => void handleUnlockVolume()}
                         />
@@ -1056,7 +1085,9 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                           onClick={() => void handleUnlockVolume()}
                           disabled={unlockBusy || !unlockPassword.trim()}
                         >
-                          {unlockBusy ? 'Unlocking…' : 'Unlock'}
+                          {unlockBusy
+                            ? t('restore.preflight.unlocking')
+                            : t('restore.preflight.unlock')}
                         </button>
                       </div>
                       {unlockError && (
@@ -1065,31 +1096,34 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                         </div>
                       )}
                       <p className="field-hint">
-                        Unlocking costs one UAC confirmation on Windows. The password is passed to
-                        the elevated helper in its environment only — never written to disk.
+                        {t('restore.preflight.unlockHint')}
                       </p>
                     </div>
                   ) : preflight && !preflight.ok ? (
                     <div className="error-message">
-                      <p>{friendlyPreflightError ?? `Cannot restore: ${preflight.error}`}</p>
+                      <p>
+                        {friendlyPreflightError ??
+                          t('restore.error.cannotRestore', { error: String(preflight.error) })}
+                      </p>
                     </div>
                   ) : preflight?.ok ? (
                     <>
                       <div className="preflight-grid">
                         <div>
-                          <span>Required</span>
+                          <span>{t('restore.preflight.required')}</span>
                           <strong>{formatSize(preflight.requiredBytes ?? 0)}</strong>
                         </div>
                         <div>
-                          <span>Target capacity</span>
+                          <span>{t('restore.preflight.targetCapacity')}</span>
                           <strong>{formatSize(preflight.targetDiskBytes ?? 0)}</strong>
                         </div>
                         <div>
-                          <span>Target</span>
+                          <span>{t('restore.preflight.target')}</span>
                           <strong>
                             {targetKind === 'vhd'
-                              ? preflight.targetDiskModel ?? 'Virtual disk'
-                              : preflight.targetDiskModel ?? `Disk ${targetDiskIndex}`}
+                              ? preflight.targetDiskModel ?? t('restore.preflight.virtualDiskFallback')
+                              : preflight.targetDiskModel ??
+                                t('restore.preflight.diskFallback', { index: String(targetDiskIndex) })}
                           </strong>
                         </div>
                       </div>
@@ -1097,13 +1131,11 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                         <>
                           <div className="error-message">
                             <p>
-                              <strong>This is the disk Windows is running from.</strong> A restore
-                              cannot run from inside a live Windows session — the system volume
-                              cannot be unlocked for writing, so it would fail (and could leave the
-                              disk partially written).
+                              <strong>{t('restore.preflight.systemStrong')}</strong>
+                              {t('restore.preflight.systemBody')}
                             </p>
                             <p>
-                              <strong>Choose how to continue:</strong>
+                              <strong>{t('restore.preflight.chooseHow')}</strong>
                             </p>
                             <div className="wizard-actions">
                               <button
@@ -1112,28 +1144,27 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                                 disabled={recoveryPhase !== 'idle'}
                               >
                                 {recoveryPhase === 'staging'
-                                  ? 'Staging…'
-                                  : 'Restore after reboot into recovery…'}
+                                  ? t('restore.action.staging')
+                                  : t('restore.action.restoreAfterReboot')}
                               </button>
                               <button
                                 className="btn-secondary"
                                 onClick={() => setShowMediaSteps((v) => !v)}
                               >
                                 {showMediaSteps
-                                  ? 'Hide the boot-from-media steps'
-                                  : 'Boot from recovery media instead'}
+                                  ? t('restore.action.hideMediaSteps')
+                                  : t('restore.action.bootFromMedia')}
                               </button>
                             </div>
                             {showMediaSteps && (
                               <ol className="field-hint" style={{ margin: '8px 0 0 18px' }}>
                                 <li>
-                                  Build a bootable recovery stick under <strong>Media</strong>.
+                                  {t('restore.preflight.mediaStep1Before')}
+                                  <strong>{t('restore.preflight.mediaStep1Strong')}</strong>
+                                  {t('restore.preflight.mediaStep1After')}
                                 </li>
-                                <li>Boot this machine from that stick.</li>
-                                <li>
-                                  Run the restore from the wizard it starts — nothing in Windows is
-                                  running then, so the disk can be written.
-                                </li>
+                                <li>{t('restore.preflight.mediaStep2')}</li>
+                                <li>{t('restore.preflight.mediaStep3')}</li>
                               </ol>
                             )}
                             <div className="wizard-actions">
@@ -1141,14 +1172,14 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                                 className="btn-secondary"
                                 onClick={() => setCurrentStep('select_target')}
                               >
-                                Choose a different target
+                                {t('restore.action.chooseDifferentTarget')}
                               </button>
                             </div>
                           </div>
                           {recoveryPhase === 'staging' && (
                             <>
                               <p className="field-hint">
-                                Staging the restore for the reboot into recovery…
+                                {t('restore.preflight.stagingNote')}
                               </p>
                               {recoveryProgress && <p>{recoveryProgress}</p>}
                             </>
@@ -1156,62 +1187,53 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                           {(recoveryPhase === 'staged' || recoveryPhase === 'restarting') &&
                             recoveryPanelOpen && (
                               <div className="warning-box">
-                                <p>
-                                  Staged. On the next restart the PC boots once into the OPBS
-                                  recovery environment and the restore runs there automatically —
-                                  you can cancel it within the first 10 seconds of that boot. The
-                                  result is reported the next time OPBS starts.
-                                </p>
+                                <p>{t('restore.preflight.stagedBody')}</p>
                                 {recoveryBitLocker && (
-                                  <p>
-                                    BitLocker protection is suspended for one boot so the restore
-                                    can write the volume.
-                                  </p>
+                                  <p>{t('restore.preflight.bitLockerSuspended')}</p>
                                 )}
-                                {recoveryPhase === 'restarting' && <p>Restarting…</p>}
+                                {recoveryPhase === 'restarting' && (
+                                  <p>{t('restore.preflight.restarting')}</p>
+                                )}
                                 <div className="wizard-actions">
                                   <button
                                     className="btn-danger"
                                     onClick={() => void handleRecoveryReboot()}
                                     disabled={recoveryPhase === 'restarting'}
                                   >
-                                    Restart now
+                                    {t('restore.action.restartNow')}
                                   </button>
                                   <button
                                     className="btn-secondary"
                                     onClick={() => setRecoveryPanelOpen(false)}
                                     disabled={recoveryPhase === 'restarting'}
                                   >
-                                    Restart later
+                                    {t('restore.action.restartLater')}
                                   </button>
                                   <button
                                     className="btn-secondary"
                                     onClick={() => void handleCancelStagedRestore()}
                                     disabled={recoveryPhase === 'restarting'}
                                   >
-                                    Cancel staged restore
+                                    {t('restore.action.cancelStaged')}
                                   </button>
                                 </div>
                               </div>
                             )}
                           {recoveryPhase === 'staged' && !recoveryPanelOpen && (
                             <div className="warning-box">
-                              <p>
-                                A restore is staged — it will run automatically on the next
-                                restart.
-                              </p>
+                              <p>{t('restore.preflight.stagedCollapsed')}</p>
                               <div className="wizard-actions">
                                 <button
                                   className="btn-secondary"
                                   onClick={() => setRecoveryPanelOpen(true)}
                                 >
-                                  Details…
+                                  {t('restore.action.details')}
                                 </button>
                                 <button
                                   className="btn-secondary"
                                   onClick={() => void handleCancelStagedRestore()}
                                 >
-                                  Cancel staged restore
+                                  {t('restore.action.cancelStaged')}
                                 </button>
                               </div>
                             </div>
@@ -1226,31 +1248,41 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                       {(preflight.targetDiskPartitionCount ?? 0) > 0 && !systemDiskBlocked && (
                         <div className="error-message">
                           <p>
-                            Target disk already has {preflight.targetDiskPartitionCount} partition(s).
+                            {t('restore.preflight.partitionCount', {
+                              count: preflight.targetDiskPartitionCount ?? 0
+                            })}
                             {preflight.writeTableScheme
-                              ? ' Restoring overwrites the existing data in place.'
-                              : ` This restore writes only the ${preflight.targets?.length ?? 'selected'} selected partition(s) back to their original offsets — the partition table and any partitions you did not select are left untouched.`}
+                              ? t('restore.preflight.overwriteExisting')
+                              : t('restore.preflight.partialWrite', {
+                                  count:
+                                    preflight.targets?.length ??
+                                    t('restore.preflight.selectedWord')
+                                })}
                           </p>
                         </div>
                       )}
                       {preflight.writeTableScheme && (
                         <div className="error-message">
-                          <p>This restore writes a fresh {preflight.writeTableScheme.toUpperCase()} partition table, erasing the target disk's current layout.</p>
+                          <p>
+                            {t('restore.preflight.writeTableScheme', {
+                              scheme: preflight.writeTableScheme.toUpperCase()
+                            })}
+                          </p>
                         </div>
                       )}
                       {preflight.targetFileExists && (
                         <div className="error-message">
-                          <p>A virtual disk file already exists at this path — restoring overwrites its contents.</p>
+                          <p>{t('restore.preflight.targetFileExists')}</p>
                         </div>
                       )}
                       {preflight.sameDisk && (
                         <div className="error-message">
-                          <p>Target disk matches the disk the image was captured from. Restoring overwrites the source.</p>
+                          <p>{t('restore.preflight.sameDisk')}</p>
                         </div>
                       )}
                       {preflight.passphraseRequired && (
                         <div className="error-message">
-                          <p>This image is encrypted. Enter the passphrase to restore it.</p>
+                          <p>{t('restore.preflight.encryptedPassphrase')}</p>
                         </div>
                       )}
                       {(preflight.warnings ?? []).map((w, i) => (
@@ -1268,14 +1300,14 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
             
             <div className="wizard-actions">
               <button className="btn-secondary" onClick={() => setCurrentStep('select_image')}>
-                Back
+                {t('restore.action.back')}
               </button>
               <button
                 className="btn-primary"
                 disabled={!targetReady || targetPartitions.length === 0 || (!!preflight && !preflight.ok) || preflightLoading}
                 onClick={() => setCurrentStep('options')}
               >
-                Next
+                {t('restore.action.next')}
               </button>
             </div>
           </div>
@@ -1284,7 +1316,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
       case 'options':
         return (
           <div className="wizard-step">
-            <h2>Restore Options</h2>
+            <h2>{t('restore.step.options')}</h2>
             
             <div className="options-form">
               {imageInfo?.incremental && (
@@ -1295,7 +1327,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                       checked={applyDeltas}
                       onChange={(e) => setApplyDeltas(e.target.checked)}
                     />
-                    Include incremental deltas up to this image
+                    {t('restore.options.incremental')}
                   </label>
                 </div>
               )}
@@ -1307,23 +1339,20 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                     checked={clearFreeSpace}
                     onChange={(e) => setClearFreeSpace(e.target.checked)}
                   />
-                  Clear free space after restore
+                  {t('restore.options.clearFreeSpace')}
                 </label>
                 <p className="option-note">
-                  Zeroes every block not in the image so files created after the backup cannot
-                  survive (even with recovery tools). This writes the target's whole free space and
-                  can take hours on slow drives — uncheck for a much faster restore that skips the
-                  cleaning.
+                  {t('restore.options.clearHint')}
                 </p>
               </div>
 
               {imageInfo?.encrypted && (
                 <div className="option-group">
-                  <label>Image Passphrase:</label>
+                  <label>{t('restore.options.passphraseLabel')}</label>
                   <p className="option-note">
                     {appliedPassphrase
-                      ? 'Checked on the previous step and used for this restore. Go Back to change it.'
-                      : 'No passphrase has been checked yet. Go Back and enter it before starting.'}
+                      ? t('restore.options.passphraseChecked')
+                      : t('restore.options.passphraseMissing')}
                   </p>
                 </div>
               )}
@@ -1337,36 +1366,54 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                     checked={acknowledge}
                     onChange={(e) => setAcknowledge(e.target.checked)}
                   />
-                  Yes, I understand{' '}
-                  {targetKind === 'vhd'
-                    ? 'the virtual disk file will be overwritten and existing data in it will be lost.'
-                    : preflight?.writeTableScheme
-                      ? 'the target disk will be permanently overwritten and existing data will be lost.'
-                      : 'the selected partitions will be overwritten with the image contents.'}
+                  {t('restore.ack.full', {
+                    detail: targetKind === 'vhd'
+                      ? t('restore.ack.virtualDisk')
+                      : preflight?.writeTableScheme
+                        ? t('restore.ack.writeTable')
+                        : t('restore.ack.partitions')
+                  })}
                 </label>
               </div>
             )}
 
             <div className="summary">
-              <h3>{isClone ? 'Clone Summary' : 'Restore Summary'}</h3>
+              <h3>{isClone ? t('restore.summary.cloneTitle') : t('restore.summary.restoreTitle')}</h3>
               <ul>
-                <li>Source Image: {imagePath}</li>
+                <li>{t('restore.summary.sourceImage', { path: imagePath })}</li>
                 <li>
-                  {targetKind === 'vhd' ? 'Target Virtual Disk' : 'Target Disk'}:{' '}
-                  {targetKind === 'vhd'
-                    ? vhdPath
-                    : preflight?.targetDiskModel ?? `Disk ${targetDiskIndex}`}{' '}
-                  ({formatSize(preflight?.targetDiskBytes ?? 0)})
+                  {t('restore.summary.target', {
+                    label:
+                      targetKind === 'vhd'
+                        ? t('restore.summary.targetVirtualDisk')
+                        : t('restore.summary.targetDisk'),
+                    target:
+                      targetKind === 'vhd'
+                        ? vhdPath
+                        : preflight?.targetDiskModel ??
+                          t('restore.preflight.diskFallback', { index: String(targetDiskIndex) }),
+                    size: formatSize(preflight?.targetDiskBytes ?? 0)
+                  })}
                 </li>
-                <li>Partitions to Restore: {targetPartitions.length}</li>
-                <li>Required Space: {formatSize(preflight?.requiredBytes ?? 0)}</li>
-                <li>Clear free space: {clearFreeSpace ? 'Yes (slower, thorough)' : 'No (fast)'}</li>
+                <li>{t('restore.summary.partitions', { count: targetPartitions.length })}</li>
+                <li>
+                  {t('restore.summary.requiredSpace', {
+                    size: formatSize(preflight?.requiredBytes ?? 0)
+                  })}
+                </li>
+                <li>
+                  {t('restore.summary.clearFreeSpace', {
+                    value: clearFreeSpace
+                      ? t('restore.summary.clearYes')
+                      : t('restore.summary.clearNo')
+                  })}
+                </li>
               </ul>
             </div>
             
             <div className="wizard-actions">
               <button className="btn-secondary" onClick={() => setCurrentStep('select_target')}>
-                Back
+                {t('restore.action.back')}
               </button>
               {systemDiskBlocked ? (
                 // The one action that cannot work must not be the one on the
@@ -1386,21 +1433,22 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                   }}
                   disabled={recoveryPhase !== 'idle'}
                 >
-                  {recoveryPhase === 'staging' ? 'Staging…' : 'Restore after reboot into recovery…'}
+                  {recoveryPhase === 'staging'
+                    ? t('restore.action.staging')
+                    : t('restore.action.restoreAfterReboot')}
                 </button>
               ) : (
                 <button className="btn-danger" onClick={handleStartRestore} disabled={!canStart}>
-                  {isClone ? 'Start Clone' : 'Start Restore'}
+                  {isClone ? t('restore.action.startClone') : t('restore.action.startRestore')}
                 </button>
               )}
             </div>
 
             {systemDiskBlocked ? (
               <p className="option-hint" style={{ marginTop: 10 }}>
-                A restore cannot run from inside Windows onto this disk, so that button offers the
-                way that can: the restore is staged and runs in the recovery environment after one
-                restart. Your options above go with it. To use the recovery media instead, go
-                <strong> Back</strong> and choose &ldquo;Boot from recovery media instead&rdquo;.
+                {t('restore.system.hintBefore')}
+                <strong>{t('restore.system.hintBackStrong')}</strong>
+                {t('restore.system.hintAfter')}
               </p>
             ) : (
               !canStart && (
@@ -1415,7 +1463,9 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
       case 'progress':
         return (
           <div className="wizard-step">
-            <h2>{isClone ? 'Clone in Progress' : 'Restore in Progress'}</h2>
+            <h2>
+              {isClone ? t('restore.progress.cloneTitle') : t('restore.progress.restoreTitle')}
+            </h2>
             
             <div className="progress-container">
               <div className="progress-bar">
@@ -1426,22 +1476,36 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
               </div>
               
               <div className="progress-info">
-                <p>Phase: {phaseLabel(progress?.phase)}</p>
-                <p>Progress: {Math.round((progress?.percentComplete || 0) * 10) / 10}%</p>
-                {progress?.currentPartition && <p>Current: {progress.currentPartition}</p>}
+                <p>{t('restore.progress.phase', { phase: phaseLabel(progress?.phase, t) })}</p>
+                <p>
+                  {t('restore.progress.percent', {
+                    percent: Math.round((progress?.percentComplete || 0) * 10) / 10
+                  })}
+                </p>
+                {progress?.currentPartition && (
+                  <p>{t('restore.progress.current', { partition: progress.currentPartition })}</p>
+                )}
                 {(progress?.bytesProcessed ?? 0) > 0 && (progress?.totalBytes ?? 0) > 0 && (
                   <p>
-                    {formatSize(progress?.bytesProcessed ?? 0)} of {formatSize(progress?.totalBytes ?? 0)}
+                    {t('restore.progress.bytes', {
+                      done: formatSize(progress?.bytesProcessed ?? 0),
+                      total: formatSize(progress?.totalBytes ?? 0)
+                    })}
                   </p>
                 )}
-                {(progress?.speed ?? 0) > 0 && <p>Speed: {formatSpeed(progress?.speed ?? 0)}</p>}
+                {(progress?.speed ?? 0) > 0 && (
+                  <p>{t('restore.progress.speed', { speed: formatSpeed(progress?.speed ?? 0) })}</p>
+                )}
                 {(progress?.estimatedTimeRemaining ?? 0) > 0 && (progress?.estimatedTimeRemaining ?? Infinity) < Infinity && (
-                  <p>ETA: {formatDuration(progress?.estimatedTimeRemaining ?? 0)}</p>
+                  <p>
+                    {t('restore.progress.eta', {
+                      duration: formatDuration(progress?.estimatedTimeRemaining ?? 0)
+                    })}
+                  </p>
                 )}
                 {(progress?.phase === 'restoring' || progress?.phase === 'reading_image') && (
                   <p className="progress-resume-note">
-                    The target volume is locked and temporarily hidden from Explorer while the write
-                    runs — it reappears when the restore finishes. This is normal.
+                    {t('restore.progress.lockedNote')}
                   </p>
                 )}
               </div>
@@ -1449,7 +1513,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
             
             <div className="wizard-actions">
               <button className="btn-danger" onClick={() => window.electronAPI.cancelRestore()}>
-                Cancel Restore
+                {t('restore.progress.cancel')}
               </button>
             </div>
           </div>
@@ -1461,53 +1525,57 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
         const drillFailures = restoreResult?.drill?.ok === false ? (restoreResult.drill.failures ?? []) : [];
         return (
           <div className="wizard-step">
-            <h2>{isClone ? 'Clone Complete' : 'Restore Complete'}</h2>
+            <h2>
+              {isClone ? t('restore.complete.cloneTitle') : t('restore.complete.restoreTitle')}
+            </h2>
 
             <div className="success-message">
               <p>
                 {isClone
-                  ? 'The disk has been cloned successfully from the backup image.'
+                  ? t('restore.complete.cloneSuccess')
                   : needsReboot
-                    ? 'Your system has been restored successfully!'
-                    : 'Restore completed successfully!'}
+                    ? t('restore.complete.systemSuccess')
+                    : t('restore.complete.restoreSuccess')}
               </p>
               {needsReboot ? (
-                <p>Please restart your computer to complete the process.</p>
+                <p>{t('restore.complete.restartRequired')}</p>
               ) : (
-                <p>
-                  No restart is required for this drive. The restored volumes are ready — open them
-                  in File Explorer or Disk Management.
-                </p>
+                <p>{t('restore.complete.noRestart')}</p>
               )}
               {typeof restoreResult?.bytesWritten === 'number' && restoreResult.bytesWritten > 0 && (
                 <p>
-                  Wrote {formatSize(restoreResult.bytesWritten)}
-                  {typeof restoreResult.targetsRestored === 'number'
-                    ? ` to ${restoreResult.targetsRestored} partition(s)`
-                    : ''}
-                  {typeof restoreResult.durationMs === 'number'
-                    ? ` in ${Math.max(1, Math.round(restoreResult.durationMs / 1000))}s`
-                    : ''}
-                  .
+                  {t('restore.complete.wrote', {
+                    size: formatSize(restoreResult.bytesWritten),
+                    targets:
+                      typeof restoreResult.targetsRestored === 'number'
+                        ? t('restore.complete.wroteTargets', {
+                            count: restoreResult.targetsRestored
+                          })
+                        : '',
+                    duration:
+                      typeof restoreResult.durationMs === 'number'
+                        ? t('restore.complete.wroteDuration', {
+                            seconds: Math.max(1, Math.round(restoreResult.durationMs / 1000))
+                          })
+                        : ''
+                  })}
                 </p>
               )}
               {typeof restoreResult?.freeBlocksCleared === 'number' && restoreResult.freeBlocksCleared > 0 && (
                 <p>
-                  Cleared {restoreResult.freeBlocksCleared} free-space block(s) that were not in the image, so
-                  files created after the backup are gone.
+                  {t('restore.complete.cleared', { count: restoreResult.freeBlocksCleared })}
                 </p>
               )}
               {!needsReboot && (
                 <p className="warning-text">
-                  If a file still appears in Explorer, eject the drive and plug it back in (or reboot) so
-                  Windows drops its cache.
+                  {t('restore.complete.cacheHint')}
                 </p>
               )}
             </div>
 
             {warnings.length > 0 && (
               <div className="warning-box">
-                <h3>Warnings</h3>
+                <h3>{t('restore.complete.warnings')}</h3>
                 <ul>
                   {warnings.map((w, i) => (
                     <li key={i}>{w}</li>
@@ -1518,7 +1586,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
 
             {drillFailures.length > 0 && (
               <div className="error-message">
-                <h3>Restore drill reported failures</h3>
+                <h3>{t('restore.complete.drillFailures')}</h3>
                 <ul>
                   {drillFailures.map((f, i) => (
                     <li key={i}>{f}</li>
@@ -1529,7 +1597,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
 
             <div className="wizard-actions">
               <button className="btn-primary" onClick={onComplete}>
-                Done
+                {t('restore.action.done')}
               </button>
             </div>
           </div>
@@ -1539,16 +1607,16 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
       case 'error':
         return (
           <div className="wizard-step">
-            <h2>Restore Failed</h2>
+            <h2>{t('restore.failure.title')}</h2>
             <div className="error-message">
-              <p>{restoreError ?? 'The restore did not complete.'}</p>
+              <p>{restoreError ?? t('restore.error.notCompleted')}</p>
             </div>
             <div className="wizard-actions">
               <button className="btn-secondary" onClick={() => setCurrentStep('select_target')}>
-                Back
+                {t('restore.action.back')}
               </button>
               <button className="btn-primary" onClick={onComplete}>
-                Close
+                {t('restore.action.close')}
               </button>
             </div>
           </div>
@@ -1559,7 +1627,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
   return (
     <div className="restore-wizard">
       <div className="wizard-header">
-        <h1>{isClone ? 'Clone Backup' : 'Restore Backup'}</h1>
+        <h1>{isClone ? t('restore.title.clone') : t('restore.title.restore')}</h1>
         <div className="step-indicator">
           <span className={`step ${currentStep === 'select_image' ? 'active' : ''}`}>1</span>
           <span className="step-line" />

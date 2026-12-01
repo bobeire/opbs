@@ -462,7 +462,227 @@ export const en = {
   'backup.network.emptyBefore': 'No machines found. Enter a UNC path or ',
   'backup.network.emptyAfter': ' above instead.',
   'backup.network.noShares': 'No shares.',
-  'backup.network.discoveryFailed': 'Discovery failed'
+  'backup.network.discoveryFailed': 'Discovery failed',
+
+  'restore.action.cancel': 'Cancel',
+  'restore.action.next': 'Next',
+  'restore.action.back': 'Back',
+  'restore.action.done': 'Done',
+  'restore.action.close': 'Close',
+  'restore.action.browse': 'Browse',
+  'restore.action.check': 'Check',
+  'restore.action.useOneMiB': 'Use 1 MiB',
+  'restore.action.restartNow': 'Restart now',
+  'restore.action.restartLater': 'Restart later',
+  'restore.action.cancelStaged': 'Cancel staged restore',
+  'restore.action.details': 'Details…',
+  'restore.action.startRestore': 'Start Restore',
+  'restore.action.startClone': 'Start Clone',
+  'restore.action.chooseDifferentTarget': 'Choose a different target',
+  'restore.action.staging': 'Staging…',
+  'restore.action.restoreAfterReboot': 'Restore after reboot into recovery…',
+  'restore.action.hideMediaSteps': 'Hide the boot-from-media steps',
+  'restore.action.bootFromMedia': 'Boot from recovery media instead',
+
+  'restore.title.restore': 'Restore Backup',
+  'restore.title.clone': 'Clone Backup',
+  'restore.step.selectImage': 'Select Backup Image',
+  'restore.step.selectTargetDisk': 'Select Target Disk',
+  'restore.step.selectTargetVirtualDisk': 'Select Target Virtual Disk',
+  'restore.step.options': 'Restore Options',
+  'restore.summary.restoreTitle': 'Restore Summary',
+  'restore.summary.cloneTitle': 'Clone Summary',
+  'restore.complete.restoreTitle': 'Restore Complete',
+  'restore.complete.cloneTitle': 'Clone Complete',
+  'restore.progress.restoreTitle': 'Restore in Progress',
+  'restore.progress.cloneTitle': 'Clone in Progress',
+  'restore.failure.title': 'Restore Failed',
+
+  'restore.phase.readingImage': 'Reading image',
+  'restore.phase.writingTarget': 'Writing to target',
+  'restore.phase.completed': 'Completed',
+  'restore.phase.failed': 'Failed',
+  'restore.phase.preparing': 'Preparing',
+
+  'restore.error.preflightFailed': 'Preflight failed',
+  'restore.error.downloadFailed': 'Download failed',
+  'restore.error.stagingFailed': 'Staging the restore failed.',
+  'restore.error.restartFailed': 'The restart command failed.',
+  'restore.error.cancelStagedFailed': 'Cancelling the staged restore failed.',
+  'restore.error.notCompleted': 'The restore did not complete.',
+  'restore.error.planCannotRun': 'This plan cannot run — see the message above.',
+  'restore.error.cannotRestore': 'Cannot restore: {error}',
+
+  'restore.blocked.waiting': 'Waiting for the plan to be validated…',
+  'restore.blocked.chooseTarget': 'Choose a target first.',
+  'restore.blocked.enterPassphrase': 'Enter the image passphrase on the previous step to restore.',
+  'restore.blocked.acknowledge': 'Tick the acknowledgement above to continue.',
+  'restore.blocked.generic': 'This restore cannot start yet.',
+
+  'restore.filter.allSupported': 'All supported backup images',
+  'restore.filter.backupImages': 'Backup Images',
+  'restore.filter.macrium': 'Macrium Reflect Images',
+  'restore.filter.allFiles': 'All Files',
+  'restore.filter.virtualDisks': 'Virtual disks',
+
+  'restore.image.label': 'Backup Image File:',
+  'restore.image.selectPlaceholder': 'Select an image file...',
+  'restore.image.cloudLabel': 'Fetch from cloud (s3://, sftp://, ftp://)',
+  'restore.image.fetching': 'Fetching…',
+  'restore.image.fetch': 'Fetch',
+  'restore.image.downloading':
+    'Downloading {file} ({fileIndex}/{fileCount}) — {percent}% ({done} of {total})',
+  'restore.image.staged':
+    'Staged {stagedFrom} — the temporary copy is removed after the restore finishes.',
+  'restore.image.infoTitle': 'Image Information',
+  'restore.image.totalSize': 'Total Size: {size}',
+  'restore.image.partitions': 'Partitions: {count}',
+  'restore.image.backupDate': 'Backup Date: {date}',
+  'restore.image.typeIncremental': 'Type: Incremental {base}',
+  'restore.image.baseSuffix': '(base: {name})',
+  'restore.image.typeFull': 'Type: Full',
+  'restore.image.encryption': 'Encryption: {value}',
+  'restore.state.none': 'None',
+  'restore.state.aes': 'AES-256-GCM',
+
+  'restore.target.physicalDisk': 'Physical disk',
+  'restore.target.virtualDisk': 'Virtual disk (VHD / VHDX)',
+  'restore.target.warningVirtual':
+    'Warning: The restore writes into the virtual disk file, overwriting its contents!',
+  'restore.target.warningDisk':
+    'Warning: Restoring overwrites the selected partitions on the target disk with the image contents!',
+  'restore.target.loading': 'Loading disks...',
+  'restore.target.size': 'Size: {size}',
+  'restore.target.partitions': 'Partitions: {count}',
+  'restore.target.vhdFileLabel': 'Virtual Disk File (.vhd / .vhdx):',
+  'restore.target.sizeLabel': 'Size (GB):',
+  'restore.target.typeLabel': 'Type:',
+  'restore.target.dynamic': 'Dynamic (grows as data is written)',
+  'restore.target.fixed': 'Fixed (pre-allocates the full size)',
+  'restore.target.vhdHint':
+    "The size is only used when the file has to be created — an existing file's capacity is used as-is. A fresh file gets a new partition table so the restored volumes show up in Windows.",
+  'restore.target.partitionTitle': 'Select Partitions to Restore',
+  'restore.target.partitionInfo': 'Partition {index} - {size} ({fsType})',
+  'restore.target.partitionSizeTitle':
+    'Target size in GB. Leave empty to keep the captured size; a smaller value shrinks the NTFS filesystem.',
+  'restore.target.unitGb': 'GB',
+  'restore.target.minSize': '(min {size})',
+
+  'restore.placement.warningStrong':
+    'This image does not record where the selected partition started on the source disk.',
+  'restore.placement.warningBody':
+    ' Entering a target start offset is required for this restore. This prompt is normal for this kind of image and does not mean the target drive is unsuitable.',
+  'restore.placement.offsetLabel': 'Partition {index} target offset (bytes):',
+  'restore.placement.offsetAria': 'Target offset for partition {index} in bytes',
+  'restore.placement.hint':
+    'Use the offset that matches the target drive\'s layout. "Use 1 MiB" fills in 1048576 bytes, a common first-partition offset; choose it only if that is the layout you want. An unknown offset is never assumed to be 0, and a fresh GPT table cannot place a partition at byte 0. Changing it requires the destructive-layout acknowledgement on the next step.',
+
+  'restore.preflight.passwordProtected': 'This image is password-protected.',
+  'restore.preflight.imagePassphrase': 'Image passphrase',
+  'restore.preflight.checkingPassphrase': 'Checking passphrase…',
+  'restore.preflight.passphraseHint':
+    'Press Enter or Check to use this passphrase. The key is derived in the app; only the derived key is passed to the elevated helper.',
+  'restore.preflight.checkingTarget': 'Checking target disk…',
+  'restore.preflight.recoveryPassword': 'Recovery password for {letter}: (48 digits)',
+  'restore.preflight.recoveryPasswordAria': 'BitLocker recovery password for {letter}',
+  'restore.preflight.unlocking': 'Unlocking…',
+  'restore.preflight.unlock': 'Unlock',
+  'restore.preflight.unlockNotice': 'Volume {letter}: unlocked. Re-checking the restore…',
+  'restore.preflight.unlockHint':
+    'Unlocking costs one UAC confirmation on Windows. The password is passed to the elevated helper in its environment only — never written to disk.',
+  'restore.preflight.required': 'Required',
+  'restore.preflight.targetCapacity': 'Target capacity',
+  'restore.preflight.target': 'Target',
+  'restore.preflight.virtualDiskFallback': 'Virtual disk',
+  'restore.preflight.diskFallback': 'Disk {index}',
+  'restore.preflight.systemStrong': 'This is the disk Windows is running from.',
+  'restore.preflight.systemBody':
+    ' A restore cannot run from inside a live Windows session — the system volume cannot be unlocked for writing, so it would fail (and could leave the disk partially written).',
+  'restore.preflight.chooseHow': 'Choose how to continue:',
+  'restore.preflight.mediaStep1Before': 'Build a bootable recovery stick under ',
+  'restore.preflight.mediaStep1Strong': 'Media',
+  'restore.preflight.mediaStep1After': '.',
+  'restore.preflight.mediaStep2': 'Boot this machine from that stick.',
+  'restore.preflight.mediaStep3':
+    'Run the restore from the wizard it starts — nothing in Windows is running then, so the disk can be written.',
+  'restore.preflight.stagingNote': 'Staging the restore for the reboot into recovery…',
+  'restore.preflight.stagedBody':
+    'Staged. On the next restart the PC boots once into the OPBS recovery environment and the restore runs there automatically — you can cancel it within the first 10 seconds of that boot. The result is reported the next time OPBS starts.',
+  'restore.preflight.bitLockerSuspended':
+    'BitLocker protection is suspended for one boot so the restore can write the volume.',
+  'restore.preflight.restarting': 'Restarting…',
+  'restore.preflight.stagedCollapsed':
+    'A restore is staged — it will run automatically on the next restart.',
+  'restore.preflight.partitionCount': 'Target disk already has {count} partition(s).',
+  'restore.preflight.overwriteExisting': ' Restoring overwrites the existing data in place.',
+  'restore.preflight.partialWrite':
+    ' This restore writes only the {count} selected partition(s) back to their original offsets — the partition table and any partitions you did not select are left untouched.',
+  'restore.preflight.selectedWord': 'selected',
+  'restore.preflight.writeTableScheme':
+    "This restore writes a fresh {scheme} partition table, erasing the target disk's current layout.",
+  'restore.preflight.targetFileExists':
+    'A virtual disk file already exists at this path — restoring overwrites its contents.',
+  'restore.preflight.sameDisk':
+    'Target disk matches the disk the image was captured from. Restoring overwrites the source.',
+  'restore.preflight.encryptedPassphrase':
+    'This image is encrypted. Enter the passphrase to restore it.',
+
+  'restore.options.incremental': 'Include incremental deltas up to this image',
+  'restore.options.clearFreeSpace': 'Clear free space after restore',
+  'restore.options.clearHint':
+    "Zeroes every block not in the image so files created after the backup cannot survive (even with recovery tools). This writes the target's whole free space and can take hours on slow drives — uncheck for a much faster restore that skips the cleaning.",
+  'restore.options.passphraseLabel': 'Image Passphrase:',
+  'restore.options.passphraseChecked':
+    'Checked on the previous step and used for this restore. Go Back to change it.',
+  'restore.options.passphraseMissing':
+    'No passphrase has been checked yet. Go Back and enter it before starting.',
+  'restore.ack.full': 'Yes, I understand {detail}',
+  'restore.ack.virtualDisk':
+    'the virtual disk file will be overwritten and existing data in it will be lost.',
+  'restore.ack.writeTable':
+    'the target disk will be permanently overwritten and existing data will be lost.',
+  'restore.ack.partitions':
+    'the selected partitions will be overwritten with the image contents.',
+  'restore.summary.sourceImage': 'Source Image: {path}',
+  'restore.summary.target': '{label}: {target} ({size})',
+  'restore.summary.targetVirtualDisk': 'Target Virtual Disk',
+  'restore.summary.targetDisk': 'Target Disk',
+  'restore.summary.partitions': 'Partitions to Restore: {count}',
+  'restore.summary.requiredSpace': 'Required Space: {size}',
+  'restore.summary.clearFreeSpace': 'Clear free space: {value}',
+  'restore.summary.clearYes': 'Yes (slower, thorough)',
+  'restore.summary.clearNo': 'No (fast)',
+  'restore.system.hintBefore':
+    'A restore cannot run from inside Windows onto this disk, so that button offers the way that can: the restore is staged and runs in the recovery environment after one restart. Your options above go with it. To use the recovery media instead, go',
+  'restore.system.hintBackStrong': ' Back',
+  'restore.system.hintAfter': ' and choose “Boot from recovery media instead”.',
+
+  'restore.progress.phase': 'Phase: {phase}',
+  'restore.progress.percent': 'Progress: {percent}%',
+  'restore.progress.current': 'Current: {partition}',
+  'restore.progress.bytes': '{done} of {total}',
+  'restore.progress.speed': 'Speed: {speed}',
+  'restore.progress.eta': 'ETA: {duration}',
+  'restore.progress.lockedNote':
+    'The target volume is locked and temporarily hidden from Explorer while the write runs — it reappears when the restore finishes. This is normal.',
+  'restore.progress.cancel': 'Cancel Restore',
+
+  'restore.complete.cloneSuccess':
+    'The disk has been cloned successfully from the backup image.',
+  'restore.complete.systemSuccess': 'Your system has been restored successfully!',
+  'restore.complete.restoreSuccess': 'Restore completed successfully!',
+  'restore.complete.restartRequired': 'Please restart your computer to complete the process.',
+  'restore.complete.noRestart':
+    'No restart is required for this drive. The restored volumes are ready — open them in File Explorer or Disk Management.',
+  'restore.complete.wrote': 'Wrote {size}{targets}{duration}.',
+  'restore.complete.wroteTargets': ' to {count} partition(s)',
+  'restore.complete.wroteDuration': ' in {seconds}s',
+  'restore.complete.cleared':
+    'Cleared {count} free-space block(s) that were not in the image, so files created after the backup are gone.',
+  'restore.complete.cacheHint':
+    'If a file still appears in Explorer, eject the drive and plug it back in (or reboot) so Windows drops its cache.',
+  'restore.complete.warnings': 'Warnings',
+  'restore.complete.drillFailures': 'Restore drill reported failures'
 } as const;
 
 /** Every message key the app can ask for. */
