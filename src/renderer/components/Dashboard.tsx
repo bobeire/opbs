@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useI18n } from '../lib/i18n/I18nProvider';
 
 interface RecentBackup {
   id: string;
@@ -152,6 +153,7 @@ interface DashboardProps {
 }
 
 function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
+  const { t } = useI18n();
   const [backups, setBackups] = useState<RecentBackup[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
@@ -232,13 +234,16 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
       for (const dir of dirs) {
         await window.electronAPI.startScrub(dir, 'all');
       }
-      setMessage({ kind: 'ok', text: `Scrub started in the background for ${dirs.length} destination(s)` });
+      setMessage({
+        kind: 'ok',
+        text: t('dashboard.message.scrubStarted', { count: dirs.length })
+      });
     } catch {
-      setMessage({ kind: 'err', text: 'Could not start scrub' });
+      setMessage({ kind: 'err', text: t('dashboard.message.scrubFailed') });
     } finally {
       setBusy(null);
     }
-  }, [destinations]);
+  }, [destinations, t]);
 
   const runCompact = useCallback(async () => {
     setBusy('compact');
@@ -257,7 +262,7 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
         }
       }
       if (targets.length === 0) {
-        setMessage({ kind: 'ok', text: 'No delta chains to compact' });
+        setMessage({ kind: 'ok', text: t('dashboard.message.compactNone') });
         return;
       }
       let compacted = 0;
@@ -265,23 +270,25 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
       for (const imagePath of targets) {
         const res = await window.electronAPI.compactChain(imagePath, { removeSource: false });
         if (res.ok) compacted++;
-        else refused.push(res.error ?? 'unknown error');
+        else refused.push(res.error ?? t('dashboard.error.unknown'));
       }
       setMessage({
         kind: compacted > 0 ? 'ok' : 'err',
         text:
-          `Compacted ${compacted} of ${targets.length} chain(s). ` +
-          (refused.length ? `${refused.length} skipped (${refused[0]}). ` : '') +
-          'Old chain members are kept — retention ages them out.'
+          t('dashboard.message.compactResult', { compacted, total: targets.length }) +
+          (refused.length
+            ? t('dashboard.message.compactSkipped', { count: refused.length, error: refused[0] })
+            : '') +
+          t('dashboard.message.compactKept')
       });
       await load();
     } catch {
-      setMessage({ kind: 'err', text: 'Could not compact chains' });
+      setMessage({ kind: 'err', text: t('dashboard.message.compactFailed') });
     } finally {
       stop();
       setBusy(null);
     }
-  }, [load]);
+  }, [load, t]);
 
   const runPerf = useCallback(async (directory: string) => {
     setPerfRunning(directory);
@@ -290,18 +297,28 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
       if (result?.ok) {
         setMessage({
           kind: 'ok',
-          text: `Write test for ${directory} done: ${result.seqWriteMBs.toFixed(1)} MiB/s write, ${result.seqReadMBs.toFixed(1)} MiB/s read.`
+          text: t('dashboard.message.perfDone', {
+            directory,
+            write: result.seqWriteMBs.toFixed(1),
+            read: result.seqReadMBs.toFixed(1)
+          })
         });
       } else {
-        setMessage({ kind: 'err', text: `Write test failed for ${directory}: ${result?.error ?? 'unknown error'}` });
+        setMessage({
+          kind: 'err',
+          text: t('dashboard.message.perfFailed', {
+            directory,
+            error: result?.error ?? t('dashboard.error.unknown')
+          })
+        });
       }
       await load();
     } catch {
-      setMessage({ kind: 'err', text: `Could not run the write test for ${directory}` });
+      setMessage({ kind: 'err', text: t('dashboard.message.perfError', { directory }) });
     } finally {
       setPerfRunning(null);
     }
-  }, [load]);
+  }, [load, t]);
 
   useEffect(() => {
     let cancelled = false;
@@ -367,14 +384,14 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
         setWinfspMissing(false);
         setWinfspPhase('idle');
       } else {
-        setWinfspError(result?.error ?? 'WinFsp installation failed.');
+        setWinfspError(result?.error ?? t('dashboard.message.winfspFailed'));
         setWinfspPhase('error');
       }
     } catch (e: unknown) {
-      setWinfspError(e instanceof Error ? e.message : 'WinFsp installation failed.');
+      setWinfspError(e instanceof Error ? e.message : t('dashboard.message.winfspFailed'));
       setWinfspPhase('error');
     }
-  }, []);
+  }, [t]);
 
   const toggleSelected = (id: string) => {
     setSelected((prev) => {
@@ -399,7 +416,7 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
   };
 
   const runCloudStore = async () => {
-    setBusy('Uploading to cloud…');
+    setBusy(t('dashboard.message.uploading'));
     const results = [];
     for (const item of selectedItems) {
       const res = await window.electronAPI.uploadToCloud(item.path);
@@ -408,23 +425,32 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
     setBusy(null);
     const failed = results.filter((r) => !r.ok);
     if (failed.length === 0) {
-      setMessage({ kind: 'ok', text: `Uploaded ${results.length} image(s) to cloud.` });
+      setMessage({
+        kind: 'ok',
+        text: t('dashboard.message.uploaded', { count: results.length })
+      });
     } else {
-      setMessage({ kind: 'err', text: failed[0].error ?? `Failed to upload ${failed.length} image(s).` });
+      setMessage({
+        kind: 'err',
+        text: failed[0].error ?? t('dashboard.message.uploadFailed', { count: failed.length })
+      });
     }
   };
 
   const runExternalCopy = async () => {
     const dir = await window.electronAPI.selectDirectory();
     if (!dir) return;
-    setBusy('Copying to external drive…');
+    setBusy(t('dashboard.message.copying'));
     let copiedCount = 0;
     for (const item of selectedItems) {
       const res = await window.electronAPI.copyImage(item.path, dir);
       if (res.ok) copiedCount += (res.copied ?? []).length;
     }
     setBusy(null);
-    setMessage({ kind: 'ok', text: `Copied ${copiedCount} image file(s) to ${dir}` });
+    setMessage({
+      kind: 'ok',
+      text: t('dashboard.message.copied', { count: copiedCount, dir })
+    });
   };
 
   const formatSize = (bytes: number): string => {
@@ -454,47 +480,47 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
 
   return (
     <div className="dashboard">
-      <h1>Dashboard</h1>
+      <h1>{t('dashboard.title')}</h1>
 
       <div className="stats-grid">
         <div className="stat-card">
-          <h3>System Disks</h3>
+          <h3>{t('dashboard.stats.systemDisks')}</h3>
           <p className="stat-value">{systemInfo.disks}</p>
         </div>
         <div className="stat-card">
-          <h3>Total Storage</h3>
+          <h3>{t('dashboard.stats.totalStorage')}</h3>
           <p className="stat-value">{formatSize(systemInfo.totalSpace)}</p>
         </div>
         <div className="stat-card">
-          <h3>Used Storage</h3>
+          <h3>{t('dashboard.stats.usedStorage')}</h3>
           <p className="stat-value">{formatSize(systemInfo.usedSpace)}</p>
         </div>
         <div className="stat-card">
-          <h3>Backup Count</h3>
+          <h3>{t('dashboard.stats.backupCount')}</h3>
           <p className="stat-value">{backups.length}</p>
         </div>
       </div>
 
       <div className="dashboard-actions">
         <button className="btn-primary btn-small" onClick={() => onNavigate('copy')}>
-          📤 Partition Copy
+          📤 {t('dashboard.actions.partitionCopy')}
         </button>
         <button className="btn-secondary btn-small" onClick={() => onNavigate('disks')}>
-          🔧 Disk Tools
+          🔧 {t('dashboard.actions.diskTools')}
         </button>
         <span className="dashboard-actions-note">
-          Drag partitions to copy them, or run disk health checks and MBR repair.
+          {t('dashboard.actions.note')}
         </span>
       </div>
 
       {winfspMissing && (
         <div className="dashboard-banner">
           <div className="dashboard-banner-text">
-            <strong>WinFsp runtime not installed</strong>
-            <span>Needed to mount backup partitions as read-only drives.</span>
+            <strong>{t('dashboard.winfsp.title')}</strong>
+            <span>{t('dashboard.winfsp.body')}</span>
           </div>
           {winfspPhase === 'installing' && (
-            <span className="busy-spinner">Installing… (confirm the UAC prompt)</span>
+            <span className="busy-spinner">{t('dashboard.winfsp.installing')}</span>
           )}
           {winfspPhase === 'error' && <span className="banner-error">{winfspError}</span>}
           <button
@@ -502,7 +528,9 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
             disabled={winfspPhase === 'installing'}
             onClick={() => void installWinfsp()}
           >
-            {winfspPhase === 'installing' ? 'Installing…' : 'Install WinFsp now'}
+            {winfspPhase === 'installing'
+              ? t('dashboard.winfsp.installingShort')
+              : t('dashboard.winfsp.install')}
           </button>
         </div>
       )}
@@ -510,8 +538,8 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
       {!helperTaskRegistered && (
         <div className="dashboard-banner">
           <div className="dashboard-banner-text">
-            <strong>Backup automation not enabled</strong>
-            <span>Register the helper task once so backups run without a UAC prompt. Scheduled backups at 2am will fail without this.</span>
+            <strong>{t('dashboard.helper.title')}</strong>
+            <span>{t('dashboard.helper.body')}</span>
           </div>
           <button
             className="btn-primary"
@@ -528,7 +556,9 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
               }
             }}
           >
-            {helperTaskLoading ? 'Registering…' : 'Register Helper Task'}
+            {helperTaskLoading
+              ? t('dashboard.helper.registering')
+              : t('dashboard.helper.register')}
           </button>
         </div>
       )}
@@ -536,36 +566,36 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
       {analytics && analytics.totals.totalDiskBytes > 0 && (
         <div className="recent-backups">
           <div className="recent-backups-head">
-            <h2>Backup Analytics</h2>
+            <h2>{t('dashboard.analytics.title')}</h2>
           </div>
           <div className="stats-grid" style={{ marginBottom: '12px' }}>
             <div className="stat-card">
-              <h3>Disk Captured</h3>
+              <h3>{t('dashboard.analytics.diskCaptured')}</h3>
               <p className="stat-value">{formatSize(analytics.totals.totalDiskBytes)}</p>
             </div>
             <div className="stat-card">
-              <h3>Image Storage</h3>
+              <h3>{t('dashboard.analytics.imageStorage')}</h3>
               <p className="stat-value">{formatSize(analytics.totals.totalImageBytes)}</p>
             </div>
             <div className="stat-card">
-              <h3>Avg Compression</h3>
+              <h3>{t('dashboard.analytics.avgCompression')}</h3>
               <p className="stat-value">{analytics.totals.avgCompressionRatio.toFixed(1)}x</p>
             </div>
             <div className="stat-card">
-              <h3>Destinations</h3>
+              <h3>{t('dashboard.analytics.destinations')}</h3>
               <p className="stat-value">{analytics.destinations.length}</p>
             </div>
           </div>
           <table className="backup-table">
             <thead>
               <tr>
-                <th>Destination</th>
-                <th>Images</th>
-                <th>Chains</th>
-                <th>Disk Captured</th>
-                <th>Image Storage</th>
-                <th>Compression</th>
-                <th>Best Chain Efficiency</th>
+                <th>{t('dashboard.table.destination')}</th>
+                <th>{t('dashboard.table.images')}</th>
+                <th>{t('dashboard.table.chains')}</th>
+                <th>{t('dashboard.analytics.diskCaptured')}</th>
+                <th>{t('dashboard.analytics.imageStorage')}</th>
+                <th>{t('dashboard.table.compression')}</th>
+                <th>{t('dashboard.table.bestChainEfficiency')}</th>
               </tr>
             </thead>
             <tbody>
@@ -597,19 +627,19 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
       {scrubStatus.length > 0 && (
         <div className="recent-backups">
           <div className="recent-backups-head">
-            <h2>Scrub Health</h2>
+            <h2>{t('dashboard.scrub.title')}</h2>
             <button className="btn btn-secondary" disabled={busy === 'scrub'} onClick={() => void runScrub()}>
-              {busy === 'scrub' ? 'Starting…' : 'Run scrub now'}
+              {busy === 'scrub' ? t('dashboard.scrub.starting') : t('dashboard.scrub.runNow')}
             </button>
           </div>
           <table className="backup-table">
             <thead>
               <tr>
-                <th>Destination</th>
-                <th>Last scrub</th>
-                <th>Status</th>
-                <th>Total repaired</th>
-                <th>Corrupt images</th>
+                <th>{t('dashboard.table.destination')}</th>
+                <th>{t('dashboard.table.lastScrub')}</th>
+                <th>{t('dashboard.table.status')}</th>
+                <th>{t('dashboard.table.totalRepaired')}</th>
+                <th>{t('dashboard.table.corruptImages')}</th>
               </tr>
             </thead>
             <tbody>
@@ -618,14 +648,14 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
                   <td className="col-dest" title={s.directory}>
                     {s.directory}
                   </td>
-                  <td>{s.lastScrubAt ? formatDate(s.lastScrubAt) : 'never'}</td>
+                  <td>{s.lastScrubAt ? formatDate(s.lastScrubAt) : t('dashboard.status.never')}</td>
                   <td>
                     {s.lastScrubAt === 0 ? (
-                      <span className="drill-not-tested">never scrubbed</span>
+                      <span className="drill-not-tested">{t('dashboard.status.neverScrubbed')}</span>
                     ) : s.lastOk ? (
-                      <span className="badge badge-ok">ok</span>
+                      <span className="badge badge-ok">{t('dashboard.status.ok')}</span>
                     ) : (
-                      <span className="badge badge-err">needs attention</span>
+                      <span className="badge badge-err">{t('dashboard.status.needsAttention')}</span>
                     )}
                   </td>
                   <td>{s.totalRepaired}</td>
@@ -640,24 +670,26 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
       {integrity.length > 0 && (
         <div className="recent-backups">
           <div className="recent-backups-head">
-            <h2>Backup Integrity</h2>
+            <h2>{t('dashboard.integrity.title')}</h2>
             <button
               className="btn btn-secondary"
               disabled={busy === 'compact'}
               onClick={() => void runCompact()}
             >
-              {busy === 'compact' ? `Compacting ${compactPct}%…` : 'Compact chains'}
+              {busy === 'compact'
+                ? t('dashboard.integrity.compacting', { percent: compactPct })
+                : t('dashboard.integrity.compactChains')}
             </button>
           </div>
           <table className="backup-table">
             <thead>
               <tr>
-                <th>Destination</th>
-                <th>Chains</th>
-                <th>Missing bases</th>
-                <th>Chain status</th>
-                <th>Tamper check</th>
-                <th>Drift vs manifest</th>
+                <th>{t('dashboard.table.destination')}</th>
+                <th>{t('dashboard.table.chains')}</th>
+                <th>{t('dashboard.table.missingBases')}</th>
+                <th>{t('dashboard.table.chainStatus')}</th>
+                <th>{t('dashboard.table.tamperCheck')}</th>
+                <th>{t('dashboard.table.driftVsManifest')}</th>
               </tr>
             </thead>
             <tbody>
@@ -679,34 +711,34 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
                     <td>{chain.missingBases?.length ?? 0}</td>
                     <td>
                       {chain.brokenChains > 0 ? (
-                        <span className="badge badge-err">broken</span>
+                        <span className="badge badge-err">{t('dashboard.status.broken')}</span>
                       ) : (
-                        <span className="badge badge-ok">ok</span>
+                        <span className="badge badge-ok">{t('dashboard.status.ok')}</span>
                       )}
                     </td>
                     <td>
                       {!tamper.manifestPresent ? (
-                        <span className="drill-not-tested">no manifest</span>
+                        <span className="drill-not-tested">{t('dashboard.status.noManifest')}</span>
                       ) : tamper.ok ? (
-                        <span className="badge badge-ok">clean</span>
+                        <span className="badge badge-ok">{t('dashboard.status.clean')}</span>
                       ) : (
-                        <span className="badge badge-err">drifted</span>
+                        <span className="badge badge-err">{t('dashboard.status.drifted')}</span>
                       )}
                     </td>
                     <td>
                       {tamper.diff?.missing?.length > 0 && (
                         <span title={(tamper.diff.missing ?? []).map((m: { name: string }) => m.name).join(', ')}>
-                          {`${tamper.diff.missing.length} deleted, `}
+                          {t('dashboard.integrity.deleted', { count: tamper.diff.missing.length })}
                         </span>
                       )}
                       {tamper.diff?.sizeChanged?.length > 0 && (
                         <span title={(tamper.diff.sizeChanged ?? []).map((m: { name: string }) => m.name).join(', ')}>
-                          {`${tamper.diff.sizeChanged.length} modified, `}
+                          {t('dashboard.integrity.modified', { count: tamper.diff.sizeChanged.length })}
                         </span>
                       )}
                       {tamper.diff?.unexpected?.length > 0 && (
                         <span title={(tamper.diff.unexpected ?? []).map((m: { name: string }) => m.name).join(', ')}>
-                          {`${tamper.diff.unexpected.length} unexpected`}
+                          {t('dashboard.integrity.unexpected', { count: tamper.diff.unexpected.length })}
                         </span>
                       )}
                       {drift === 0 && (tamper.ok || !tamper.manifestPresent) ? '—' : null}
@@ -718,8 +750,7 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
           </table>
           {integrity.some((e) => (e.chain?.brokenChains ?? 0) > 0 || !(e.tamper?.ok ?? true)) && (
             <p className="drill-not-tested" style={{ marginTop: '8px' }}>
-              Chains with missing delta bases or manifest drift are not restorable / not trustworthy — investigate
-              before relying on a restore.
+              {t('dashboard.integrity.note')}
             </p>
           )}
         </div>
@@ -728,19 +759,19 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
       {storageHealth.length > 0 && (
         <div className="recent-backups">
           <div className="recent-backups-head">
-            <h2>Storage Health</h2>
+            <h2>{t('dashboard.storage.title')}</h2>
           </div>
           <table className="backup-table">
             <thead>
               <tr>
-                <th>Destination</th>
-                <th>Reliability</th>
-                <th>Free space</th>
-                <th>Coverage (verified / parity / scrub)</th>
-                <th>Chains</th>
-                <th>Last drill</th>
-                <th>SMART</th>
-                <th>Write perf</th>
+                <th>{t('dashboard.table.destination')}</th>
+                <th>{t('dashboard.table.reliability')}</th>
+                <th>{t('dashboard.table.freeSpace')}</th>
+                <th>{t('dashboard.table.coverage')}</th>
+                <th>{t('dashboard.table.chains')}</th>
+                <th>{t('dashboard.table.lastDrill')}</th>
+                <th>{t('dashboard.table.smart')}</th>
+                <th>{t('dashboard.table.writePerf')}</th>
               </tr>
             </thead>
             <tbody>
@@ -760,9 +791,19 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
                       </span>
                     </td>
                     <td>
-                      {freePct != null ? `${freePct}%` : entry.reachable ? '—' : 'offline'}
+                      {freePct != null
+                        ? `${freePct}%`
+                        : entry.reachable
+                          ? '—'
+                          : t('dashboard.status.offline')}
                     </td>
-                    <td title={`${entry.verifiedImages} verified, ${entry.parityProtectedImages} parity-protected, ${entry.imagesScrubbed} scrubbed`}>
+                    <td
+                      title={t('dashboard.storage.coverageTitle', {
+                        verified: entry.verifiedImages,
+                        parity: entry.parityProtectedImages,
+                        scrubbed: entry.imagesScrubbed
+                      })}
+                    >
                       {entry.imageCount > 0
                         ? `${entry.verifiedImages}/${entry.imageCount} · ${entry.parityProtectedImages}/${entry.imageCount} · ${entry.imagesScrubbed}`
                         : '—'}
@@ -772,9 +813,9 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
                     </td>
                     <td>
                       {entry.hasDrill ? (
-                        <span className="badge badge-ok">tested</span>
+                        <span className="badge badge-ok">{t('dashboard.status.tested')}</span>
                       ) : entry.imageCount > 0 ? (
-                        <span className="drill-not-tested">never tested</span>
+                        <span className="drill-not-tested">{t('dashboard.status.neverTested')}</span>
                       ) : (
                         '—'
                       )}
@@ -782,16 +823,18 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
                     <td>
                       {entry.smart?.available ? (
                         entry.smart.warnings.length === 0 ? (
-                          <span className="badge badge-ok">healthy</span>
+                          <span className="badge badge-ok">{t('dashboard.status.healthy')}</span>
                         ) : (
                           <span className="badge badge-err" title={entry.smart.warnings.join('\n')}>
-                            at-risk
+                            {t('dashboard.status.atRisk')}
                           </span>
                         )
                       ) : entry.smart?.driveLetter ? (
-                        <span className="drill-not-tested">n/a ({entry.smart.driveLetter}:)</span>
+                        <span className="drill-not-tested">
+                          {t('dashboard.status.notAvailable')} ({entry.smart.driveLetter}:)
+                        </span>
                       ) : (
-                        <span className="drill-not-tested">n/a</span>
+                        <span className="drill-not-tested">{t('dashboard.status.notAvailable')}</span>
                       )}
                     </td>
                     <td>
@@ -804,21 +847,36 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
                                 ? 'badge-warn'
                                 : 'badge-err'
                           }`}
-                          title={`${entry.perf.seqWriteMBs.toFixed(1)} MiB/s write, ${entry.perf.seqReadMBs?.toFixed(1) ?? '?'} MiB/s read${entry.perf.at ? ` (${new Date(entry.perf.at).toLocaleString()})` : ''}`}
+                          title={
+                            entry.perf.at
+                              ? t('dashboard.storage.perfTitleAt', {
+                                  write: entry.perf.seqWriteMBs.toFixed(1),
+                                  read: entry.perf.seqReadMBs?.toFixed(1) ?? '?',
+                                  at: new Date(entry.perf.at).toLocaleString()
+                                })
+                              : t('dashboard.storage.perfTitle', {
+                                  write: entry.perf.seqWriteMBs.toFixed(1),
+                                  read: entry.perf.seqReadMBs?.toFixed(1) ?? '?'
+                                })
+                          }
                         >
                           {entry.perf.seqWriteMBs.toFixed(0)} MiB/s
                         </span>
                       ) : entry.perf?.error ? (
-                        <span className="drill-not-tested" title={entry.perf.error}>failed</span>
+                        <span className="drill-not-tested" title={entry.perf.error}>
+                          {t('dashboard.status.failed')}
+                        </span>
                       ) : (
-                        <span className="drill-not-tested">never tested</span>
+                        <span className="drill-not-tested">{t('dashboard.status.neverTested')}</span>
                       )}{' '}
                       <button
                         className="btn-secondary btn-small"
                         disabled={perfRunning != null}
                         onClick={() => void runPerf(entry.path)}
                       >
-                        {perfRunning === entry.path ? 'Running…' : 'Test'}
+                        {perfRunning === entry.path
+                          ? t('dashboard.storage.running')
+                          : t('dashboard.storage.test')}
                       </button>
                     </td>
                   </tr>
@@ -828,8 +886,9 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
           </table>
           {storageHealth.some((e) => e.status === 'at-risk') && (
             <p className="drill-not-tested" style={{ marginTop: '8px' }}>
-              At-risk destinations flagged for review — see the CLI <code>storage-health --dir</code> for details, or
-              run a scrub / drill on the flagged destination.
+              {t('dashboard.storage.noteBefore')}
+              <code>storage-health --dir</code>
+              {t('dashboard.storage.noteAfter')}
             </p>
           )}
         </div>
@@ -838,17 +897,17 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
       {mediaHealth.length > 0 && (
         <div className="recent-backups">
           <div className="recent-backups-head">
-            <h2>Media Health</h2>
+            <h2>{t('dashboard.media.title')}</h2>
           </div>
           <table className="backup-table">
             <thead>
               <tr>
-                <th>Disk</th>
-                <th>Model</th>
-                <th>Size</th>
-                <th>Volumes</th>
-                <th>Health</th>
-                <th>Details</th>
+                <th>{t('dashboard.table.disk')}</th>
+                <th>{t('dashboard.table.model')}</th>
+                <th>{t('dashboard.table.size')}</th>
+                <th>{t('dashboard.table.volumes')}</th>
+                <th>{t('dashboard.table.health')}</th>
+                <th>{t('dashboard.table.details')}</th>
               </tr>
             </thead>
             <tbody>
@@ -865,14 +924,14 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
                       {data ? (
                         entry.unhealthy ? (
                           <span className="badge badge-err" title={warnings.join('\n')}>
-                            at-risk
+                            {t('dashboard.status.atRisk')}
                           </span>
                         ) : (
-                          <span className="badge badge-ok">healthy</span>
+                          <span className="badge badge-ok">{t('dashboard.status.healthy')}</span>
                         )
                       ) : (
-                        <span className="drill-not-tested" title="SMART data unavailable (drive may not support it or requires elevation)">
-                          n/a
+                        <span className="drill-not-tested" title={t('dashboard.storage.smartUnavailable')}>
+                          {t('dashboard.status.notAvailable')}
                         </span>
                       )}
                     </td>
@@ -883,9 +942,11 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
                               ? data.healthStatus
                               : null,
                             data.temperatureCelsius != null ? `${data.temperatureCelsius.toFixed(0)}°C` : null,
-                            data.wear != null ? `${data.wear.toFixed(0)}% wear` : null,
+                            data.wear != null
+                              ? t('dashboard.media.wear', { percent: data.wear.toFixed(0) })
+                              : null,
                             data.unreliableSectors != null && data.unreliableSectors > 0
-                              ? `${data.unreliableSectors} bad sectors`
+                              ? t('dashboard.media.badSectors', { count: data.unreliableSectors })
                               : null
                           ]
                             .filter(Boolean)
@@ -899,8 +960,7 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
           </table>
           {mediaHealth.some((e) => e.unhealthy) && (
             <p className="drill-not-tested" style={{ marginTop: '8px' }}>
-              A storage drive reports SMART problems. Backups that write to it are refused until the drive is
-              healthy — replace or service the media before relying on it.
+              {t('dashboard.media.note')}
             </p>
           )}
         </div>
@@ -909,15 +969,15 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
       {anomalies.length > 0 && (
         <div className="recent-backups">
           <div className="recent-backups-head">
-            <h2>Anomaly Detection</h2>
+            <h2>{t('dashboard.anomalies.title')}</h2>
           </div>
           <table className="backup-table">
             <thead>
               <tr>
-                <th>Destination</th>
-                <th>History</th>
-                <th>Latest</th>
-                <th>Signal</th>
+                <th>{t('dashboard.table.destination')}</th>
+                <th>{t('dashboard.table.history')}</th>
+                <th>{t('dashboard.table.latest')}</th>
+                <th>{t('dashboard.table.signal')}</th>
               </tr>
             </thead>
             <tbody>
@@ -930,17 +990,22 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
                     <td className="col-dest" title={entry.directory}>
                       {entry.directory}
                     </td>
-                    <td>{entry.historyCount} run(s)</td>
+                    <td>{t('dashboard.anomalies.runs', { count: entry.historyCount })}</td>
                     <td>
                       {b.medianIntervalMs != null
                         ? entry.historyCount >= 3
-                          ? `~${Math.max(1, Math.round(b.medianIntervalMs / (24 * 3600 * 1000)))}d cadence`
-                          : 'too few runs'
-                        : 'no cadence'}
+                          ? t('dashboard.anomalies.cadence', {
+                              days: Math.max(
+                                1,
+                                Math.round(b.medianIntervalMs / (24 * 3600 * 1000))
+                              )
+                            })
+                          : t('dashboard.anomalies.tooFewRuns')
+                        : t('dashboard.anomalies.noCadence')}
                     </td>
                     <td>
                       {flags.length === 0 ? (
-                        <span className="badge badge-ok">no anomalies</span>
+                        <span className="badge badge-ok">{t('dashboard.status.noAnomalies')}</span>
                       ) : (
                         <span className="badge badge-err" title={flags.map((f) => f.message).join('\n')}>
                           {flags.map((f) => f.kind).join(', ')}
@@ -959,8 +1024,9 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
           </table>
           {anomalies.some((e) => !e.ok) && (
             <p className="drill-not-tested" style={{ marginTop: '8px' }}>
-              Deviations detected against the run history — see the CLI <code>anomalies check --dir</code> for the
-              full baseline details, and verify the source/disks/retention before continuing.
+              {t('dashboard.anomalies.noteBefore')}
+              <code>anomalies check --dir</code>
+              {t('dashboard.anomalies.noteAfter')}
             </p>
           )}
         </div>
@@ -969,17 +1035,17 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
       {destinations.length > 0 && (
         <div className="recent-backups">
           <div className="recent-backups-head">
-            <h2>Backup Destinations</h2>
+            <h2>{t('dashboard.destinations.title')}</h2>
           </div>
           <table className="backup-table">
             <thead>
               <tr>
-                <th>Destination</th>
-                <th>Free space</th>
-                <th>Images</th>
-                <th>Chains</th>
-                <th>Newest image</th>
-                <th>Prune preview</th>
+                <th>{t('dashboard.table.destination')}</th>
+                <th>{t('dashboard.table.freeSpace')}</th>
+                <th>{t('dashboard.table.images')}</th>
+                <th>{t('dashboard.table.chains')}</th>
+                <th>{t('dashboard.table.newestImage')}</th>
+                <th>{t('dashboard.table.prunePreview')}</th>
               </tr>
             </thead>
             <tbody>
@@ -992,17 +1058,25 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
                     </td>
                     <td>
                       {h && h.reachable && h.totalBytes ? (
-                        <div className="health-free-wrap" title={`${formatSize(h.freeBytes)} free of ${formatSize(h.totalBytes)}`}>
+                        <div
+                          className="health-free-wrap"
+                          title={t('dashboard.storage.freeOf', {
+                            free: formatSize(h.freeBytes),
+                            total: formatSize(h.totalBytes)
+                          })}
+                        >
                           <div
                             className="health-free-bar"
                             style={{ width: `${Math.max(2, Math.min(100, (h.freeBytes / h.totalBytes) * 100))}%` }}
                           />
                           <span>
-                            {formatSize(h.freeBytes)} free
+                            {t('dashboard.storage.free', { free: formatSize(h.freeBytes) })}
                           </span>
                         </div>
                       ) : (
-                        <span className="status-badge in_progress">{h && !h.reachable ? 'offline' : '…'}</span>
+                        <span className="status-badge in_progress">
+                          {h && !h.reachable ? t('dashboard.status.offline') : '…'}
+                        </span>
                       )}
                     </td>
                     <td>{h ? h.imageCount : '…'}</td>
@@ -1010,13 +1084,17 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
                     <td>
                       {h && h.newestDate ? (
                         <span className={`status-badge ${ageDays(h.newestDate) > 7 ? 'in_progress' : 'completed'}`}>
-                          {ageDays(h.newestDate)}d ago
+                          {t('dashboard.destinations.ago', { days: ageDays(h.newestDate) })}
                         </span>
                       ) : (
                         '—'
                       )}
                     </td>
-                    <td>{h && h.plannedPrune > 0 ? `${h.plannedPrune} would prune` : 'in retention'}</td>
+                    <td>
+                      {h && h.plannedPrune > 0
+                        ? t('dashboard.destinations.wouldPrune', { count: h.plannedPrune })
+                        : t('dashboard.destinations.inRetention')}
+                    </td>
                   </tr>
                 );
               })}
@@ -1027,10 +1105,10 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
 
       <div className="recent-backups">
         <div className="recent-backups-head">
-          <h2>Recent Backups</h2>
+          <h2>{t('dashboard.recent.title')}</h2>
           <div className="log-viewer-actions">
             <button className="btn-secondary btn-small" onClick={() => void scanFolder()}>
-              Scan backup folder…
+              {t('dashboard.recent.scanFolder')}
             </button>
           </div>
         </div>
@@ -1043,27 +1121,29 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
 
         {selectedItems.length > 0 && (
           <div className="selection-actions">
-            <span className="selection-count">{selectedItems.length} selected</span>
+            <span className="selection-count">
+              {t('dashboard.recent.selected', { count: selectedItems.length })}
+            </span>
             <button className="btn-secondary btn-small" onClick={() => void runOpen()}>
-              Open
+              {t('dashboard.recent.open')}
             </button>
             <button
               className="btn-secondary btn-small"
               onClick={() => onNavigate('restore', { imagePath: selectedItems[0].path })}
             >
-              Restore
+              {t('dashboard.recent.restore')}
             </button>
             <button
               className="btn-secondary btn-small"
               onClick={() => onNavigate('clone', { imagePath: selectedItems[0].path })}
             >
-              Clone
+              {t('dashboard.recent.clone')}
             </button>
             <button className="btn-secondary btn-small" onClick={() => void runCloudStore()}>
-              Store to Cloud
+              {t('dashboard.recent.storeToCloud')}
             </button>
             <button className="btn-secondary btn-small" onClick={() => void runExternalCopy()}>
-              Store to External Drive
+              {t('dashboard.recent.storeToExternal')}
             </button>
             {busy && <span className="busy-spinner">{busy}</span>}
           </div>
@@ -1071,16 +1151,16 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
 
         {loading ? (
           <div className="empty-state">
-            <p>Loading backups…</p>
+            <p>{t('dashboard.recent.loading')}</p>
           </div>
         ) : backups.length === 0 ? (
           <div className="empty-state">
             <p>
-              No backups found yet. Create your first backup, or{' '}
+              {t('dashboard.recent.emptyBefore')}{' '}
               <button className="btn-secondary btn-small" onClick={() => void scanFolder()}>
-                scan a backup folder
+                {t('dashboard.recent.emptyScanLink')}
               </button>{' '}
-              to list existing images.
+              {t('dashboard.recent.emptyAfter')}
             </p>
           </div>
         ) : (
@@ -1088,12 +1168,12 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
             <thead>
               <tr>
                 <th className="col-check" />
-                <th>Name</th>
-                <th>Date</th>
-                <th>Size</th>
-                <th>Type</th>
-                <th>Status</th>
-                <th>Destination</th>
+                <th>{t('dashboard.table.name')}</th>
+                <th>{t('dashboard.table.date')}</th>
+                <th>{t('dashboard.table.size')}</th>
+                <th>{t('dashboard.table.type')}</th>
+                <th>{t('dashboard.table.status')}</th>
+                <th>{t('dashboard.table.destination')}</th>
               </tr>
             </thead>
             <tbody>
@@ -1113,18 +1193,26 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
                   <td>{backup.name}</td>
                   <td>{formatDate(backup.date)}</td>
                   <td>{formatSize(backup.size)}</td>
-                  <td>{backup.incremental ? 'Incremental' : 'Full'}</td>
+                  <td>
+                    {backup.incremental
+                      ? t('dashboard.status.incremental')
+                      : t('dashboard.status.full')}
+                  </td>
                   <td>
                     <span className={`status-badge ${backup.verified ? 'completed' : 'in_progress'}`}>
-                      {backup.verified ? 'verified' : 'unverified'}
+                      {backup.verified
+                        ? t('dashboard.status.verified')
+                        : t('dashboard.status.unverified')}
                     </span>
                     {backup.drillTestedAt ? (
                       <span
                         className="status-badge completed"
                         style={{ marginLeft: '4px' }}
-                        title={`Restore drill passed ${new Date(backup.drillTestedAt).toLocaleString()}`}
+                        title={t('dashboard.recent.drillPassed', {
+                          when: new Date(backup.drillTestedAt).toLocaleString()
+                        })}
                       >
-                        drill-tested
+                        {t('dashboard.status.drillTested')}
                       </span>
                     ) : null}
                   </td>
