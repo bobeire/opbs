@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from 'react';
 import { PassphraseInput } from './PassphraseInput';
 import { confirmReady } from '../lib/passphrase';
 import { backupFailureHint } from './backup-failure-hint';
+import { useI18n } from '../lib/i18n/I18nProvider';
+import type { MessageKey } from '../lib/i18n/catalog';
 
 interface DiskInfo {
   index: number;
@@ -142,24 +144,24 @@ function formatSpeed(bytesPerSec: number): string {
   return `${Math.round(bytesPerSec)} B/s`;
 }
 
-function phaseLabel(phase?: string): string {
+function phaseLabel(phase: string | undefined, t: (key: MessageKey) => string): string {
   switch (phase) {
     case 'snapshotting':
-      return 'Creating snapshot';
+      return t('backup.phase.snapshotting');
     case 'backing_up':
-      return 'Backing up';
+      return t('backup.phase.backingUp');
     case 'verifying':
-      return 'Verifying image';
+      return t('backup.phase.verifying');
     case 'finalizing':
       // The sub-line (currentPartition) carries the detail: "Writing image
       // index…" during the job tail, "Building parity recovery data…" after.
-      return 'Finalizing';
+      return t('backup.phase.finalizing');
     case 'completed':
-      return 'Completed';
+      return t('backup.phase.completed');
     case 'error':
-      return 'Error';
+      return t('backup.phase.error');
     default:
-      return 'Preparing...';
+      return t('backup.phase.preparing');
   }
 }
 
@@ -170,6 +172,7 @@ function parseUsnPct(raw: string): number | undefined {
 }
 
 function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeProgress, backupRunning, onViewImage }: BackupWizardProps) {
+  const { t } = useI18n();
   const [currentStep, setCurrentStep] = useState<WizardStep>(
     backupRunning && activeProgress ? 'progress' : 'select_source'
   );
@@ -246,6 +249,10 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
       setProgress(p);
     });
     return cleanup;
+    // Mount-only: re-running would re-register progress listeners and re-probe
+    // BitLocker when the catalog changes. `checkBitlocker` only uses `t` for a
+    // fallback message.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -284,7 +291,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
       } else {
         setBlVolumes(null);
         setBlNeedsElevation(res.needsElevation === true);
-        setBlError(res.error ?? 'BitLocker status check failed.');
+        setBlError(res.error ?? t('backup.bitlocker.statusFailed'));
       }
     } catch (error) {
       setBlNeedsElevation(false);
@@ -299,18 +306,17 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
   if (blVolumes) {
     for (const v of blVolumes) {
       if (v.locked) {
-        blWarnings.push(`${v.letter}: is BitLocker-locked — unlock it (Disk Tools) before imaging it.`);
+        blWarnings.push(t('backup.bitlocker.locked', { letter: v.letter }));
         continue;
       }
       const encrypted = !!v.conversion && v.conversion !== 'FullyDecrypted';
       if (encrypted) {
         blWarnings.push(
-          `${v.letter}: is encrypted (${v.conversion}) — turn on backup encryption (passphrase) ` +
-            `on the options step so recovery keys are stored with the backup.`
+          t('backup.bitlocker.encrypted', { letter: v.letter, conversion: v.conversion })
         );
         if (!v.protectors.some((p) => isRecoveryType(p.type))) {
           blWarnings.push(
-            `${v.letter}: has no recovery-password protector, so OPBS cannot store a recovery key for it.`
+            t('backup.bitlocker.noRecoveryProtector', { letter: v.letter })
           );
         }
       } else {
@@ -318,8 +324,8 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
         // pointing at notes that don't exist.
         blOkNotes.push(
           v.conversion === 'FullyDecrypted'
-            ? `${v.letter}: unlocked and not encrypted — no action needed.`
-            : `${v.letter}: unlocked — no action needed.`
+            ? t('backup.bitlocker.unlockedNotEncrypted', { letter: v.letter })
+            : t('backup.bitlocker.unlocked', { letter: v.letter })
         );
       }
     }
@@ -358,12 +364,12 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
 
   const handleSelectRepository = async () => {
     setRepoError(null);
-    const picked = await window.electronAPI.selectDirectory({ title: 'Select an OPBS repository' });
+    const picked = await window.electronAPI.selectDirectory({ title: t('backup.destination.repoSelectTitle') });
     if (!picked) return;
     try {
       const res = await window.electronAPI.repoOpen(picked);
       if (!res.ok) {
-        setRepoError(res.error ?? 'Not an OPBS repository — initialize one in the Repositories view first.');
+        setRepoError(res.error ?? t('backup.destination.repoInvalid'));
         return;
       }
       const imagesPath = `${picked.replace(/[\\/]+$/, '')}\\images`;
@@ -391,13 +397,13 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
     setRepoError(null);
     const uri = s3RepoUri.trim();
     if (!/^s3:\/\//i.test(uri)) {
-      setRepoError('Enter an s3://bucket/prefix location.');
+      setRepoError(t('backup.destination.s3Invalid'));
       return;
     }
     try {
       const res = await window.electronAPI.repoOpen(uri);
       if (!res.ok) {
-        setRepoError(res.error ?? 'Not an OPBS repository — initialize one in the Repositories view first.');
+        setRepoError(res.error ?? t('backup.destination.repoInvalid'));
         return;
       }
       setPrevDestination(destinationPath);
@@ -445,7 +451,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
     setSourceVhdPath(null);
     const disk = disks.find((d) => d.index === profile.sourceDiskIndex);
     if (!disk) {
-      setProfileMsg({ kind: 'err', text: `Profile "${profile.name}" references disk ${profile.sourceDiskIndex}, which is not present on this machine.` });
+      setProfileMsg({ kind: 'err', text: t('backup.profile.missingDisk', { name: profile.name, index: profile.sourceDiskIndex }) });
       return;
     }
     setAllDisks(false);
@@ -484,7 +490,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
     setResumeEnabled(profile.resume ?? false);
     setPassphrase(profile.passphrase ?? '');
     setPassphraseConfirm(profile.passphrase ?? '');
-    setProfileMsg({ kind: 'ok', text: `Profile "${profile.name}" applied.` });
+    setProfileMsg({ kind: 'ok', text: t('backup.profile.applied', { name: profile.name }) });
   };
 
   const deleteProfile = async (id: string) => {
@@ -495,10 +501,10 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
 
   const pickSourceVhd = async () => {
     const picked = await window.electronAPI.selectFile({
-      title: 'Select a virtual disk to back up',
+      title: t('backup.source.vhdDialogTitle'),
       filters: [
-        { name: 'Virtual Disks', extensions: ['vhdx', 'vhd'] },
-        { name: 'All Files', extensions: ['*'] }
+        { name: t('backup.source.vhdFilterVirtual'), extensions: ['vhdx', 'vhd'] },
+        { name: t('backup.source.vhdFilterAll'), extensions: ['*'] }
       ]
     });
     if (picked) {
@@ -512,27 +518,27 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
   const saveAsProfile = async () => {
     setProfileMsg(null);
     if (!profileName.trim()) {
-      setProfileMsg({ kind: 'err', text: 'Enter a profile name.' });
+      setProfileMsg({ kind: 'err', text: t('backup.profile.enterName') });
       return;
     }
     if (sourceVhdPath) {
-      setProfileMsg({ kind: 'err', text: 'Profiles store physical disk sources — select a disk instead of a VHD/VHDX file.' });
+      setProfileMsg({ kind: 'err', text: t('backup.profile.physicalOnly') });
       return;
     }
     if (selectedDiskIndexes.length > 1) {
-      setProfileMsg({ kind: 'err', text: 'Saved profiles back up a single disk (that is what the scheduler runs). Deselect down to one disk to save a profile, or run the multi-disk backup directly.' });
+      setProfileMsg({ kind: 'err', text: t('backup.profile.singleDisk') });
       return;
     }
     if (!selectedDisk || !destinationPath.trim()) {
-      setProfileMsg({ kind: 'err', text: 'Select a source disk and destination first.' });
+      setProfileMsg({ kind: 'err', text: t('backup.profile.selectSourceAndDest') });
       return;
     }
     if (selectedPartitions.length === 0) {
-      setProfileMsg({ kind: 'err', text: 'Select at least one partition to back up.' });
+      setProfileMsg({ kind: 'err', text: t('backup.profile.selectPartition') });
       return;
     }
     if (!confirmReady(passphrase, passphraseConfirm)) {
-      setProfileMsg({ kind: 'err', text: 'Passphrases do not match — re-enter to confirm.' });
+      setProfileMsg({ kind: 'err', text: t('backup.profile.passphraseMismatch') });
       return;
     }
     const payload: Omit<BackupProfile, 'id'> = {
@@ -563,15 +569,15 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
       setProfiles((prev) => [...prev, created]);
       setProfileName('');
       setSelectedProfileId(created.id);
-      setProfileMsg({ kind: 'ok', text: `Profile "${created.name}" saved.` });
+      setProfileMsg({ kind: 'ok', text: t('backup.profile.saved', { name: created.name }) });
     } else {
-      setProfileMsg({ kind: 'err', text: 'Could not save the profile.' });
+      setProfileMsg({ kind: 'err', text: t('backup.profile.saveFailed') });
     }
   };
 
   const handleStartBackup = async (overrides?: { allowInconsistentCapture?: boolean }) => {
     if (!confirmReady(passphrase, passphraseConfirm)) {
-      setErrorMsg('Passphrases do not match — re-enter to confirm.');
+      setErrorMsg(t('backup.profile.passphraseMismatch'));
       return;
     }
     setCurrentStep('progress');
@@ -614,11 +620,14 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
       const parts: string[] = [];
       if (result?.repoRecord) {
         parts.push(
-          `Journaled: ${result.repoRecord.image} — immutable until ${new Date(result.repoRecord.lockUntil).toLocaleString()}`
+          t('backup.repo.journaled', {
+            image: result.repoRecord.image,
+            until: new Date(result.repoRecord.lockUntil).toLocaleString()
+          })
         );
       }
       if (result?.repoAnchor) {
-        parts.push(`journal anchored off-box through seq ${result.repoAnchor.seq}`);
+        parts.push(t('backup.repo.anchored', { seq: result.repoAnchor.seq }));
       }
       if (parts.length > 0) setRepoNote(parts.join(' · '));
       const journalWarn = (result?.warnings ?? []).find(
@@ -646,7 +655,11 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
           : eligibleDisks.filter((d) => selectedDiskIndexes.includes(d.index));
         for (let i = 0; i < disksToImage.length; i++) {
           const disk = disksToImage[i];
-          setDiskLabel(`Disk ${i + 1} of ${disksToImage.length}: ${disk.model}`);
+          setDiskLabel(t('backup.progress.diskLabel', {
+            current: i + 1,
+            total: disksToImage.length,
+            model: disk.model
+          }));
           const config: BackupConfig = {
             ...common,
             ...(imageName.trim() ? { imageName: `${imageName.trim()}-disk${disk.index}` } : {}),
@@ -669,7 +682,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
       setCurrentStep('complete');
     } catch (error) {
       console.error('Backup failed:', error);
-      const msg = error instanceof Error ? error.message : String(error ?? 'Backup failed');
+      const msg = error instanceof Error ? error.message : String(error ?? t('backup.error.failed'));
       // Offer a way forward only for the failure that has one. A shadow copy
       // that cannot be taken is permanent per volume (a USB stick that does
       // not support VSS), and OPBS can still image it live if the user says
@@ -688,7 +701,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
       case 'select_source':
         return (
           <div className="wizard-step">
-            <h2>Select Source Disk</h2>
+            <h2>{t('backup.step.source')}</h2>
 
             {/* Only surfaced when it can matter: something to unlock or store
                 keys for, the check needs elevation, or it failed. On a plain
@@ -696,25 +709,29 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                 need the BitLocker stuff in a backup?" - you don't). */}
             {(blChecking || blNeedsElevation || blError || blWarnings.length > 0) && (
               <div className="setting-item bitlocker-status-row">
-                <span>BitLocker:</span>
+                <span>{t('backup.bitlocker.label')}</span>
                 {blChecking ? (
-                  <span className="field-hint">Checking status…</span>
+                  <span className="field-hint">{t('backup.bitlocker.checking')}</span>
                 ) : blVolumes ? (
                   <span className="field-hint">
                     {blVolumes.length === 0
-                      ? 'No BitLocker volumes found.'
+                      ? t('backup.bitlocker.none')
                       : blWarnings.length > 0
-                        ? `${blVolumes.length} volume${blVolumes.length === 1 ? '' : 's'} checked — see notes below.`
-                        : `${blVolumes.length} volume${blVolumes.length === 1 ? '' : 's'} checked — no issues found.`}
+                        ? blVolumes.length === 1
+                          ? t('backup.bitlocker.checkedWithNotesOne')
+                          : t('backup.bitlocker.checkedWithNotesMany', { count: blVolumes.length })
+                        : blVolumes.length === 1
+                          ? t('backup.bitlocker.checkedOkOne')
+                          : t('backup.bitlocker.checkedOkMany', { count: blVolumes.length })}
                   </span>
                 ) : blNeedsElevation ? (
                 <>
-                  <span className="field-hint">Administrator rights required to read status.</span>
+                  <span className="field-hint">{t('backup.bitlocker.needsElevation')}</span>
                   <button
                     className="btn-secondary btn-small"
                     onClick={() => void checkBitlocker('elevate')}
                   >
-                    Check (one UAC prompt)
+                    {t('backup.bitlocker.checkElevated')}
                   </button>
                 </>
               ) : blError ? (
@@ -724,11 +741,11 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                     className="btn-secondary btn-small"
                     onClick={() => void checkBitlocker('refresh')}
                   >
-                    Retry
+                    {t('backup.action.retry')}
                   </button>
                 </>
               ) : (
-                <span className="field-hint">Not checked</span>
+                <span className="field-hint">{t('backup.bitlocker.notChecked')}</span>
               )}
               </div>
             )}
@@ -747,7 +764,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
               ))}
 
             {isLoading ? (
-              <div className="loading">Loading disks...</div>
+              <div className="loading">{t('backup.source.loading')}</div>
             ) : (
               <>
                 <label className="checkbox-label all-disks-option">
@@ -763,47 +780,45 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                       }
                     }}
                   />
-                  Back up entire system (all disks, all partitions) to one destination
+                  {t('backup.source.allDisks')}
                 </label>
 
                 <p className="field-hint">
-                  Central backup: every disk with partitions ({eligibleDisks.length} available) is
-                  imaged sequentially to the destination you choose next.
+                  {t('backup.source.allDisksHint', { count: eligibleDisks.length })}
                 </p>
               </>
             )}
 
             <div className="setting-item vhd-source-row">
-              <span>Virtual disk:</span>
+              <span>{t('backup.source.virtualDisk')}</span>
               {sourceVhdPath ? (
                 <>
                   <span className="field-hint vhd-source-path" title={sourceVhdPath}>
                     {sourceVhdPath}
                   </span>
                   <button className="btn-secondary btn-small" onClick={() => void pickSourceVhd()}>
-                    Change…
+                    {t('backup.source.change')}
                   </button>
                   <button className="btn-secondary btn-small" onClick={() => setSourceVhdPath(null)}>
-                    Use a disk instead
+                    {t('backup.source.useDiskInstead')}
                   </button>
                 </>
               ) : (
                 <button className="btn-secondary btn-small" onClick={() => void pickSourceVhd()}>
-                  Back up from a VHD/VHDX file…
+                  {t('backup.source.pickVhd')}
                 </button>
               )}
             </div>
             {sourceVhdPath && (
               <p className="field-hint">
-                All partitions on the virtual disk are captured — the file's layout is read when the
-                backup starts (attached write-protected, then detached).
+                {t('backup.source.vhdHint')}
               </p>
             )}
 
             {!allDisks && (
               <>
                 <div className="profile-row">
-                  <label>Load profile:</label>
+                  <label>{t('backup.source.loadProfile')}</label>
                   <select
                     value={selectedProfileId}
                     onChange={(e) => {
@@ -813,14 +828,14 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                       if (profile) applyProfile(profile);
                     }}
                   >
-                    <option value="">Choose a saved configuration…</option>
+                    <option value="">{t('backup.source.chooseProfile')}</option>
                     {profiles.map((p) => (
                       <option key={p.id} value={p.id}>{p.name}</option>
                     ))}
                   </select>
                   {selectedProfileId && (
                     <button className="btn-danger btn-small" onClick={() => void deleteProfile(selectedProfileId)}>
-                      Delete
+                      {t('backup.action.delete')}
                     </button>
                   )}
                 </div>
@@ -855,8 +870,8 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                         />
                         <h3>{disk.model}</h3>
                       </label>
-                      <p>Size: {formatSize(disk.size)}</p>
-                      <p>Partitions: {disk.partitions.length}</p>
+                      <p>{t('backup.source.size', { size: formatSize(disk.size) })}</p>
+                      <p>{t('backup.source.partitions', { count: disk.partitions.length })}</p>
                       <button
                         className="btn-primary btn-small disk-image-all"
                         onClick={(e) => {
@@ -868,7 +883,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                           setCurrentStep('select_destination');
                         }}
                       >
-                        Image this entire disk
+                        {t('backup.source.imageEntireDisk')}
                       </button>
                     </div>
                   );
@@ -878,7 +893,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
 
 {selectedDisk && !sourceVhdPath && (
               <div className="partition-selection">
-                <h3>Select Partitions to Backup</h3>
+                <h3>{t('backup.source.partitionSelect')}</h3>
                 <div className="partition-list">
                   {selectedDisk.partitions.map((partition) => (
                     <label key={partition.partitionIndex} className="partition-item">
@@ -896,7 +911,9 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                         }}
                       />
                       <span className="partition-info">
-                        {partition.driveLetter ? `${partition.driveLetter}:` : `Partition ${partition.partitionIndex}`}
+                        {partition.driveLetter
+                          ? `${partition.driveLetter}:`
+                          : t('backup.source.partitionFallback', { index: partition.partitionIndex })}
                         {' - '}
                         {partition.label}
                         {' ('}
@@ -910,7 +927,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
             )}
 
             <div className="wizard-actions">
-              <button className="btn-secondary" onClick={onComplete}>Cancel</button>
+              <button className="btn-secondary" onClick={onComplete}>{t('backup.action.cancel')}</button>
               <button
                 className="btn-primary"
                 disabled={
@@ -921,7 +938,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                 }
                 onClick={() => setCurrentStep('select_destination')}
               >
-                Next
+                {t('backup.action.next')}
               </button>
             </div>
           </div>
@@ -930,21 +947,21 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
       case 'select_destination':
         return (
           <div className="wizard-step">
-            <h2>Select Destination</h2>
+            <h2>{t('backup.step.destination')}</h2>
             
             <div className="destination-selector">
               <div className="current-path">
-                <label>Destination:</label>
+                <label>{t('backup.destination.label')}</label>
                 <div className="path-input">
                   <input
                     type="text"
                     value={destinationPath}
                     onChange={(e) => handleDestinationChange(e.target.value)}
                     readOnly={!!repoDir}
-                    placeholder="Local folder, s3://bucket/prefix or sftp://user@host/path"
+                    placeholder={t('backup.destination.placeholder')}
                   />
                   <button onClick={handleSelectDestination} disabled={!!repoDir}>
-                    Browse
+                    {t('backup.action.browse')}
                   </button>
                 </div>
                 <div className="net-browse-row">
@@ -952,7 +969,9 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                     className="btn-secondary btn-small"
                     onClick={() => setNetworkOpen((v) => !v)}
                   >
-                    {networkOpen ? 'Hide network shares' : 'Browse network…'}
+                    {networkOpen
+                      ? t('backup.destination.hideNetwork')
+                      : t('backup.destination.browseNetwork')}
                   </button>
                 </div>
                 {networkOpen && (
@@ -965,38 +984,46 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                   />
                 )}
                 <p className="field-hint">
-                  Use <code>s3://bucket/prefix</code> or <code>sftp://[user[:pass]@]host[:port]/path</code> to
-                  upload the finished image with the cloud credentials configured in Settings.
+                  {t('backup.destination.protocolNoteBefore')}
+                  <code>s3://bucket/prefix</code>
+                  {t('backup.destination.protocolNoteMid')}
+                  <code>sftp://[user[:pass]@]host[:port]/path</code>
+                  {t('backup.destination.protocolNoteAfter')}
                 </p>
               </div>
 
               <div className="current-path">
-                <label>Image name:</label>
+                <label>{t('backup.destination.imageName')}</label>
                 <div className="path-input">
                   <input
                     type="text"
                     value={imageName}
                     onChange={(e) => setImageName(e.target.value)}
-                    placeholder="Leave blank for opbs-diskN-<date>.opbs"
+                    placeholder={t('backup.destination.imageNamePlaceholder')}
                   />
                 </div>
                 <p className="field-hint">
-                  Base name for the image file. <code>.opbs</code> is appended automatically; multi-volume
-                  images add <code>.001</code>, <code>.002</code>, … suffixes.
+                  {t('backup.destination.imageNoteBefore')}
+                  <code>.opbs</code>
+                  {t('backup.destination.imageNoteAfterExt')}
+                  <code>.001</code>
+                  {t('backup.destination.imageNoteComma')}
+                  <code>.002</code>
+                  {t('backup.destination.imageNoteAfterSuffixes')}
                 </p>
               </div>
 
               <div className="current-path">
-                <label>Immutable repository:</label>
+                <label>{t('backup.destination.repoLabel')}</label>
                 {repoDir ? (
                   <div className="path-input">
                     <input type="text" readOnly value={repoDir} />
-                    <button onClick={clearRepository}>Clear</button>
+                    <button onClick={clearRepository}>{t('backup.action.clear')}</button>
                   </div>
                 ) : (
                   <div className="net-browse-row">
                     <button className="btn-secondary" onClick={() => void handleSelectRepository()}>
-                      Use a repository…
+                      {t('backup.destination.useRepo')}
                     </button>
                     <input
                       type="text"
@@ -1010,7 +1037,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                       disabled={!s3RepoUri.trim()}
                       onClick={() => void openS3Repository()}
                     >
-                      Open S3 repo
+                      {t('backup.destination.openS3')}
                     </button>
                   </div>
                 )}
@@ -1018,7 +1045,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                 {repoDir ? (
                   <>
                     <div className="setting-item" style={{ marginTop: 6 }}>
-                      <label>Lock (days):</label>
+                      <label>{t('backup.destination.lockDays')}</label>
                       <input
                         type="number"
                         min={0}
@@ -1030,21 +1057,24 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                     <p className="field-hint">
                       {/^s3:\/\//i.test(repoDir) ? (
                         <>
-                          The image is uploaded to <code>{repoDir}/images</code> in S3 and journaled as immutable
-                          for {repoLockDays} day(s). Track it in the Repositories view.
+                          {t('backup.destination.s3NoteBefore')}
+                          <code>{repoDir}/images</code>
+                          {t('backup.destination.s3NoteAfter', { days: repoLockDays })}
                         </>
                       ) : (
                         <>
-                          The image goes to <code>{repoDir}\images</code>, is write-protected, and is journaled as
-                          immutable for {repoLockDays} day(s). Track it in the Repositories view.
+                          {t('backup.destination.localNoteBefore')}
+                          <code>{repoDir}\images</code>
+                          {t('backup.destination.localNoteAfter', { days: repoLockDays })}
                         </>
                       )}
                     </p>
                   </>
                 ) : (
                   <p className="field-hint">
-                    Store backups in an append-only, signed repository — images are write-protected and
-                    time-locked, and <code>repo verify</code> detects edits or deletions.
+                    {t('backup.destination.noRepoNoteBefore')}
+                    <code>repo verify</code>
+                    {t('backup.destination.noRepoNoteAfter')}
                   </p>
                 )}
               </div>
@@ -1052,14 +1082,14 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
             
             <div className="wizard-actions">
               <button className="btn-secondary" onClick={() => setCurrentStep('select_source')}>
-                Back
+                {t('backup.action.back')}
               </button>
               <button
                 className="btn-primary"
                 disabled={!destinationPath}
                 onClick={() => setCurrentStep('options')}
               >
-                Next
+                {t('backup.action.next')}
               </button>
             </div>
           </div>
@@ -1068,43 +1098,42 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
       case 'options':
         return (
           <div className="wizard-step">
-            <h2>Backup Options</h2>
+            <h2>{t('backup.step.options')}</h2>
             
             <div className="options-form">
               <div className="option-group">
-                <label>Compression Level:</label>
+                <label>{t('backup.options.compressionLevel')}</label>
                 <select
                   value={compressionLevel}
                   onChange={(e) => setCompressionLevel(parseInt(e.target.value))}
                 >
-                  <option value={0}>None — fastest, no compression</option>
-                  <option value={1}>Fast — ~200 MB/s, light compression</option>
-                  <option value={3}>Balanced — ~100 MB/s, good ratio (default)</option>
-                  <option value={6}>Best — ~40 MB/s, high compression</option>
-                  <option value={9}>Maximum — ~15 MB/s, smallest size</option>
+                  <option value={0}>{t('backup.options.compression0')}</option>
+                  <option value={1}>{t('backup.options.compression1')}</option>
+                  <option value={3}>{t('backup.options.compression3')}</option>
+                  <option value={6}>{t('backup.options.compression6')}</option>
+                  <option value={9}>{t('backup.options.compression9')}</option>
                 </select>
                 <p className="field-hint">
-                  Higher levels produce smaller images but take longer. With native zstd,
-                  "Balanced" typically sustains 100+ MB/s on modern hardware.
+                  {t('backup.options.compressionHint')}
                 </p>
               </div>
 
               <div className="option-group">
-                <label>Compression Method:</label>
+                <label>{t('backup.options.compressionMethod')}</label>
                 <select
                   value={compressionType}
                   onChange={(e) => setCompressionType(e.target.value as 'deflate' | 'zstd')}
                 >
-                  <option value="zstd">Zstandard (zstd)</option>
-                  <option value="deflate">Deflate (zlib)</option>
+                  <option value="zstd">{t('backup.options.methodZstd')}</option>
+                  <option value="deflate">{t('backup.options.methodDeflate')}</option>
                 </select>
                 <p className="field-hint">
-                  Zstandard compresses faster and typically smaller; deflate is the classic fallback.
+                  {t('backup.options.methodHint')}
                 </p>
               </div>
 
               <div className="option-group">
-                <label>Compression Threads:</label>
+                <label>{t('backup.options.compressionThreads')}</label>
                 <input
                   type="number"
                   min={0}
@@ -1112,42 +1141,38 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                   value={compressionThreads}
                   onChange={(e) => setCompressionThreads(Math.max(0, parseInt(e.target.value) || 0))}
                 />
-                <p className="field-hint">1+ parallelizes compression across worker threads (0 disables).</p>
+                <p className="field-hint">{t('backup.options.threadsHint')}</p>
               </div>
 
               <details className="advanced-options">
-                <summary>Advanced options</summary>
+                <summary>{t('backup.options.advanced')}</summary>
                 <div className="option-group">
-                  <label>Overlapping read lanes (experimental):</label>
+                  <label>{t('backup.options.readLanes')}</label>
                   <select
                     value={readLanes}
                     onChange={(e) => setReadLanes(parseInt(e.target.value))}
                   >
-                    <option value={1}>1 - one read at a time (default)</option>
-                    <option value={2}>2 - two reads in flight</option>
-                    <option value={4}>4 - four reads in flight</option>
-                    <option value={8}>8 - eight reads in flight</option>
+                    <option value={1}>{t('backup.options.lane1')}</option>
+                    <option value={2}>{t('backup.options.lane2')}</option>
+                    <option value={4}>{t('backup.options.lane4')}</option>
+                    <option value={8}>{t('backup.options.lane8')}</option>
                   </select>
                   <p className="field-hint">
-                    Keeps several source reads in flight while frames are still written in order.
-                    This is opt-in: it has not yet been measured outside the project, and Node's I/O
-                    thread pool can only service four reads at once, so values above 4 mostly queue.
+                    {t('backup.options.lanesHint')}
                   </p>
                 </div>
 
                 <div className="option-group">
-                  <label>VSS snapshot consistency:</label>
+                  <label>{t('backup.options.vssConsistency')}</label>
                   <select
                     value={vssConsistency}
                     onChange={(e) => setVssConsistency(e.target.value as 'application' | 'crash')}
                   >
-                    <option value="application">Application-consistent (default, coordinates with writers)</option>
-                    <option value="crash">Crash-consistent (faster, skips writer coordination)</option>
+                    <option value="application">{t('backup.options.vssApplication')}</option>
+                    <option value="crash">{t('backup.options.vssCrash')}</option>
                   </select>
                   <p className="field-hint">
-                    Crash-consistent snapshots skip VSS writer metadata/coordination and can be faster, but
-                    are not application-consistent for VSS-aware apps (for example databases). Use this as an
-                    advanced option when writer coordination is slow or unnecessary.
+                    {t('backup.options.vssHint')}
                   </p>
 
                 </div>
@@ -1160,7 +1185,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                     checked={verificationEnabled}
                     onChange={(e) => setVerificationEnabled(e.target.checked)}
                   />
-                  Verify backup after completion
+                  {t('backup.options.verify')}
                 </label>
               </div>
 
@@ -1171,11 +1196,10 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                     checked={usedBlocksOnly}
                     onChange={(e) => setUsedBlocksOnly(e.target.checked)}
                   />
-                  Only back up used data (skip free space)
+                  {t('backup.options.usedData')}
                 </label>
                 <p className="field-hint">
-                  Reads the filesystem allocation map (NTFS, FAT32, exFAT) so free space is skipped
-                  entirely — a mostly-empty 256 GB drive backs up as a few GB instead of the whole disk.
+                  {t('backup.options.usedDataHint')}
                 </p>
               </div>
 
@@ -1186,15 +1210,10 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                     checked={allowInconsistentCapture}
                     onChange={(e) => setAllowInconsistentCapture(e.target.checked)}
                   />
-                  Back up without a snapshot when Windows cannot freeze a volume
+                  {t('backup.options.liveFallback')}
                 </label>
                 <p className="field-hint">
-                  OPBS normally stops when Windows cannot take a shadow copy, because the image
-                  would have no single point in time and could restore as a filesystem that looks
-                  corrupt even though every block verifies. Turn this on only for a USB stick or
-                  volume that a healthy VSS refuses to snapshot (for example a flash device that
-                  returns 0x8004230c). The affected volumes are captured live, with a warning
-                  naming them; everything else is still frozen normally.
+                  {t('backup.options.liveFallbackHint')}
                 </p>
               </div>
 
@@ -1205,29 +1224,26 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                     checked={useUsnJournal}
                     onChange={(e) => setUseUsnJournal(e.target.checked)}
                   />
-                  USN journal (read only changed blocks for incrementals)
+                  {t('backup.options.usn')}
                 </label>
                 <p className="field-hint">
-                  Asks NTFS which files changed since the last backup and reads only their blocks.
-                  When the journal is unavailable or uncertain the backup silently reads everything,
-                  so this is always safe — just faster when it works.
+                  {t('backup.options.usnHint')}
                 </p>
               </div>
 
               {useUsnJournal && (
                 <div className="option-group">
-                  <label>USN full-scan threshold (%):</label>
+                  <label>{t('backup.options.usnThreshold')}</label>
                   <input
                     type="number"
                     min={0}
                     max={100}
-                    placeholder="No limit"
+                    placeholder={t('backup.options.noLimit')}
                     value={usnThresholdPct}
                     onChange={(e) => setUsnThresholdPct(e.target.value)}
                   />
                   <p className="field-hint">
-                    When the journal flags more than this share of a partition as changed, read every
-                    block instead (0-100; blank = never fall back).
+                    {t('backup.options.usnThresholdHint')}
                   </p>
                 </div>
               )}
@@ -1239,13 +1255,13 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                     checked={incrementalEnabled}
                     onChange={(e) => setIncrementalEnabled(e.target.checked)}
                   />
-                  Incremental backup (only changed blocks)
+                  {t('backup.options.incremental')}
                 </label>
                 {incrementalEnabled && (
                   <p className="field-hint">
                     {baseImageName
-                      ? `Base: ${baseImageName}`
-                      : 'No existing image found - this will run as a full backup.'}
+                      ? t('backup.options.baseImage', { name: baseImageName })
+                      : t('backup.options.noBaseImage')}
                   </p>
                 )}
               </div>
@@ -1257,104 +1273,151 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                     checked={resumeEnabled}
                     onChange={(e) => setResumeEnabled(e.target.checked)}
                   />
-                  Resume an interrupted backup if one exists
+                  {t('backup.options.resume')}
                 </label>
                 <p className="field-hint">
-                  If a previous backup to this destination was interrupted, its completed
-                  partitions are kept and the run continues from where it stopped instead of
-                  starting over. Only works for local destinations.
+                  {t('backup.options.resumeHint')}
                 </p>
               </div>
 
               <div className="option-group">
-                <label>Encryption Passphrase:</label>
+                <label>{t('backup.options.passphrase')}</label>
                 <PassphraseInput
                   mode="create"
                   value={passphrase}
                   onChange={setPassphrase}
                   confirmValue={passphraseConfirm}
                   onConfirmChange={setPassphraseConfirm}
-                  placeholder="Leave empty for no encryption"
-                  ariaLabel="Encryption passphrase"
-                  confirmAriaLabel="Confirm encryption passphrase"
+                  placeholder={t('backup.options.passphrasePlaceholder')}
+                  ariaLabel={t('backup.options.passphraseAria')}
+                  confirmAriaLabel={t('backup.options.passphraseConfirmAria')}
                 />
                 <p className="field-hint">
-                  AES-256-GCM per-block. The passphrase is required to verify or restore this backup.
+                  {t('backup.options.passphraseHint')}
                 </p>
               </div>
 
               <div className="option-group">
-                <label>Save as profile:</label>
+                <label>{t('backup.profile.saveLabel')}</label>
                 <div className="profile-save-row">
                   <input
                     type="text"
                     value={profileName}
                     onChange={(e) => setProfileName(e.target.value)}
-                    placeholder="Profile name, e.g. Weekly workstation"
+                    placeholder={t('backup.profile.namePlaceholder')}
                   />
                   <button className="btn-secondary btn-small" onClick={() => void saveAsProfile()}>
-                    Save as profile
+                    {t('backup.profile.saveButton')}
                   </button>
                 </div>
-                <p className="field-hint">Reuse this configuration later from the first step.</p>
+                <p className="field-hint">{t('backup.profile.reuseHint')}</p>
               </div>
             </div>
             
             <div className="summary">
-              <h3>Backup Summary</h3>
+              <h3>{t('backup.summary.title')}</h3>
               <ul>
                 {sourceVhdPath ? (
                   <>
-                    <li>Source: Virtual disk file</li>
-                    <li>File: {sourceVhdPath}</li>
-                    <li>Partitions: All (resolved when the file is attached)</li>
+                    <li>{t('backup.summary.virtualSource')}</li>
+                    <li>{t('backup.summary.file', { path: sourceVhdPath })}</li>
+                    <li>{t('backup.summary.allPartitions')}</li>
                   </>
                 ) : allDisks ? (
                   <>
-                    <li>Source: Entire system ({eligibleDisks.length} disks)</li>
-                    <li>Disks: {eligibleDisks.map((d) => d.model).join(' | ') || 'none found'}</li>
+                    <li>{t('backup.summary.entireSystem', { count: eligibleDisks.length })}</li>
+                    <li>
+                      {t('backup.summary.disks', {
+                        models: eligibleDisks.map((d) => d.model).join(' | ') || t('backup.summary.noneFound')
+                      })}
+                    </li>
                   </>
                 ) : selectedDiskIndexes.length > 1 ? (
                   <>
                     <li>
-                      Source: {selectedDiskIndexes.length} selected disks (entire disks)
+                      {t('backup.summary.selectedDisks', { count: selectedDiskIndexes.length })}
                     </li>
                     <li>
-                      Disks:{' '}
-                      {eligibleDisks
-                        .filter((d) => selectedDiskIndexes.includes(d.index))
-                        .map((d) => d.model)
-                        .join(' | ') || 'none found'}
+                      {t('backup.summary.disks', {
+                        models: eligibleDisks
+                          .filter((d) => selectedDiskIndexes.includes(d.index))
+                          .map((d) => d.model)
+                          .join(' | ') || t('backup.summary.noneFound')
+                      })}
                     </li>
                   </>
                 ) : (
                   <>
-                    <li>Source Disk: {selectedDisk?.model}</li>
-                    <li>Partitions: {selectedPartitions.length}</li>
+                    <li>{t('backup.summary.sourceDisk', { model: selectedDisk?.model ?? '' })}</li>
+                    <li>{t('backup.summary.partitions', { count: selectedPartitions.length })}</li>
                   </>
                 )}
-                <li>Destination: {destinationPath}</li>
-                <li>Compression: Level {compressionLevel} ({compressionType}{compressionThreads > 1 ? `, ${compressionThreads} threads` : ''})</li>
-                <li>Read lanes: {readLanes > 1 ? `${readLanes} overlapping reads (experimental)` : '1 (sequential)'}</li>
-                <li>Verification: {verificationEnabled ? 'Enabled' : 'Disabled'}</li>
-                <li>Used data only: {usedBlocksOnly ? 'Enabled (skips free space)' : 'Disabled (whole partition)'}</li>
+                <li>{t('backup.summary.destination', { path: destinationPath })}</li>
                 <li>
-                  Live capture fallback:{' '}
-                  {allowInconsistentCapture
-                    ? 'Enabled (volumes VSS refuses are captured without a point in time)'
-                    : 'Disabled (stop if a volume cannot be frozen)'}
+                  {t('backup.summary.compression', {
+                    level: compressionLevel,
+                    method: compressionType,
+                    threads:
+                      compressionThreads > 1
+                        ? t('backup.state.enabledThreads', { count: compressionThreads })
+                        : ''
+                  })}
                 </li>
                 <li>
-                  USN journal:{' '}
-                  {useUsnJournal
-                    ? parseUsnPct(usnThresholdPct) !== undefined
-                      ? `Enabled (full scan above ${Math.round(parseUsnPct(usnThresholdPct)! * 100)}%)`
-                      : 'Enabled (no fallback limit)'
-                    : 'Disabled (incrementals read everything)'}
+                  {t('backup.summary.readLanes', {
+                    value:
+                      readLanes > 1
+                        ? t('backup.summary.lanesExperimental', { count: readLanes })
+                        : t('backup.summary.lanesSequential')
+                  })}
                 </li>
-                <li>Incremental: {incrementalEnabled && baseImagePath ? 'Enabled' : 'Full backup'}</li>
-                <li>Resume: {resumeEnabled ? 'Enabled (continues interrupted backups)' : 'Disabled'}</li>
-                <li>Encryption: {passphrase.trim() ? 'AES-256-GCM' : 'None'}</li>
+                <li>
+                  {t('backup.summary.verification', {
+                    value: verificationEnabled ? t('backup.state.enabled') : t('backup.state.disabled')
+                  })}
+                </li>
+                <li>
+                  {t('backup.summary.usedData', {
+                    value: usedBlocksOnly
+                      ? t('backup.state.enabledSkipFree')
+                      : t('backup.state.disabledWholePartition')
+                  })}
+                </li>
+                <li>
+                  {t('backup.summary.liveFallback', {
+                    value: allowInconsistentCapture
+                      ? t('backup.state.liveEnabled')
+                      : t('backup.state.liveDisabled')
+                  })}
+                </li>
+                <li>
+                  {t('backup.summary.usn', {
+                    value: useUsnJournal
+                      ? parseUsnPct(usnThresholdPct) !== undefined
+                        ? t('backup.state.usnEnabledWithLimit', {
+                            percent: Math.round(parseUsnPct(usnThresholdPct)! * 100)
+                          })
+                        : t('backup.state.usnEnabledNoLimit')
+                      : t('backup.state.usnDisabled')
+                  })}
+                </li>
+                <li>
+                  {t('backup.summary.incremental', {
+                    value: incrementalEnabled && baseImagePath
+                      ? t('backup.state.enabled')
+                      : t('backup.state.fullBackup')
+                  })}
+                </li>
+                <li>
+                  {t('backup.summary.resume', {
+                    value: resumeEnabled ? t('backup.state.resumeEnabled') : t('backup.state.disabled')
+                  })}
+                </li>
+                <li>
+                  {t('backup.summary.encryption', {
+                    value: passphrase.trim() ? t('backup.state.aes') : t('backup.state.none')
+                  })}
+                </li>
               </ul>
             </div>
 
@@ -1364,20 +1427,16 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                 tester lost a browser profile that way (2026-11-02). Telling
                 them at restore time is telling them after the choice. */}
             <div className="advice-box">
-              <strong>Close open applications first</strong>
-              This backup is taken from a live Windows, so it captures a crash-consistent state —
-              the same one a power cut leaves behind, not a clean shutdown. Anything an application
-              was writing at that moment (a browser profile is the usual case) can come back
-              unusable after a restore, and Windows may discard what looks broken on first boot.
-              Documents and applications you have closed are fine.
+              <strong>{t('backup.advice.title')}</strong>
+              {t('backup.advice.body')}
             </div>
 
             <div className="wizard-actions">
               <button className="btn-secondary" onClick={() => setCurrentStep('select_destination')}>
-                Back
+                {t('backup.action.back')}
               </button>
               <button className="btn-primary" onClick={() => handleStartBackup()}>
-                Start Backup
+                {t('backup.action.startBackup')}
               </button>
             </div>
           </div>
@@ -1387,7 +1446,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
         if (errorMsg) {
           return (
             <div className="wizard-step">
-              <h2>Backup Failed</h2>
+              <h2>{t('backup.failure.title')}</h2>
               <div className="error-message">
                 <p>{errorMsg}</p>
               </div>
@@ -1405,7 +1464,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
               <div className="wizard-actions">
                 {snapshotFailure === 'busy' && (
                   <button className="btn-primary" onClick={() => handleStartBackup()}>
-                    Try again
+                    {t('backup.failure.tryAgain')}
                   </button>
                 )}
                 {snapshotFailure === 'unsupported' && (
@@ -1413,7 +1472,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                     className="btn-primary"
                     onClick={() => handleStartBackup({ allowInconsistentCapture: true })}
                   >
-                    Back up without a snapshot
+                    {t('backup.failure.withoutSnapshot')}
                   </button>
                 )}
                 {snapshotFailure === 'busy' && (
@@ -1421,7 +1480,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                     className="btn-secondary"
                     onClick={() => handleStartBackup({ allowInconsistentCapture: true })}
                   >
-                    Back up without a snapshot
+                    {t('backup.failure.withoutSnapshot')}
                   </button>
                 )}
                 <button
@@ -1432,7 +1491,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                     setCurrentStep('select_source');
                   }}
                 >
-                  Back to source
+                  {t('backup.failure.backToSource')}
                 </button>
               </div>
             </div>
@@ -1442,18 +1501,17 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
           <div className="wizard-step">
             <h2>
               {progress?.phase === 'completed'
-                ? 'Backup Complete'
+                ? t('backup.progress.completeTitle')
                 : progress?.phase === 'error'
-                  ? 'Backup Failed'
-                  : 'Backup in Progress'}
+                  ? t('backup.failure.title')
+                  : t('backup.progress.inProgress')}
             </h2>
             
             <div className="progress-container">
               {diskLabel && <p className="progress-disk-label">{diskLabel}</p>}
               {progress?.resuming && (
                 <p className="progress-resume-note">
-                  Resuming from an interrupted backup — previously completed partitions are
-                  being kept.
+                  {t('backup.progress.resuming')}
                 </p>
               )}
               <div className="progress-bar">
@@ -1464,25 +1522,35 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
               </div>
               
               <div className="progress-info">
-                <p>Phase: {phaseLabel(progress?.phase)}</p>
-                <p>Progress: {Math.round((progress?.percentComplete || 0) * 10) / 10}%</p>
+                <p>{t('backup.progress.phase', { phase: phaseLabel(progress?.phase, t) })}</p>
+                <p>
+                  {t('backup.progress.percent', {
+                    percent: Math.round((progress?.percentComplete || 0) * 10) / 10
+                  })}
+                </p>
                 {progress?.phase === 'verifying' && progress?.verifyTotal ? (
                   <p>
-                    Verifying image… {progress.verifyDone?.toLocaleString()} /{' '}
-                    {progress.verifyTotal.toLocaleString()} blocks
+                    {t('backup.progress.verifying', {
+                      done: progress.verifyDone?.toLocaleString() ?? '',
+                      total: progress.verifyTotal.toLocaleString()
+                    })}
                   </p>
                 ) : (
                   progress?.currentPartition && (
-                    <p>Current Partition: {progress.currentPartition}</p>
+                    <p>{t('backup.progress.currentPartition', { partition: progress.currentPartition })}</p>
                   )
                 )}
                 {progress?.estimatedTimeRemaining !== undefined &&
                   progress.estimatedTimeRemaining > 0 &&
                   progress.estimatedTimeRemaining < Infinity && (
-                    <p>ETA: {formatDuration(progress.estimatedTimeRemaining)}</p>
+                    <p>
+                      {t('backup.progress.eta', {
+                        duration: formatDuration(progress.estimatedTimeRemaining)
+                      })}
+                    </p>
                   )}
                 {progress?.speed !== undefined && progress.speed > 0 && (
-                  <p>Read speed: {formatSpeed(progress.speed)}</p>
+                  <p>{t('backup.progress.readSpeed', { speed: formatSpeed(progress.speed) })}</p>
                 )}
               </div>
             </div>
@@ -1491,16 +1559,16 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
               {progress?.phase === 'completed' ? (
                 progress.imagePath && onViewImage ? (
                   <button className="btn-primary" onClick={() => onViewImage(progress.imagePath!)}>
-                    View image
+                    {t('backup.progress.viewImage')}
                   </button>
                 ) : (
                   <button className="btn-primary" onClick={() => setCurrentStep('complete')}>
-                    Continue
+                    {t('backup.progress.continue')}
                   </button>
                 )
               ) : (
                 <button className="btn-danger" onClick={() => window.electronAPI.cancelBackup()}>
-                  Cancel Backup
+                  {t('backup.progress.cancel')}
                 </button>
               )}
             </div>
@@ -1510,10 +1578,10 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
       case 'complete':
         return (
           <div className="wizard-step">
-            <h2>Backup Complete</h2>
+            <h2>{t('backup.complete.title')}</h2>
             
             <div className="success-message">
-              <p>Your backup has been created successfully!</p>
+              <p>{t('backup.complete.success')}</p>
               {repoNote && <p>✓ {repoNote}</p>}
             </div>
             {repoWarn && <div className="error-message">{repoWarn}</div>}
@@ -1524,11 +1592,11 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                   className="btn-secondary"
                   onClick={() => onViewImage(progress.imagePath!)}
                 >
-                  View image
+                  {t('backup.progress.viewImage')}
                 </button>
               )}
               <button className="btn-primary" onClick={onComplete}>
-                Done
+                {t('backup.action.done')}
               </button>
             </div>
           </div>
@@ -1539,7 +1607,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
   return (
     <div className="backup-wizard">
       <div className="wizard-header">
-        <h1>Create New Backup</h1>
+        <h1>{t('backup.title')}</h1>
         <div className="step-indicator">
           <span className={`step ${currentStep === 'select_source' ? 'active' : ''}`}>1</span>
           <span className="step-line" />
@@ -1568,6 +1636,7 @@ interface NetworkPickerProps {
 }
 
 function NetworkPicker({ onPick }: NetworkPickerProps) {
+  const { t } = useI18n();
   const [machines, setMachines] = useState<{ name: string; addresses: string[] }[]>([]);
   const [loading, setLoading] = useState(true);
   const [openHost, setOpenHost] = useState<string | null>(null);
@@ -1582,7 +1651,7 @@ function NetworkPicker({ onPick }: NetworkPickerProps) {
         if (alive) setMachines(res.machines ?? []);
       })
       .catch((e: unknown) => {
-        if (alive) setError(e instanceof Error ? e.message : 'Discovery failed');
+        if (alive) setError(e instanceof Error ? e.message : t('backup.network.discoveryFailed'));
       })
       .finally(() => {
         if (alive) setLoading(false);
@@ -1590,6 +1659,8 @@ function NetworkPicker({ onPick }: NetworkPickerProps) {
     return () => {
       alive = false;
     };
+    // Discovery is mount-only: a catalog change must not re-scan the network.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const toggleHost = async (host: string) => {
@@ -1613,7 +1684,7 @@ function NetworkPicker({ onPick }: NetworkPickerProps) {
 
   return (
     <div className="network-picker">
-      {loading && <div className="table-empty">Scanning the network…</div>}
+      {loading && <div className="table-empty">{t('backup.network.scanning')}</div>}
       {error && (
         <div className="error-message">
           <p>{error}</p>
@@ -1621,7 +1692,9 @@ function NetworkPicker({ onPick }: NetworkPickerProps) {
       )}
       {!loading && machines.length === 0 && (
         <div className="table-empty">
-          No machines found. Enter a UNC path or <code>smb://host/share</code> above instead.
+          {t('backup.network.emptyBefore')}
+          <code>smb://host/share</code>
+          {t('backup.network.emptyAfter')}
         </div>
       )}
       {machines.map((m) => (
@@ -1640,12 +1713,12 @@ function NetworkPicker({ onPick }: NetworkPickerProps) {
                     onClick={() => onPick(s.unc)}
                     disabled={!s.reachable && !s.writable}
                   >
-                    Use
+                    {t('backup.action.use')}
                   </button>
                 </div>
               ))}
               {!(sharesByHost.get(m.name) ?? []).length && (
-                <div className="table-empty">No shares.</div>
+                <div className="table-empty">{t('backup.network.noShares')}</div>
               )}
             </div>
           )}

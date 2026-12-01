@@ -211,7 +211,258 @@ export const en = {
   'dashboard.message.uploadFailed': 'Failed to upload {count} image(s).',
   'dashboard.message.copying': 'Copying to external drive…',
   'dashboard.message.copied': 'Copied {count} image file(s) to {dir}',
-  'dashboard.error.unknown': 'unknown error'
+  'dashboard.error.unknown': 'unknown error',
+
+  'backup.action.cancel': 'Cancel',
+  'backup.action.next': 'Next',
+  'backup.action.back': 'Back',
+  'backup.action.delete': 'Delete',
+  'backup.action.retry': 'Retry',
+  'backup.action.clear': 'Clear',
+  'backup.action.done': 'Done',
+  'backup.action.use': 'Use',
+  'backup.action.browse': 'Browse',
+  'backup.action.startBackup': 'Start Backup',
+
+  'backup.title': 'Create New Backup',
+  'backup.step.source': 'Select Source Disk',
+  'backup.step.destination': 'Select Destination',
+  'backup.step.options': 'Backup Options',
+  'backup.summary.title': 'Backup Summary',
+
+  'backup.phase.snapshotting': 'Creating snapshot',
+  'backup.phase.backingUp': 'Backing up',
+  'backup.phase.verifying': 'Verifying image',
+  'backup.phase.finalizing': 'Finalizing',
+  'backup.phase.completed': 'Completed',
+  'backup.phase.error': 'Error',
+  'backup.phase.preparing': 'Preparing...',
+
+  'backup.bitlocker.label': 'BitLocker:',
+  'backup.bitlocker.checking': 'Checking status…',
+  'backup.bitlocker.none': 'No BitLocker volumes found.',
+  'backup.bitlocker.checkedWithNotesOne': '1 volume checked — see notes below.',
+  'backup.bitlocker.checkedWithNotesMany': '{count} volumes checked — see notes below.',
+  'backup.bitlocker.checkedOkOne': '1 volume checked — no issues found.',
+  'backup.bitlocker.checkedOkMany': '{count} volumes checked — no issues found.',
+  'backup.bitlocker.needsElevation': 'Administrator rights required to read status.',
+  'backup.bitlocker.checkElevated': 'Check (one UAC prompt)',
+  'backup.bitlocker.notChecked': 'Not checked',
+  'backup.bitlocker.statusFailed': 'BitLocker status check failed.',
+  'backup.bitlocker.locked':
+    '{letter}: is BitLocker-locked — unlock it (Disk Tools) before imaging it.',
+  'backup.bitlocker.encrypted':
+    '{letter}: is encrypted ({conversion}) — turn on backup encryption (passphrase) on the options step so recovery keys are stored with the backup.',
+  'backup.bitlocker.noRecoveryProtector':
+    '{letter}: has no recovery-password protector, so OPBS cannot store a recovery key for it.',
+  'backup.bitlocker.unlockedNotEncrypted':
+    '{letter}: unlocked and not encrypted — no action needed.',
+  'backup.bitlocker.unlocked': '{letter}: unlocked — no action needed.',
+
+  'backup.source.loading': 'Loading disks...',
+  'backup.source.allDisks':
+    'Back up entire system (all disks, all partitions) to one destination',
+  'backup.source.allDisksHint':
+    'Central backup: every disk with partitions ({count} available) is imaged sequentially to the destination you choose next.',
+  'backup.source.virtualDisk': 'Virtual disk:',
+  'backup.source.change': 'Change…',
+  'backup.source.useDiskInstead': 'Use a disk instead',
+  'backup.source.pickVhd': 'Back up from a VHD/VHDX file…',
+  'backup.source.vhdHint':
+    "All partitions on the virtual disk are captured — the file's layout is read when the backup starts (attached write-protected, then detached).",
+  'backup.source.vhdDialogTitle': 'Select a virtual disk to back up',
+  'backup.source.vhdFilterVirtual': 'Virtual Disks',
+  'backup.source.vhdFilterAll': 'All Files',
+  'backup.source.loadProfile': 'Load profile:',
+  'backup.source.chooseProfile': 'Choose a saved configuration…',
+  'backup.source.imageEntireDisk': 'Image this entire disk',
+  'backup.source.size': 'Size: {size}',
+  'backup.source.partitions': 'Partitions: {count}',
+  'backup.source.partitionSelect': 'Select Partitions to Backup',
+  'backup.source.partitionFallback': 'Partition {index}',
+
+  'backup.profile.missingDisk':
+    'Profile "{name}" references disk {index}, which is not present on this machine.',
+  'backup.profile.applied': 'Profile "{name}" applied.',
+  'backup.profile.saved': 'Profile "{name}" saved.',
+  'backup.profile.enterName': 'Enter a profile name.',
+  'backup.profile.physicalOnly':
+    'Profiles store physical disk sources — select a disk instead of a VHD/VHDX file.',
+  'backup.profile.singleDisk':
+    'Saved profiles back up a single disk (that is what the scheduler runs). Deselect down to one disk to save a profile, or run the multi-disk backup directly.',
+  'backup.profile.selectSourceAndDest': 'Select a source disk and destination first.',
+  'backup.profile.selectPartition': 'Select at least one partition to back up.',
+  'backup.profile.passphraseMismatch': 'Passphrases do not match — re-enter to confirm.',
+  'backup.profile.saveFailed': 'Could not save the profile.',
+  'backup.profile.namePlaceholder': 'Profile name, e.g. Weekly workstation',
+  'backup.profile.saveButton': 'Save as profile',
+  'backup.profile.saveLabel': 'Save as profile:',
+  'backup.profile.reuseHint': 'Reuse this configuration later from the first step.',
+
+  'backup.destination.label': 'Destination:',
+  'backup.destination.placeholder':
+    'Local folder, s3://bucket/prefix or sftp://user@host/path',
+  'backup.destination.hideNetwork': 'Hide network shares',
+  'backup.destination.browseNetwork': 'Browse network…',
+  'backup.destination.protocolNoteBefore': 'Use ',
+  'backup.destination.protocolNoteMid': ' or ',
+  'backup.destination.protocolNoteAfter':
+    ' to upload the finished image with the cloud credentials configured in Settings.',
+  'backup.destination.imageName': 'Image name:',
+  'backup.destination.imageNamePlaceholder': 'Leave blank for opbs-diskN-<date>.opbs',
+  'backup.destination.imageNoteBefore': 'Base name for the image file. ',
+  'backup.destination.imageNoteAfterExt':
+    ' is appended automatically; multi-volume images add ',
+  'backup.destination.imageNoteComma': ', ',
+  'backup.destination.imageNoteAfterSuffixes': ', … suffixes.',
+  'backup.destination.repoLabel': 'Immutable repository:',
+  'backup.destination.repoSelectTitle': 'Select an OPBS repository',
+  'backup.destination.repoInvalid':
+    'Not an OPBS repository — initialize one in the Repositories view first.',
+  'backup.destination.s3Invalid': 'Enter an s3://bucket/prefix location.',
+  'backup.destination.useRepo': 'Use a repository…',
+  'backup.destination.openS3': 'Open S3 repo',
+  'backup.destination.lockDays': 'Lock (days):',
+  'backup.destination.s3NoteBefore': 'The image is uploaded to ',
+  'backup.destination.s3NoteAfter':
+    ' in S3 and journaled as immutable for {days} day(s). Track it in the Repositories view.',
+  'backup.destination.localNoteBefore': 'The image goes to ',
+  'backup.destination.localNoteAfter':
+    ', is write-protected, and is journaled as immutable for {days} day(s). Track it in the Repositories view.',
+  'backup.destination.noRepoNoteBefore':
+    'Store backups in an append-only, signed repository — images are write-protected and time-locked, and ',
+  'backup.destination.noRepoNoteAfter': ' detects edits or deletions.',
+
+  'backup.options.compressionLevel': 'Compression Level:',
+  'backup.options.compression0': 'None — fastest, no compression',
+  'backup.options.compression1': 'Fast — ~200 MB/s, light compression',
+  'backup.options.compression3': 'Balanced — ~100 MB/s, good ratio (default)',
+  'backup.options.compression6': 'Best — ~40 MB/s, high compression',
+  'backup.options.compression9': 'Maximum — ~15 MB/s, smallest size',
+  'backup.options.compressionHint':
+    'Higher levels produce smaller images but take longer. With native zstd, "Balanced" typically sustains 100+ MB/s on modern hardware.',
+  'backup.options.compressionMethod': 'Compression Method:',
+  'backup.options.methodZstd': 'Zstandard (zstd)',
+  'backup.options.methodDeflate': 'Deflate (zlib)',
+  'backup.options.methodHint':
+    'Zstandard compresses faster and typically smaller; deflate is the classic fallback.',
+  'backup.options.compressionThreads': 'Compression Threads:',
+  'backup.options.threadsHint':
+    '1+ parallelizes compression across worker threads (0 disables).',
+  'backup.options.advanced': 'Advanced options',
+  'backup.options.readLanes': 'Overlapping read lanes (experimental):',
+  'backup.options.lane1': '1 - one read at a time (default)',
+  'backup.options.lane2': '2 - two reads in flight',
+  'backup.options.lane4': '4 - four reads in flight',
+  'backup.options.lane8': '8 - eight reads in flight',
+  'backup.options.lanesHint':
+    "Keeps several source reads in flight while frames are still written in order. This is opt-in: it has not yet been measured outside the project, and Node's I/O thread pool can only service four reads at once, so values above 4 mostly queue.",
+  'backup.options.vssConsistency': 'VSS snapshot consistency:',
+  'backup.options.vssApplication':
+    'Application-consistent (default, coordinates with writers)',
+  'backup.options.vssCrash': 'Crash-consistent (faster, skips writer coordination)',
+  'backup.options.vssHint':
+    'Crash-consistent snapshots skip VSS writer metadata/coordination and can be faster, but are not application-consistent for VSS-aware apps (for example databases). Use this as an advanced option when writer coordination is slow or unnecessary.',
+  'backup.options.verify': 'Verify backup after completion',
+  'backup.options.usedData': 'Only back up used data (skip free space)',
+  'backup.options.usedDataHint':
+    'Reads the filesystem allocation map (NTFS, FAT32, exFAT) so free space is skipped entirely — a mostly-empty 256 GB drive backs up as a few GB instead of the whole disk.',
+  'backup.options.liveFallback':
+    'Back up without a snapshot when Windows cannot freeze a volume',
+  'backup.options.liveFallbackHint':
+    'OPBS normally stops when Windows cannot take a shadow copy, because the image would have no single point in time and could restore as a filesystem that looks corrupt even though every block verifies. Turn this on only for a USB stick or volume that a healthy VSS refuses to snapshot (for example a flash device that returns 0x8004230c). The affected volumes are captured live, with a warning naming them; everything else is still frozen normally.',
+  'backup.options.usn': 'USN journal (read only changed blocks for incrementals)',
+  'backup.options.usnHint':
+    'Asks NTFS which files changed since the last backup and reads only their blocks. When the journal is unavailable or uncertain the backup silently reads everything, so this is always safe — just faster when it works.',
+  'backup.options.usnThreshold': 'USN full-scan threshold (%):',
+  'backup.options.noLimit': 'No limit',
+  'backup.options.usnThresholdHint':
+    'When the journal flags more than this share of a partition as changed, read every block instead (0-100; blank = never fall back).',
+  'backup.options.incremental': 'Incremental backup (only changed blocks)',
+  'backup.options.baseImage': 'Base: {name}',
+  'backup.options.noBaseImage':
+    'No existing image found - this will run as a full backup.',
+  'backup.options.resume': 'Resume an interrupted backup if one exists',
+  'backup.options.resumeHint':
+    'If a previous backup to this destination was interrupted, its completed partitions are kept and the run continues from where it stopped instead of starting over. Only works for local destinations.',
+  'backup.options.passphrase': 'Encryption Passphrase:',
+  'backup.options.passphrasePlaceholder': 'Leave empty for no encryption',
+  'backup.options.passphraseAria': 'Encryption passphrase',
+  'backup.options.passphraseConfirmAria': 'Confirm encryption passphrase',
+  'backup.options.passphraseHint':
+    'AES-256-GCM per-block. The passphrase is required to verify or restore this backup.',
+
+  'backup.summary.virtualSource': 'Source: Virtual disk file',
+  'backup.summary.file': 'File: {path}',
+  'backup.summary.allPartitions': 'Partitions: All (resolved when the file is attached)',
+  'backup.summary.entireSystem': 'Source: Entire system ({count} disks)',
+  'backup.summary.noneFound': 'none found',
+  'backup.summary.selectedDisks': 'Source: {count} selected disks (entire disks)',
+  'backup.summary.disks': 'Disks: {models}',
+  'backup.summary.sourceDisk': 'Source Disk: {model}',
+  'backup.summary.partitions': 'Partitions: {count}',
+  'backup.summary.destination': 'Destination: {path}',
+  'backup.summary.compression': 'Compression: Level {level} ({method}{threads})',
+  'backup.summary.readLanes': 'Read lanes: {value}',
+  'backup.summary.lanesExperimental': '{count} overlapping reads (experimental)',
+  'backup.summary.lanesSequential': '1 (sequential)',
+  'backup.summary.verification': 'Verification: {value}',
+  'backup.summary.usedData': 'Used data only: {value}',
+  'backup.summary.liveFallback': 'Live capture fallback: {value}',
+  'backup.summary.usn': 'USN journal: {value}',
+  'backup.summary.incremental': 'Incremental: {value}',
+  'backup.summary.resume': 'Resume: {value}',
+  'backup.summary.encryption': 'Encryption: {value}',
+  'backup.state.enabled': 'Enabled',
+  'backup.state.disabled': 'Disabled',
+  'backup.state.enabledSkipFree': 'Enabled (skips free space)',
+  'backup.state.disabledWholePartition': 'Disabled (whole partition)',
+  'backup.state.liveEnabled':
+    'Enabled (volumes VSS refuses are captured without a point in time)',
+  'backup.state.liveDisabled': 'Disabled (stop if a volume cannot be frozen)',
+  'backup.state.usnEnabledWithLimit': 'Enabled (full scan above {percent}%)',
+  'backup.state.usnEnabledNoLimit': 'Enabled (no fallback limit)',
+  'backup.state.usnDisabled': 'Disabled (incrementals read everything)',
+  'backup.state.fullBackup': 'Full backup',
+  'backup.state.resumeEnabled': 'Enabled (continues interrupted backups)',
+  'backup.state.aes': 'AES-256-GCM',
+  'backup.state.none': 'None',
+  'backup.state.enabledThreads': ', {count} threads',
+
+  'backup.advice.title': 'Close open applications first',
+  'backup.advice.body':
+    'This backup is taken from a live Windows, so it captures a crash-consistent state — the same one a power cut leaves behind, not a clean shutdown. Anything an application was writing at that moment (a browser profile is the usual case) can come back unusable after a restore, and Windows may discard what looks broken on first boot. Documents and applications you have closed are fine.',
+
+  'backup.failure.title': 'Backup Failed',
+  'backup.failure.tryAgain': 'Try again',
+  'backup.failure.withoutSnapshot': 'Back up without a snapshot',
+  'backup.failure.backToSource': 'Back to source',
+  'backup.progress.completeTitle': 'Backup Complete',
+  'backup.progress.inProgress': 'Backup in Progress',
+  'backup.progress.diskLabel': 'Disk {current} of {total}: {model}',
+  'backup.progress.resuming':
+    'Resuming from an interrupted backup — previously completed partitions are being kept.',
+  'backup.progress.phase': 'Phase: {phase}',
+  'backup.progress.percent': 'Progress: {percent}%',
+  'backup.progress.verifying': 'Verifying image… {done} / {total} blocks',
+  'backup.progress.currentPartition': 'Current Partition: {partition}',
+  'backup.progress.eta': 'ETA: {duration}',
+  'backup.progress.readSpeed': 'Read speed: {speed}',
+  'backup.progress.viewImage': 'View image',
+  'backup.progress.continue': 'Continue',
+  'backup.progress.cancel': 'Cancel Backup',
+  'backup.complete.title': 'Backup Complete',
+  'backup.complete.success': 'Your backup has been created successfully!',
+
+  'backup.repo.journaled': 'Journaled: {image} — immutable until {until}',
+  'backup.repo.anchored': 'journal anchored off-box through seq {seq}',
+  'backup.error.failed': 'Backup failed',
+
+  'backup.network.scanning': 'Scanning the network…',
+  'backup.network.emptyBefore': 'No machines found. Enter a UNC path or ',
+  'backup.network.emptyAfter': ' above instead.',
+  'backup.network.noShares': 'No shares.',
+  'backup.network.discoveryFailed': 'Discovery failed'
 } as const;
 
 /** Every message key the app can ask for. */
