@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
 import { PassphraseInput } from './PassphraseInput';
 import { confirmReady, confirmStatus } from '../lib/passphrase';
+import { useI18n } from '../lib/i18n/I18nProvider';
+import { type MessageKey } from '../lib/i18n/catalog';
 
 type BusyAction = 'open' | 'init' | 'verify' | 'prune' | 'unlock' | 'anchor' | null;
+
+type RepoTranslator = (key: MessageKey, params?: Record<string, string | number>) => string;
 
 function formatBytes(bytes: number): string {
   if (!bytes) return '—';
@@ -21,19 +25,25 @@ function formatDate(iso: string): string {
   return Number.isNaN(parsed) ? iso : new Date(parsed).toLocaleString();
 }
 
-function statusBadge(state: RepoImageStateInfo): { cls: string; label: string } {
-  if (!state.filesPresent) return { cls: 'repo-badge repo-badge-err', label: '⚠ Files missing' };
-  if (state.unlocked) return { cls: 'repo-badge repo-badge-warn', label: '🔓 Unlocked' };
+function statusBadge(state: RepoImageStateInfo, t: RepoTranslator): { cls: string; label: string } {
+  if (!state.filesPresent) return { cls: 'repo-badge repo-badge-err', label: t('repositories.status.filesMissing') };
+  if (state.unlocked) return { cls: 'repo-badge repo-badge-warn', label: t('repositories.status.unlocked') };
   if (state.expired) {
     return {
       cls: 'repo-badge repo-badge-warn',
-      label: state.lockUntil ? `Expired ${formatDate(state.lockUntil)}` : 'No lock'
+      label: state.lockUntil
+        ? t('repositories.status.expired', { date: formatDate(state.lockUntil) })
+        : t('repositories.status.noLock')
     };
   }
-  return { cls: 'repo-badge repo-badge-ok', label: `🔒 Locked until ${formatDate(state.lockUntil ?? '')}` };
+  return {
+    cls: 'repo-badge repo-badge-ok',
+    label: t('repositories.status.lockedUntil', { date: formatDate(state.lockUntil ?? '') })
+  };
 }
 
 function Repositories() {
+  const { t } = useI18n();
   const [dir, setDir] = useState('');
   const [passphrase, setPassphrase] = useState('');
   const [passphraseConfirm, setPassphraseConfirm] = useState('');
@@ -93,7 +103,7 @@ function Repositories() {
         return true;
       }
       setOverview(null);
-      if (showErrors) fail(res.error ?? 'Failed to open repository');
+      if (showErrors) fail(res.error ?? t('repositories.error.openFailed'));
       return false;
     } catch (caught) {
       setOverview(null);
@@ -105,7 +115,7 @@ function Repositories() {
   };
 
   const pickDir = async () => {
-    const picked = await window.electronAPI.selectDirectory({ title: 'Select a repository directory' });
+    const picked = await window.electronAPI.selectDirectory({ title: t('repositories.selectDirectory') });
     if (picked) {
       setDir(picked);
       setOverview(null);
@@ -119,7 +129,7 @@ function Repositories() {
   const initRepo = async () => {
     if (!dir) return;
     if (!confirmReady(passphrase, passphraseConfirm)) {
-      setError('Passphrases do not match — re-enter to confirm.');
+      setError(t('repositories.error.passphraseMismatch'));
       return;
     }
     setBusy('init');
@@ -144,11 +154,13 @@ function Repositories() {
         ...(remote ? { remote } : {})
       });
       if (!res.ok) {
-        fail(res.error ?? 'Initialization failed');
+        fail(res.error ?? t('repositories.error.initFailed'));
         return;
       }
       setNotice(
-        `Repository initialized${res.keyfile ? ` — keyfile: ${res.keyfile} (BACK IT UP)` : ' (key derived from passphrase)'}.`
+        res.keyfile
+          ? t('repositories.notice.initializedKeyfile', { keyfile: res.keyfile })
+          : t('repositories.notice.initializedPassphrase')
       );
       await openRepo(false);
     } catch (caught) {
@@ -193,12 +205,21 @@ function Repositories() {
     try {
       const res = await window.electronAPI.repoAnchor({ dir, target });
       if (!res.ok) {
-        fail(res.error ?? 'Anchor failed');
+        fail(res.error ?? t('repositories.error.anchorFailed'));
         return;
       }
-      setAnchorStatus(`Anchored through seq ${res.seq} at ${formatDate(res.anchoredAt ?? '')}`);
+      setAnchorStatus(
+        t('repositories.notice.anchoredStatus', {
+          seq: res.seq ?? 0,
+          date: formatDate(res.anchoredAt ?? '')
+        })
+      );
       setNotice(
-        `Journal anchored off-box through seq ${res.seq} (${res.journalBytes} bytes) → ${res.target ?? target}.`
+        t('repositories.notice.anchored', {
+          seq: res.seq ?? 0,
+          bytes: res.journalBytes ?? 0,
+          target: res.target ?? target
+        })
       );
       void window.electronAPI.updateSettings({ lastRepoAnchorTarget: target });
     } catch (caught) {
@@ -216,7 +237,7 @@ function Repositories() {
     try {
       const res = await window.electronAPI.repoPrune({ dir, dryRun, passphrase: passphrase || undefined });
       if (!res.ok) {
-        fail(res.error ?? 'Prune failed');
+        fail(res.error ?? t('repositories.error.pruneFailed'));
         setConfirmPrune(false);
         return;
       }
@@ -225,11 +246,11 @@ function Repositories() {
       if (dryRun) {
         setNotice(
           (res.eligible?.length ?? 0) > 0
-            ? `${res.eligible?.length ?? 0} image(s) eligible for deletion — press "Confirm prune" to proceed.`
-            : 'Nothing is eligible for pruning right now.'
+            ? t('repositories.notice.pruneEligible', { count: res.eligible?.length ?? 0 })
+            : t('repositories.notice.pruneNothingEligible')
         );
       } else {
-        setNotice(`Pruned ${res.removed?.length ?? 0} image(s).`);
+        setNotice(t('repositories.notice.pruned', { count: res.removed?.length ?? 0 }));
         await openRepo(false);
       }
     } catch (caught) {
@@ -247,13 +268,13 @@ function Repositories() {
     try {
       const res = await window.electronAPI.repoUnlock({ dir, target, passphrase: passphrase || undefined });
       if (!res.ok) {
-        fail(res.error ?? 'Unlock failed');
+        fail(res.error ?? t('repositories.error.unlockFailed'));
         return;
       }
       setNotice(
         res.unlocked && res.unlocked.length > 0
-          ? `Unlocked: ${res.unlocked.join(', ')} — run "Confirm prune" (or CLI prune) to delete.`
-          : 'Nothing to unlock — all images are already unlocked.'
+          ? t('repositories.notice.unlocked', { names: res.unlocked.join(', ') })
+          : t('repositories.notice.nothingToUnlock')
       );
       await openRepo(false);
     } catch (caught) {
@@ -272,10 +293,11 @@ function Repositories() {
 
   return (
     <div className="dashboard">
-      <h1>Immutable Repositories</h1>
+      <h1>{t('repositories.title')}</h1>
       <p className="field-hint">
-        Append-only, HMAC-signed backup repositories: images are write-protected and time-locked, the journal is
-        tamper-evident, and <code>Verify</code> catches edits, missing files and deletions.
+        {t('repositories.intro.before')}
+        <code>Verify</code>
+        {t('repositories.intro.after')}
       </p>
 
       <div className="settings-section">
@@ -283,7 +305,7 @@ function Repositories() {
           <input
             type="text"
             value={dir}
-            placeholder="Repository directory or s3://bucket/prefix…"
+            placeholder={t('repositories.dirPlaceholder')}
             onChange={(e) => {
               setDir(e.target.value);
               setOverview(null);
@@ -292,17 +314,17 @@ function Repositories() {
               if (e.key === 'Enter') void openRepo();
             }}
           />
-          <button onClick={() => void pickDir()}>Browse</button>
+          <button onClick={() => void pickDir()}>{t('repositories.browse')}</button>
           <button className="btn-primary" disabled={!dir || busy !== null} onClick={() => void openRepo()}>
-            {busy === 'open' ? 'Opening…' : 'Open'}
+            {busy === 'open' ? t('repositories.opening') : t('repositories.open')}
           </button>
         </div>
         <div style={{ flex: 1, minWidth: 260, marginTop: 8 }}>
           <PassphraseInput
             value={passphrase}
             onChange={setPassphrase}
-            placeholder="Passphrase (only for passphrase-initialized repositories)"
-            ariaLabel="Repository passphrase"
+            placeholder={t('repositories.passphrasePlaceholder')}
+            ariaLabel={t('repositories.passphraseAria')}
           />
         </div>
         {progress && <p className="field-hint">{progress}</p>}
@@ -312,45 +334,52 @@ function Repositories() {
 
       {!overview && busy === null && (
         <div className="settings-section">
-          <h3>Initialize a repository here</h3>
+          <h3>{t('repositories.init.title')}</h3>
           <p className="field-hint">
             {dirIsS3 ? (
               <>
-                Stores <code>opbs-repo.json</code>, the append-only signed journal and every image volume directly
-                in the bucket at <code>{dir.trim()}</code> (S3-hosted repository).
+                {t('repositories.init.s3.before')}
+                <code>opbs-repo.json</code>
+                {t('repositories.init.s3.after')}
+                <code>{dir.trim()}</code>
+                {t('repositories.init.s3.suffix')}
               </>
             ) : (
               <>
-                Creates <code>opbs-repo.json</code>, an append-only signed journal and an <code>images/</code>{' '}
-                directory. The signing key is stored outside the repository (keyfile under{' '}
-                <code>~/.opbs/repo-keys</code>) unless a passphrase is given above.
+                {t('repositories.init.local.before')}
+                <code>opbs-repo.json</code>
+                {t('repositories.init.local.afterRepo')}
+                <code>images/</code>
+                {t('repositories.init.local.afterImages')}
+                <code>~/.opbs/repo-keys</code>
+                {t('repositories.init.local.suffix')}
               </>
             )}
           </p>
           <div className="disk-tools-row" style={{ marginTop: 8 }}>
-            <label>Confirm passphrase:</label>
+            <label>{t('repositories.init.confirmPassphrase')}</label>
             <PassphraseInput
               compact
               style={{ flex: 1, minWidth: 240 }}
               value={passphraseConfirm}
               onChange={setPassphraseConfirm}
-              placeholder="Re-enter to confirm (empty = keyfile)"
-              ariaLabel="Confirm repository passphrase"
+              placeholder={t('repositories.init.confirmPlaceholder')}
+              ariaLabel={t('repositories.init.confirmAria')}
               disabled={busy !== null}
               onEnter={() => void initRepo()}
             />
           </div>
           {initConfirmStatus === 'incomplete' && (
-            <p className="passphrase-status pending">Re-enter the passphrase to confirm.</p>
+            <p className="passphrase-status pending">{t('repositories.init.confirmPending')}</p>
           )}
           {initConfirmStatus === 'match' && passphrase !== '' && (
-            <p className="passphrase-status ok">Passphrases match.</p>
+            <p className="passphrase-status ok">{t('repositories.init.confirmMatch')}</p>
           )}
           {initConfirmStatus === 'mismatch' && (
-            <p className="passphrase-status err">Passphrases do not match.</p>
+            <p className="passphrase-status err">{t('repositories.init.confirmMismatch')}</p>
           )}
           <div className="disk-tools-row">
-            <label>Default lock (days)</label>
+            <label>{t('repositories.init.defaultLock')}</label>
             <input
               type="number"
               min={0}
@@ -363,39 +392,45 @@ function Repositories() {
               disabled={!dir || busy !== null || !confirmReady(passphrase, passphraseConfirm)}
               onClick={() => void initRepo()}
             >
-              {busy === 'init' ? 'Initializing…' : 'Initialize repository'}
+              {busy === 'init' ? t('repositories.init.initializing') : t('repositories.init.submit')}
             </button>
           </div>
           <div className="disk-tools-row" style={{ marginTop: 8 }}>
-            <label>{dirIsS3 ? 'Object Lock (bucket objects)' : 'S3 mirror (optional)'}</label>
+            <label>
+              {dirIsS3 ? t('repositories.init.objectLockBucket') : t('repositories.init.s3Mirror')}
+            </label>
             {!dirIsS3 && (
               <input
                 type="text"
                 value={remoteUri}
-                placeholder="s3://bucket/prefix — WORM copies of every image volume"
+                placeholder={t('repositories.init.mirrorPlaceholder')}
                 onChange={(e) => setRemoteUri(e.target.value)}
                 style={{ flex: 1, minWidth: 240 }}
               />
             )}
-            <label>Object Lock</label>
+            <label>{t('repositories.init.objectLock')}</label>
             <select value={remoteLock} onChange={(e) => setRemoteLock(e.target.value as '' | 'GOVERNANCE' | 'COMPLIANCE')}>
-              <option value="">{dirIsS3 ? 'None' : 'None (mirror only)'}</option>
-              <option value="GOVERNANCE">Governance</option>
-              <option value="COMPLIANCE">Compliance</option>
+              <option value="">{dirIsS3 ? t('repositories.init.none') : t('repositories.init.noneMirror')}</option>
+              <option value="GOVERNANCE">{t('repositories.init.governance')}</option>
+              <option value="COMPLIANCE">{t('repositories.init.compliance')}</option>
             </select>
           </div>
           <p className="field-hint">
             {dirIsS3 ? (
               <>
-                The header, journal and image volumes all live in the bucket — with Object Lock, S3 itself refuses
-                modification and deletion until retention expires. Credentials come from{' '}
-                <strong>Settings → Cloud (S3)</strong> or <code>AWS_*</code> environment variables.
+                {t('repositories.init.s3Hint.before')}
+                <strong>Settings → Cloud (S3)</strong>
+                {t('repositories.init.s3Hint.mid')}
+                <code>AWS_*</code>
+                {t('repositories.init.s3Hint.after')}
               </>
             ) : (
               <>
-                The mirror keeps a locked (Object Lock) copy of every image volume in S3 — journal and header stay
-                local. Credentials come from <strong>Settings → Cloud (S3)</strong> or <code>AWS_*</code> environment
-                variables.
+                {t('repositories.init.mirrorHint.before')}
+                <strong>Settings → Cloud (S3)</strong>
+                {t('repositories.init.mirrorHint.mid')}
+                <code>AWS_*</code>
+                {t('repositories.init.mirrorHint.after')}
               </>
             )}
           </p>
@@ -407,32 +442,34 @@ function Repositories() {
           <div className="settings-section">
             <div className="repo-header-grid">
               <div>
-                <span className="field-hint">Repository ID</span>
+                <span className="field-hint">{t('repositories.header.id')}</span>
                 <p className="mono-value">{overview.header.id}</p>
               </div>
               <div>
-                <span className="field-hint">Created</span>
+                <span className="field-hint">{t('repositories.header.created')}</span>
                 <p className="mono-value">{formatDate(overview.header.createdAt)}</p>
               </div>
               <div>
-                <span className="field-hint">Default lock</span>
-                <p className="mono-value">{overview.header.defaultLockDays} day(s)</p>
+                <span className="field-hint">{t('repositories.header.defaultLock')}</span>
+                <p className="mono-value">{t('repositories.header.days', { count: overview.header.defaultLockDays })}</p>
               </div>
               <div>
-                <span className="field-hint">Journal records</span>
+                <span className="field-hint">{t('repositories.header.journalRecords')}</span>
                 <p className="mono-value">{overview.recordCount}</p>
               </div>
               <div>
-                <span className="field-hint">Key</span>
+                <span className="field-hint">{t('repositories.header.key')}</span>
                 <p>
                   <span className={overview.keyAvailable ? 'repo-badge repo-badge-ok' : 'repo-badge repo-badge-warn'}>
-                    {overview.keyAvailable ? '✓ Available' : 'Passphrase required'}
+                    {overview.keyAvailable ? t('repositories.header.keyAvailable') : t('repositories.header.passphraseRequired')}
                   </span>
                 </p>
               </div>
               {overview.header.remote && (
                 <div>
-                  <span className="field-hint">{overview.s3Repo ? 'S3 storage' : 'S3 mirror'}</span>
+                  <span className="field-hint">
+                    {overview.s3Repo ? t('repositories.header.s3Storage') : t('repositories.header.s3Mirror')}
+                  </span>
                   <p className="mono-value">
                     {overview.header.remote.uri}
                     {overview.header.remote.lockMode ? ` · ${overview.header.remote.lockMode}` : ''}
@@ -440,14 +477,14 @@ function Repositories() {
                 </div>
               )}
               <div>
-                <span className="field-hint">Chain</span>
+                <span className="field-hint">{t('repositories.header.chain')}</span>
                 <p>
                   <span className={overview.chainOk ? 'repo-badge repo-badge-ok' : 'repo-badge repo-badge-err'}>
-                    {overview.chainOk ? '✓ Intact' : '✗ Broken'}
+                    {overview.chainOk ? t('repositories.header.chainIntact') : t('repositories.header.chainBroken')}
                   </span>
                   {(overview.orphanCount ?? 0) > 0 && (
                     <span className="repo-badge repo-badge-err" style={{ marginLeft: 6 }}>
-                      ⚠ {overview.orphanCount} orphan file(s)
+                      {t('repositories.header.orphans', { count: overview.orphanCount ?? 0 })}
                     </span>
                   )}
                 </p>
@@ -458,13 +495,13 @@ function Repositories() {
           <div className="settings-section">
             <div className="repo-actions">
               <button disabled={busy !== null} onClick={() => void openRepo()}>
-                {busy === 'open' ? 'Refreshing…' : 'Refresh'}
+                {busy === 'open' ? t('repositories.action.refreshing') : t('repositories.action.refresh')}
               </button>
               <button className="btn-primary" disabled={busy !== null} onClick={() => void runVerify(false)}>
-                {verifying ? 'Verifying…' : 'Verify (full)'}
+                {verifying ? t('repositories.action.verifying') : t('repositories.action.verifyFull')}
               </button>
               <button disabled={busy !== null} onClick={() => void runVerify(true)}>
-                Verify (fast)
+                {t('repositories.action.verifyFast')}
               </button>
               <button
                 className={confirmPrune ? 'btn-danger' : 'btn-secondary'}
@@ -475,10 +512,10 @@ function Repositories() {
                 }}
               >
                 {busy === 'prune'
-                  ? 'Pruning…'
+                  ? t('repositories.action.pruning')
                   : confirmPrune
-                    ? `Confirm — prune ${pruneResult?.eligible?.length ?? 0} image(s)`
-                    : 'Prune…'}
+                    ? t('repositories.action.confirmPrune', { count: pruneResult?.eligible?.length ?? 0 })
+                    : t('repositories.action.prune')}
               </button>
               <button
                 className={confirmUnlockAll ? 'btn-danger' : 'btn-secondary'}
@@ -488,11 +525,11 @@ function Repositories() {
                   else setConfirmUnlockAll(true);
                 }}
               >
-                {confirmUnlockAll ? 'Confirm — unlock ALL' : 'Unlock all…'}
+                {confirmUnlockAll ? t('repositories.action.confirmUnlockAll') : t('repositories.action.unlockAll')}
               </button>
               {confirmUnlockAll && (
                 <button disabled={busy !== null} onClick={() => setConfirmUnlockAll(false)}>
-                  Cancel
+                  {t('repositories.action.cancel')}
                 </button>
               )}
             </div>
@@ -501,7 +538,7 @@ function Repositories() {
               <input
                 type="text"
                 value={anchorTarget}
-                placeholder="Anchor target: directory, s3://bucket/prefix or sftp://host/path…"
+                placeholder={t('repositories.anchor.placeholder')}
                 onChange={(e) => setAnchorTarget(e.target.value)}
               />
               <button
@@ -509,31 +546,36 @@ function Repositories() {
                 disabled={busy !== null || !anchorTarget.trim()}
                 onClick={() => void runAnchor()}
               >
-                {busy === 'anchor' ? 'Anchoring…' : 'Anchor now'}
+                {busy === 'anchor' ? t('repositories.anchor.anchoring') : t('repositories.anchor.submit')}
               </button>
             </div>
             <p className="field-hint">
-              An off-box snapshot of the header + journal. After a local journal rollback or rewrite,{' '}
-              <strong>Verify</strong> (which checks the anchor when a target is set) reports it. Successful
-              repository backups re-anchor automatically.
+              {t('repositories.anchor.hint.before')}
+              <strong>Verify</strong>
+              {t('repositories.anchor.hint.after')}
               {anchorStatus && <span className="mono-value"> — {anchorStatus}</span>}
             </p>
 
-            {verifying && <p className="field-hint">{progress || 'Working…'}</p>}
+            {verifying && <p className="field-hint">{progress || t('repositories.working')}</p>}
 
             {verifyReport && !verifyReport.error && (
               <div className={`disk-tools-output ${verifyReport.ok ? 'ok' : 'err'}`}>
                 <p className="disk-tools-output-head">
-                  Verify — {verifyReport.ok ? 'OK' : `${verifyReport.problems.length} problem(s)`}
+                  {verifyReport.ok
+                    ? t('repositories.verify.ok')
+                    : t('repositories.verify.problems', { count: verifyReport.problems.length })}
                 </p>
                 <p className="field-hint">
-                  Signatures {verifyReport.signaturesVerified ? 'verified' : 'not verified (key unavailable)'}.
+                  {verifyReport.signaturesVerified
+                    ? t('repositories.verify.signaturesVerified')
+                    : t('repositories.verify.signaturesUnverified')}
                   {verifyReport.anchor &&
                     (verifyReport.anchor.ok
-                      ? ` Anchor OK — through seq ${verifyReport.anchor.seq} (anchored ${formatDate(
-                          verifyReport.anchor.anchoredAt
-                        )}).`
-                      : ' Anchor check FAILED.')}
+                      ? t('repositories.verify.anchorOk', {
+                          seq: verifyReport.anchor.seq,
+                          date: formatDate(verifyReport.anchor.anchoredAt)
+                        })
+                      : t('repositories.verify.anchorFailed'))}
                 </p>
                 {verifyReport.problems.length > 0 && (
                   <ul className="repo-problem-list">
@@ -549,10 +591,10 @@ function Repositories() {
 
             {pruneResult?.dryRun && (
               <div className="disk-tools-output ok">
-                <p className="disk-tools-output-head">Prune dry-run — nothing was deleted</p>
+                <p className="disk-tools-output-head">{t('repositories.prune.dryRun')}</p>
                 {(pruneResult.eligible ?? []).length > 0 && (
                   <>
-                    <p className="field-hint">Eligible:</p>
+                    <p className="field-hint">{t('repositories.prune.eligible')}</p>
                     <ul className="repo-problem-list">
                       {(pruneResult.eligible ?? []).map((entry) => (
                         <li key={entry.name}>
@@ -564,7 +606,7 @@ function Repositories() {
                 )}
                 {(pruneResult.skipped ?? []).length > 0 && (
                   <>
-                    <p className="field-hint">Kept:</p>
+                    <p className="field-hint">{t('repositories.prune.kept')}</p>
                     <ul className="repo-problem-list">
                       {(pruneResult.skipped ?? []).map((entry) => (
                         <li key={entry.name}>
@@ -579,25 +621,25 @@ function Repositories() {
           </div>
 
           <div className="settings-section">
-            <h3>Images</h3>
+            <h3>{t('repositories.images.title')}</h3>
             {states.length === 0 ? (
-              <p className="table-empty">No images recorded yet — run a backup with this repository as destination.</p>
+              <p className="table-empty">{t('repositories.images.empty')}</p>
             ) : (
               <div className="mbr-table-wrap">
                 <table className="mbr-table">
                   <thead>
                     <tr>
-                      <th>Image</th>
-                      <th>Created</th>
-                      <th>Size</th>
-                      <th>Base</th>
-                      <th>Status</th>
+                      <th>{t('repositories.table.image')}</th>
+                      <th>{t('repositories.table.created')}</th>
+                      <th>{t('repositories.table.size')}</th>
+                      <th>{t('repositories.table.base')}</th>
+                      <th>{t('repositories.table.status')}</th>
                       <th></th>
                     </tr>
                   </thead>
                   <tbody>
                     {states.map((state) => {
-                      const badge = statusBadge(state);
+                      const badge = statusBadge(state, t);
                       return (
                         <tr key={state.name}>
                           <td className="repo-name-cell">{state.name}</td>
@@ -617,10 +659,10 @@ function Repositories() {
                               }}
                             >
                               {state.unlocked
-                                ? 'Unlocked'
+                                ? t('repositories.row.unlocked')
                                 : confirmUnlockRow === state.name
-                                  ? 'Confirm unlock'
-                                  : 'Unlock'}
+                                  ? t('repositories.row.confirmUnlock')
+                                  : t('repositories.row.unlock')}
                             </button>
                           </td>
                         </tr>
@@ -631,9 +673,11 @@ function Repositories() {
               </div>
             )}
             <p className="field-hint" style={{ marginTop: 8 }}>
-              Deletion can’t be blocked for readable files on Windows — <strong>Verify</strong> detects it instead
-              (missing files, orphans, broken signatures). Backups can target a repository via
-              <code> --repo &lt;dir&gt;</code> on the CLI.
+              {t('repositories.footer.before')}
+              <strong>Verify</strong>
+              {t('repositories.footer.mid')}
+              <code> --repo &lt;dir&gt;</code>
+              {t('repositories.footer.after')}
             </p>
           </div>
         </>
