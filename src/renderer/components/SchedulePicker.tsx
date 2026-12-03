@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
+import { useI18n } from '../lib/i18n/I18nProvider';
 import {
   buildCronFromFriendly,
   describeCron,
   parseCronToFriendly,
-  WEEKDAY_ABBREVS,
   type FriendlyScheduleType
 } from '../lib/schedule-helpers';
 
@@ -50,6 +50,16 @@ function clampMonthDay(raw: string): number {
  * being silently rewritten.
  */
 export function SchedulePicker({ value, onChange }: SchedulePickerProps) {
+  const { t } = useI18n();
+  const weekdayLabels = [
+    t('schedules.weekday.sun'),
+    t('schedules.weekday.mon'),
+    t('schedules.weekday.tue'),
+    t('schedules.weekday.wed'),
+    t('schedules.weekday.thu'),
+    t('schedules.weekday.fri'),
+    t('schedules.weekday.sat')
+  ];
   const parsed = fieldsFor(value);
   const [fields, setFields] = useState<PickerFields>(
     () => parsed ?? { type: 'daily', time: '02:00', weekDays: [], monthDay: 1 }
@@ -73,7 +83,11 @@ export function SchedulePicker({ value, onChange }: SchedulePickerProps) {
     setFields(next);
     const cron = buildCronFromFriendly(next);
     if (cron === null) {
-      setError(next.type === 'weekly' ? 'Select at least one day of the week.' : 'Enter a valid time.');
+      setError(
+        next.type === 'weekly'
+          ? t('schedules.error.selectWeekday')
+          : t('schedules.picker.invalidTime')
+      );
       return;
     }
     setError(null);
@@ -84,7 +98,7 @@ export function SchedulePicker({ value, onChange }: SchedulePickerProps) {
     if (advanced) {
       const next = fieldsFor(value);
       if (!next) {
-        setError("This cron expression can't be shown in the simple schedule picker.");
+        setError(t('schedules.error.cronNotSimple'));
         return;
       }
       setError(null);
@@ -102,17 +116,17 @@ export function SchedulePicker({ value, onChange }: SchedulePickerProps) {
         <>
           <div className="schedule-builder-row">
             <select
-              aria-label="How often to run"
+              aria-label={t('schedules.picker.howOften')}
               value={fields.type}
               onChange={(e) => update({ ...fields, type: e.target.value as FriendlyScheduleType })}
             >
-              <option value="daily">Every day</option>
-              <option value="weekly">On chosen weekdays</option>
-              <option value="monthly">Once a month</option>
+              <option value="daily">{t('schedules.form.daily')}</option>
+              <option value="weekly">{t('schedules.form.weekly')}</option>
+              <option value="monthly">{t('schedules.form.monthly')}</option>
             </select>
             <input
               type="time"
-              aria-label="Time to run"
+              aria-label={t('schedules.picker.timeToRun')}
               value={fields.time}
               onChange={(e) => update({ ...fields, time: e.target.value })}
             />
@@ -120,7 +134,7 @@ export function SchedulePicker({ value, onChange }: SchedulePickerProps) {
 
           {fields.type === 'weekly' && (
             <div className="weekday-picker">
-              {WEEKDAY_ABBREVS.map((abbr, index) => {
+              {weekdayLabels.map((abbr, index) => {
                 const checked = fields.weekDays.includes(index);
                 return (
                   <label key={abbr} className={`weekday-chip${checked ? ' on' : ''}`}>
@@ -144,7 +158,7 @@ export function SchedulePicker({ value, onChange }: SchedulePickerProps) {
           {fields.type === 'monthly' && (
             <div className="schedule-month-day">
               <label>
-                Day of month:
+                {t('schedules.form.dayOfMonth')}
                 <input
                   type="number"
                   min={1}
@@ -158,11 +172,12 @@ export function SchedulePicker({ value, onChange }: SchedulePickerProps) {
 
           <div className="schedule-builder-row">
             <button type="button" className="btn-secondary btn-small" onClick={toggleAdvanced}>
-              Edit raw cron expression
+              {t('schedules.form.editCron')}
             </button>
           </div>
           <p className="field-hint">
-            Runs while the app is open. Current schedule: <strong>{describeCron(value)}</strong>
+            {t('schedules.form.currentSchedule')}{' '}
+            <strong>{describeCron(value, t)}</strong>
             {value ? <> (<code>{value}</code>)</> : null}.
           </p>
         </>
@@ -170,30 +185,30 @@ export function SchedulePicker({ value, onChange }: SchedulePickerProps) {
         <>
           <input
             type="text"
-            aria-label="Cron expression"
+            aria-label={t('schedules.picker.cronAria')}
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            placeholder="0 2 * * * (daily at 02:00)"
+            placeholder={t('schedules.form.cronPlaceholder')}
           />
           <div className="cron-presets">
             <button type="button" className="btn-secondary btn-small" onClick={() => onChange('0 2 * * *')}>
-              Daily 02:00
+              {t('schedules.form.presetDaily')}
             </button>
             <button type="button" className="btn-secondary btn-small" onClick={() => onChange('0 3 * * 0')}>
-              Weekly Sun 03:00
+              {t('schedules.picker.presetWeekly')}
             </button>
             <button type="button" className="btn-secondary btn-small" onClick={() => onChange('0 */6 * * *')}>
-              Every 6 hours
+              {t('schedules.form.preset6Hours')}
             </button>
           </div>
           {value.trim() === '' ? null : cronValid === true ? (
-            <p className="field-hint cron-valid">Valid cron expression.</p>
+            <p className="field-hint cron-valid">{t('schedules.form.cronValid')}</p>
           ) : cronValid === false ? (
-            <p className="field-hint cron-invalid">Invalid cron expression.</p>
+            <p className="field-hint cron-invalid">{t('schedules.form.cronInvalid')}</p>
           ) : null}
           <div className="schedule-builder-row">
             <button type="button" className="btn-secondary btn-small" onClick={toggleAdvanced}>
-              Use simple schedule picker
+              {t('schedules.form.useSimple')}
             </button>
           </div>
         </>
