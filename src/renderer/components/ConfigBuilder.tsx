@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { PassphraseInput } from './PassphraseInput';
 import { confirmReady } from '../lib/passphrase';
+import { useI18n } from '../lib/i18n/I18nProvider';
 
 type Tab = 'backup' | 'restore' | 'clone' | 'drill' | 'schedule';
 type ScheduleMode = 'backup' | 'verify' | 'drill';
@@ -91,8 +92,6 @@ interface ScheduleForm {
   time: string;
   runAs: 'default' | 'system' | 'user';
 }
-
-const JSON_FILTERS = [{ name: 'JSON files', extensions: ['json'] }];
 
 const errText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
@@ -186,14 +185,6 @@ const DEFAULT_SCHEDULE: ScheduleForm = {
   runAs: 'default'
 };
 
-const TABS: { key: Tab; label: string }[] = [
-  { key: 'backup', label: 'Backup' },
-  { key: 'restore', label: 'Restore' },
-  { key: 'clone', label: 'Clone' },
-  { key: 'drill', label: 'Drill' },
-  { key: 'schedule', label: 'Schedule' }
-];
-
 function ConfigBuilder() {
   const [tab, setTab] = useState<Tab>('backup');
   const [disks, setDisks] = useState<DiskInfo[]>([]);
@@ -210,6 +201,16 @@ function ConfigBuilder() {
   const [clone, setClone] = useState<CloneForm>(DEFAULT_CLONE);
   const [drill, setDrill] = useState<DrillForm>(DEFAULT_DRILL);
   const [sched, setSched] = useState<ScheduleForm>(DEFAULT_SCHEDULE);
+
+  const { t } = useI18n();
+  const tabs: { key: Tab; label: string }[] = [
+    { key: 'backup', label: t('config.tab.backup') },
+    { key: 'restore', label: t('config.tab.restore') },
+    { key: 'clone', label: t('config.tab.clone') },
+    { key: 'drill', label: t('config.tab.drill') },
+    { key: 'schedule', label: t('config.tab.schedule') }
+  ];
+  const jsonFilters = [{ name: t('config.filter.json'), extensions: ['json'] }];
 
   useEffect(() => {
     let alive = true;
@@ -266,13 +267,13 @@ function ConfigBuilder() {
   };
 
   const partLabel = (p: PartitionInfo): string => {
-    const bits = [`Partition ${p.partitionIndex}`];
+    const bits = [t('config.common.partition', { index: p.partitionIndex })];
     if (p.driveLetter) bits.push(p.driveLetter);
     if (p.label) bits.push(`"${p.label}"`);
     bits.push(formatSize(p.size));
     if (p.fsType) bits.push(p.fsType);
-    if (p.isSystem) bits.push('system');
-    if (p.isBoot) bits.push('boot');
+    if (p.isSystem) bits.push(t('config.common.partitionSystem'));
+    if (p.isBoot) bits.push(t('config.common.partitionBoot'));
     return bits.join(' · ');
   };
 
@@ -293,17 +294,17 @@ function ConfigBuilder() {
   };
 
   const IMAGE_FILTERS = [
-    { name: 'OPBS images', extensions: ['opbs'] },
-    { name: 'All files', extensions: ['*'] }
+    { name: t('config.filter.opbs'), extensions: ['opbs'] },
+    { name: t('config.filter.all'), extensions: ['*'] }
   ];
   // Restore/drill sources also accept Macrium containers; the incremental
   // base image above must stay an .opbs chain member.
   const RESTORE_IMAGE_FILTERS = [
-    { name: 'Backup images', extensions: ['opbs'] },
-    { name: 'Macrium Reflect images', extensions: ['mrimgx', 'mrimg'] },
-    { name: 'All files', extensions: ['*'] }
+    { name: t('config.filter.backupImages'), extensions: ['opbs'] },
+    { name: t('config.filter.macrium'), extensions: ['mrimgx', 'mrimg'] },
+    { name: t('config.filter.all'), extensions: ['*'] }
   ];
-  const VHD_FILTERS = [{ name: 'Virtual disks', extensions: ['vhdx', 'vhd'] }];
+  const VHD_FILTERS = [{ name: t('config.filter.virtualDisks'), extensions: ['vhdx', 'vhd'] }];
 
   const pickSaveFile = async (
     setPath: (p: string) => void,
@@ -318,10 +319,10 @@ function ConfigBuilder() {
     <div className="builder-row">
       <label>{label}</label>
       <select value={value ?? ''} onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}>
-        <option value="">{disksLoading ? 'Loading disks…' : 'Select a disk…'}</option>
+        <option value="">{disksLoading ? t('config.common.loadingDisks') : t('config.common.selectDisk')}</option>
         {disks.map((d) => (
           <option key={d.index} value={d.index}>
-            Disk {d.index} — {d.model} ({formatSize(d.size)})
+            {t('config.common.diskOption', { index: d.index, model: d.model, size: formatSize(d.size) })}
           </option>
         ))}
       </select>
@@ -332,7 +333,7 @@ function ConfigBuilder() {
     const disk = disks.find((d) => d.index === diskIndex);
     if (!disk) return null;
     if (disk.partitions.length === 0) {
-      return <p className="field-hint">No partitions found on Disk {disk.index}.</p>;
+      return <p className="field-hint">{t('config.common.noPartitions', { index: disk.index })}</p>;
     }
     return (
       <div className="partition-list builder-partitions">
@@ -458,40 +459,40 @@ function ConfigBuilder() {
 
   const outputText = tab === 'schedule' ? buildCommand() : JSON.stringify(buildObject(), null, 2);
 
-  const missingFor = (t: Tab): string[] => {
+  const missingFor = (tabKind: Tab): string[] => {
     const missing: string[] = [];
-    if (t === 'backup') {
-      if (backup.sourceDiskIndex === null) missing.push('source disk');
-      if (backup.sourcePartitions.length === 0) missing.push('partitions');
-      if (!backup.destinationPath.trim()) missing.push('destination');
-      if (!confirmReady(backup.passphrase, backupPassphraseConfirm)) missing.push('passphrase re-entry matching the passphrase');
-    } else if (t === 'restore') {
-      if (!restore.imagePath.trim()) missing.push('image path');
+    if (tabKind === 'backup') {
+      if (backup.sourceDiskIndex === null) missing.push(t('config.missing.sourceDisk'));
+      if (backup.sourcePartitions.length === 0) missing.push(t('config.missing.partitions'));
+      if (!backup.destinationPath.trim()) missing.push(t('config.missing.destination'));
+      if (!confirmReady(backup.passphrase, backupPassphraseConfirm)) missing.push(t('config.missing.passphrase'));
+    } else if (tabKind === 'restore') {
+      if (!restore.imagePath.trim()) missing.push(t('config.missing.imagePath'));
       if (restore.targetKind === 'disk') {
-        if (restore.targetDiskIndex === null) missing.push('target disk');
+        if (restore.targetDiskIndex === null) missing.push(t('config.missing.targetDisk'));
       } else if (!restore.vhdPath.trim()) {
-        missing.push('virtual disk file');
+        missing.push(t('config.missing.virtualDiskFile'));
       }
-      if (restore.targetPartitions.length === 0) missing.push('partitions');
-    } else if (t === 'clone') {
-      if (clone.sourceDiskIndex === null) missing.push('source disk');
-      if (clone.sourcePartitions.length === 0) missing.push('partitions');
-      if (clone.targetDiskIndex === null) missing.push('target disk');
-    } else if (t === 'drill') {
-      if (!drill.imagePath.trim()) missing.push('image path');
-      if (drill.targetDiskIndex === null) missing.push('target disk');
-      if (drill.targetPartitions.length === 0) missing.push('partitions');
+      if (restore.targetPartitions.length === 0) missing.push(t('config.missing.partitions'));
+    } else if (tabKind === 'clone') {
+      if (clone.sourceDiskIndex === null) missing.push(t('config.missing.sourceDisk'));
+      if (clone.sourcePartitions.length === 0) missing.push(t('config.missing.partitions'));
+      if (clone.targetDiskIndex === null) missing.push(t('config.missing.targetDisk'));
+    } else if (tabKind === 'drill') {
+      if (!drill.imagePath.trim()) missing.push(t('config.missing.imagePath'));
+      if (drill.targetDiskIndex === null) missing.push(t('config.missing.targetDisk'));
+      if (drill.targetPartitions.length === 0) missing.push(t('config.missing.partitions'));
     } else {
-      if (!sched.taskName.trim()) missing.push('task name');
-      if (sched.mode === 'backup' && !sched.configPath.trim()) missing.push('config file');
-      if (sched.mode !== 'backup' && !sched.dirPath.trim()) missing.push('image directory');
-      if (sched.mode === 'drill' && sched.drillDiskIndex === null) missing.push('scratch disk');
-      if (sched.timeMode === 'time' && !sched.time) missing.push('run time');
+      if (!sched.taskName.trim()) missing.push(t('config.missing.taskName'));
+      if (sched.mode === 'backup' && !sched.configPath.trim()) missing.push(t('config.missing.configFile'));
+      if (sched.mode !== 'backup' && !sched.dirPath.trim()) missing.push(t('config.missing.imageDirectory'));
+      if (sched.mode === 'drill' && sched.drillDiskIndex === null) missing.push(t('config.missing.scratchDisk'));
+      if (sched.timeMode === 'time' && !sched.time) missing.push(t('config.missing.runTime'));
     }
     return missing;
   };
 
-  const applyParsed = (t: Tab, parsed: Record<string, unknown>): void => {
+  const applyParsed = (tabKind: Tab, parsed: Record<string, unknown>): void => {
     const rest: Record<string, unknown> = { ...parsed };
     delete rest.kind;
     // A restore config carries its virtual-disk target as targetVirtualDisk —
@@ -499,7 +500,7 @@ function ConfigBuilder() {
     // (buildObject regenerates it from the form, so no stale copy can linger).
     let parsedVhd: Record<string, unknown> | null = null;
     if (
-      t === 'restore' &&
+      tabKind === 'restore' &&
       typeof rest.targetVirtualDisk === 'object' &&
       rest.targetVirtualDisk !== null &&
       !Array.isArray(rest.targetVirtualDisk)
@@ -513,14 +514,14 @@ function ConfigBuilder() {
       clone: Object.keys(DEFAULT_CLONE),
       drill: Object.keys(DEFAULT_DRILL)
     };
-    if (t === 'schedule') return;
-    const known = new Set(knownByTab[t]);
+    if (tabKind === 'schedule') return;
+    const known = new Set(knownByTab[tabKind]);
     const unknown: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(rest)) {
       if (!known.has(k)) unknown[k] = v;
     }
-    setExtras((prev) => ({ ...prev, [t]: unknown }));
-    if (t === 'backup') {
+    setExtras((prev) => ({ ...prev, [tabKind]: unknown }));
+    if (tabKind === 'backup') {
       setBackup((prev) => ({
         ...prev,
         sourceDiskIndex: asIndex(rest.sourceDiskIndex, prev.sourceDiskIndex),
@@ -545,7 +546,7 @@ function ConfigBuilder() {
       }));
       // A loaded config's passphrase is already set — treat it as confirmed.
       setBackupPassphraseConfirm(asStr(rest.passphrase, ''));
-    } else if (t === 'restore') {
+    } else if (tabKind === 'restore') {
       const vhdObj = parsedVhd;
       const vhdPathParsed = vhdObj ? asStr(vhdObj.path, '') : '';
       const vhdSizeParsed = vhdObj ? asNum(vhdObj.virtualSize, 0) : 0;
@@ -567,7 +568,7 @@ function ConfigBuilder() {
         passphrase: asStr(rest.passphrase, prev.passphrase),
         compressionThreads: asNum(rest.compressionThreads, prev.compressionThreads)
       }));
-    } else if (t === 'clone') {
+    } else if (tabKind === 'clone') {
       setClone((prev) => ({
         ...prev,
         sourceDiskIndex: asIndex(rest.sourceDiskIndex, prev.sourceDiskIndex),
@@ -592,7 +593,7 @@ function ConfigBuilder() {
 
   const loadJson = async (): Promise<void> => {
     try {
-      const p = await window.electronAPI.selectFile({ filters: JSON_FILTERS });
+      const p = await window.electronAPI.selectFile({ filters: jsonFilters });
       if (!p) return;
       const text = await window.electronAPI.loadTextFile(p);
       const parsed = JSON.parse(text) as Record<string, unknown>;
@@ -600,15 +601,15 @@ function ConfigBuilder() {
         throw new Error('not a JSON object');
       }
       applyParsed(tab, parsed);
-      setMsg({ kind: 'ok', text: `Loaded ${p}` });
+      setMsg({ kind: 'ok', text: t('config.message.loaded', { path: p }) });
     } catch (e) {
-      setMsg({ kind: 'err', text: `Could not load config: ${errText(e)}` });
+      setMsg({ kind: 'err', text: t('config.message.loadFailed', { error: errText(e) }) });
     }
   };
 
   const saveJson = async (): Promise<void> => {
     if (tab === 'backup' && !confirmReady(backup.passphrase, backupPassphraseConfirm)) {
-      setMsg({ kind: 'err', text: 'Passphrases do not match — re-enter to confirm.' });
+      setMsg({ kind: 'err', text: t('config.message.passphraseMismatch') });
       return;
     }
     try {
@@ -616,25 +617,25 @@ function ConfigBuilder() {
         : tab === 'restore' ? 'job-restore.json'
         : tab === 'clone' ? 'job-clone.json'
         : 'drill-config.json';
-      const p = await window.electronAPI.selectSaveFile({ name: defaultName, filters: JSON_FILTERS });
+      const p = await window.electronAPI.selectSaveFile({ name: defaultName, filters: jsonFilters });
       if (!p) return;
       await window.electronAPI.saveTextFile(p, outputText);
-      setMsg({ kind: 'ok', text: `Saved ${p}` });
+      setMsg({ kind: 'ok', text: t('config.message.saved', { path: p }) });
     } catch (e) {
-      setMsg({ kind: 'err', text: `Could not save config: ${errText(e)}` });
+      setMsg({ kind: 'err', text: t('config.message.saveFailed', { error: errText(e) }) });
     }
   };
 
   const copyOutput = async (): Promise<void> => {
     if (tab === 'backup' && !confirmReady(backup.passphrase, backupPassphraseConfirm)) {
-      setMsg({ kind: 'err', text: 'Passphrases do not match — re-enter to confirm.' });
+      setMsg({ kind: 'err', text: t('config.message.passphraseMismatch') });
       return;
     }
     try {
       await navigator.clipboard.writeText(outputText);
-      setMsg({ kind: 'ok', text: tab === 'schedule' ? 'Command copied to clipboard' : 'JSON copied to clipboard' });
+      setMsg({ kind: 'ok', text: tab === 'schedule' ? t('config.message.copiedCommand') : t('config.message.copiedJson') });
     } catch (e) {
-      setMsg({ kind: 'err', text: `Could not copy: ${errText(e)}` });
+      setMsg({ kind: 'err', text: t('config.message.copyFailed', { error: errText(e) }) });
     }
   };
 
@@ -642,24 +643,23 @@ function ConfigBuilder() {
 
   return (
     <div className="dashboard">
-      <h1>Config Builder</h1>
+      <h1>{t('config.title')}</h1>
       <p className="builder-note">
-        Build job configuration files for the headless CLI (<code>OPBS.exe --cli backup job.json</code>),
-        Windows scheduled tasks and staged WinPE restores. The preview updates as you type —
-        copy it or save it as a file.
+        {t('config.intro.before')}<code>OPBS.exe --cli backup job.json</code>
+        {t('config.intro.after')}
       </p>
 
       <div className="builder-tabs">
-        {TABS.map((t) => (
+        {tabs.map((tabItem) => (
           <button
-            key={t.key}
-            className={`builder-tab ${tab === t.key ? 'active' : ''}`}
+            key={tabItem.key}
+            className={`builder-tab ${tab === tabItem.key ? 'active' : ''}`}
             onClick={() => {
-              setTab(t.key);
+              setTab(tabItem.key);
               setMsg(null);
             }}
           >
-            {t.label}
+            {tabItem.label}
           </button>
         ))}
       </div>
@@ -667,11 +667,11 @@ function ConfigBuilder() {
       <div className="builder-panel">
         {tab === 'backup' && (
           <>
-            {diskSelect('Source disk', backup.sourceDiskIndex, (i) =>
+            {diskSelect(t('config.common.sourceDisk'), backup.sourceDiskIndex, (i) =>
               setBackup((prev) => ({ ...prev, sourceDiskIndex: i, sourcePartitions: [] })))
             }
             <div className="builder-row">
-              <label>Partitions to image</label>
+              <label>{t('config.common.partitionsToImage')}</label>
               <div className="builder-hint-row">
                 <button
                   className="btn-secondary btn-small"
@@ -680,13 +680,13 @@ function ConfigBuilder() {
                     setBackup((prev) => ({ ...prev, sourcePartitions: disk ? disk.partitions.map((p) => p.partitionIndex) : [] }));
                   }}
                 >
-                  Select all
+                  {t('config.common.selectAll')}
                 </button>
                 <button
                   className="btn-secondary btn-small"
                   onClick={() => setBackup((prev) => ({ ...prev, sourcePartitions: [] }))}
                 >
-                  Clear
+                  {t('config.common.clear')}
                 </button>
               </div>
             </div>
@@ -694,46 +694,46 @@ function ConfigBuilder() {
               setBackup((prev) => ({ ...prev, sourcePartitions: toggle(prev.sourcePartitions, i) })))}
 
             <div className="builder-row">
-              <label>Destination folder</label>
+              <label>{t('config.backup.destination')}</label>
               <div className="path-input">
                 <input
                   type="text"
                   value={backup.destinationPath}
-                  placeholder="D:\OPBS"
+                  placeholder={t('config.common.destinationPlaceholder')}
                   onChange={(e) => setBackup((prev) => ({ ...prev, destinationPath: e.target.value }))}
                 />
                 <button
                   className="btn-secondary"
-                  onClick={() => void pickDirectory((p) => setBackup((prev) => ({ ...prev, destinationPath: p })), 'Choose backup destination')}
+                  onClick={() => void pickDirectory((p) => setBackup((prev) => ({ ...prev, destinationPath: p })), t('config.backup.chooseDestination'))}
                 >
-                  Browse…
+                  {t('config.common.browse')}
                 </button>
               </div>
             </div>
 
             <div className="builder-row">
-              <label>Image name (optional)</label>
+              <label>{t('config.backup.imageName')}</label>
               <input
                 type="text"
                 value={backup.imageName}
-                placeholder="opbs-disk0 (timestamped when empty)"
+                placeholder={t('config.backup.imageNamePlaceholder')}
                 onChange={(e) => setBackup((prev) => ({ ...prev, imageName: e.target.value }))}
               />
             </div>
 
             <div className="builder-grid">
               <div className="builder-row">
-                <label>Compression</label>
+                <label>{t('config.backup.compression')}</label>
                 <select
                   value={backup.compressionType}
                   onChange={(e) => setBackup((prev) => ({ ...prev, compressionType: e.target.value === 'deflate' ? 'deflate' : 'zstd' }))}
                 >
-                  <option value="zstd">zstd (recommended)</option>
-                  <option value="deflate">deflate</option>
+                  <option value="zstd">{t('config.backup.compressionZstd')}</option>
+                  <option value="deflate">{t('config.backup.compressionDeflate')}</option>
                 </select>
               </div>
               <div className="builder-row">
-                <label>Level (0–9)</label>
+                <label>{t('config.backup.level')}</label>
                 <input
                   type="number"
                   min={0}
@@ -743,7 +743,7 @@ function ConfigBuilder() {
                 />
               </div>
               <div className="builder-row">
-                <label>Threads (0 = sync)</label>
+                <label>{t('config.common.threads')}</label>
                 <input
                   type="number"
                   min={0}
@@ -752,10 +752,10 @@ function ConfigBuilder() {
                 />
               </div>
               <details className="advanced-options" style={{ gridColumn: '1 / -1' }}>
-                <summary>Advanced options</summary>
+                <summary>{t('config.backup.advanced')}</summary>
                 <div className="builder-grid">
                   <div className="builder-row">
-                    <label>Read lanes (experimental)</label>
+                    <label>{t('config.backup.readLanes')}</label>
                     <input
                       type="number"
                       min={1}
@@ -765,7 +765,7 @@ function ConfigBuilder() {
                     />
                   </div>
                   <div className="builder-row">
-                    <label>VSS snapshot consistency</label>
+                    <label>{t('config.backup.vssConsistency')}</label>
                     <select
                       value={backup.vssConsistency}
                       onChange={(e) =>
@@ -775,8 +775,8 @@ function ConfigBuilder() {
                         }))
                       }
                     >
-                      <option value="application">Application-consistent (default)</option>
-                      <option value="crash">Crash-consistent (faster, skips writers)</option>
+                      <option value="application">{t('config.backup.vssApplication')}</option>
+                      <option value="crash">{t('config.backup.vssCrash')}</option>
                     </select>
                   </div>
                 </div>
@@ -797,7 +797,7 @@ function ConfigBuilder() {
                 checked={backup.usedBlocksOnly}
                 onChange={(e) => setBackup((prev) => ({ ...prev, usedBlocksOnly: e.target.checked }))}
               />
-              Used blocks only (skip free space, NTFS)
+              {t('config.common.usedBlocksOnly')}
             </label>
             <label className="checkbox-label">
               <input
@@ -805,16 +805,16 @@ function ConfigBuilder() {
                 checked={backup.useUsnJournal}
                 onChange={(e) => setBackup((prev) => ({ ...prev, useUsnJournal: e.target.checked }))}
               />
-              USN journal (incremental changed-block tracking)
+              {t('config.backup.usnJournal')}
             </label>
             {backup.useUsnJournal && (
               <div className="builder-row">
-                <label>USN full-scan threshold (%)</label>
+                <label>{t('config.backup.usnThreshold')}</label>
                 <input
                   type="number"
                   min={0}
                   max={100}
-                  placeholder="No limit"
+                  placeholder={t('config.backup.usnNoLimit')}
                   value={backup.usnThresholdPct}
                   onChange={(e) => setBackup((prev) => ({ ...prev, usnThresholdPct: e.target.value }))}
                 />
@@ -826,38 +826,38 @@ function ConfigBuilder() {
                 checked={backup.resume}
                 onChange={(e) => setBackup((prev) => ({ ...prev, resume: e.target.checked }))}
               />
-              Resume an interrupted image if present
+              {t('config.backup.resume')}
             </label>
 
             <div className="builder-row">
-              <label>Incremental base image (optional)</label>
+              <label>{t('config.backup.baseImage')}</label>
               <div className="path-input">
                 <input
                   type="text"
                   value={backup.baseImagePath}
-                  placeholder="D:\OPBS\previous-image.opbs"
+                  placeholder={t('config.backup.baseImagePlaceholder')}
                   onChange={(e) => setBackup((prev) => ({ ...prev, baseImagePath: e.target.value }))}
                 />
                 <button
                   className="btn-secondary"
                   onClick={() => void pickFile((p) => setBackup((prev) => ({ ...prev, baseImagePath: p })), IMAGE_FILTERS)}
                 >
-                  Browse…
+                  {t('config.common.browse')}
                 </button>
               </div>
             </div>
 
             <div className="builder-row">
-              <label>Encryption passphrase (optional)</label>
+              <label>{t('config.backup.passphrase')}</label>
               <PassphraseInput
                 mode="create"
                 value={backup.passphrase}
                 onChange={(v) => setBackup((prev) => ({ ...prev, passphrase: v }))}
                 confirmValue={backupPassphraseConfirm}
                 onConfirmChange={setBackupPassphraseConfirm}
-                placeholder="Empty = no encryption"
-                ariaLabel="Encryption passphrase"
-                confirmAriaLabel="Confirm encryption passphrase"
+                placeholder={t('config.backup.passphrasePlaceholder')}
+                ariaLabel={t('config.backup.passphraseAria')}
+                confirmAriaLabel={t('config.backup.passphraseConfirmAria')}
               />
             </div>
           </>
@@ -866,48 +866,48 @@ function ConfigBuilder() {
         {tab === 'restore' && (
           <>
             <div className="builder-row">
-              <label>Image file</label>
+              <label>{t('config.common.imageFile')}</label>
               <div className="path-input">
                 <input
                   type="text"
                   value={restore.imagePath}
-                  placeholder="D:\OPBS\opbs-disk0-….opbs"
+                  placeholder={t('config.common.imagePlaceholder')}
                   onChange={(e) => setRestore((prev) => ({ ...prev, imagePath: e.target.value }))}
                 />
                 <button
                   className="btn-secondary"
                   onClick={() => void pickFile((p) => setRestore((prev) => ({ ...prev, imagePath: p })), RESTORE_IMAGE_FILTERS)}
                 >
-                  Browse…
+                  {t('config.common.browse')}
                 </button>
               </div>
             </div>
 
             <div className="builder-row">
-              <label>Target</label>
+              <label>{t('config.restore.target')}</label>
               <select
                 value={restore.targetKind}
                 onChange={(e) =>
                   setRestore((prev) => ({ ...prev, targetKind: e.target.value === 'vhd' ? 'vhd' : 'disk' }))
                 }
               >
-                <option value="disk">Physical disk</option>
-                <option value="vhd">Virtual disk (VHD / VHDX)</option>
+                <option value="disk">{t('config.restore.physicalDisk')}</option>
+                <option value="vhd">{t('config.restore.virtualDisk')}</option>
               </select>
             </div>
 
             {restore.targetKind === 'disk' ? (
-              diskSelect('Target disk', restore.targetDiskIndex, (i) =>
+              diskSelect(t('config.common.targetDisk'), restore.targetDiskIndex, (i) =>
                 setRestore((prev) => ({ ...prev, targetDiskIndex: i, targetPartitions: [] })))
             ) : (
               <>
                 <div className="builder-row">
-                  <label>Virtual disk file</label>
+                  <label>{t('config.restore.vhdFile')}</label>
                   <div className="path-input">
                     <input
                       type="text"
                       value={restore.vhdPath}
-                      placeholder="D:\VMs\restore-target.vhdx"
+                      placeholder={t('config.restore.vhdPlaceholder')}
                       onChange={(e) => setRestore((prev) => ({ ...prev, vhdPath: e.target.value }))}
                     />
                     <button
@@ -920,13 +920,13 @@ function ConfigBuilder() {
                         )
                       }
                     >
-                      Browse…
+                      {t('config.common.browse')}
                     </button>
                   </div>
                 </div>
                 <div className="builder-grid">
                   <div className="builder-row">
-                    <label>Size (GB)</label>
+                    <label>{t('config.restore.sizeGb')}</label>
                     <input
                       type="number"
                       min={1}
@@ -937,27 +937,26 @@ function ConfigBuilder() {
                     />
                   </div>
                   <div className="builder-row">
-                    <label>Type</label>
+                    <label>{t('config.restore.type')}</label>
                     <select
                       value={restore.vhdType}
                       onChange={(e) =>
                         setRestore((prev) => ({ ...prev, vhdType: e.target.value === 'fixed' ? 'fixed' : 'dynamic' }))
                       }
                     >
-                      <option value="dynamic">Dynamic (grows as data is written)</option>
-                      <option value="fixed">Fixed (pre-allocates the full size)</option>
+                      <option value="dynamic">{t('config.restore.dynamic')}</option>
+                      <option value="fixed">{t('config.restore.fixed')}</option>
                     </select>
                   </div>
                 </div>
                 <p className="field-hint">
-                  The size is only used when the file has to be created — an existing file's capacity
-                  is used as-is.
+                  {t('config.restore.sizeHint')}
                 </p>
               </>
             )}
 
             <div className="builder-row">
-              <label>Partitions to restore</label>
+              <label>{t('config.common.partitionsToRestore')}</label>
               <div className="builder-hint-row">
                 <button
                   className="btn-secondary btn-small"
@@ -969,13 +968,13 @@ function ConfigBuilder() {
                     setRestore((prev) => ({ ...prev, targetPartitions: all }));
                   }}
                 >
-                  Select all
+                  {t('config.common.selectAll')}
                 </button>
                 <button
                   className="btn-secondary btn-small"
                   onClick={() => setRestore((prev) => ({ ...prev, targetPartitions: [] }))}
                 >
-                  Clear
+                  {t('config.common.clear')}
                 </button>
               </div>
             </div>
@@ -994,7 +993,7 @@ function ConfigBuilder() {
                       }
                     />
                     <span className="partition-info">
-                      Partition {p.index} · {formatSize(p.size)} · {p.fsType ?? 'Unknown'}
+                      {t('config.common.imagePartition', { index: p.index, size: formatSize(p.size), fs: p.fsType ?? t('config.common.unknown') })}
                     </span>
                   </label>
                 ))}
@@ -1003,27 +1002,27 @@ function ConfigBuilder() {
               <p className="field-hint">
                 {restore.imagePath.trim()
                   ? imageInfo
-                    ? 'No partitions found in this image.'
-                    : 'Could not read that image.'
-                  : 'Pick an image file to list its partitions.'}
+                    ? t('config.restore.noPartitionsInImage')
+                    : t('config.restore.couldNotRead')
+                  : t('config.restore.pickImage')}
               </p>
             )}
 
             <div className="builder-grid">
               <div className="builder-row">
-                <label>Partition table</label>
+                <label>{t('config.common.partitionTable')}</label>
                 <select
                   value={restore.tableScheme}
                   onChange={(e) => setRestore((prev) => ({ ...prev, tableScheme: e.target.value }))}
                 >
-                  <option value="">Default (auto)</option>
+                  <option value="">{t('config.common.defaultAuto')}</option>
                   <option value="gpt">GPT</option>
                   <option value="mbr">MBR</option>
                   <option value="auto">auto</option>
                 </select>
               </div>
               <div className="builder-row">
-                <label>Threads (0 = sync)</label>
+                <label>{t('config.common.threads')}</label>
                 <input
                   type="number"
                   min={0}
@@ -1039,7 +1038,7 @@ function ConfigBuilder() {
                 checked={restore.verifyBeforeWrite}
                 onChange={(e) => setRestore((prev) => ({ ...prev, verifyBeforeWrite: e.target.checked }))}
               />
-              Verify the image before writing
+              {t('config.common.verifyBeforeWrite')}
             </label>
             <label className="checkbox-label">
               <input
@@ -1047,7 +1046,7 @@ function ConfigBuilder() {
                 checked={restore.applyDeltas}
                 onChange={(e) => setRestore((prev) => ({ ...prev, applyDeltas: e.target.checked }))}
               />
-              Apply delta chain (restore the newest state)
+              {t('config.restore.applyDeltas')}
             </label>
             <label className="checkbox-label">
               <input
@@ -1055,7 +1054,7 @@ function ConfigBuilder() {
                 checked={restore.writePartitionTable}
                 onChange={(e) => setRestore((prev) => ({ ...prev, writePartitionTable: e.target.checked }))}
               />
-              Write the partition table (uncheck to write raw blocks only)
+              {t('config.restore.writeTable')}
             </label>
             <label className="checkbox-label">
               <input
@@ -1063,7 +1062,7 @@ function ConfigBuilder() {
                 checked={restore.verifyAfterRestore}
                 onChange={(e) => setRestore((prev) => ({ ...prev, verifyAfterRestore: e.target.checked }))}
               />
-              Verify after restore (read back every block and compare CRCs)
+              {t('config.restore.verifyAfter')}
             </label>
             <label className="checkbox-label">
               <input
@@ -1071,15 +1070,15 @@ function ConfigBuilder() {
                 checked={restore.acknowledgeSameDisk}
                 onChange={(e) => setRestore((prev) => ({ ...prev, acknowledgeSameDisk: e.target.checked }))}
               />
-              Acknowledge same-disk restore (overwrites the disk the image came from)
+              {t('config.restore.sameDisk')}
             </label>
 
             <div className="builder-row">
-              <label>Image passphrase (if encrypted)</label>
+              <label>{t('config.restore.passphrase')}</label>
               <PassphraseInput
                 value={restore.passphrase}
                 onChange={(v) => setRestore((prev) => ({ ...prev, passphrase: v }))}
-                ariaLabel="Image passphrase"
+                ariaLabel={t('config.restore.passphraseAria')}
               />
             </div>
           </>
@@ -1087,11 +1086,11 @@ function ConfigBuilder() {
 
         {tab === 'clone' && (
           <>
-            {diskSelect('Source disk', clone.sourceDiskIndex, (i) =>
+            {diskSelect(t('config.common.sourceDisk'), clone.sourceDiskIndex, (i) =>
               setClone((prev) => ({ ...prev, sourceDiskIndex: i, sourcePartitions: [] })))}
 
             <div className="builder-row">
-              <label>Partitions to clone</label>
+              <label>{t('config.common.partitionsToClone')}</label>
               <div className="builder-hint-row">
                 <button
                   className="btn-secondary btn-small"
@@ -1100,29 +1099,29 @@ function ConfigBuilder() {
                     setClone((prev) => ({ ...prev, sourcePartitions: disk ? disk.partitions.map((p) => p.partitionIndex) : [] }));
                   }}
                 >
-                  Select all
+                  {t('config.common.selectAll')}
                 </button>
                 <button
                   className="btn-secondary btn-small"
                   onClick={() => setClone((prev) => ({ ...prev, sourcePartitions: [] }))}
                 >
-                  Clear
+                  {t('config.common.clear')}
                 </button>
               </div>
             </div>
             {partitionList(clone.sourceDiskIndex, clone.sourcePartitions, (i) =>
               setClone((prev) => ({ ...prev, sourcePartitions: toggle(prev.sourcePartitions, i) })))}
 
-            {diskSelect('Target disk', clone.targetDiskIndex, (i) =>
+            {diskSelect(t('config.common.targetDisk'), clone.targetDiskIndex, (i) =>
               setClone((prev) => ({ ...prev, targetDiskIndex: i })))}
 
             <div className="builder-row">
-              <label>Partition table</label>
+              <label>{t('config.common.partitionTable')}</label>
               <select
                 value={clone.tableScheme}
                 onChange={(e) => setClone((prev) => ({ ...prev, tableScheme: e.target.value }))}
               >
-                <option value="">Default (auto)</option>
+                <option value="">{t('config.common.defaultAuto')}</option>
                 <option value="gpt">GPT</option>
                 <option value="mbr">MBR</option>
                 <option value="auto">auto</option>
@@ -1135,7 +1134,7 @@ function ConfigBuilder() {
                 checked={clone.usedBlocksOnly}
                 onChange={(e) => setClone((prev) => ({ ...prev, usedBlocksOnly: e.target.checked }))}
               />
-              Used blocks only (skip free space, NTFS)
+              {t('config.common.usedBlocksOnly')}
             </label>
             <label className="checkbox-label">
               <input
@@ -1143,7 +1142,7 @@ function ConfigBuilder() {
                 checked={clone.writePartitionTable}
                 onChange={(e) => setClone((prev) => ({ ...prev, writePartitionTable: e.target.checked }))}
               />
-              Write the partition table (uncheck to copy raw blocks only)
+              {t('config.clone.writeTable')}
             </label>
             <label className="checkbox-label">
               <input
@@ -1151,7 +1150,7 @@ function ConfigBuilder() {
                 checked={clone.acknowledgeSameDisk}
                 onChange={(e) => setClone((prev) => ({ ...prev, acknowledgeSameDisk: e.target.checked }))}
               />
-              Acknowledge same-disk clone (target is the source disk)
+              {t('config.clone.sameDisk')}
             </label>
           </>
         )}
@@ -1159,28 +1158,28 @@ function ConfigBuilder() {
         {tab === 'drill' && (
           <>
             <div className="builder-row">
-              <label>Image file</label>
+              <label>{t('config.common.imageFile')}</label>
               <div className="path-input">
                 <input
                   type="text"
                   value={drill.imagePath}
-                  placeholder="D:\OPBS\opbs-disk0-….opbs"
+                  placeholder={t('config.common.imagePlaceholder')}
                   onChange={(e) => setDrill((prev) => ({ ...prev, imagePath: e.target.value }))}
                 />
                 <button
                   className="btn-secondary"
                   onClick={() => void pickFile((p) => setDrill((prev) => ({ ...prev, imagePath: p })), RESTORE_IMAGE_FILTERS)}
                 >
-                  Browse…
+                  {t('config.common.browse')}
                 </button>
               </div>
             </div>
 
-            {diskSelect('Scratch target disk', drill.targetDiskIndex, (i) =>
+            {diskSelect(t('config.common.scratchTargetDisk'), drill.targetDiskIndex, (i) =>
               setDrill((prev) => ({ ...prev, targetDiskIndex: i, targetPartitions: [] })))}
 
             <div className="builder-row">
-              <label>Partitions to drill</label>
+              <label>{t('config.common.partitionsToDrill')}</label>
               <div className="builder-hint-row">
                 <button
                   className="btn-secondary btn-small"
@@ -1189,13 +1188,13 @@ function ConfigBuilder() {
                     setDrill((prev) => ({ ...prev, targetPartitions: disk ? disk.partitions.map((p) => p.partitionIndex) : [] }));
                   }}
                 >
-                  Select all
+                  {t('config.common.selectAll')}
                 </button>
                 <button
                   className="btn-secondary btn-small"
                   onClick={() => setDrill((prev) => ({ ...prev, targetPartitions: [] }))}
                 >
-                  Clear
+                  {t('config.common.clear')}
                 </button>
               </div>
             </div>
@@ -1208,7 +1207,7 @@ function ConfigBuilder() {
                 checked={drill.verifyBeforeWrite}
                 onChange={(e) => setDrill((prev) => ({ ...prev, verifyBeforeWrite: e.target.checked }))}
               />
-              Verify the image before writing
+              {t('config.common.verifyBeforeWrite')}
             </label>
             <label className="checkbox-label">
               <input
@@ -1216,11 +1215,10 @@ function ConfigBuilder() {
                 checked={drill.applyDeltas}
                 onChange={(e) => setDrill((prev) => ({ ...prev, applyDeltas: e.target.checked }))}
               />
-              Apply delta chain
+              {t('config.drill.applyDeltas')}
             </label>
             <p className="field-hint">
-              The drill always validates the filesystems after writing — it exits 0 only when the
-              restore and the validation both pass.
+              {t('config.drill.hint')}
             </p>
           </>
         )}
@@ -1228,60 +1226,60 @@ function ConfigBuilder() {
         {tab === 'schedule' && (
           <>
             <div className="builder-row">
-              <label>Task type</label>
+              <label>{t('config.schedule.taskType')}</label>
               <select
                 value={sched.mode}
                 onChange={(e) => setSched((prev) => ({ ...prev, mode: e.target.value === 'verify' ? 'verify' : e.target.value === 'drill' ? 'drill' : 'backup' }))}
               >
-                <option value="backup">Backup (runs a config.json elevated)</option>
-                <option value="verify">Verify images in a directory</option>
-                <option value="drill">Restore drill on a scratch disk</option>
+                <option value="backup">{t('config.schedule.modeBackup')}</option>
+                <option value="verify">{t('config.schedule.modeVerify')}</option>
+                <option value="drill">{t('config.schedule.modeDrill')}</option>
               </select>
             </div>
 
             <div className="builder-row">
-              <label>Task name</label>
+              <label>{t('config.schedule.taskName')}</label>
               <input
                 type="text"
                 value={sched.taskName}
-                placeholder="OPBS nightly"
+                placeholder={t('config.schedule.taskNamePlaceholder')}
                 onChange={(e) => setSched((prev) => ({ ...prev, taskName: e.target.value }))}
               />
             </div>
 
             {sched.mode === 'backup' ? (
               <div className="builder-row">
-                <label>Config file</label>
+                <label>{t('config.schedule.configFile')}</label>
                 <div className="path-input">
                   <input
                     type="text"
                     value={sched.configPath}
-                    placeholder="D:\configs\job-backup.json"
+                    placeholder={t('config.schedule.configPlaceholder')}
                     onChange={(e) => setSched((prev) => ({ ...prev, configPath: e.target.value }))}
                   />
                   <button
                     className="btn-secondary"
-                    onClick={() => void pickFile((p) => setSched((prev) => ({ ...prev, configPath: p })), JSON_FILTERS)}
+                    onClick={() => void pickFile((p) => setSched((prev) => ({ ...prev, configPath: p })), jsonFilters)}
                   >
-                    Browse…
+                    {t('config.common.browse')}
                   </button>
                 </div>
               </div>
             ) : (
               <div className="builder-row">
-                <label>Image directory</label>
+                <label>{t('config.schedule.imageDir')}</label>
                 <div className="path-input">
                   <input
                     type="text"
                     value={sched.dirPath}
-                    placeholder="D:\OPBS"
+                    placeholder={t('config.common.destinationPlaceholder')}
                     onChange={(e) => setSched((prev) => ({ ...prev, dirPath: e.target.value }))}
                   />
                   <button
                     className="btn-secondary"
-                    onClick={() => void pickDirectory((p) => setSched((prev) => ({ ...prev, dirPath: p })), 'Choose image directory')}
+                    onClick={() => void pickDirectory((p) => setSched((prev) => ({ ...prev, dirPath: p })), t('config.schedule.chooseDir'))}
                   >
-                    Browse…
+                    {t('config.common.browse')}
                   </button>
                 </div>
               </div>
@@ -1289,20 +1287,20 @@ function ConfigBuilder() {
 
             {sched.mode === 'verify' && (
               <div className="builder-row">
-                <label>Scope</label>
+                <label>{t('config.schedule.scope')}</label>
                 <select
                   value={sched.scope}
                   onChange={(e) => setSched((prev) => ({ ...prev, scope: e.target.value === 'all' ? 'all' : 'newest' }))}
                 >
-                  <option value="newest">Newest image only</option>
-                  <option value="all">All images</option>
+                  <option value="newest">{t('config.schedule.newest')}</option>
+                  <option value="all">{t('config.schedule.all')}</option>
                 </select>
               </div>
             )}
 
             {sched.mode === 'drill' && (
               <>
-                {diskSelect('Scratch target disk', sched.drillDiskIndex, (i) =>
+                {diskSelect(t('config.common.scratchTargetDisk'), sched.drillDiskIndex, (i) =>
                   setSched((prev) => ({ ...prev, drillDiskIndex: i })))}
                 <label className="checkbox-label">
                   <input
@@ -1310,25 +1308,25 @@ function ConfigBuilder() {
                     checked={sched.drillVerify}
                     onChange={(e) => setSched((prev) => ({ ...prev, drillVerify: e.target.checked }))}
                   />
-                  Verify the image before writing
+                  {t('config.common.verifyBeforeWrite')}
                 </label>
               </>
             )}
 
             <div className="builder-grid">
               <div className="builder-row">
-                <label>Trigger</label>
+                <label>{t('config.schedule.trigger')}</label>
                 <select
                   value={sched.timeMode}
                   onChange={(e) => setSched((prev) => ({ ...prev, timeMode: e.target.value === 'login' ? 'login' : 'time' }))}
                 >
-                  <option value="time">Daily at a time</option>
-                  <option value="login">At login</option>
+                  <option value="time">{t('config.schedule.daily')}</option>
+                  <option value="login">{t('config.schedule.login')}</option>
                 </select>
               </div>
               {sched.timeMode === 'time' && (
                 <div className="builder-row">
-                  <label>Time (HH:MM)</label>
+                  <label>{t('config.schedule.time')}</label>
                   <input
                     type="time"
                     value={sched.time}
@@ -1337,25 +1335,24 @@ function ConfigBuilder() {
                 </div>
               )}
               <div className="builder-row">
-                <label>Run as</label>
+                <label>{t('config.schedule.runAs')}</label>
                 <select
                   value={sched.runAs}
                   onChange={(e) => setSched((prev) => ({ ...prev, runAs: e.target.value === 'system' ? 'system' : e.target.value === 'user' ? 'user' : 'default' }))}
                 >
-                  <option value="default">Default (highest privileges)</option>
-                  <option value="system">SYSTEM account (--as-system)</option>
-                  <option value="user">Current user, no elevation (--run-as-user)</option>
+                  <option value="default">{t('config.schedule.runDefault')}</option>
+                  <option value="system">{t('config.schedule.runSystem')}</option>
+                  <option value="user">{t('config.schedule.runUser')}</option>
                 </select>
               </div>
             </div>
 
             <p className="field-hint">
-              The task runs the headless CLI directly — no UAC prompt at run time. Run the command
-              below in an elevated prompt to register it
+              {t('config.schedule.hint')}
               {sched.mode === 'backup' ? (
-                <> — build the config file first in the Backup tab.</>
+                <> {t('config.schedule.hintBackup')}</>
               ) : (
-                <>.</>
+                <>{t('config.schedule.hintEnd')}</>
               )}
             </p>
           </>
@@ -1364,14 +1361,14 @@ function ConfigBuilder() {
 
       <div className="builder-preview-block">
         <div className="builder-preview-head">
-          <span>{tab === 'schedule' ? 'Command' : 'JSON preview'}</span>
+          <span>{tab === 'schedule' ? t('config.preview.command') : t('config.preview.json')}</span>
         </div>
         <pre className="builder-preview">{outputText}</pre>
       </div>
 
       {missing.length > 0 && (
         <p className="field-hint builder-missing">
-          Still needed: {missing.join(', ')}
+          {t('config.missing.prefix')}{missing.join(t('config.missing.separator'))}
         </p>
       )}
 
@@ -1391,15 +1388,15 @@ function ConfigBuilder() {
         {tab !== 'schedule' && (
           <>
             <button className="btn-secondary" onClick={() => void loadJson()}>
-              Load…
+              {t('config.action.load')}
             </button>
             <button className="btn-secondary" onClick={() => void saveJson()}>
-              Save as…
+              {t('config.action.saveAs')}
             </button>
           </>
         )}
         <button className="btn-primary" onClick={() => void copyOutput()}>
-          {tab === 'schedule' ? 'Copy command' : 'Copy JSON'}
+          {tab === 'schedule' ? t('config.action.copyCommand') : t('config.action.copyJson')}
         </button>
       </div>
     </div>
