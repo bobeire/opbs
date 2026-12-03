@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { PassphraseInput } from './PassphraseInput';
+import { useI18n } from '../lib/i18n/I18nProvider';
 
 type Tab = 'mbr' | 'check' | 'trim' | 'smart' | 'bitlocker';
 
@@ -103,6 +104,7 @@ type DiskToolsApi = Omit<
 };
 
 function DiskTools({ onComplete: _onComplete }: { onComplete: () => void }) {
+  const { t } = useI18n();
   const [tab, setTab] = useState<Tab>('mbr');
   const [disks, setDisks] = useState<DiskInfo[]>([]);
   const [loading, setLoading] = useState(true);
@@ -268,8 +270,8 @@ function DiskTools({ onComplete: _onComplete }: { onComplete: () => void }) {
   const pickKeysImage = async () => {
     const picked = await window.electronAPI.selectFile({
       filters: [
-        { name: 'OPBS Images', extensions: ['opbs'] },
-        { name: 'All Files', extensions: ['*'] }
+        { name: t('diskTools.picker.opbsImages'), extensions: ['opbs'] },
+        { name: t('diskTools.picker.allFiles'), extensions: ['*'] }
       ]
     });
     if (picked) {
@@ -285,7 +287,7 @@ function DiskTools({ onComplete: _onComplete }: { onComplete: () => void }) {
     try {
       setKeysResult(await window.electronAPI.bitlockerKeysRead(keysImage, keysPassphrase));
     } catch (e) {
-      setKeysResult({ ok: false, error: e instanceof Error ? e.message : 'Could not read keys' });
+      setKeysResult({ ok: false, error: e instanceof Error ? e.message : t('diskTools.bitlocker.couldNotRead') });
     }
     setKeysBusy(false);
   };
@@ -298,67 +300,71 @@ function DiskTools({ onComplete: _onComplete }: { onComplete: () => void }) {
     } catch { /* clipboard unavailable */ }
   };
 
-  if (loading) return <div className="dashboard"><h1>Disk Tools</h1><p>Loading disks…</p></div>;
+  if (loading) return <div className="dashboard"><h1>{t('diskTools.title')}</h1><p>{t('diskTools.loading')}</p></div>;
 
   const tabs: { key: Tab; label: string }[] = [
-    { key: 'mbr', label: 'MBR & Boot Repair' },
-    { key: 'check', label: 'Disk Error Check' },
-    { key: 'trim', label: 'SSD TRIM' },
-    { key: 'smart', label: 'SMART Health' },
-    { key: 'bitlocker', label: 'BitLocker' }
+    { key: 'mbr', label: t('diskTools.tab.mbr') },
+    { key: 'check', label: t('diskTools.tab.check') },
+    { key: 'trim', label: t('diskTools.tab.trim') },
+    { key: 'smart', label: t('diskTools.tab.smart') },
+    { key: 'bitlocker', label: t('diskTools.tab.bitlocker') }
   ];
 
   return (
     <div className="dashboard">
-      <h1>Disk Tools</h1>
+      <h1>{t('diskTools.title')}</h1>
       <div className="disk-tools-tabs">
-        {tabs.map((t) => (
-          <button key={t.key} className={`disk-tools-tab ${tab === t.key ? 'active' : ''}`} onClick={() => setTab(t.key)}>
-            {t.label}
+        {tabs.map((item) => (
+          <button key={item.key} className={`disk-tools-tab ${tab === item.key ? 'active' : ''}`} onClick={() => setTab(item.key)}>
+            {item.label}
           </button>
         ))}
       </div>
 
       {tab === 'mbr' && (
         <div className="disk-tools-panel">
-          <h2>MBR & Boot Repair</h2>
-          <p className="disk-tools-note">
-            Read the Master Boot Record from a disk, or repair boot code and rebuild the BCD store.
-          </p>
+          <h2>{t('diskTools.mbr.title')}</h2>
+          <p className="disk-tools-note">{t('diskTools.mbr.note')}</p>
 
           <div className="disk-tools-row">
-            <label>Disk:</label>
+            <label>{t('diskTools.diskLabel')}</label>
             <select value={selectedDisk ?? ''} onChange={(e) => setSelectedDisk(parseInt(e.target.value, 10))}>
               {disks.map((d) => (
-                <option key={d.index} value={d.index}>Disk {d.index} — {d.model || 'Unknown'} ({formatSize(d.size)})</option>
+                <option key={d.index} value={d.index}>
+                  {t('diskTools.mbr.diskOption', {
+                    index: d.index,
+                    model: d.model || t('diskTools.unknown'),
+                    size: formatSize(d.size)
+                  })}
+                </option>
               ))}
             </select>
             <button className="btn-primary btn-small" disabled={mbrLoading || selectedDisk === null} onClick={() => void readMbr()}>
-              {mbrLoading ? 'Reading…' : 'Read MBR Info'}
+              {mbrLoading ? t('diskTools.reading') : t('diskTools.mbr.readInfo')}
             </button>
             <button className="btn-secondary btn-small" disabled={mbrLoading || selectedDisk === null} onClick={() => void readMbrRaw()}>
-              {mbrLoading ? 'Reading…' : 'Read Raw MBR (Elevated)'}
+              {mbrLoading ? t('diskTools.reading') : t('diskTools.mbr.readRaw')}
             </button>
           </div>
 
           {mbrInfo && (
             <div className="mbr-result">
-              <h3>MBR Information</h3>
+              <h3>{t('diskTools.mbr.infoTitle')}</h3>
               {mbrInfo.ok === false ? (
                 <div className="error-message"><p>{mbrInfo.error}</p></div>
               ) : (
                 <div className="mbr-details">
-                  <div className="mbr-row"><span className="mbr-label">Partition Style:</span> <strong>{mbrInfo.partitionStyle?.toUpperCase()}</strong></div>
-                  {mbrInfo.diskSignature !== undefined && <div className="mbr-row"><span className="mbr-label">Disk Signature:</span> 0x{(mbrInfo.diskSignature >>> 0).toString(16).toUpperCase().padStart(8, '0')}</div>}
-                  <div className="mbr-row"><span className="mbr-label">Partitions:</span> {mbrInfo.partitionCount}</div>
-                  {mbrInfo.bootable !== undefined && <div className="mbr-row"><span className="mbr-label">Bootable Partition:</span> #{mbrInfo.bootable}</div>}
+                  <div className="mbr-row"><span className="mbr-label">{t('diskTools.mbr.partitionStyle')}</span> <strong>{mbrInfo.partitionStyle?.toUpperCase()}</strong></div>
+                  {mbrInfo.diskSignature !== undefined && <div className="mbr-row"><span className="mbr-label">{t('diskTools.mbr.diskSignature')}</span> 0x{(mbrInfo.diskSignature >>> 0).toString(16).toUpperCase().padStart(8, '0')}</div>}
+                  <div className="mbr-row"><span className="mbr-label">{t('diskTools.mbr.partitions')}</span> {mbrInfo.partitionCount}</div>
+                  {mbrInfo.bootable !== undefined && <div className="mbr-row"><span className="mbr-label">{t('diskTools.mbr.bootablePartition')}</span> #{mbrInfo.bootable}</div>}
 
                   {mbrInfo.partitions.length > 0 && (
                     <div className="mbr-table-wrap">
                       <table className="mbr-table">
                         <thead>
                           <tr>
-                            <th>#</th><th>Active</th><th>Type</th><th>Offset</th><th>Size</th>
+                            <th>{t('diskTools.mbr.col.index')}</th><th>{t('diskTools.mbr.col.active')}</th><th>{t('diskTools.mbr.col.type')}</th><th>{t('diskTools.mbr.col.offset')}</th><th>{t('diskTools.mbr.col.size')}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -382,17 +388,17 @@ function DiskTools({ onComplete: _onComplete }: { onComplete: () => void }) {
 
           {mbrRaw && (
             <div className="mbr-result">
-              <h3>Raw MBR Sector (Elevated)</h3>
+              <h3>{t('diskTools.mbr.rawTitle')}</h3>
               {mbrRaw.ok === false ? (
                 <div className="error-message"><p>{mbrRaw.error}</p></div>
               ) : (
                 <div className="mbr-details">
-                  <div className="mbr-row"><span className="mbr-label">Boot Signature:</span> {mbrRaw.bootSignature} {mbrRaw.bootSignature === '0x55AA' ? '✓' : '— invalid'}</div>
-                  <div className="mbr-row"><span className="mbr-label">Disk Signature:</span> {mbrRaw.diskSignatureHex}</div>
+                  <div className="mbr-row"><span className="mbr-label">{t('diskTools.mbr.bootSignature')}</span> {mbrRaw.bootSignature} {mbrRaw.bootSignature === '0x55AA' ? '✓' : t('diskTools.mbr.invalid')}</div>
+                  <div className="mbr-row"><span className="mbr-label">{t('diskTools.mbr.diskSignature')}</span> {mbrRaw.diskSignatureHex}</div>
                   {mbrRaw.partitions.length > 0 && (
                     <table className="mbr-table">
                       <thead>
-                        <tr><th>#</th><th>Active</th><th>Type</th><th>Start LBA</th><th>Sectors</th><th>Size</th><th>Start CHS</th><th>End CHS</th></tr>
+                        <tr><th>{t('diskTools.mbr.col.index')}</th><th>{t('diskTools.mbr.col.active')}</th><th>{t('diskTools.mbr.col.type')}</th><th>{t('diskTools.mbr.col.startLba')}</th><th>{t('diskTools.mbr.col.sectors')}</th><th>{t('diskTools.mbr.col.size')}</th><th>{t('diskTools.mbr.col.startChs')}</th><th>{t('diskTools.mbr.col.endChs')}</th></tr>
                       </thead>
                       <tbody>
                         {mbrRaw.partitions.map((p, i) => (
@@ -416,19 +422,19 @@ function DiskTools({ onComplete: _onComplete }: { onComplete: () => void }) {
           )}
 
           <div className="disk-tools-section">
-            <h3>Boot Repair</h3>
-            <p className="disk-tools-note">Requires Windows Recovery Environment (WinRE). Run from recovery media or a bootable OPBS drive for best results.</p>
+            <h3>{t('diskTools.mbr.bootRepairTitle')}</h3>
+            <p className="disk-tools-note">{t('diskTools.mbr.bootRepairNote')}</p>
             <div className="disk-tools-actions">
               <button className="btn-danger btn-small" disabled={bootBusy} onClick={() => void runBootRec('fixmbr')}>
-                {bootBusy && bootAction === 'fixmbr' ? 'Working…' : bootConfirm === 'fixmbr' ? 'Confirm — Fix MBR Boot Code' : 'Fix MBR Boot Code'}
+                {bootBusy && bootAction === 'fixmbr' ? t('diskTools.working') : bootConfirm === 'fixmbr' ? t('diskTools.mbr.fixMbrConfirm') : t('diskTools.mbr.fixMbr')}
               </button>
               <button className="btn-danger btn-small" disabled={bootBusy} onClick={() => void runBootRec('rebuildbcd')}>
-                {bootBusy && bootAction === 'rebuildbcd' ? 'Working…' : bootConfirm === 'rebuildbcd' ? 'Confirm — Rebuild BCD Store' : 'Rebuild BCD Store'}
+                {bootBusy && bootAction === 'rebuildbcd' ? t('diskTools.working') : bootConfirm === 'rebuildbcd' ? t('diskTools.mbr.rebuildBcdConfirm') : t('diskTools.mbr.rebuildBcd')}
               </button>
             </div>
             {bootResult && bootResult.action !== 'chkdsk' && (
               <div className={`disk-tools-output ${bootResult.ok ? 'ok' : 'err'}`}>
-                <p className="disk-tools-output-head">{bootResult.action?.toUpperCase()} — {bootResult.ok ? 'Success' : 'Failed'}</p>
+                <p className="disk-tools-output-head">{t('diskTools.mbr.bootResultHead', { action: bootResult.action?.toUpperCase() ?? '', status: bootResult.ok ? t('diskTools.success') : t('diskTools.failed') })}</p>
                 {bootResult.error && <p>{bootResult.error}</p>}
                 {bootResult.output && <pre className="disk-tools-pre">{bootResult.output}</pre>}
               </div>
@@ -439,32 +445,32 @@ function DiskTools({ onComplete: _onComplete }: { onComplete: () => void }) {
 
       {tab === 'check' && (
         <div className="disk-tools-panel">
-          <h2>Disk Error Check</h2>
-          <p className="disk-tools-note">Scan a volume for filesystem errors. Scan is read-only and fast. Fix and bad-sector modes require elevation.</p>
+          <h2>{t('diskTools.check.title')}</h2>
+          <p className="disk-tools-note">{t('diskTools.check.note')}</p>
 
           <div className="disk-tools-row">
-            <label>Volume:</label>
+            <label>{t('diskTools.volumeLabel')}</label>
             <input className="disk-tools-input" value={chkdskVolume} onChange={(e) => setChkdskVolume(e.target.value.toUpperCase())} placeholder="C:" />
             <button className="btn-primary btn-small" disabled={chkdskBusy} onClick={() => void runChkdsk('scan')}>
-              {chkdskBusy && chkdskMode === 'scan' ? 'Scanning…' : 'Scan (Read-Only)'}
+              {chkdskBusy && chkdskMode === 'scan' ? t('diskTools.scanning') : t('diskTools.check.scan')}
             </button>
             <button className="btn-secondary btn-small" disabled={chkdskBusy} onClick={() => void runChkdsk('fix')}>
-              {chkdskBusy && chkdskMode === 'fix' ? 'Fixing…' : bootConfirm === 'chkdsk-fix' ? 'Confirm — Fix Errors (Elevated)' : 'Fix Errors (Elevated)'}
+              {chkdskBusy && chkdskMode === 'fix' ? t('diskTools.check.fixing') : bootConfirm === 'chkdsk-fix' ? t('diskTools.check.fixConfirm') : t('diskTools.check.fix')}
             </button>
             <button className="btn-danger btn-small" disabled={chkdskBusy} onClick={() => void runChkdsk('bad-sectors')}>
-              {chkdskBusy && chkdskMode === 'bad-sectors' ? 'Scanning…' : bootConfirm === 'chkdsk-bad-sectors' ? 'Confirm — Bad Sector Scan (Slow)' : 'Bad Sector Scan (Slow, Elevated)'}
+              {chkdskBusy && chkdskMode === 'bad-sectors' ? t('diskTools.scanning') : bootConfirm === 'chkdsk-bad-sectors' ? t('diskTools.check.badSectorsConfirm') : t('diskTools.check.badSectors')}
             </button>
           </div>
 
           {bootConfirm && bootConfirm.startsWith('chkdsk-') && (
             <div className="disk-tools-confirm-note">
-              Click again to confirm. This requires administrator privileges.
+              {t('diskTools.check.confirmNote')}
             </div>
           )}
 
           {chkdskResult && (
             <div className={`disk-tools-output ${chkdskResult.ok ? 'ok' : 'err'}`}>
-              <p className="disk-tools-output-head">{chkdskResult.mode?.toUpperCase()} on {chkdskResult.volume} — {chkdskResult.ok ? 'OK' : 'Error'}</p>
+              <p className="disk-tools-output-head">{t('diskTools.check.outputHead', { mode: chkdskResult.mode?.toUpperCase() ?? '', volume: chkdskResult.volume ?? '', status: chkdskResult.ok ? t('diskTools.ok') : t('diskTools.error') })}</p>
               {chkdskResult.error && <p>{chkdskResult.error}</p>}
               {chkdskResult.output && <pre className="disk-tools-pre">{chkdskResult.output}</pre>}
             </div>
@@ -474,19 +480,19 @@ function DiskTools({ onComplete: _onComplete }: { onComplete: () => void }) {
 
       {tab === 'trim' && (
         <div className="disk-tools-panel">
-          <h2>SSD TRIM</h2>
-          <p className="disk-tools-note">TRIM tells the SSD which blocks are no longer in use, helping maintain write performance.</p>
+          <h2>{t('diskTools.trim.title')}</h2>
+          <p className="disk-tools-note">{t('diskTools.trim.note')}</p>
 
           <div className="disk-tools-row">
             <button className="btn-primary btn-small" disabled={trimBusy} onClick={() => void checkTrim()}>
-              {trimBusy ? 'Checking…' : 'Check TRIM Status'}
+              {trimBusy ? t('diskTools.trim.checking') : t('diskTools.trim.check')}
             </button>
           </div>
 
           {trimStatus && (
             <div className={`disk-tools-output ${trimStatus.ok ? 'ok' : 'err'}`}>
               <p className="disk-tools-output-head">
-                TRIM Status: {trimStatus.ok ? (trimStatus.enabled ? 'Enabled ✓' : 'Disabled ✗') : 'Error'}
+                {t('diskTools.trim.status', { status: trimStatus.ok ? (trimStatus.enabled ? t('diskTools.trim.enabled') : t('diskTools.trim.disabled')) : t('diskTools.error') })}
               </p>
               {trimStatus.error && <p>{trimStatus.error}</p>}
               {trimStatus.output && <pre className="disk-tools-pre">{trimStatus.output}</pre>}
@@ -494,18 +500,18 @@ function DiskTools({ onComplete: _onComplete }: { onComplete: () => void }) {
           )}
 
           <div className="disk-tools-section">
-            <h3>Manual Retrim</h3>
-            <p className="disk-tools-note">Runs a retrim on the specified volume to reclaim deleted blocks.</p>
+            <h3>{t('diskTools.trim.manualTitle')}</h3>
+            <p className="disk-tools-note">{t('diskTools.trim.manualNote')}</p>
             <div className="disk-tools-row">
-              <label>Volume:</label>
+              <label>{t('diskTools.volumeLabel')}</label>
               <input className="disk-tools-input" value={retrimVolume} onChange={(e) => setRetrimVolume(e.target.value.toUpperCase())} placeholder="C:" />
               <button className="btn-danger btn-small" disabled={trimBusy} onClick={() => void runRetrim()}>
-                {trimBusy ? 'Running…' : bootConfirm === 'retrim' ? 'Confirm — Run Retrim (Elevated)' : 'Run Retrim (Elevated)'}
+                {trimBusy ? t('diskTools.trim.running') : bootConfirm === 'retrim' ? t('diskTools.trim.runConfirm') : t('diskTools.trim.run')}
               </button>
             </div>
             {retrimResult && (
               <div className={`disk-tools-output ${retrimResult.ok ? 'ok' : 'err'}`}>
-                <p className="disk-tools-output-head">Retrim — {retrimResult.ok ? 'OK' : 'Error'}</p>
+                <p className="disk-tools-output-head">{t('diskTools.trim.outputHead', { status: retrimResult.ok ? t('diskTools.ok') : t('diskTools.error') })}</p>
                 {retrimResult.error && <p>{retrimResult.error}</p>}
                 {retrimResult.output && <pre className="disk-tools-pre">{retrimResult.output}</pre>}
               </div>
@@ -516,11 +522,11 @@ function DiskTools({ onComplete: _onComplete }: { onComplete: () => void }) {
 
       {tab === 'smart' && (
         <div className="disk-tools-panel">
-          <h2>SMART Health</h2>
-          <p className="disk-tools-note">Per-disk health data from the Windows Storage Reliability Counter. Elevation may be required for some drives.</p>
+          <h2>{t('diskTools.smart.title')}</h2>
+          <p className="disk-tools-note">{t('diskTools.smart.note')}</p>
           <div className="disk-tools-row">
             <button className="btn-primary btn-small" disabled={smartLoading} onClick={() => void loadSmart()}>
-              {smartLoading ? 'Loading…' : 'Refresh'}
+              {smartLoading ? t('diskTools.loadingShort') : t('diskTools.refresh')}
             </button>
           </div>
           {smart.length > 0 && (
@@ -528,14 +534,14 @@ function DiskTools({ onComplete: _onComplete }: { onComplete: () => void }) {
               <table className="mbr-table smart-table">
                 <thead>
                   <tr>
-                    <th>Disk</th>
-                    <th>Model</th>
-                    <th>Size</th>
-                    <th>Status</th>
-                    <th>Temp</th>
-                    <th>Wear</th>
-                    <th>Bad Sectors</th>
-                    <th>Warnings</th>
+                    <th>{t('diskTools.smart.col.disk')}</th>
+                    <th>{t('diskTools.smart.col.model')}</th>
+                    <th>{t('diskTools.smart.col.size')}</th>
+                    <th>{t('diskTools.smart.col.status')}</th>
+                    <th>{t('diskTools.smart.col.temp')}</th>
+                    <th>{t('diskTools.smart.col.wear')}</th>
+                    <th>{t('diskTools.smart.col.badSectors')}</th>
+                    <th>{t('diskTools.smart.col.warnings')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -546,7 +552,7 @@ function DiskTools({ onComplete: _onComplete }: { onComplete: () => void }) {
                       <td>{formatSize(s.size)}</td>
                       <td>
                         <span className={s.reliable ? 'badge-ok' : 'badge-err'}>
-                          {s.reliable ? 'OK' : 'Warning'}
+                          {s.reliable ? t('diskTools.ok') : t('diskTools.smart.warning')}
                         </span>
                       </td>
                       <td>{s.temperatureCelsius != null ? `${s.temperatureCelsius}°C` : '—'}</td>
@@ -560,35 +566,33 @@ function DiskTools({ onComplete: _onComplete }: { onComplete: () => void }) {
             </div>
           )}
           {smart.length === 0 && !smartLoading && (
-            <p className="disk-tools-note">No disks found or unable to query health data.</p>
+            <p className="disk-tools-note">{t('diskTools.smart.empty')}</p>
           )}
         </div>
       )}
 
       {tab === 'bitlocker' && (
         <div className="disk-tools-panel">
-          <h2>BitLocker</h2>
+          <h2>{t('diskTools.bitlocker.title')}</h2>
           <p className="disk-tools-note">
-            Unlock a locked volume with its 48-digit recovery password, or view the recovery keys
-            stored inside a backup's sidecar file.
+            {t('diskTools.bitlocker.note')}
           </p>
 
           <div className="disk-tools-section">
-            <h3>Unlock BitLocker Volume</h3>
+            <h3>{t('diskTools.bitlocker.unlockTitle')}</h3>
             <p className="disk-tools-note">
-              Unlocking costs one UAC confirmation on Windows. The password is passed to the
-              elevated helper in its environment only — it is never written to disk or logged.
+              {t('diskTools.bitlocker.unlockNote')}
             </p>
             <div className="disk-tools-row">
-              <label>Volume:</label>
+              <label>{t('diskTools.volumeLabel')}</label>
               <input className="disk-tools-input" value={blLetter} onChange={(e) => setBlLetter(e.target.value.toUpperCase())} placeholder="D:" />
               <PassphraseInput
                 compact
                 style={{ flex: 1, minWidth: 220 }}
                 value={blPassword}
                 onChange={setBlPassword}
-                placeholder="48-digit recovery password"
-                ariaLabel="BitLocker recovery password"
+                placeholder={t('diskTools.bitlocker.passwordPlaceholder')}
+                ariaLabel={t('diskTools.bitlocker.passwordAria')}
                 disabled={blBusy}
                 onEnter={() => void runUnlock()}
               />
@@ -597,41 +601,42 @@ function DiskTools({ onComplete: _onComplete }: { onComplete: () => void }) {
                 disabled={blBusy || !blLetter.trim() || !blPassword.trim()}
                 onClick={() => void runUnlock()}
               >
-                {blBusy ? 'Unlocking…' : 'Unlock'}
+                {blBusy ? t('diskTools.bitlocker.unlocking') : t('diskTools.bitlocker.unlock')}
               </button>
             </div>
             {blResult && (
               <div className={`disk-tools-output ${blResult.ok ? 'ok' : 'err'}`}>
                 <p className="disk-tools-output-head">
-                  UNLOCK {blResult.ok ? `— Volume ${blResult.letter}: unlocked ✓` : `— ${blResult.letter || blLetter} Failed`}
+                  {blResult.ok
+                    ? t('diskTools.bitlocker.unlockHeadOk', { letter: blResult.letter })
+                    : t('diskTools.bitlocker.unlockHeadFail', { letter: blResult.letter || blLetter })}
                 </p>
                 {!blResult.ok && <p>{blResult.error}</p>}
-                {blResult.ok && blResult.source && <p>Source: {blResult.source === 'winpe' ? 'manage-bde (WinPE)' : 'Unlock-BitLocker (Windows)'}</p>}
+                {blResult.ok && blResult.source && <p>{t('diskTools.bitlocker.source', { source: blResult.source === 'winpe' ? t('diskTools.bitlocker.sourceWinpe') : t('diskTools.bitlocker.sourceWindows') })}</p>}
               </div>
             )}
           </div>
 
           <div className="disk-tools-section">
-            <h3>View Stored BitLocker Keys</h3>
+            <h3>{t('diskTools.bitlocker.keysTitle')}</h3>
             <p className="disk-tools-note">
-              Shows the recovery passwords a backup stored in its <code>.bitlocker.json</code> sidecar.
-              Enter the backup's passphrase to decrypt them. Keep the sidecar with the backup image.
+              {t('diskTools.bitlocker.keysNoteBefore')}<code>.bitlocker.json</code>{t('diskTools.bitlocker.keysNoteAfter')}
             </p>
             <div className="disk-tools-row">
               <div className="path-input" style={{ flex: 1, minWidth: 260 }}>
-                <input type="text" readOnly value={keysImage} placeholder="Select a backup image…" />
-                <button onClick={() => void pickKeysImage()}>Browse</button>
+                <input type="text" readOnly value={keysImage} placeholder={t('diskTools.bitlocker.imagePlaceholder')} />
+                <button onClick={() => void pickKeysImage()}>{t('diskTools.browse')}</button>
               </div>
             </div>
             <div className="disk-tools-row">
-              <label>Passphrase:</label>
+              <label>{t('diskTools.passphraseLabel')}</label>
               <PassphraseInput
                 compact
                 style={{ flex: 1, minWidth: 220 }}
                 value={keysPassphrase}
                 onChange={setKeysPassphrase}
-                placeholder="Backup passphrase"
-                ariaLabel="Backup passphrase"
+                placeholder={t('diskTools.bitlocker.passphrasePlaceholder')}
+                ariaLabel={t('diskTools.bitlocker.passphraseAria')}
                 disabled={keysBusy}
                 onEnter={() => void runKeysRead()}
               />
@@ -640,12 +645,12 @@ function DiskTools({ onComplete: _onComplete }: { onComplete: () => void }) {
                 disabled={keysBusy || !keysImage}
                 onClick={() => void runKeysRead()}
               >
-                {keysBusy ? 'Decrypting…' : 'View Keys'}
+                {keysBusy ? t('diskTools.bitlocker.decrypting') : t('diskTools.bitlocker.viewKeys')}
               </button>
             </div>
             {keysResult && !keysResult.ok && (
               <div className="disk-tools-output err">
-                <p className="disk-tools-output-head">VIEW KEYS — Failed</p>
+                <p className="disk-tools-output-head">{t('diskTools.bitlocker.viewKeysFailed')}</p>
                 <p>{keysResult.error}</p>
               </div>
             )}
@@ -654,9 +659,9 @@ function DiskTools({ onComplete: _onComplete }: { onComplete: () => void }) {
                 <table className="mbr-table">
                   <thead>
                     <tr>
-                      <th>Volume</th>
-                      <th>Label</th>
-                      <th>Recovery Password</th>
+                      <th>{t('diskTools.bitlocker.col.volume')}</th>
+                      <th>{t('diskTools.bitlocker.col.label')}</th>
+                      <th>{t('diskTools.bitlocker.col.recoveryPassword')}</th>
                       <th></th>
                     </tr>
                   </thead>
@@ -668,7 +673,7 @@ function DiskTools({ onComplete: _onComplete }: { onComplete: () => void }) {
                         <td className="bitlocker-key-cell">{k.recoveryPassword}</td>
                         <td>
                           <button className="btn-secondary btn-small" onClick={() => void copyKey(k.recoveryPassword, i)}>
-                            {copiedIndex === i ? 'Copied ✓' : 'Copy'}
+                            {copiedIndex === i ? t('diskTools.copied') : t('diskTools.copy')}
                           </button>
                         </td>
                       </tr>
