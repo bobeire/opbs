@@ -7,6 +7,9 @@
  * parsed back into the friendly fields when they can be represented.
  */
 
+import { en, type MessageKey } from './i18n/catalog';
+import { translate } from './i18n/translate';
+
 export type FriendlyScheduleType = 'daily' | 'weekly' | 'monthly';
 
 export interface FriendlySchedule {
@@ -20,6 +23,23 @@ export interface FriendlySchedule {
 }
 
 export const WEEKDAY_ABBREVS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+const WEEKDAY_KEYS: MessageKey[] = [
+  'schedules.weekday.sun',
+  'schedules.weekday.mon',
+  'schedules.weekday.tue',
+  'schedules.weekday.wed',
+  'schedules.weekday.thu',
+  'schedules.weekday.fri',
+  'schedules.weekday.sat'
+];
+
+type CronTranslator = (key: MessageKey, params?: Record<string, string | number>) => string;
+
+/** Use the active catalog when supplied, otherwise render the English base. */
+function cronLabel(t: CronTranslator | undefined, key: MessageKey, params?: Record<string, string | number>): string {
+  return t ? t(key, params) : translate(en, key, params);
+}
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0');
@@ -102,14 +122,23 @@ export function parseCronToFriendly(expression: string): FriendlySchedule | null
 }
 
 /** Human-readable summary of a friendly schedule, or of a cron expression. */
-export function describeCron(expression: string): string {
-  if (!expression) return 'not set';
+export function describeCron(expression: string, t?: CronTranslator): string {
+  if (!expression) return cronLabel(t, 'schedules.describe.notSet');
   const friendly = parseCronToFriendly(expression);
   if (friendly) {
-    if (friendly.type === 'daily') return `Every day at ${friendly.time}`;
-    if (friendly.type === 'monthly') return `On the ${friendly.monthDay}${ordinal(friendly.monthDay)} of every month at ${friendly.time}`;
-    const days = friendly.weekDays.map((d) => WEEKDAY_ABBREVS[d]).join(', ');
-    return `${days} at ${friendly.time}`;
+    if (friendly.type === 'daily') {
+      return cronLabel(t, 'schedules.describe.daily', { time: friendly.time });
+    }
+    if (friendly.type === 'monthly') {
+      return cronLabel(t, 'schedules.describe.monthly', {
+        day: `${friendly.monthDay}${ordinal(friendly.monthDay)}`,
+        time: friendly.time
+      });
+    }
+    const days = friendly.weekDays
+      .map((d) => cronLabel(t, WEEKDAY_KEYS[d]))
+      .join(cronLabel(t, 'schedules.describe.daySeparator'));
+    return cronLabel(t, 'schedules.describe.weekly', { days, time: friendly.time });
   }
   return expression;
 }

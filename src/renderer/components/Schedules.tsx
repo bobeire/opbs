@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
 import { PassphraseInput } from './PassphraseInput';
 import { confirmReady } from '../lib/passphrase';
+import { useI18n } from '../lib/i18n/I18nProvider';
 import {
   buildCronFromFriendly,
   parseCronToFriendly,
-  describeCron,
-  WEEKDAY_ABBREVS
+  describeCron
 } from '../lib/schedule-helpers';
 
 interface ScheduledBackup {
@@ -146,6 +146,16 @@ function formatSize(bytes: number): string {
 }
 
 function Schedules() {
+  const { t } = useI18n();
+  const weekdayLabels = [
+    t('schedules.weekday.sun'),
+    t('schedules.weekday.mon'),
+    t('schedules.weekday.tue'),
+    t('schedules.weekday.wed'),
+    t('schedules.weekday.thu'),
+    t('schedules.weekday.fri'),
+    t('schedules.weekday.sat')
+  ];
   const [defaults, setDefaults] = useState<ScheduleDefaults>(mergeDefaults(null));
   const [disks, setDisks] = useState<DiskInfo[]>([]);
   const [scheduleForm, setScheduleForm] = useState<ScheduleForm | null>(null);
@@ -347,7 +357,7 @@ function Schedules() {
       }
       const parsed = parseCronToFriendly(form.cronExpression);
       if (!parsed) {
-        setScheduleError("This cron expression can't be shown in the simple schedule picker.");
+        setScheduleError(t('schedules.error.cronNotSimple'));
         return form;
       }
       setScheduleError(null);
@@ -373,7 +383,7 @@ function Schedules() {
     if (!scheduleForm) return;
     setScheduleError(null);
     if (!confirmReady(scheduleForm.passphrase, scheduleForm.passphraseConfirm)) {
-      setScheduleError('Passphrases do not match — re-enter to confirm.');
+      setScheduleError(t('schedules.error.passphraseMismatch'));
       return;
     }
 
@@ -386,7 +396,7 @@ function Schedules() {
         monthDay: scheduleForm.scheduleMonthDay
       });
       if (!rebuilt) {
-        setScheduleError('Select at least one day of the week.');
+        setScheduleError(t('schedules.error.selectWeekday'));
         return;
       }
       cronExpression = rebuilt;
@@ -394,24 +404,24 @@ function Schedules() {
 
     const valid = await window.electronAPI.validateCron(cronExpression);
     if (!valid) {
-      setScheduleError('Invalid cron expression. Example: 0 2 * * * = every day at 02:00.');
+      setScheduleError(t('schedules.error.invalidCronExample'));
       return;
     }
     const disk = disks.find((d) => d.index === scheduleForm.sourceDiskIndex);
     if (!disk) {
-      setScheduleError('Select a source disk.');
+      setScheduleError(t('schedules.error.selectSourceDisk'));
       return;
     }
     if (!scheduleForm.destinationPath.trim()) {
-      setScheduleError('Select a destination folder.');
+      setScheduleError(t('schedules.error.selectDestination'));
       return;
     }
     if (scheduleForm.sourcePartitions.length === 0) {
-      setScheduleError('Select at least one partition to back up.');
+      setScheduleError(t('schedules.error.selectPartition'));
       return;
     }
     const payload = {
-      name: scheduleForm.name.trim() || 'Scheduled backup',
+      name: scheduleForm.name.trim() || t('schedules.defaultName'),
       cronExpression,
       sourceDiskIndex: disk.index,
       sourcePartitions: scheduleForm.sourcePartitions,
@@ -440,20 +450,20 @@ function Schedules() {
       let savedId = editingId;
       if (editingId) {
         await window.electronAPI.updateScheduledBackup(editingId, payload);
-        setScheduleMsg({ ok: true, text: 'Scheduled backup updated.' });
+        setScheduleMsg({ ok: true, text: t('schedules.message.updated') });
       } else {
         const result = await window.electronAPI.addScheduledBackup(payload);
         savedId = result?.id;
-        setScheduleMsg({ ok: true, text: 'Scheduled backup added and enabled.' });
+        setScheduleMsg({ ok: true, text: t('schedules.message.added') });
       }
 
       // Register or unregister the Windows Task Scheduler entry.
       if (scheduleForm.unattended && savedId) {
         try {
           await window.electronAPI.registerUnattendedBackupTask(savedId, payload);
-          setScheduleMsg({ ok: true, text: 'Scheduled backup updated. Unattended task registered — runs without UAC.' });
+          setScheduleMsg({ ok: true, text: t('schedules.message.unattendedRegistered') });
         } catch (taskErr: unknown) {
-          setScheduleMsg({ ok: false, text: `Schedule saved, but task registration failed: ${taskErr instanceof Error ? taskErr.message : String(taskErr)}. The schedule will still run with UAC when the app is open.` });
+          setScheduleMsg({ ok: false, text: t('schedules.message.taskRegistrationFailed', { error: taskErr instanceof Error ? taskErr.message : String(taskErr) }) });
         }
       } else if (!scheduleForm.unattended && savedId) {
         await window.electronAPI.unregisterUnattendedBackupTask(savedId).catch(() => {});
@@ -462,7 +472,7 @@ function Schedules() {
       closeScheduleForm();
       await reloadJobs();
     } catch (e: unknown) {
-      setScheduleError(e instanceof Error ? e.message : 'Failed to save the scheduled backup.');
+      setScheduleError(e instanceof Error ? e.message : t('schedules.error.saveFailed'));
     }
   };
 
@@ -477,7 +487,7 @@ function Schedules() {
     }
     await window.electronAPI.deleteScheduledBackup(job.id);
     if (editingId === job.id) closeScheduleForm();
-    setScheduleMsg({ ok: true, text: `Scheduled backup "${job.name}" removed.` });
+    setScheduleMsg({ ok: true, text: t('schedules.message.removed', { name: job.name }) });
     await reloadJobs();
   };
 
@@ -506,28 +516,27 @@ function Schedules() {
     }
     try {
       await window.electronAPI.startBackup(cfg);
-      setScheduleMsg({ ok: true, text: `Scheduled backup "${job.name}" finished.` });
+      setScheduleMsg({ ok: true, text: t('schedules.message.finished', { name: job.name }) });
     } catch (e: unknown) {
-      setScheduleMsg({ ok: false, text: `"${job.name}" failed: ${e instanceof Error ? e.message : 'unknown error'}` });
+      setScheduleMsg({ ok: false, text: t('schedules.message.runFailed', { name: job.name, error: e instanceof Error ? e.message : t('schedules.common.unknownError') }) });
     }
   };
 
   const scheduleSourceLabel = (job: ScheduledBackup): string => {
     const disk = disks.find((d) => d.index === job.sourceDiskIndex);
-    const base = disk ? disk.model : `Disk ${job.sourceDiskIndex}`;
-    return `${base} (${job.sourcePartitions.length} partition${job.sourcePartitions.length === 1 ? '' : 's'})`;
+    const base = disk ? disk.model : t('schedules.common.disk', { index: job.sourceDiskIndex });
+    return job.sourcePartitions.length === 1
+      ? t('schedules.common.sourceOne', { base, count: job.sourcePartitions.length })
+      : t('schedules.common.sourceMany', { base, count: job.sourcePartitions.length });
   };
 
   return (
     <div className="settings">
-      <h1>Scheduled Backups</h1>
+      <h1>{t('schedules.title')}</h1>
       <p className="field-hint">
-        Runs the selected backup job on a cron schedule while the app is open.
-        A UAC prompt appears each time the backup triggers (same as a manual
-        backup). For unattended backups that run without a UAC prompt, register
-        a Windows Task Scheduler task from the CLI:
-        <code> opbs schedule install-backup &lt;name&gt; --config config.json</code>.
-        Verification, restore-drill, migration-drill and scrub schedules are managed in Settings.
+        {t('schedules.intro.before')}
+        <code> opbs schedule install-backup &lt;name&gt; --config config.json</code>
+        {t('schedules.intro.after')}
       </p>
 
       {scheduleMsg && (
@@ -543,7 +552,7 @@ function Schedules() {
       )}
 
       {jobs.length === 0 && !scheduleForm && (
-        <div className="schedule-empty">No scheduled backups yet.</div>
+        <div className="schedule-empty">{t('schedules.empty')}</div>
       )}
 
       {jobs.length > 0 && (
@@ -553,52 +562,52 @@ function Schedules() {
               <div className="schedule-main">
                 <strong>{job.name}</strong>
                 <span className={`schedule-badge ${job.enabled ? 'on' : 'off'}`}>
-                  {job.enabled ? 'Enabled' : 'Paused'}
+                  {job.enabled ? t('schedules.badge.enabled') : t('schedules.badge.paused')}
                 </span>
                 {job.unattended && (
-                  <span className="schedule-badge on" title="Registered as a Windows Task — runs without UAC, even when the app is closed">
-                    Unattended
+                  <span className="schedule-badge on" title={t('schedules.badge.unattendedTitle')}>
+                    {t('schedules.badge.unattended')}
                   </span>
                 )}
               </div>
               <div className="schedule-meta">
-                <span>{describeCron(job.cronExpression)}</span>
+                <span>{describeCron(job.cronExpression, t)}</span>
                 <span> · <code>{job.cronExpression}</code></span>
                 <span> · {scheduleSourceLabel(job)}</span>
-                <span> · {job.incremental ? 'Incremental' : 'Full'}</span>
+                <span> · {job.incremental ? t('schedules.badge.incremental') : t('schedules.badge.full')}</span>
                 <span> · {job.destinationPath}</span>
               </div>
               {job.lastRun && (
                 <div className="schedule-meta">
-                  Last run: {new Date(job.lastRun).toLocaleString()}
+                  {t('schedules.meta.lastRun', { value: new Date(job.lastRun).toLocaleString() })}
                 </div>
               )}
               {job.unattended && taskStatuses[job.id] && (
                 <div className="schedule-meta">
-                  <span>Task status: {taskStatuses[job.id].status}</span>
+                  <span>{t('schedules.meta.taskStatus', { value: taskStatuses[job.id].status })}</span>
                   {taskStatuses[job.id].lastRun !== 'N/A' && (
-                    <span> · Last task run: {taskStatuses[job.id].lastRun}</span>
+                    <span> · {t('schedules.meta.lastTaskRun', { value: taskStatuses[job.id].lastRun })}</span>
                   )}
                   {taskStatuses[job.id].lastResult !== 'N/A' && taskStatuses[job.id].lastResult !== '0' && (
-                    <span> · Last result: {taskStatuses[job.id].lastResult}</span>
+                    <span> · {t('schedules.meta.lastResult', { value: taskStatuses[job.id].lastResult })}</span>
                   )}
                   {taskStatuses[job.id].nextRun !== 'N/A' && (
-                    <span> · Next run: {taskStatuses[job.id].nextRun}</span>
+                    <span> · {t('schedules.meta.nextRun', { value: taskStatuses[job.id].nextRun })}</span>
                   )}
                 </div>
               )}
               <div className="schedule-actions">
                 <button className="btn-secondary btn-small" onClick={() => void handleToggleSchedule(job)}>
-                  {job.enabled ? 'Pause' : 'Enable'}
+                  {job.enabled ? t('schedules.action.pause') : t('schedules.action.enable')}
                 </button>
                 <button className="btn-secondary btn-small" onClick={() => void handleRunSchedule(job)}>
-                  Run now
+                  {t('schedules.action.runNow')}
                 </button>
                 <button className="btn-secondary btn-small" onClick={() => openEditSchedule(job)}>
-                  Edit
+                  {t('schedules.action.edit')}
                 </button>
                 <button className="btn-danger btn-small" onClick={() => void handleDeleteSchedule(job)}>
-                  Delete
+                  {t('schedules.action.delete')}
                 </button>
               </div>
             </div>
@@ -608,20 +617,20 @@ function Schedules() {
 
       {scheduleForm && (
         <div className="schedule-form">
-          <h3>{editingId ? 'Edit Scheduled Backup' : 'New Scheduled Backup'}</h3>
+          <h3>{editingId ? t('schedules.form.editTitle') : t('schedules.form.newTitle')}</h3>
 
           <div className="setting-item">
-            <label>Name:</label>
+            <label>{t('schedules.form.name')}</label>
             <input
               type="text"
               value={scheduleForm.name}
               onChange={(e) => setScheduleForm({ ...scheduleForm, name: e.target.value })}
-              placeholder="Nightly system backup"
+              placeholder={t('schedules.form.namePlaceholder')}
             />
           </div>
 
           <div className="setting-item">
-            <label>When to run:</label>
+            <label>{t('schedules.form.when')}</label>
             {!scheduleForm.advancedCron ? (
               <div className="schedule-builder">
                 <div className="schedule-builder-row">
@@ -629,9 +638,9 @@ function Schedules() {
                     value={scheduleForm.scheduleType}
                     onChange={(e) => onScheduleTypeChange(e.target.value as ScheduleForm['scheduleType'])}
                   >
-                    <option value="daily">Every day</option>
-                    <option value="weekly">On chosen weekdays</option>
-                    <option value="monthly">Once a month</option>
+                    <option value="daily">{t('schedules.form.daily')}</option>
+                    <option value="weekly">{t('schedules.form.weekly')}</option>
+                    <option value="monthly">{t('schedules.form.monthly')}</option>
                   </select>
                   <input
                     type="time"
@@ -642,7 +651,7 @@ function Schedules() {
 
                 {scheduleForm.scheduleType === 'weekly' && (
                   <div className="weekday-picker">
-                    {WEEKDAY_ABBREVS.map((abbr, index) => {
+                    {weekdayLabels.map((abbr, index) => {
                       const checked = scheduleForm.scheduleWeekDays.includes(index);
                       return (
                         <label key={abbr} className={`weekday-chip${checked ? ' on' : ''}`}>
@@ -661,7 +670,7 @@ function Schedules() {
                 {scheduleForm.scheduleType === 'monthly' && (
                   <div className="schedule-month-day">
                     <label>
-                      Day of month:
+                      {t('schedules.form.dayOfMonth')}
                       <input
                         type="number"
                         min={1}
@@ -675,12 +684,12 @@ function Schedules() {
 
                 <div className="schedule-builder-row">
                   <button type="button" className="btn-secondary btn-small" onClick={toggleAdvancedCron}>
-                    Edit raw cron expression
+                    {t('schedules.form.editCron')}
                   </button>
                 </div>
                 <p className="field-hint">
-                  Runs while the app is open. Current schedule:{' '}
-                  <strong>{describeCron(scheduleForm.cronExpression)}</strong> (<code>{scheduleForm.cronExpression}</code>).
+                  {t('schedules.form.currentSchedule')}{' '}
+                  <strong>{describeCron(scheduleForm.cronExpression, t)}</strong> (<code>{scheduleForm.cronExpression}</code>).
                 </p>
               </div>
             ) : (
@@ -689,21 +698,21 @@ function Schedules() {
                   type="text"
                   value={scheduleForm.cronExpression}
                   onChange={(e) => onCronChange(e.target.value)}
-                  placeholder="0 2 * * * (daily at 02:00)"
+                  placeholder={t('schedules.form.cronPlaceholder')}
                 />
                 <div className="cron-presets">
-                  <button className="btn-secondary btn-small" onClick={() => onCronChange('0 2 * * *')}>Daily 02:00</button>
-                  <button className="btn-secondary btn-small" onClick={() => onCronChange('0 2 * * 0')}>Weekly Sun 02:00</button>
-                  <button className="btn-secondary btn-small" onClick={() => onCronChange('0 */6 * * *')}>Every 6 hours</button>
+                  <button className="btn-secondary btn-small" onClick={() => onCronChange('0 2 * * *')}>{t('schedules.form.presetDaily')}</button>
+                  <button className="btn-secondary btn-small" onClick={() => onCronChange('0 2 * * 0')}>{t('schedules.form.presetWeekly')}</button>
+                  <button className="btn-secondary btn-small" onClick={() => onCronChange('0 */6 * * *')}>{t('schedules.form.preset6Hours')}</button>
                 </div>
                 {scheduleForm.cronExpression.trim() === '' ? null : cronValid === true ? (
-                  <p className="field-hint cron-valid">Valid cron expression.</p>
+                  <p className="field-hint cron-valid">{t('schedules.form.cronValid')}</p>
                 ) : cronValid === false ? (
-                  <p className="field-hint cron-invalid">Invalid cron expression.</p>
+                  <p className="field-hint cron-invalid">{t('schedules.form.cronInvalid')}</p>
                 ) : null}
                 <div className="schedule-builder-row">
                   <button type="button" className="btn-secondary btn-small" onClick={toggleAdvancedCron}>
-                    Use simple schedule picker
+                    {t('schedules.form.useSimple')}
                   </button>
                 </div>
               </div>
@@ -711,12 +720,12 @@ function Schedules() {
           </div>
 
           <div className="setting-item">
-            <label>Source disk:</label>
+            <label>{t('schedules.form.sourceDisk')}</label>
             <select
               value={scheduleForm.sourceDiskIndex}
               onChange={(e) => selectScheduleDisk(parseInt(e.target.value))}
             >
-              <option value={-1} disabled>Select a disk…</option>
+              <option value={-1} disabled>{t('schedules.form.selectDisk')}</option>
               {disks.map((disk) => (
                 <option key={disk.index} value={disk.index}>
                   {disk.model} ({formatSize(disk.size)})
@@ -727,7 +736,7 @@ function Schedules() {
 
           {scheduleForm.sourceDiskIndex >= 0 && (
             <div className="setting-item">
-              <label>Partitions:</label>
+              <label>{t('schedules.form.partitions')}</label>
               <div className="partition-list">
                 {disks
                   .find((d) => d.index === scheduleForm.sourceDiskIndex)
@@ -739,7 +748,7 @@ function Schedules() {
                         onChange={() => toggleSchedulePartition(partition.partitionIndex)}
                       />
                       <span className="partition-info">
-                        {partition.driveLetter ? `${partition.driveLetter}:` : `Partition ${partition.partitionIndex}`}
+                        {partition.driveLetter ? `${partition.driveLetter}:` : t('schedules.form.partition', { index: partition.partitionIndex })}
                         {' - '}
                         {partition.label}
                         {' ('}
@@ -753,53 +762,55 @@ function Schedules() {
           )}
 
           <div className="setting-item">
-            <label>Destination:</label>
+            <label>{t('schedules.form.destination')}</label>
             <div className="path-input">
               <input
                 type="text"
                 value={scheduleForm.destinationPath}
                 onChange={(e) => setScheduleForm({ ...scheduleForm, destinationPath: e.target.value })}
-                placeholder='Local folder, network share (\\\\server\\share or smb://), s3:// or sftp://'
+                placeholder={t('schedules.form.destinationPlaceholder')}
               />
-              <button onClick={() => void handleScheduleDir()}>Browse</button>
+              <button onClick={() => void handleScheduleDir()}>{t('schedules.form.browse')}</button>
             </div>
             <p className="field-hint">
-              Network shares (UNC <code>\\server\share</code> or <code>smb://server/share</code>) work as destinations
-              for scheduled backups. Cloud locations (<code>s3://</code>, <code>sftp://</code>) are supported too.
+              {t('schedules.form.networkHintBefore')}<code>\\server\share</code>
+              {t('schedules.form.networkHintMiddle')}<code>smb://server/share</code>
+              {t('schedules.form.networkHintCloud')}<code>s3://</code>, <code>sftp://</code>
+              {t('schedules.form.networkHintAfter')}
             </p>
           </div>
 
           <div className="setting-item">
-            <label>Compression Level:</label>
+            <label>{t('schedules.form.compressionLevel')}</label>
             <select
               value={scheduleForm.compressionLevel}
               onChange={(e) =>
                 setScheduleForm({ ...scheduleForm, compressionLevel: parseInt(e.target.value) })
               }
             >
-              <option value={0}>None — fastest, no compression</option>
-              <option value={1}>Fast — ~200 MB/s, light compression</option>
-              <option value={3}>Balanced — ~100 MB/s, good ratio (default)</option>
-              <option value={6}>Best — ~40 MB/s, high compression</option>
-              <option value={9}>Maximum — ~15 MB/s, smallest size</option>
+              <option value={0}>{t('schedules.form.compression0')}</option>
+              <option value={1}>{t('schedules.form.compression1')}</option>
+              <option value={3}>{t('schedules.form.compression3')}</option>
+              <option value={6}>{t('schedules.form.compression6')}</option>
+              <option value={9}>{t('schedules.form.compression9')}</option>
             </select>
           </div>
 
           <div className="setting-item">
-            <label>Compression Method:</label>
+            <label>{t('schedules.form.compressionMethod')}</label>
             <select
               value={scheduleForm.compressionType}
               onChange={(e) =>
                 setScheduleForm({ ...scheduleForm, compressionType: e.target.value as 'deflate' | 'zstd' })
               }
             >
-              <option value="zstd">Zstandard (zstd)</option>
-              <option value="deflate">Deflate (zlib)</option>
+              <option value="zstd">{t('schedules.form.methodZstd')}</option>
+              <option value="deflate">{t('schedules.form.methodDeflate')}</option>
             </select>
           </div>
 
           <div className="setting-item">
-            <label>Compression Threads:</label>
+            <label>{t('schedules.form.compressionThreads')}</label>
             <input
               type="number"
               min={0}
@@ -809,30 +820,29 @@ function Schedules() {
                 setScheduleForm({ ...scheduleForm, compressionThreads: Math.max(0, parseInt(e.target.value) || 0) })
               }
             />
-            <p className="field-hint">1+ parallelizes compression across worker threads (0 disables).</p>
+            <p className="field-hint">{t('schedules.form.threadsHint')}</p>
           </div>
 
           <details className="advanced-options">
-            <summary>Advanced options</summary>
+            <summary>{t('schedules.form.advanced')}</summary>
             <div className="setting-item">
-              <label>Overlapping read lanes (experimental):</label>
+              <label>{t('schedules.form.readLanes')}</label>
               <select
                 value={scheduleForm.readLanes}
                 onChange={(e) => setScheduleForm({ ...scheduleForm, readLanes: parseInt(e.target.value) })}
               >
-                <option value={1}>1 - one read at a time (default)</option>
-                <option value={2}>2 - two reads in flight</option>
-                <option value={4}>4 - four reads in flight</option>
-                <option value={8}>8 - eight reads in flight</option>
+                <option value={1}>{t('schedules.form.lane1')}</option>
+                <option value={2}>{t('schedules.form.lane2')}</option>
+                <option value={4}>{t('schedules.form.lane4')}</option>
+                <option value={8}>{t('schedules.form.lane8')}</option>
               </select>
               <p className="field-hint">
-                Keeps several source reads in flight while frames are still written in order. Opt-in
-                until someone outside this project has measured it; values above 4 mostly queue.
+                {t('schedules.form.lanesHint')}
               </p>
             </div>
 
             <div className="setting-item">
-              <label>VSS snapshot consistency:</label>
+              <label>{t('schedules.form.vss')}</label>
               <select
                 value={scheduleForm.vssConsistency}
                 onChange={(e) =>
@@ -842,12 +852,11 @@ function Schedules() {
                   })
                 }
               >
-                <option value="application">Application-consistent (default, coordinates with writers)</option>
-                <option value="crash">Crash-consistent (faster, skips writer coordination)</option>
+                <option value="application">{t('schedules.form.vssApplication')}</option>
+                <option value="crash">{t('schedules.form.vssCrash')}</option>
               </select>
               <p className="field-hint">
-                Crash-consistent snapshots skip VSS writer coordination and can be faster, but are not
-                application-consistent for VSS-aware apps. Advanced option.
+                {t('schedules.form.vssHint')}
               </p>
             </div>
           </details>
@@ -859,7 +868,7 @@ function Schedules() {
                 checked={scheduleForm.incremental}
                 onChange={(e) => setScheduleForm({ ...scheduleForm, incremental: e.target.checked })}
               />
-              Incremental backup (only changed blocks; falls back to full if no image exists)
+              {t('schedules.form.incremental')}
             </label>
           </div>
 
@@ -872,12 +881,10 @@ function Schedules() {
                   setScheduleForm({ ...scheduleForm, allowInconsistentCapture: e.target.checked })
                 }
               />
-              Back up without a snapshot when Windows cannot freeze a volume
+              {t('schedules.form.allowInconsistent')}
             </label>
             <p className="field-hint" style={{ marginTop: 4 }}>
-              Only for drives that cannot take a shadow copy, such as some USB flash drives.
-              The image is read live and has no single point in time, so files can change while
-              it is being captured. Leave this off unless the snapshot reliably fails on this drive.
+              {t('schedules.form.inconsistentHint')}
             </p>
           </div>
 
@@ -888,14 +895,11 @@ function Schedules() {
                 checked={scheduleForm.unattended}
                 onChange={(e) => setScheduleForm({ ...scheduleForm, unattended: e.target.checked })}
               />
-              Run unattended (registers a Windows Task — no UAC prompt, runs even when the app is closed)
+              {t('schedules.form.unattended')}
             </label>
             {scheduleForm.unattended && (
               <p className="field-hint" style={{ marginTop: 4 }}>
-                Registers a Windows Task Scheduler entry for this schedule. The task
-                runs as the current user with highest privileges. For incremental
-                backups, the newest image in the destination is resolved automatically
-                at each run.
+                {t('schedules.form.unattendedHint')}
               </p>
             )}
           </div>
@@ -907,12 +911,12 @@ function Schedules() {
                 checked={scheduleForm.verificationEnabled}
                 onChange={(e) => setScheduleForm({ ...scheduleForm, verificationEnabled: e.target.checked })}
               />
-              Verify backup after completion
+              {t('schedules.form.verify')}
             </label>
           </div>
 
           <div className="setting-item">
-            <label>Automatic retries on failure:</label>
+            <label>{t('schedules.form.retries')}</label>
             <input
               type="number"
               min={0}
@@ -922,11 +926,11 @@ function Schedules() {
                 setScheduleForm({ ...scheduleForm, maxRetries: Math.max(0, parseInt(e.target.value) || 0) })
               }
             />
-            <p className="field-hint">Number of retries with backoff (0 = fail immediately, alert once).</p>
+            <p className="field-hint">{t('schedules.form.retriesHint')}</p>
           </div>
 
           <div className="setting-item">
-            <label>Retry delay (minutes):</label>
+            <label>{t('schedules.form.retryDelay')}</label>
             <input
               type="number"
               min={1}
@@ -936,7 +940,7 @@ function Schedules() {
                 setScheduleForm({ ...scheduleForm, retryDelayMinutes: Math.max(1, parseInt(e.target.value) || 1) })
               }
             />
-            <p className="field-hint">Base delay between attempts; doubles on each retry.</p>
+            <p className="field-hint">{t('schedules.form.retryDelayHint')}</p>
           </div>
 
           <div className="setting-item">
@@ -948,16 +952,15 @@ function Schedules() {
                   setScheduleForm({ ...scheduleForm, retentionApplied: e.target.checked })
                 }
               />
-              Apply a retention policy after each run
+              {t('schedules.form.retention')}
             </label>
             <p className="field-hint">
-              Enable per-schedule pruning. When off, only the global Settings → auto-cleanup
-              applies (currently {defaults.autoCleanup ? 'enabled' : 'disabled'}).
+              {t('schedules.form.retentionHint', { state: defaults.autoCleanup ? t('schedules.common.enabled') : t('schedules.common.disabled') })}
             </p>
             {scheduleForm.retentionApplied && (
               <div className="retention-fields">
                 <label>
-                  Keep full chains:
+                  {t('schedules.form.keepFull')}
                   <input
                     type="number"
                     min={1}
@@ -972,7 +975,7 @@ function Schedules() {
                   />
                 </label>
                 <label>
-                  Deltas per full chain:
+                  {t('schedules.form.deltasPerFull')}
                   <input
                     type="number"
                     min={0}
@@ -987,7 +990,7 @@ function Schedules() {
                   />
                 </label>
                 <label>
-                  Always keep newest (days):
+                  {t('schedules.form.keepDays')}
                   <input
                     type="number"
                     min={0}
@@ -1006,19 +1009,19 @@ function Schedules() {
           </div>
 
           <div className="setting-item">
-            <label>Encryption Passphrase:</label>
+            <label>{t('schedules.form.passphrase')}</label>
             <PassphraseInput
               mode="create"
               value={scheduleForm.passphrase}
               onChange={(v) => setScheduleForm({ ...scheduleForm, passphrase: v })}
               confirmValue={scheduleForm.passphraseConfirm}
               onConfirmChange={(v) => setScheduleForm({ ...scheduleForm, passphraseConfirm: v })}
-              placeholder="Leave empty for no encryption"
-              ariaLabel="Encryption passphrase"
-              confirmAriaLabel="Confirm encryption passphrase"
+              placeholder={t('schedules.form.passphrasePlaceholder')}
+              ariaLabel={t('schedules.form.passphraseAria')}
+              confirmAriaLabel={t('schedules.form.passphraseConfirmAria')}
             />
             <p className="field-hint">
-              AES-256-GCM per-block. Required to verify or restore this backup. Stored in your settings file.
+              {t('schedules.form.passphraseHint')}
             </p>
           </div>
 
@@ -1029,9 +1032,9 @@ function Schedules() {
           )}
 
           <div className="wizard-actions">
-            <button className="btn-secondary" onClick={closeScheduleForm}>Cancel</button>
+            <button className="btn-secondary" onClick={closeScheduleForm}>{t('schedules.action.cancel')}</button>
             <button className="btn-primary" onClick={() => void handleScheduleSave()}>
-              {editingId ? 'Save Changes' : 'Add Scheduled Backup'}
+              {editingId ? t('schedules.action.saveChanges') : t('schedules.action.addScheduled')}
             </button>
           </div>
         </div>
@@ -1040,7 +1043,7 @@ function Schedules() {
       {!scheduleForm && (
         <div className="schedule-add">
           <button className="btn-secondary" onClick={openNewSchedule}>
-            Add Scheduled Backup
+            {t('schedules.action.addScheduled')}
           </button>
         </div>
       )}
