@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
 import { PassphraseInput } from './PassphraseInput';
+import { useI18n } from '../lib/i18n/I18nProvider';
+import { type MessageKey } from '../lib/i18n/catalog';
+
+type FileBackupTranslator = (key: MessageKey, params?: Record<string, string | number>) => string;
 
 /**
  * GUI for the headless file-backup engine. Everything that changes data is an
@@ -60,24 +64,29 @@ interface MirrorLike {
   problems?: string[];
 }
 
-function mirrorLines(report: MirrorLike): string[] {
-  const lines = [
-    `${report.dryRun ? 'Mirror plan' : 'Mirror result'}: ${report.added?.length ?? 0} added, ` +
-      `${report.changed?.length ?? 0} changed, ${report.deleted?.length ?? 0} planned removal(s), ` +
-      `${report.replaced?.length ?? 0} replaced.`
-  ];
-  if (!report.applied) lines.push('The destination was not changed.');
+function mirrorLines(report: MirrorLike, t: FileBackupTranslator): string[] {
+  const params = {
+    added: report.added?.length ?? 0,
+    changed: report.changed?.length ?? 0,
+    deleted: report.deleted?.length ?? 0,
+    replaced: report.replaced?.length ?? 0
+  };
+  const lines = [t(report.dryRun ? 'fileBackup.mirror.headPlan' : 'fileBackup.mirror.headResult', params)];
+  if (!report.applied) lines.push(t('fileBackup.mirror.notApplied'));
   if (report.quarantined && report.quarantined > 0) {
-    lines.push(`${report.quarantined} item(s) moved into quarantine.`);
+    lines.push(t('fileBackup.mirror.quarantined', { count: report.quarantined }));
   }
   if (report.confirmationRequired) {
-    lines.push('Deletion threshold exceeded — tick the large-deletion confirmation to apply it.');
+    lines.push(t('fileBackup.mirror.confirmation'));
   }
-  for (const problem of report.problems ?? []) lines.push(`Problem: ${problem}`);
+  for (const problem of report.problems ?? []) {
+    lines.push(t('fileBackup.mirror.problem', { problem }));
+  }
   return lines;
 }
 
 function FileBackupView() {
+  const { t } = useI18n();
   const [repo, setRepo] = useState('');
   const [passphrase, setPassphrase] = useState('');
   const [keyfile, setKeyfile] = useState('');
@@ -106,17 +115,17 @@ function FileBackupView() {
   });
 
   const requireRepo = (): string => {
-    if (!repo.trim()) throw new Error('Choose the repository first.');
+    if (!repo.trim()) throw new Error(t('fileBackup.error.chooseRepository'));
     return repo.trim();
   };
 
   const requireSnapshot = (): string => {
-    if (!snapshotId.trim()) throw new Error('Choose a version first — refresh the list or paste its ID.');
+    if (!snapshotId.trim()) throw new Error(t('fileBackup.error.chooseVersion'));
     return snapshotId.trim();
   };
 
   const requireMirrorTarget = (): string => {
-    if (!mirrorTarget.trim()) throw new Error('Choose a mirror destination first.');
+    if (!mirrorTarget.trim()) throw new Error(t('fileBackup.error.chooseMirror'));
     return mirrorTarget.trim();
   };
 
@@ -136,17 +145,17 @@ function FileBackupView() {
     try {
       if (kind === 'source-file' || kind === 'keyfile') {
         const picked = await window.electronAPI.selectFile({
-          title: kind === 'keyfile' ? 'Choose the repository keyfile' : 'Choose a file to back up'
+          title: kind === 'keyfile' ? t('fileBackup.picker.keyfile') : t('fileBackup.picker.sourceFile')
         });
         if (!picked) return;
         if (kind === 'keyfile') setKeyfile(picked);
         else setSources((prev) => (prev.includes(picked) ? prev : [...prev, picked]));
       } else {
         const titles: Record<string, string> = {
-          repo: 'Choose an OPBS repository',
-          'source-dir': 'Choose a folder to back up',
-          restore: 'Choose where to restore the files',
-          mirror: 'Choose the mirror destination'
+          repo: t('fileBackup.picker.repo'),
+          'source-dir': t('fileBackup.picker.sourceDir'),
+          restore: t('fileBackup.picker.restore'),
+          mirror: t('fileBackup.picker.mirror')
         };
         const picked = await window.electronAPI.selectDirectory({ title: titles[kind] });
         if (!picked) return;
@@ -156,20 +165,30 @@ function FileBackupView() {
         else setMirrorTarget(picked);
       }
     } catch (error) {
-      setNotice({ kind: 'error', text: `Could not open the picker: ${error instanceof Error ? error.message : String(error)}` });
+      setNotice({
+        kind: 'error',
+        text: t('fileBackup.error.pickerFailed', {
+          error: error instanceof Error ? error.message : String(error)
+        })
+      });
     }
   };
 
   const refreshVersions = async (silent: boolean): Promise<void> => {
     const res = await window.electronAPI.filesList({ repo: requireRepo() });
-    if (!res.ok) throw new Error(res.error ?? 'Could not read the file versions.');
+    if (!res.ok) throw new Error(res.error ?? t('fileBackup.error.readVersionsFailed'));
     setSnapshots(res.snapshots);
-    if (!silent) setNotice({ kind: 'ok', text: `${res.snapshots.length} file version(s) found.` });
+    if (!silent) {
+      setNotice({
+        kind: 'ok',
+        text: t('fileBackup.notice.versionsFound', { count: res.snapshots.length })
+      });
+    }
   };
 
   const runBackup = async (preview: boolean) => {
     const repoDir = requireRepo();
-    if (sources.length === 0) throw new Error('Add at least one folder or file to back up.');
+    if (sources.length === 0) throw new Error(t('fileBackup.error.addSource'));
     const config = {
       type: 'backup-files' as const,
       sources,
@@ -195,7 +214,7 @@ function FileBackupView() {
       confirmDeletes,
       deletions: allowDeletes ? 'quarantine' : 'off'
     });
-    if (!res.ok) throw new Error(res.error ?? 'The file backup did not finish.');
+    if (!res.ok) throw new Error(res.error ?? t('fileBackup.error.backupFailed'));
 
     if (!preview) {
       const list = await window.electronAPI.filesList({ repo: repoDir });
@@ -204,12 +223,19 @@ function FileBackupView() {
     }
     const stats = res.manifest?.stats;
     const details = [...(res.warnings ?? [])];
-    if (res.mirror) details.push(...mirrorLines(res.mirror));
+    if (res.mirror) details.push(...mirrorLines(res.mirror, t));
     setNotice({
       kind: 'ok',
       text: preview
-        ? `Preview only — nothing was written. ${stats?.files ?? 0} file(s), ${formatBytes(stats?.logicalBytes)} would be captured.`
-        : `Version ${res.snapshotId ?? ''} saved. ${stats?.files ?? 0} file(s), ${formatBytes(stats?.logicalBytes)} captured.`,
+        ? t('fileBackup.notice.preview', {
+            count: stats?.files ?? 0,
+            size: formatBytes(stats?.logicalBytes)
+          })
+        : t('fileBackup.notice.saved', {
+            id: res.snapshotId ?? '',
+            count: stats?.files ?? 0,
+            size: formatBytes(stats?.logicalBytes)
+          }),
       details: details.length > 0 ? details : undefined
     });
   };
@@ -223,21 +249,23 @@ function FileBackupView() {
     });
     const details = res.problems.map((problem) => `${problem.kind}: ${problem.detail}`);
     if (!res.ok && details.length === 0) {
-      details.push(res.error ?? 'Verification failed.');
+      details.push(res.error ?? t('fileBackup.error.verificationFailed'));
     }
     setNotice({
       kind: res.ok && details.length === 0 ? 'ok' : 'error',
       text:
         res.ok && details.length === 0
-          ? `Checked ${res.snapshots.length} file version(s); signatures ${res.signaturesVerified ? 'verified' : 'not verified'}.`
-          : 'Verification reported problems.',
+          ? res.signaturesVerified
+            ? t('fileBackup.notice.verifyOkVerified', { count: res.snapshots.length })
+            : t('fileBackup.notice.verifyOkUnverified', { count: res.snapshots.length })
+          : t('fileBackup.notice.verifyProblems'),
       details: details.length > 0 ? details : undefined
     });
   };
 
   const runRestore = async () => {
     const target = restoreTarget.trim();
-    if (!target) throw new Error('Choose where to restore the files first.');
+    if (!target) throw new Error(t('fileBackup.error.chooseRestoreTarget'));
     const res = await window.electronAPI.filesRestore({
       repo: requireRepo(),
       id: requireSnapshot(),
@@ -246,16 +274,26 @@ function FileBackupView() {
       overwrite,
       ...keyOpts()
     });
-    if (!res.ok) throw new Error(res.error ?? 'The restore did not finish.');
+    if (!res.ok) throw new Error(res.error ?? t('fileBackup.error.restoreFailed'));
     const details = [
-      ...(res.skipped ?? []).map((item) => `Skipped ${item.path}: ${item.reason}`),
+      ...(res.skipped ?? []).map((item) =>
+        t('fileBackup.restore.skipped', { path: item.path, reason: item.reason })
+      ),
       ...(res.warnings ?? [])
     ];
+    const handling =
+      overwrite === 'skip'
+        ? t('fileBackup.restore.handlingSkip')
+        : overwrite === 'replace'
+          ? t('fileBackup.restore.handlingReplace')
+          : t('fileBackup.restore.handlingRename');
     setNotice({
       kind: 'ok',
-      text: `Restored ${res.restored?.length ?? 0} item(s) to ${res.target ?? target}. Existing files were ${
-        overwrite === 'skip' ? 'left alone' : overwrite === 'replace' ? 'replaced' : 'kept under a new name'
-      }.`,
+      text: t('fileBackup.notice.restored', {
+        count: res.restored?.length ?? 0,
+        target: res.target ?? target,
+        handling
+      }),
       details: details.length > 0 ? details : undefined
     });
   };
@@ -267,13 +305,19 @@ function FileBackupView() {
       apply,
       ...keyOpts()
     });
-    if (!res.ok) throw new Error(res.error ?? 'The cleanup did not finish.');
+    if (!res.ok) throw new Error(res.error ?? t('fileBackup.error.cleanupFailed'));
     const details = (res.eligible ?? []).map((entry) => `${entry.id}: ${entry.reason}`);
     setNotice({
       kind: 'ok',
       text: apply
-        ? `Removed ${res.removed?.length ?? 0} expired version(s) and collected ${res.chunksRemoved ?? 0} chunk(s).`
-        : `Cleanup plan: ${res.eligible?.length ?? 0} version(s) eligible, ${res.skipped?.length ?? 0} kept. Nothing was removed.`,
+        ? t('fileBackup.notice.pruned', {
+            count: res.removed?.length ?? 0,
+            chunks: res.chunksRemoved ?? 0
+          })
+        : t('fileBackup.notice.prunePlan', {
+            eligible: res.eligible?.length ?? 0,
+            kept: res.skipped?.length ?? 0
+          }),
       details: details.length > 0 ? details : undefined
     });
   };
@@ -289,11 +333,11 @@ function FileBackupView() {
       deletions: allowDeletes ? 'quarantine' : 'off',
       ...keyOpts()
     });
-    if (!res.ok) throw new Error(res.error ?? 'The mirror plan was refused.');
+    if (!res.ok) throw new Error(res.error ?? t('fileBackup.error.mirrorRefused'));
     setNotice({
       kind: res.problems && res.problems.length > 0 ? 'error' : 'ok',
-      text: apply ? 'The mirror ran. See the details below.' : 'This is a plan only — the destination was not changed.',
-      details: mirrorLines(res)
+      text: apply ? t('fileBackup.notice.mirrorRan') : t('fileBackup.notice.mirrorPlan'),
+      details: mirrorLines(res, t)
     });
   };
 
@@ -302,12 +346,8 @@ function FileBackupView() {
   return (
     <div className="file-backup-view">
       <div className="wizard-header">
-        <h1>Files &amp; folders</h1>
-        <p className="field-hint">
-          Keep dated, encrypted versions of chosen files and folders inside an OPBS repository. A version is
-          separate from a disk image and restoring it never changes your originals. This page reads files as
-          they are — it does not use VSS, watch for changes, or sync two folders in both directions.
-        </p>
+        <h1>{t('fileBackup.title')}</h1>
+        <p className="field-hint">{t('fileBackup.intro')}</p>
       </div>
 
       {notice && (
@@ -324,70 +364,65 @@ function FileBackupView() {
       )}
 
       <div className="settings-section">
-        <h2>Repository &amp; key</h2>
-        <p className="field-hint">
-          Pick an existing OPBS repository. Leave both key fields empty if its automatic keyfile is available;
-          otherwise enter the passphrase or choose the keyfile.
-        </p>
+        <h2>{t('fileBackup.repo.title')}</h2>
+        <p className="field-hint">{t('fileBackup.repo.hint')}</p>
         <div className="setting-item">
-          <label>Repository folder:</label>
+          <label>{t('fileBackup.repo.folder')}</label>
           <div className="file-backup-inline">
             <input
               type="text"
               value={repo}
               onChange={(event) => setRepo(event.target.value)}
               placeholder="D:\\OPBS-REPO"
-              aria-label="Repository folder"
+              aria-label={t('fileBackup.repo.folderAria')}
             />
             <button className="btn-secondary btn-small" onClick={() => void choose('repo')} disabled={busy !== null}>
-              Browse…
+              {t('fileBackup.browse')}
             </button>
           </div>
         </div>
         <div className="setting-item">
-          <label>Repository passphrase (optional):</label>
+          <label>{t('fileBackup.repo.passphrase')}</label>
           <PassphraseInput
             value={passphrase}
             onChange={setPassphrase}
-            ariaLabel="Repository passphrase for file backups"
-            placeholder="Leave empty for the automatic keyfile"
+            ariaLabel={t('fileBackup.repo.passphraseAria')}
+            placeholder={t('fileBackup.repo.passphrasePlaceholder')}
             disabled={busy !== null}
           />
         </div>
         <div className="setting-item">
-          <label>Or a keyfile (optional):</label>
+          <label>{t('fileBackup.repo.keyfile')}</label>
           <div className="file-backup-inline">
             <input
               type="text"
               value={keyfile}
               onChange={(event) => setKeyfile(event.target.value)}
               placeholder="C:\\keys\\opbs.key"
-              aria-label="Repository keyfile"
+              aria-label={t('fileBackup.repo.keyfileAria')}
             />
             <button className="btn-secondary btn-small" onClick={() => void choose('keyfile')} disabled={busy !== null}>
-              Browse…
+              {t('fileBackup.browse')}
             </button>
           </div>
         </div>
       </div>
 
       <div className="settings-section">
-        <h2>Create a version</h2>
-        <p className="field-hint">
-          Add the folders or files you want to keep. Preview first if you are unsure — a preview writes nothing.
-        </p>
+        <h2>{t('fileBackup.create.title')}</h2>
+        <p className="field-hint">{t('fileBackup.create.hint')}</p>
         <div className="setting-item">
-          <label>Sources:</label>
+          <label>{t('fileBackup.create.sources')}</label>
           <div className="wizard-actions">
             <button className="btn-secondary btn-small" onClick={() => void choose('source-dir')} disabled={busy !== null}>
-              Add folder
+              {t('fileBackup.create.addFolder')}
             </button>
             <button className="btn-secondary btn-small" onClick={() => void choose('source-file')} disabled={busy !== null}>
-              Add file
+              {t('fileBackup.create.addFile')}
             </button>
           </div>
           {sources.length === 0 ? (
-            <p className="field-hint">No sources added yet.</p>
+            <p className="field-hint">{t('fileBackup.create.noSources')}</p>
           ) : (
             <ul className="file-backup-sources">
               {sources.map((source) => (
@@ -398,7 +433,7 @@ function FileBackupView() {
                     onClick={() => setSources((prev) => prev.filter((item) => item !== source))}
                     disabled={busy !== null}
                   >
-                    Remove
+                    {t('fileBackup.create.remove')}
                   </button>
                 </li>
               ))}
@@ -406,13 +441,13 @@ function FileBackupView() {
           )}
         </div>
         <div className="setting-item">
-          <label>Exclude patterns (one per line, optional):</label>
+          <label>{t('fileBackup.create.excludes')}</label>
           <textarea
             rows={3}
             value={excludesText}
             onChange={(event) => setExcludesText(event.target.value)}
             placeholder={'**\\node_modules\\**\n**\\*.tmp'}
-            aria-label="Exclude patterns"
+            aria-label={t('fileBackup.create.excludesAria')}
           />
         </div>
         <div className="wizard-actions">
@@ -421,14 +456,14 @@ function FileBackupView() {
             onClick={() => void perform('preview', () => runBackup(true))}
             disabled={busy !== null}
           >
-            {busy === 'preview' ? 'Preparing preview…' : 'Preview — write nothing'}
+            {busy === 'preview' ? t('fileBackup.create.previewBusy') : t('fileBackup.create.preview')}
           </button>
           <button
             className="btn-primary"
             onClick={() => void perform('create', () => runBackup(false))}
             disabled={busy !== null}
           >
-            {busy === 'create' ? 'Saving version…' : 'Save a version'}
+            {busy === 'create' ? t('fileBackup.create.saving') : t('fileBackup.create.save')}
           </button>
         </div>
         {progress && (busy === 'preview' || busy === 'create') && (
@@ -443,39 +478,39 @@ function FileBackupView() {
       </div>
 
       <div className="settings-section">
-        <h2>Saved versions</h2>
-        <p className="field-hint">Refresh to see the versions in this repository, then pick one to restore, verify, mirror or clean up.</p>
+        <h2>{t('fileBackup.versions.title')}</h2>
+        <p className="field-hint">{t('fileBackup.versions.hint')}</p>
         <div className="wizard-actions">
           <button
             className="btn-secondary btn-small"
             onClick={() => void perform('list', () => refreshVersions(false))}
             disabled={busy !== null}
           >
-            {busy === 'list' ? 'Refreshing…' : 'Refresh versions'}
+            {busy === 'list' ? t('fileBackup.versions.refreshing') : t('fileBackup.versions.refresh')}
           </button>
           <label className="checkbox-label">
             <input type="checkbox" checked={fastVerify} onChange={(event) => setFastVerify(event.target.checked)} />
-            Quick verify (sizes only)
+            {t('fileBackup.versions.quickVerify')}
           </label>
           <button
             className="btn-secondary btn-small"
             onClick={() => void perform('verify', runVerify)}
             disabled={busy !== null}
           >
-            {busy === 'verify' ? 'Verifying…' : 'Verify versions'}
+            {busy === 'verify' ? t('fileBackup.versions.verifying') : t('fileBackup.versions.verify')}
           </button>
         </div>
         {snapshots.length === 0 ? (
-          <p className="field-hint">No versions listed yet. Save a version, or refresh the list.</p>
+          <p className="field-hint">{t('fileBackup.versions.empty')}</p>
         ) : (
           <table className="data-table">
             <thead>
               <tr>
-                <th>Version</th>
-                <th>Saved</th>
-                <th>Files</th>
-                <th>Size</th>
-                <th>Locked until</th>
+                <th>{t('fileBackup.versions.table.version')}</th>
+                <th>{t('fileBackup.versions.table.saved')}</th>
+                <th>{t('fileBackup.versions.table.files')}</th>
+                <th>{t('fileBackup.versions.table.size')}</th>
+                <th>{t('fileBackup.versions.table.lockedUntil')}</th>
                 <th />
               </tr>
             </thead>
@@ -489,7 +524,7 @@ function FileBackupView() {
                   <td>{snapshot.lockUntil ? formatWhen(snapshot.lockUntil) : '—'}</td>
                   <td>
                     <button className="btn-secondary btn-small" onClick={() => setSnapshotId(snapshot.id)}>
-                      Use this version
+                      {t('fileBackup.versions.use')}
                     </button>
                   </td>
                 </tr>
@@ -498,51 +533,51 @@ function FileBackupView() {
           </table>
         )}
         <div className="setting-item">
-          <label>Selected version ID:</label>
+          <label>{t('fileBackup.versions.selected')}</label>
           <input
             type="text"
             value={snapshotId}
             onChange={(event) => setSnapshotId(event.target.value)}
-            placeholder="Paste an ID, or use one from the list"
-            aria-label="Selected file version ID"
+            placeholder={t('fileBackup.versions.selectedPlaceholder')}
+            aria-label={t('fileBackup.versions.selectedAria')}
           />
         </div>
       </div>
 
       <div className="settings-section">
-        <h2>Restore a version</h2>
-        <p className="field-hint">Restores into a folder you choose. Nothing outside that folder is touched.</p>
+        <h2>{t('fileBackup.restore.title')}</h2>
+        <p className="field-hint">{t('fileBackup.restore.hint')}</p>
         <div className="setting-item">
-          <label>Restore into:</label>
+          <label>{t('fileBackup.restore.into')}</label>
           <div className="file-backup-inline">
             <input
               type="text"
               value={restoreTarget}
               onChange={(event) => setRestoreTarget(event.target.value)}
               placeholder="E:\\Restored"
-              aria-label="Restore destination"
+              aria-label={t('fileBackup.restore.targetAria')}
             />
             <button className="btn-secondary btn-small" onClick={() => void choose('restore')} disabled={busy !== null}>
-              Browse…
+              {t('fileBackup.browse')}
             </button>
           </div>
         </div>
         <div className="setting-item">
-          <label>If a file already exists:</label>
+          <label>{t('fileBackup.restore.ifExists')}</label>
           <select value={overwrite} onChange={(event) => setOverwrite(event.target.value as typeof overwrite)}>
-            <option value="skip">Skip it (default)</option>
-            <option value="rename">Save under a new name</option>
-            <option value="replace">Replace it</option>
+            <option value="skip">{t('fileBackup.restore.skip')}</option>
+            <option value="rename">{t('fileBackup.restore.rename')}</option>
+            <option value="replace">{t('fileBackup.restore.replace')}</option>
           </select>
         </div>
         <div className="setting-item">
-          <label>Only these paths (one pattern per line, optional):</label>
+          <label>{t('fileBackup.restore.include')}</label>
           <textarea
             rows={2}
             value={includeText}
             onChange={(event) => setIncludeText(event.target.value)}
             placeholder={'**\\*.docx\nDocuments\\**'}
-            aria-label="Paths to include in the restore"
+            aria-label={t('fileBackup.restore.includeAria')}
           />
         </div>
         <div className="wizard-actions">
@@ -551,45 +586,40 @@ function FileBackupView() {
             onClick={() => void perform('restore', runRestore)}
             disabled={busy !== null}
           >
-            {busy === 'restore' ? 'Restoring…' : 'Restore selected version'}
+            {busy === 'restore' ? t('fileBackup.restore.busy') : t('fileBackup.restore.submit')}
           </button>
         </div>
       </div>
 
       <div className="settings-section">
-        <h2>One-way mirror</h2>
-        <p className="field-hint">
-          Makes a destination folder match the selected version. Changes in the destination are never copied
-          back. Planning is the default; applying and removals are separate choices.
-        </p>
+        <h2>{t('fileBackup.mirror.title')}</h2>
+        <p className="field-hint">{t('fileBackup.mirror.hint')}</p>
         <div className="setting-item">
-          <label>Mirror destination:</label>
+          <label>{t('fileBackup.mirror.destination')}</label>
           <div className="file-backup-inline">
             <input
               type="text"
               value={mirrorTarget}
               onChange={(event) => setMirrorTarget(event.target.value)}
               placeholder="E:\\Mirror"
-              aria-label="Mirror destination"
+              aria-label={t('fileBackup.mirror.destinationAria')}
             />
             <button className="btn-secondary btn-small" onClick={() => void choose('mirror')} disabled={busy !== null}>
-              Browse…
+              {t('fileBackup.browse')}
             </button>
           </div>
-          <p className="field-hint">
-            Setting a destination here also adds a planned mirror to new versions created above.
-          </p>
+          <p className="field-hint">{t('fileBackup.mirror.destinationHint')}</p>
         </div>
         <div className="setting-item">
           <label className="checkbox-label">
             <input type="checkbox" checked={applyMirror} onChange={(event) => setApplyMirror(event.target.checked)} />
-            Apply the mirror after saving a version (default: plan only)
+            {t('fileBackup.mirror.applyAfter')}
           </label>
         </div>
         <div className="setting-item">
           <label className="checkbox-label">
             <input type="checkbox" checked={allowDeletes} onChange={(event) => setAllowDeletes(event.target.checked)} />
-            Allow removals — move removed destination items into quarantine
+            {t('fileBackup.mirror.allowRemovals')}
           </label>
         </div>
         <div className="setting-item">
@@ -599,9 +629,9 @@ function FileBackupView() {
               checked={confirmDeletes}
               onChange={(event) => setConfirmDeletes(event.target.checked)}
             />
-            I understand this run may move a large number of files into quarantine
+            {t('fileBackup.mirror.confirmRemovals')}
           </label>
-          <p className="field-hint">With removals turned off, a mirror that would delete anything is refused.</p>
+          <p className="field-hint">{t('fileBackup.mirror.removalsOffHint')}</p>
         </div>
         <div className="wizard-actions">
           <button
@@ -609,32 +639,29 @@ function FileBackupView() {
             onClick={() => void perform('mirror-plan', () => runMirror(false))}
             disabled={busy !== null}
           >
-            {busy === 'mirror-plan' ? 'Planning…' : 'Plan mirror — write nothing'}
+            {busy === 'mirror-plan' ? t('fileBackup.planning') : t('fileBackup.mirror.plan')}
           </button>
           <button
             className="btn-danger"
             onClick={() => void perform('mirror-apply', () => runMirror(true))}
             disabled={busy !== null}
           >
-            {busy === 'mirror-apply' ? 'Applying…' : 'Apply mirror'}
+            {busy === 'mirror-apply' ? t('fileBackup.mirror.applying') : t('fileBackup.mirror.apply')}
           </button>
         </div>
       </div>
 
       <div className="settings-section">
-        <h2>Cleanup</h2>
-        <p className="field-hint">
-          Expired versions can be removed after their lock ends. Planning shows what would go; removal is a
-          separate step and never touches a version still used as a mirror source.
-        </p>
+        <h2>{t('fileBackup.cleanup.title')}</h2>
+        <p className="field-hint">{t('fileBackup.cleanup.hint')}</p>
         <div className="setting-item">
-          <label>Keep at least this many recent versions:</label>
+          <label>{t('fileBackup.cleanup.keep')}</label>
           <input
             type="number"
             min={0}
             value={keep}
             onChange={(event) => setKeep(Number(event.target.value))}
-            aria-label="Versions to keep"
+            aria-label={t('fileBackup.cleanup.keepAria')}
           />
         </div>
         <div className="wizard-actions">
@@ -643,14 +670,14 @@ function FileBackupView() {
             onClick={() => void perform('prune-plan', () => runPrune(false))}
             disabled={busy !== null}
           >
-            {busy === 'prune-plan' ? 'Planning…' : 'Plan cleanup — remove nothing'}
+            {busy === 'prune-plan' ? t('fileBackup.planning') : t('fileBackup.cleanup.plan')}
           </button>
           <button
             className="btn-danger"
             onClick={() => void perform('prune-apply', () => runPrune(true))}
             disabled={busy !== null}
           >
-            {busy === 'prune-apply' ? 'Cleaning up…' : 'Apply cleanup'}
+            {busy === 'prune-apply' ? t('fileBackup.cleanup.busy') : t('fileBackup.cleanup.submit')}
           </button>
         </div>
       </div>
