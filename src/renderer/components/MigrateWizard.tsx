@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { PassphraseInput } from './PassphraseInput';
+import { useI18n } from '../lib/i18n/I18nProvider';
 
 type Step = 'source' | 'target' | 'plan' | 'options' | 'run' | 'done';
 const STEP_ORDER: Step[] = ['source', 'target', 'plan', 'options', 'run'];
@@ -31,6 +32,7 @@ function formatSize(bytes: number): string {
 }
 
 function MigrateWizard({ onComplete }: MigrateWizardProps) {
+  const { t } = useI18n();
   const [step, setStep] = useState<Step>('source');
   const [mode, setMode] = useState<'live' | 'image'>('live');
 
@@ -117,7 +119,7 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
         }
       } else {
         setProfiles([]);
-        setProfilesError(res.error ?? 'Could not list user profiles.');
+        setProfilesError(res.error ?? t('migrate.error.listProfiles'));
       }
     } catch (error: unknown) {
       setProfiles([]);
@@ -139,8 +141,8 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
 
   const pickImage = async (): Promise<void> => {
     const file = await window.electronAPI.selectFile({
-      title: 'Select backup image',
-      filters: [{ name: 'Backup images', extensions: ['opbs', 'mrimg', 'mrimgx'] }]
+      title: t('migrate.picker.imageTitle'),
+      filters: [{ name: t('migrate.picker.imageFilter'), extensions: ['opbs', 'mrimg', 'mrimgx'] }]
     });
     if (!file) return;
     setImagePath(file);
@@ -154,7 +156,7 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
       setImageInfo(info);
       const parts: ImagePartitionInfo[] = info?.partitions ?? [];
       if (parts.length > 0) setPartitionIndex(Number(parts[0].index ?? 0));
-      if (parts.length === 0) setImageError('No partitions found in this image.');
+      if (parts.length === 0) setImageError(t('migrate.error.noPartitions'));
     } catch (error: unknown) {
       setImageError(error instanceof Error ? error.message : String(error));
     } finally {
@@ -175,7 +177,7 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
       if (res.ok && res.plan) {
         setPlanResult(res);
       } else {
-        setPlanError(res.error ?? 'Planning failed.');
+        setPlanError(res.error ?? t('migrate.error.planningFailed'));
       }
     } catch (error: unknown) {
       setPlanError(error instanceof Error ? error.message : String(error));
@@ -233,7 +235,7 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
 
   const renderProfilePicker = (autoLoadLabel?: string) => (
     <div className="setting-item">
-      <label>User profile:</label>
+      <label>{t('migrate.profile.label')}</label>
       <div style={{ display: 'flex', gap: 8 }}>
         <select
           value={profile}
@@ -244,7 +246,7 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
           disabled={profilesLoading || profiles.length === 0}
           style={{ flex: 1 }}
         >
-          {profiles.length === 0 && <option value="">{profilesLoading ? 'Loading…' : 'No profiles loaded'}</option>}
+          {profiles.length === 0 && <option value="">{profilesLoading ? t('migrate.profile.loading') : t('migrate.profile.noneLoaded')}</option>}
           {profiles.map((name) => (
             <option key={name} value={name}>
               {name}
@@ -256,23 +258,20 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
           onClick={() => void loadProfiles(spec())}
           disabled={profilesLoading}
         >
-          {profilesLoading ? 'Loading…' : autoLoadLabel ?? 'Refresh'}
+          {profilesLoading ? t('migrate.profile.loading') : autoLoadLabel ?? t('migrate.profile.refresh')}
         </button>
       </div>
       {profilesError && <div className="error-message">{profilesError}</div>}
       {!profilesLoading && profiles.length === 0 && !profilesError && (
-        <p className="field-hint">No user profiles found under Users/.</p>
+        <p className="field-hint">{t('migrate.profile.noneFound')}</p>
       )}
     </div>
   );
 
   const renderSourceStep = () => (
     <div className="wizard-step">
-      <h2>Migration source</h2>
-      <p className="field-hint">
-        Choose where the user state comes from: the live system drive, or a backup
-        image (mounts the partition read-only, no elevation needed).
-      </p>
+      <h2>{t('migrate.source.title')}</h2>
+      <p className="field-hint">{t('migrate.source.hint')}</p>
 
       <div className="setting-item">
         <label className="checkbox-label">
@@ -284,7 +283,7 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
               resetPlan();
             }}
           />{' '}
-          This machine (live system drive)
+          {t('migrate.source.live')}
         </label>
         <label className="checkbox-label">
           <input
@@ -295,31 +294,31 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
               resetPlan();
             }}
           />{' '}
-          Backup image
+          {t('migrate.source.image')}
         </label>
       </div>
 
       {mode === 'image' && (
         <>
           <div className="setting-item">
-            <label>Image file:</label>
+            <label>{t('migrate.source.imageFile')}</label>
             <div className="path-input">
               <input
                 type="text"
                 value={imagePath}
                 readOnly
-                placeholder="Select an .opbs / .mrimg / .mrimgx image…"
+                placeholder={t('migrate.source.imagePlaceholder')}
               />
               <button onClick={() => void pickImage()} disabled={imageLoading}>
-                Browse
+                {t('migrate.browse')}
               </button>
             </div>
-            {imageLoading && <p className="field-hint">Reading image header…</p>}
+            {imageLoading && <p className="field-hint">{t('migrate.source.readingHeader')}</p>}
             {imageError && <div className="error-message">{imageError}</div>}
           </div>
           {(imageInfo?.partitions?.length ?? 0) > 0 && (
             <div className="setting-item">
-              <label>Partition with the Windows volume:</label>
+              <label>{t('migrate.source.partitionLabel')}</label>
               <select
                 value={partitionIndex}
                 onChange={(e) => {
@@ -329,8 +328,11 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
               >
                 {imageInfo!.partitions.map((p) => (
                   <option key={p.index} value={p.index}>
-                    Partition {p.index} — {formatSize(Number(p.size) || 0)}
-                    {p.fsType ? ` — ${p.fsType}` : ''}
+                    {t('migrate.source.partitionOption', {
+                      index: p.index,
+                      size: formatSize(Number(p.size) || 0),
+                      fs: p.fsType ? ` — ${p.fsType}` : ''
+                    })}
                   </option>
                 ))}
               </select>
@@ -338,19 +340,19 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
           )}
           {imageInfo?.encrypted && (
             <div className="setting-item">
-              <label>Image passphrase:</label>
+              <label>{t('migrate.source.passphraseLabel')}</label>
               <PassphraseInput
                 value={passphrase}
                 onChange={setPassphrase}
-                placeholder="Required for encrypted images"
-                ariaLabel="Image passphrase"
+                placeholder={t('migrate.source.passphrasePlaceholder')}
+                ariaLabel={t('migrate.source.passphraseAria')}
               />
             </div>
           )}
         </>
       )}
 
-      {renderProfilePicker(mode === 'image' ? 'List profiles' : undefined)}
+      {renderProfilePicker(mode === 'image' ? t('migrate.source.listProfiles') : undefined)}
 
       <div className="wizard-actions">
         <button
@@ -358,7 +360,7 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
           disabled={!profile || (mode === 'image' && (!imagePath || profilesLoading))}
           onClick={() => setStep('target')}
         >
-          Next
+          {t('migrate.next')}
         </button>
       </div>
     </div>
@@ -366,14 +368,12 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
 
   const renderTargetStep = () => (
     <div className="wizard-step">
-      <h2>Target profile</h2>
+      <h2>{t('migrate.target.title')}</h2>
       <p className="field-hint">
-        The <strong>existing</strong> user profile directory the state is copied into —
-        typically <code>C:\Users\&lt;name&gt;</code> on the machine you are migrating to.
-        Nothing is written yet; the plan step validates everything first.
+        {t('migrate.target.hintBefore')}<strong>{t('migrate.target.hintExisting')}</strong>{t('migrate.target.hintMid')}<code>C:\Users\&lt;name&gt;</code>{t('migrate.target.hintAfter')}
       </p>
       <div className="setting-item">
-        <label>Target profile directory:</label>
+        <label>{t('migrate.target.label')}</label>
         <div className="path-input">
           <input
             type="text"
@@ -387,7 +387,7 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
           />
           <button
             onClick={() =>
-              void window.electronAPI.selectDirectory({ title: 'Select target profile directory' }).then((dir) => {
+              void window.electronAPI.selectDirectory({ title: t('migrate.target.pickerTitle') }).then((dir) => {
                 if (dir) {
                   setTarget(dir);
                   setTargetError(null);
@@ -396,7 +396,7 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
               })
             }
           >
-            Browse
+            {t('migrate.browse')}
           </button>
         </div>
       </div>
@@ -407,7 +407,7 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
       )}
       <div className="wizard-actions">
         <button className="btn-secondary" onClick={() => setStep('source')}>
-          Back
+          {t('migrate.back')}
         </button>
         <button
           className="btn-primary"
@@ -421,20 +421,18 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
               .then((ok) => {
                 setCheckingTarget(false);
                 if (!ok) {
-                  setTargetError(
-                    `Target profile directory does not exist: ${candidate}. Create the Windows account first; OPBS does not create accounts.`
-                  );
+                  setTargetError(t('migrate.target.missing', { path: candidate }));
                   return;
                 }
                 setStep('plan');
               })
               .catch(() => {
                 setCheckingTarget(false);
-                setTargetError(`Could not check ${candidate}. Verify the path and try again.`);
+                setTargetError(t('migrate.target.checkFailed', { path: candidate }));
               });
           }}
         >
-          {checkingTarget ? 'Checking…' : 'Next'}
+          {checkingTarget ? t('migrate.checking') : t('migrate.next')}
         </button>
       </div>
     </div>
@@ -442,16 +440,16 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
 
   const renderPlanStep = () => (
     <div className="wizard-step">
-      <h2>Plan</h2>
+      <h2>{t('migrate.plan.title')}</h2>
       {planError && (
         <>
           <div className="error-message">{planError}</div>
           <div className="wizard-actions">
             <button className="btn-secondary" onClick={() => setStep('target')}>
-              Back
+              {t('migrate.back')}
             </button>
             <button className="btn-primary" onClick={() => void runPlan()}>
-              Try again
+              {t('migrate.plan.tryAgain')}
             </button>
           </div>
         </>
@@ -459,12 +457,11 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
       {planning && (
         <>
           <p className="field-hint">
-            Building the plan — walking the profile and matching known app data stores.
-            This can take a minute on large profiles…
+            {t('migrate.plan.building')}
           </p>
           <div className="wizard-actions">
             <button className="btn-secondary" onClick={() => void cancelPlanning()}>
-              Cancel
+              {t('migrate.cancel')}
             </button>
           </div>
         </>
@@ -474,18 +471,18 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
           <div className="summary">
             <ul>
               <li>
-                {plan.totalItems} file(s), {formatSize(plan.totalBytes)} planned
+                {t('migrate.plan.summaryFiles', { count: plan.totalItems, size: formatSize(plan.totalBytes) })}
               </li>
               <li>
-                Source: {plan.sourceLabel} — profile <strong>{plan.profile}</strong> ({plan.profileRelPath})
+                {t('migrate.plan.sourceLabel', { source: plan.sourceLabel })}<strong>{plan.profile}</strong> ({plan.profileRelPath})
               </li>
               <li>
-                Plan hash: <span className="mono-value">{plan.planHash ?? '(missing)'}</span>
+                {t('migrate.plan.hashLabel')} <span className="mono-value">{plan.planHash ?? t('migrate.plan.missing')}</span>
               </li>
               <li>
                 {elevated
-                  ? 'Running as administrator — registry transplants available.'
-                  : 'Not elevated — file copy only (start OPBS as administrator for registry transplants).'}
+                  ? t('migrate.plan.elevated')
+                  : t('migrate.plan.notElevated')}
               </li>
             </ul>
           </div>
@@ -494,7 +491,7 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
             <>
               <div className="error-message">
                 <strong>
-                  {refusalCount} refusal(s) — execution will be blocked until they are resolved:
+                  {t('migrate.plan.refusals', { count: refusalCount })}
                 </strong>
                 {plan.refusals.map((r, i) => (
                   <p key={i}>
@@ -508,9 +505,9 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
           <table className="backup-table">
             <thead>
               <tr>
-                <th>Entry</th>
-                <th>Files</th>
-                <th>Size</th>
+                <th>{t('migrate.plan.col.entry')}</th>
+                <th>{t('migrate.plan.col.files')}</th>
+                <th>{t('migrate.plan.col.size')}</th>
               </tr>
             </thead>
             <tbody>
@@ -519,7 +516,7 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
                   <td>
                     {entry.sourceRelPath}
                     {entry.category === 'app-store' && entry.appId ? ` · ${entry.appId}` : ''}
-                    {entry.capped ? ' [capped]' : ''}
+                    {entry.capped ? t('migrate.plan.capped') : ''}
                   </td>
                   <td>{entry.itemCount}</td>
                   <td>{formatSize(entry.bytes)}</td>
@@ -530,13 +527,13 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
 
           {plan.stores.some((s) => (s.registry?.length ?? 0) > 0) && (
             <div className="summary">
-              <h3>Registry keys planned (tier 2)</h3>
+              <h3>{t('migrate.plan.registryTitle')}</h3>
               <ul>
                 {plan.stores
                   .filter((s) => (s.registry?.length ?? 0) > 0)
                   .map((s) => (
                     <li key={s.appId}>
-                      {s.appName}: {s.registry!.length} key(s)
+                      {t('migrate.plan.registryItem', { app: s.appName, count: s.registry!.length })}
                     </li>
                   ))}
               </ul>
@@ -545,11 +542,11 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
 
           {plan.reinstallHints.length > 0 && (
             <div className="summary">
-              <h3>Reinstall on target (winget)</h3>
+              <h3>{t('migrate.plan.reinstallTitle')}</h3>
               <ul>
                 {plan.reinstallHints.map((hint) => (
                   <li key={hint.appId}>
-                    <code>{hint.winget ? `winget install ${hint.winget}` : `${hint.name} (no winget package)`}</code>
+                    <code>{hint.winget ? `winget install ${hint.winget}` : t('migrate.plan.noWinget', { name: hint.name })}</code>
                   </li>
                 ))}
               </ul>
@@ -558,7 +555,7 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
 
           {plan.phaseNotes.length > 0 && (
             <div className="summary">
-              <h3>Notes</h3>
+              <h3>{t('migrate.notes')}</h3>
               <ul>
                 {plan.phaseNotes.map((note, i) => (
                   <li key={i}>{note}</li>
@@ -569,13 +566,13 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
 
           <div className="wizard-actions">
             <button className="btn-secondary" onClick={() => setStep('target')}>
-              Back
+              {t('migrate.back')}
             </button>
             <button className="btn-secondary" onClick={() => void runPlan()}>
-              Rebuild plan
+              {t('migrate.plan.rebuild')}
             </button>
             <button className="btn-primary" onClick={() => setStep('options')}>
-              Next
+              {t('migrate.next')}
             </button>
           </div>
         </>
@@ -585,12 +582,11 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
 
   const renderOptionsStep = () => (
     <div className="wizard-step">
-      <h2>Options</h2>
+      <h2>{t('migrate.options.title')}</h2>
 
       {refusalCount > 0 && (
         <div className="error-message">
-          The plan has {refusalCount} refusal(s) — execution is blocked. Finish with a
-          plan-only run, or go back and adjust the source/target.
+          {t('migrate.options.refusals', { count: refusalCount })}
         </div>
       )}
 
@@ -602,7 +598,7 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
             disabled={refusalCount > 0}
             onChange={(e) => setExecute(e.target.checked)}
           />
-          Execute the migration after validation
+          {t('migrate.options.execute')}
         </label>
       </div>
 
@@ -614,12 +610,11 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
             disabled={!elevated}
             onChange={(e) => setRegistry(e.target.checked)}
           />
-          Transplant registry keys too (tier 2)
+          {t('migrate.options.registry')}
         </label>
         {!elevated && (
           <p className="field-hint">
-            Requires OPBS running as administrator (registry hive loading). Restart
-            elevated to enable this.
+            {t('migrate.options.registryHint')}
           </p>
         )}
       </div>
@@ -631,41 +626,40 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
             checked={rewriteOwner}
             onChange={(e) => setRewriteOwner(e.target.checked)}
           />
-          Rewrite file owners to the target profile SID
+          {t('migrate.options.rewriteOwner')}
         </label>
-        <p className="field-hint">Recommended — the copied tree stays owned by the target user.</p>
+        <p className="field-hint">{t('migrate.options.rewriteOwnerHint')}</p>
       </div>
 
       <details>
-        <summary>Advanced options</summary>
+        <summary>{t('migrate.options.advanced')}</summary>
         <div className="setting-item">
           <label className="checkbox-label">
             <input type="checkbox" checked={merge} onChange={(e) => setMerge(e.target.checked)} />
-            Merge (keep existing same-name files instead of overwriting)
+            {t('migrate.options.merge')}
           </label>
         </div>
         <div className="setting-item">
           <label className="checkbox-label">
             <input type="checkbox" checked={resume} onChange={(e) => setResume(e.target.checked)} />
-            Resume (skip files a previous run already copied)
+            {t('migrate.options.resume')}
           </label>
         </div>
         <div className="setting-item">
           <label className="checkbox-label">
             <input type="checkbox" checked={noVerify} onChange={(e) => setNoVerify(e.target.checked)} />
-            Skip post-copy verification (faster, not recommended)
+            {t('migrate.options.noVerify')}
           </label>
         </div>
       </details>
 
       <div className="field-hint">
-        Target: <code>{target}</code> — every planned file is copied into this directory
-        (existing same-path files are overwritten unless merge is checked).
+        {t('migrate.options.targetBefore')}<code>{target}</code>{t('migrate.options.targetAfter')}
       </div>
 
       <div className="wizard-actions">
         <button className="btn-secondary" onClick={() => setStep('plan')}>
-          Back
+          {t('migrate.back')}
         </button>
         {execute && refusalCount === 0 ? (
           <button
@@ -675,11 +669,11 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
               void startRun();
             }}
           >
-            Start migration
+            {t('migrate.options.start')}
           </button>
         ) : (
           <button className="btn-primary" onClick={() => setStep('done')}>
-            Finish (plan only)
+            {t('migrate.options.finishPlanOnly')}
           </button>
         )}
       </div>
@@ -691,22 +685,22 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
       <div className="summary">
         <ul>
           <li>
-            Copied: {report.summary.copied} file(s), {formatSize(report.summary.bytesCopied)}
+            {t('migrate.report.copied', { count: report.summary.copied, size: formatSize(report.summary.bytesCopied) })}
           </li>
           <li>
-            Verify: {report.summary.verifyChecked} checked, {report.summary.verifyMismatches} mismatch(es)
+            {t('migrate.report.verify', { checked: report.summary.verifyChecked, mismatches: report.summary.verifyMismatches })}
           </li>
-          {report.summary.skippedResume > 0 && <li>Resume-skipped: {report.summary.skippedResume}</li>}
-          {report.summary.failed > 0 && <li>Failed: {report.summary.failed}</li>}
+          {report.summary.skippedResume > 0 && <li>{t('migrate.report.resumeSkipped', { count: report.summary.skippedResume })}</li>}
+          {report.summary.failed > 0 && <li>{t('migrate.report.failed', { count: report.summary.failed })}</li>}
           {(report.registry?.length ?? 0) > 0 && (
             <li>
-              Registry: {report.summary.registryCopied} transplanted, {report.summary.registryFailed} failed
+              {t('migrate.report.registry', { copied: report.summary.registryCopied, failed: report.summary.registryFailed })}
             </li>
           )}
           {report.owner && (
             <li>
-              Owner rewrite: {report.owner.status}
-              {report.owner.sid ? ` (sid ${report.owner.sid}, ${report.owner.roots} root(s))` : ''}
+              {t('migrate.report.ownerRewrite', { status: report.owner.status })}
+              {report.owner.sid ? t('migrate.report.ownerSid', { sid: report.owner.sid, roots: report.owner.roots }) : ''}
               {report.owner.detail ? ` — ${report.owner.detail}` : ''}
             </li>
           )}
@@ -717,15 +711,15 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
         <table className="backup-table">
           <thead>
             <tr>
-              <th>Registry key</th>
-              <th>Status</th>
+              <th>{t('migrate.report.col.registryKey')}</th>
+              <th>{t('migrate.report.col.status')}</th>
             </tr>
           </thead>
           <tbody>
             {report.registry!.map((outcome, i) => (
               <tr key={i}>
                 <td>
-                  {outcome.appName ?? outcome.appId ?? 'app'}: {outcome.key}
+                  {t('migrate.report.registryEntry', { app: outcome.appName ?? outcome.appId ?? t('migrate.report.app'), key: outcome.key })}
                 </td>
                 <td>
                   {outcome.status}
@@ -739,7 +733,7 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
 
       {report.notes.length > 0 && (
         <div className="summary">
-          <h3>Notes</h3>
+          <h3>{t('migrate.notes')}</h3>
           <ul>
             {report.notes.map((note, i) => (
               <li key={i}>{note}</li>
@@ -750,11 +744,11 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
 
       {(report.artifacts.reportPath || report.artifacts.wingetPath) && (
         <div className="setting-item">
-          <label>Artifacts:</label>
+          <label>{t('migrate.report.artifactsLabel')}</label>
           {report.artifacts.reportPath && (
             <p className="field-hint">
               <button className="btn-secondary btn-small" onClick={() => openArtifact(report.artifacts.reportPath)}>
-                Open report.json
+                {t('migrate.report.openReport')}
               </button>{' '}
               <code>{report.artifacts.reportPath}</code>
             </p>
@@ -762,9 +756,9 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
           {report.artifacts.wingetPath && (
             <p className="field-hint">
               <button className="btn-secondary btn-small" onClick={() => openArtifact(report.artifacts.wingetPath)}>
-                Open winget-import.json
+                {t('migrate.report.openWinget')}
               </button>{' '}
-              Apply app reinstalls with <code>winget import</code> on the target machine.
+              {t('migrate.report.applyWingetBefore')}<code>winget import</code>{t('migrate.report.applyWingetAfter')}
             </p>
           )}
         </div>
@@ -777,13 +771,13 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
     if (running || (!runResult && !runError)) {
       return (
         <div className="wizard-step">
-          <h2>Migrating</h2>
+          <h2>{t('migrate.run.title')}</h2>
           <div className="summary">
             <ul>
               <li>
-                {journal.copied} file(s) copied — {formatSize(journal.bytes)}
+                {t('migrate.run.progress', { count: journal.copied, size: formatSize(journal.bytes) })}
               </li>
-              <li>Every copied file is journaled and verified; you can safely cancel (use --resume to continue).</li>
+              <li>{t('migrate.run.journalHint')}</li>
             </ul>
           </div>
           <pre
@@ -799,7 +793,7 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
               whiteSpace: 'pre-wrap'
             }}
           >
-            {logs.length > 0 ? logs.join('\n') : 'Starting…'}
+            {logs.length > 0 ? logs.join('\n') : t('migrate.run.starting')}
           </pre>
           <div className="wizard-actions">
             <button
@@ -807,7 +801,7 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
               onClick={() => void window.electronAPI.migrateCancel()}
               disabled={!running}
             >
-              Cancel
+              {t('migrate.cancel')}
             </button>
           </div>
         </div>
@@ -817,16 +811,16 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
     if (runResult?.ok && report) {
       return (
         <div className="wizard-step">
-          <h2>Migration complete</h2>
+          <h2>{t('migrate.run.completeTitle')}</h2>
           <div className="success-message">
             <p>
-              Migration executed — plan {report.planHash.slice(0, 16)}…
+              {t('migrate.run.complete', { hash: report.planHash.slice(0, 16) })}
             </p>
           </div>
           {renderReportBody(report)}
           <div className="wizard-actions">
             <button className="btn-primary" onClick={onComplete}>
-              Done
+              {t('migrate.done')}
             </button>
           </div>
         </div>
@@ -835,10 +829,10 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
 
     return (
       <div className="wizard-step">
-        <h2>Migration failed</h2>
+        <h2>{t('migrate.run.failedTitle')}</h2>
         <div className="error-message">
-          {runError ?? runResult?.error ?? 'The migration did not complete.'}
-          {runResult?.cancelled ? ' (cancelled)' : ''}
+          {runError ?? runResult?.error ?? t('migrate.run.failed')}
+          {runResult?.cancelled ? t('migrate.run.cancelled') : ''}
         </div>
         {report && renderReportBody(report)}
         {runResult?.stderr && (
@@ -848,10 +842,10 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
         )}
         <div className="wizard-actions">
           <button className="btn-secondary" onClick={() => setStep('options')}>
-            Back
+            {t('migrate.back')}
           </button>
           <button className="btn-primary" onClick={() => void startRun()}>
-            Retry
+            {t('migrate.run.retry')}
           </button>
         </div>
       </div>
@@ -860,20 +854,19 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
 
   const renderDoneStep = () => (
     <div className="wizard-step">
-      <h2>Plan ready</h2>
+      <h2>{t('migrate.done.title')}</h2>
       <div className="success-message">
         <p>
-          Plan built for <strong>{plan?.profile}</strong> — {plan?.totalItems} file(s),{' '}
-          {plan ? formatSize(plan.totalBytes) : ''}.
+          {t('migrate.done.summaryBefore')}<strong>{plan?.profile}</strong>{t('migrate.done.summaryAfter', { count: plan?.totalItems ?? 0, size: plan ? formatSize(plan.totalBytes) : '' })}
         </p>
         <p>
-          Plan hash: <span className="mono-value">{plan?.planHash}</span>
+          {t('migrate.plan.hashLabel')} <span className="mono-value">{plan?.planHash}</span>
         </p>
-        <p>Nothing was written. Re-run the wizard with “Execute” to apply it.</p>
+        <p>{t('migrate.done.note')}</p>
       </div>
       <div className="wizard-actions">
         <button className="btn-primary" onClick={onComplete}>
-          Done
+          {t('migrate.done')}
         </button>
       </div>
     </div>
@@ -903,7 +896,7 @@ function MigrateWizard({ onComplete }: MigrateWizardProps) {
   return (
     <div className="migrate-wizard">
       <div className="wizard-header">
-        <h1>Migrate User State</h1>
+        <h1>{t('migrate.title')}</h1>
         <div className="step-indicator">
           {STEP_ORDER.map((s, i) => (
             <span key={s} style={{ display: 'contents' }}>
