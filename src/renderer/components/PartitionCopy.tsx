@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { planTargetLayout } from '../../main/utils/clone-layout';
+import { useI18n } from '../lib/i18n/I18nProvider';
 
 const MiB = 1024 * 1024;
 const GiB = 1024 * MiB;
@@ -56,6 +57,7 @@ interface CloneRunResult {
 }
 
 function PartitionCopy({ onComplete }: { onComplete: () => void }) {
+  const { t } = useI18n();
   const [disks, setDisks] = useState<DiskInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -129,11 +131,11 @@ function PartitionCopy({ onComplete }: { onComplete: () => void }) {
     return disk.partitions.find((p) => p.partitionIndex === partitionIndex) ?? null;
   }, [disks]);
 
-  const partitionLabel = (p: PartitionInfo | null | undefined): string => {
-    if (!p) return 'Partition';
+  const partitionLabel = useCallback((p: PartitionInfo | null | undefined): string => {
+    if (!p) return t('partitionCopy.partitionFallback');
     if (p.driveLetter) return `${p.driveLetter}:`;
-    return p.label ?? `Partition ${p.partitionIndex}`;
-  };
+    return p.label ?? t('partitionCopy.partitionLabel', { index: p.partitionIndex });
+  }, [t]);
 
   // Filesystem capabilities for per-partition sizing: NTFS can both grow and
   // shrink on clone; FAT32 can only shrink; anything else is fixed at its
@@ -182,7 +184,7 @@ function PartitionCopy({ onComplete }: { onComplete: () => void }) {
       });
     if (parts.length === 0) return null;
     return planTargetLayout(parts, targetDisk.size, { growLast, shrinkToFit });
-  }, [placed, targetDiskIndex, sourceDiskIndex, targetDisk, growLast, shrinkToFit, sizeGb, partitionOf]);
+  }, [placed, targetDiskIndex, sourceDiskIndex, targetDisk, growLast, shrinkToFit, sizeGb, partitionOf, partitionLabel]);
 
   const cloneConfig = useMemo(() => {
     if (!plan || !plan.ok || sourceDiskIndex === null || targetDiskIndex === null) return null;
@@ -210,7 +212,7 @@ function PartitionCopy({ onComplete }: { onComplete: () => void }) {
       if (p?.ok) {
         setPreflightState({ configKey, result: p });
       } else {
-        setPreflightState({ configKey, result: null, error: p?.error ?? 'Copy plan rejected' });
+        setPreflightState({ configKey, result: null, error: p?.error ?? t('partitionCopy.error.planRejected') });
       }
     }).catch((e: unknown) => {
       if (!cancelled) {
@@ -220,7 +222,7 @@ function PartitionCopy({ onComplete }: { onComplete: () => void }) {
     return () => {
       cancelled = true;
     };
-  }, [cloneConfig, configKey, phase]);
+  }, [cloneConfig, configKey, phase, t]);
 
   const selectTarget = (diskIndex: number) => {
     if (targetDiskIndex !== null && targetDiskIndex !== diskIndex && placed.length > 0) {
@@ -229,7 +231,7 @@ function PartitionCopy({ onComplete }: { onComplete: () => void }) {
       setSourceDiskIndex(null);
       setPreflightState(null);
       setAck(false);
-      setNote('Switched target disk; previous placement was cleared.');
+      setNote(t('partitionCopy.note.targetSwitched'));
     }
     setTargetDiskIndex(diskIndex);
     setNote(null);
@@ -237,11 +239,11 @@ function PartitionCopy({ onComplete }: { onComplete: () => void }) {
 
   const addDrop = (source: DragSource) => {
     if (source.diskIndex === targetDiskIndex) {
-      setNote('Cannot copy a partition onto the disk it comes from.');
+      setNote(t('partitionCopy.note.sameDiskPartition'));
       return;
     }
     if (sourceDiskIndex !== null && source.diskIndex !== sourceDiskIndex) {
-      setNote('All partitions in one copy must come from the same source disk.');
+      setNote(t('partitionCopy.note.sameSource'));
       return;
     }
     setNote(null);
@@ -256,21 +258,21 @@ function PartitionCopy({ onComplete }: { onComplete: () => void }) {
 
   const addAll = (disk: DiskInfo) => {
     if (targetDiskIndex === null) {
-      setNote('Select a target disk first.');
+      setNote(t('partitionCopy.note.selectTargetFirst'));
       return;
     }
     const empty = disk.partitions.length === 0;
     if (empty) {
-      setNote(`Disk ${disk.index} has no partitions to copy.`);
+      setNote(t('partitionCopy.note.diskEmpty', { index: disk.index }));
       return;
     }
     setNote(null);
     if (disk.index === targetDiskIndex) {
-      setNote(`Cannot copy a disk onto itself.`);
+      setNote(t('partitionCopy.note.diskItself'));
       return;
     }
     if (sourceDiskIndex !== null && disk.index !== sourceDiskIndex) {
-      setNote('All partitions in one copy must come from the same source disk.');
+      setNote(t('partitionCopy.note.sameSource'));
       return;
     }
     if (sourceDiskIndex === null) {
@@ -353,16 +355,16 @@ function PartitionCopy({ onComplete }: { onComplete: () => void }) {
   };
 
   if (loading) {
-    return <div className="dashboard"><h1>Partition Copy</h1><p>Loading disks…</p></div>;
+    return <div className="dashboard"><h1>{t('partitionCopy.title')}</h1><p>{t('partitionCopy.loadingDisks')}</p></div>;
   }
 
   if (loadError) {
     return (
       <div className="dashboard">
-        <h1>Partition Copy</h1>
+        <h1>{t('partitionCopy.title')}</h1>
         <div className="error-message"><p>{loadError}</p></div>
         <div className="wizard-actions">
-          <button className="btn-primary" onClick={() => void loadDisks()}>Retry</button>
+          <button className="btn-primary" onClick={() => void loadDisks()}>{t('partitionCopy.retry')}</button>
         </div>
       </div>
     );
@@ -371,20 +373,20 @@ function PartitionCopy({ onComplete }: { onComplete: () => void }) {
   if (phase === 'running') {
     return (
       <div className="dashboard">
-        <h1>Partition Copy in Progress</h1>
+        <h1>{t('partitionCopy.inProgress')}</h1>
         <div className="progress-container">
           <div className="progress-bar">
             <div className="progress-fill" style={{ width: `${progress?.percentComplete || 0}%` }} />
           </div>
           <div className="progress-info">
-            <p>Phase: {progress?.phase || 'Preparing…'}</p>
-            <p>Progress: {Math.round((progress?.percentComplete || 0) * 10) / 10}%</p>
-            {progress?.currentPartition && <p>Partition: {progress.currentPartition}</p>}
+            <p>{t('partitionCopy.progress.phase', { phase: progress?.phase || t('partitionCopy.progress.preparing') })}</p>
+            <p>{t('partitionCopy.progress.percent', { percent: Math.round((progress?.percentComplete || 0) * 10) / 10 })}</p>
+            {progress?.currentPartition && <p>{t('partitionCopy.progress.partition', { partition: progress.currentPartition })}</p>}
           </div>
         </div>
         <div className="wizard-actions">
           <button className="btn-danger" onClick={() => void window.electronAPI.cancelClone()}>
-            Cancel Copy
+            {t('partitionCopy.cancel')}
           </button>
         </div>
       </div>
@@ -394,17 +396,17 @@ function PartitionCopy({ onComplete }: { onComplete: () => void }) {
   if (phase === 'done') {
     return (
       <div className="dashboard">
-        <h1>Copy Complete</h1>
+        <h1>{t('partitionCopy.complete')}</h1>
         <div className="success-message">
-          <p>Partitions were copied to the target disk successfully.</p>
-          <p>The source disk was not modified.</p>
+          <p>{t('partitionCopy.completeDetail')}</p>
+          <p>{t('partitionCopy.sourceUnchanged')}</p>
           {(result?.warnings?.length ?? 0) > 0 && (
             <p className="dashboard-message">{result!.warnings.join('; ')}</p>
           )}
         </div>
         <div className="wizard-actions">
-          <button className="btn-primary" onClick={() => void loadDisks().then(() => reset())}>Start Another Copy</button>
-          <button className="btn-secondary" onClick={onComplete}>Done</button>
+          <button className="btn-primary" onClick={() => void loadDisks().then(() => reset())}>{t('partitionCopy.startAnother')}</button>
+          <button className="btn-secondary" onClick={onComplete}>{t('partitionCopy.done')}</button>
         </div>
       </div>
     );
@@ -413,10 +415,10 @@ function PartitionCopy({ onComplete }: { onComplete: () => void }) {
   if (phase === 'error') {
     return (
       <div className="dashboard">
-        <h1>Copy Failed</h1>
+        <h1>{t('partitionCopy.failed')}</h1>
         <div className="error-message"><p>{errorMsg}</p></div>
         <div className="wizard-actions">
-          <button className="btn-primary" onClick={reset}>Back to Setup</button>
+          <button className="btn-primary" onClick={reset}>{t('partitionCopy.backToSetup')}</button>
         </div>
       </div>
     );
@@ -426,12 +428,9 @@ function PartitionCopy({ onComplete }: { onComplete: () => void }) {
 
   return (
     <div className="dashboard">
-      <h1>Partition Copy</h1>
+      <h1>{t('partitionCopy.title')}</h1>
       <p className="copy-intro">
-        Copy partitions from one physical disk to another. Drag a partition onto a target disk, or use
-        “Copy all partitions”. Set a partition's size in GB to control how much free space it ends up
-        with — NTFS partitions can grow or shrink, FAT32 can shrink. The target receives a fresh
-        partition table — everything on it is erased.
+        {t('partitionCopy.intro')}
       </p>
 
       {note && (
@@ -440,18 +439,18 @@ function PartitionCopy({ onComplete }: { onComplete: () => void }) {
 
       <div className="copy-layout">
         <div className="copy-sources">
-          <h2>Source Disks</h2>
+          <h2>{t('partitionCopy.sourceDisks')}</h2>
           {sourceCandidates.map((disk) => (
             <div key={disk.index} className="copy-source-card">
               <div className="copy-source-head">
-                <strong>Disk {disk.index}</strong>
-                <span>{disk.model || 'Unknown model'} · {formatSize(disk.size)}</span>
+                <strong>{t('partitionCopy.disk', { index: disk.index })}</strong>
+                <span>{disk.model || t('partitionCopy.unknownModel')} · {formatSize(disk.size)}</span>
                 <button
                   className="btn-secondary btn-small"
                   disabled={targetDiskIndex === null || phase !== 'config'}
                   onClick={() => addAll(disk)}
                 >
-                  Copy all partitions
+                  {t('partitionCopy.copyAll')}
                 </button>
               </div>
               <div className="copy-chip-list">
@@ -485,8 +484,8 @@ function PartitionCopy({ onComplete }: { onComplete: () => void }) {
         </div>
 
         <div className="copy-targets">
-          <h2>Target Disks</h2>
-          <p className="copy-hint">Click a disk to select it, then drag partitions onto it.</p>
+          <h2>{t('partitionCopy.targetDisks')}</h2>
+          <p className="copy-hint">{t('partitionCopy.targetHint')}</p>
           {disks.map((disk) => {
             const isActive = targetDiskIndex === disk.index;
             const isSourceOfDrag = dragSource?.diskIndex === disk.index;
@@ -511,15 +510,15 @@ function PartitionCopy({ onComplete }: { onComplete: () => void }) {
                 }}
               >
                 <div className="copy-target-head">
-                  <strong>Disk {disk.index}</strong>
-                  <span>{disk.model || 'Unknown model'} · {formatSize(disk.size)}</span>
-                  {isActive && <span className="copy-active-badge">Selected target</span>}
+                  <strong>{t('partitionCopy.disk', { index: disk.index })}</strong>
+                  <span>{disk.model || t('partitionCopy.unknownModel')} · {formatSize(disk.size)}</span>
+                  {isActive && <span className="copy-active-badge">{t('partitionCopy.selectedTarget')}</span>}
                 </div>
 
                 <div className="copy-target-strip">
-                  <div className="copy-strip-label">Current layout</div>
+                  <div className="copy-strip-label">{t('partitionCopy.currentLayout')}</div>
                   <div className="copy-strip">
-                    {disk.partitions.length === 0 && <div className="copy-strip-free" style={{ width: '100%' }}>Empty</div>}
+                    {disk.partitions.length === 0 && <div className="copy-strip-free" style={{ width: '100%' }}>{t('partitionCopy.empty')}</div>}
                     {disk.partitions.map((p) => (
                       <div
                         key={p.partitionIndex}
@@ -534,15 +533,19 @@ function PartitionCopy({ onComplete }: { onComplete: () => void }) {
                 {isActive && (
                   <>
                     <div className="copy-target-strip">
-                      <div className="copy-strip-label">Planned copy</div>
+                      <div className="copy-strip-label">{t('partitionCopy.plannedCopy')}</div>
                       {plan && plan.ok ? (
                         <div className="copy-strip">
-                          {plan.targets.map((t) => (
+                          {plan.targets.map((target) => (
                             <div
-                              key={t.partitionIndex}
+                              key={target.partitionIndex}
                               className="copy-strip-plan"
-                              style={{ left: `${(t.offset / disk.size) * 100}%`, width: `${Math.max(1.5, (t.size / disk.size) * 100)}%` }}
-                              title={`Partition ${t.partitionIndex} at ${formatSize(t.offset)} (${formatSize(t.size)})`}
+                              style={{ left: `${(target.offset / disk.size) * 100}%`, width: `${Math.max(1.5, (target.size / disk.size) * 100)}%` }}
+                              title={t('partitionCopy.plannedPartitionTitle', {
+                                index: target.partitionIndex,
+                                offset: formatSize(target.offset),
+                                size: formatSize(target.size)
+                              })}
                             />
                           ))}
                           <div
@@ -551,7 +554,7 @@ function PartitionCopy({ onComplete }: { onComplete: () => void }) {
                           />
                         </div>
                       ) : (
-                        <div className="copy-error-text">{plan?.error ?? 'No partitions placed yet.'}</div>
+                        <div className="copy-error-text">{plan?.error ?? t('partitionCopy.nonePlaced')}</div>
                       )}
                     </div>
 
@@ -575,10 +578,10 @@ function PartitionCopy({ onComplete }: { onComplete: () => void }) {
                                     placeholder={(p.size / GiB).toFixed(1)}
                                     title={
                                       p.fsType === 'FAT32'
-                                        ? `FAT32 can shrink but not grow: ${(bounds.minBytes / GiB).toFixed(2)}–${(p.size / GiB).toFixed(2)} GB`
+                                        ? t('partitionCopy.sizeHint.fat32', { min: (bounds.minBytes / GiB).toFixed(2), max: (p.size / GiB).toFixed(2) })
                                         : p.fsType === 'NTFS'
-                                          ? `Minimum ${(bounds.minBytes / GiB).toFixed(2)} GB (used space + 1 MiB); can grow or shrink`
-                                          : `${p.fsType} cannot be resized on copy`
+                                          ? t('partitionCopy.sizeHint.ntfs', { min: (bounds.minBytes / GiB).toFixed(2) })
+                                          : t('partitionCopy.sizeHint.fixed', { fs: String(p.fsType) })
                                     }
                                     value={sizeGb[d.partitionIndex] ?? ''}
                                     onChange={(e) =>
@@ -608,11 +611,11 @@ function PartitionCopy({ onComplete }: { onComplete: () => void }) {
 
                     <label className="copy-grow-row">
                       <input type="checkbox" checked={growLast} onChange={(e) => setGrowLast(e.target.checked)} />
-                      Grow the last partition to fill free space on the target disk
+                      {t('partitionCopy.growLast')}
                     </label>
                     <label className="copy-grow-row">
                       <input type="checkbox" checked={shrinkToFit} onChange={(e) => setShrinkToFit(e.target.checked)} />
-                      Scale partitions down to fit the target disk
+                      {t('partitionCopy.shrinkToFit')}
                     </label>
                   </>
                 )}
@@ -625,14 +628,20 @@ function PartitionCopy({ onComplete }: { onComplete: () => void }) {
       {targetDiskIndex !== null && plan && (
         <div className="copy-confirm">
           <div className="copy-confirm-summary">
-            <h2>Copy Plan</h2>
+            <h2>{t('partitionCopy.planTitle')}</h2>
             <ul>
               <li>
-                Target: {targetDisk?.model || `Disk ${targetDiskIndex}`} ({targetDisk ? formatSize(targetDisk.size) : '?'})
-                {currentPreflight?.result?.targetDiskPartitionCount ? ` · has ${currentPreflight.result.targetDiskPartitionCount} existing partition(s)` : ''}
+                {t('partitionCopy.plan.target', {
+                  name: targetDisk?.model || t('partitionCopy.disk', { index: targetDiskIndex }),
+                  size: targetDisk ? formatSize(targetDisk.size) : '?'
+                })}
+                {currentPreflight?.result?.targetDiskPartitionCount ? t('partitionCopy.plan.existingPartitions', { count: currentPreflight.result.targetDiskPartitionCount }) : ''}
               </li>
-              <li>Partitions: {placed.length} · {formatSize(plan.totalBytes)} to write{plan.growBytes > 0 ? ` (+${formatSize(plan.growBytes)} grow)` : ''}{plan.shrunk ? ' · scaled down to fit' : ''}</li>
-              <li>Table scheme: {currentPreflight?.result?.writeTableScheme ? currentPreflight.result.writeTableScheme.toUpperCase() : 'GPT'} on {formatSize(targetDisk?.size ?? 0)}</li>
+              <li>{t('partitionCopy.plan.partitions', { count: placed.length, size: formatSize(plan.totalBytes) })}{plan.growBytes > 0 ? t('partitionCopy.plan.grow', { size: formatSize(plan.growBytes) }) : ''}{plan.shrunk ? t('partitionCopy.plan.shrunk') : ''}</li>
+              <li>{t('partitionCopy.plan.table', {
+                scheme: currentPreflight?.result?.writeTableScheme ? currentPreflight.result.writeTableScheme.toUpperCase() : 'GPT',
+                size: formatSize(targetDisk?.size ?? 0)
+              })}</li>
             </ul>
             {currentPreflight?.result?.warnings && currentPreflight.result.warnings.length > 0 && (
               <ul className="copy-warnings">
@@ -647,14 +656,14 @@ function PartitionCopy({ onComplete }: { onComplete: () => void }) {
 
           <label className="copy-ack-row">
             <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
-            I understand this permanently erases the target disk's current layout.
+            {t('partitionCopy.ack')}
           </label>
 
           <div className="wizard-actions">
             <button className="btn-primary" disabled={!ack || !currentPreflight?.result?.ok} onClick={() => void start()}>
-              Start Copy
+              {t('partitionCopy.start')}
             </button>
-            <button className="btn-secondary" onClick={reset}>Clear Plan</button>
+            <button className="btn-secondary" onClick={reset}>{t('partitionCopy.clearPlan')}</button>
           </div>
         </div>
       )}
