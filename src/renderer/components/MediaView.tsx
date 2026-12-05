@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useI18n } from '../lib/i18n/I18nProvider';
 
 interface MediaCheckReport {
   ok: boolean;
@@ -56,6 +57,7 @@ interface MediaViewProps {
 }
 
 function MediaView({ onComplete }: MediaViewProps) {
+  const { t } = useI18n();
   const [report, setReport] = useState<MediaCheckReport | null>(null);
   const [checking, setChecking] = useState(true);
   const [format, setFormat] = useState<'iso' | 'usb'>('iso');
@@ -87,11 +89,11 @@ function MediaView({ onComplete }: MediaViewProps) {
       setDrives(g);
       setDrivesError(g?.error ?? '');
     } catch (e) {
-      setDrivesError(e instanceof Error ? e.message : 'Failed to list drives');
+      setDrivesError(e instanceof Error ? e.message : t('media.error.listDrives'));
     } finally {
       setDrivesLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (format !== 'usb') return;
@@ -116,7 +118,7 @@ function MediaView({ onComplete }: MediaViewProps) {
 
   const handleSelectIso = async () => {
     const p = await window.electronAPI.selectSaveFile({
-      filters: [{ name: 'ISO Image', extensions: ['iso'] }],
+      filters: [{ name: t('media.filter.iso'), extensions: ['iso'] }],
       name: 'opbs-winpe'
     });
     if (p) setIsoPath(p);
@@ -125,8 +127,8 @@ function MediaView({ onComplete }: MediaViewProps) {
   const handleSelectRestoreConfig = async () => {
     const p = await window.electronAPI.selectFile({
       filters: [
-        { name: 'JSON', extensions: ['json'] },
-        { name: 'All Files', extensions: ['*'] }
+        { name: t('media.filter.json'), extensions: ['json'] },
+        { name: t('media.filter.allFiles'), extensions: ['*'] }
       ]
     });
     if (p) setRestoreConfig(p);
@@ -177,7 +179,7 @@ function MediaView({ onComplete }: MediaViewProps) {
       const r: MediaCheckReport = await window.electronAPI.mediaCheck();
       setReport(r);
     } catch (e) {
-      setInstallError(e instanceof Error ? e.message : 'Failed to re-check media tools');
+      setInstallError(e instanceof Error ? e.message : t('media.error.recheckTools'));
     }
   };
 
@@ -187,11 +189,14 @@ function MediaView({ onComplete }: MediaViewProps) {
     try {
       const r = kind === 'adk' ? await window.electronAPI.adkInstall({}) : await window.electronAPI.nodeInstall();
       if (!r?.ok) {
-        setInstallError(r?.error ?? (kind === 'adk' ? 'ADK install failed.' : 'Node.js install failed.'));
+        setInstallError(
+          r?.error ??
+            (kind === 'adk' ? t('media.error.adkInstall') : t('media.error.nodeInstall'))
+        );
       }
       await refreshReport();
     } catch (e) {
-      setInstallError(e instanceof Error ? e.message : 'Install failed');
+      setInstallError(e instanceof Error ? e.message : t('media.error.install'));
     } finally {
       setInstalling(null);
     }
@@ -223,59 +228,58 @@ function MediaView({ onComplete }: MediaViewProps) {
   return (
     <div className="media-view">
       <div className="wizard-header">
-        <h1>Recovery Media</h1>
-        <p className="field-hint">
-          Build a bootable WinPE image with the OPBS restore tool bundled, so you can
-          recover a machine without an installed copy of OPBS.
-        </p>
+        <h1>{t('media.title')}</h1>
+        <p className="field-hint">{t('media.intro')}</p>
       </div>
 
       {checking ? (
-        <p>Checking media tools…</p>
+        <p>{t('media.checking')}</p>
       ) : (
         <div className="settings-section">
-          <h2>Tools Check</h2>
+          <h2>{t('media.tools.title')}</h2>
           {report?.ready ? (
             <div className="success-message">
-              <p>Ready — Windows ADK (WinPE) and a bundled Node runtime were found.</p>
+              <p>{t('media.tools.ready')}</p>
             </div>
           ) : (
             <div className="media-missing">
               {(!report?.adkRoot || !report?.dism) && (
                 <div className="error-message">
                   <p>
-                    <strong>Windows ADK not found.</strong> Building recovery media needs the
-                    Windows ADK with the Windows Preinstallation Environment (WinPE) add-on.
+                    <strong>{t('media.tools.adkMissing.title')}</strong>{' '}
+                    {t('media.tools.adkMissing.body')}
                   </p>
                   <button
                     className="btn-secondary"
                     disabled={!!installing}
                     onClick={() => void handleInstall('adk')}
                   >
-                    {installing === 'adk' ? 'Installing ADK…' : 'Install ADK (silent)'}
+                    {installing === 'adk'
+                      ? t('media.tools.adk.installing')
+                      : t('media.tools.adk.install')}
                   </button>
                   {installing === 'adk' && (
-                    <p className="field-hint">
-                      Downloading (~1 GB) and installing — one administrator confirmation, a few minutes.
-                    </p>
+                    <p className="field-hint">{t('media.tools.adk.hint')}</p>
                   )}
                 </div>
               )}
               {!report?.node && (
                 <div className="error-message">
                   <p>
-                    <strong>Node.js runtime not found.</strong> The recovery media boots and runs
-                    node.exe — install the portable runtime (per-user, no admin rights needed).
+                    <strong>{t('media.tools.nodeMissing.title')}</strong>{' '}
+                    {t('media.tools.nodeMissing.body')}
                   </p>
                   <button
                     className="btn-secondary"
                     disabled={!!installing}
                     onClick={() => void handleInstall('node')}
                   >
-                    {installing === 'node' ? 'Installing Node.js…' : 'Install Node.js (silent)'}
+                    {installing === 'node'
+                      ? t('media.tools.node.installing')
+                      : t('media.tools.node.install')}
                   </button>
                   {installing === 'node' && (
-                      <p className="field-hint">Downloading (~38 MB) — no confirmation needed.</p>
+                    <p className="field-hint">{t('media.tools.node.hint')}</p>
                   )}
                 </div>
               )}
@@ -287,25 +291,27 @@ function MediaView({ onComplete }: MediaViewProps) {
             </div>
           )}
           <div className="setting-item">
-            <label>ADK root:</label>
-            <span className="mono-value">{report?.adkRoot ?? '(not found)'}</span>
+            <label>{t('media.tools.adkRoot')}</label>
+            <span className="mono-value">{report?.adkRoot ?? t('media.tools.notFound')}</span>
           </div>
           <div className="setting-item">
-            <label>Bundled Node.exe:</label>
-            <span className="mono-value">{report?.node ?? '(not found)'}</span>
+            <label>{t('media.tools.nodePath')}</label>
+            <span className="mono-value">{report?.node ?? t('media.tools.notFound')}</span>
           </div>
           <div className="setting-item">
-            <label>Architecture:</label>
+            <label>{t('media.tools.arch')}</label>
             <select value={arch} onChange={(e) => setArch(e.target.value)}>
-              <option value="amd64">amd64 (x64)</option>
-              <option value="arm64">arm64</option>
+              <option value="amd64">{t('media.tools.arch.amd64')}</option>
+              <option value="arm64">{t('media.tools.arch.arm64')}</option>
             </select>
           </div>
           {report?.adkRoot && (
             <div className="setting-item">
-              <label>WinPE BitLocker support:</label>
+              <label>{t('media.tools.bitlocker')}</label>
               <span className="mono-value">
-                {report.winpeBitlocker ? 'Included (WinPE-SecureStartup)' : 'Not available (ADK component missing)'}
+                {report.winpeBitlocker
+                  ? t('media.tools.bitlocker.included')
+                  : t('media.tools.bitlocker.missing')}
               </span>
             </div>
           )}
@@ -313,7 +319,7 @@ function MediaView({ onComplete }: MediaViewProps) {
       )}
 
       <div className="settings-section">
-        <h2>Media Format</h2>
+        <h2>{t('media.format.title')}</h2>
         <div className="setting-item">
           <label className="checkbox-label">
             <input
@@ -322,15 +328,20 @@ function MediaView({ onComplete }: MediaViewProps) {
               checked={format === 'iso'}
               onChange={() => setFormat('iso')}
             />
-            ISO image file
+            {t('media.format.iso')}
           </label>
         </div>
         {format === 'iso' && (
           <div className="setting-item">
-            <label>Output:</label>
+            <label>{t('media.format.output')}</label>
             <div className="path-input">
-              <input type="text" value={isoPath} readOnly placeholder="Select an .iso path…" />
-              <button onClick={handleSelectIso}>Browse</button>
+              <input
+                type="text"
+                value={isoPath}
+                readOnly
+                placeholder={t('media.format.isoPlaceholder')}
+              />
+              <button onClick={handleSelectIso}>{t('media.format.browse')}</button>
             </div>
           </div>
         )}
@@ -343,13 +354,13 @@ function MediaView({ onComplete }: MediaViewProps) {
               checked={format === 'usb'}
               onChange={() => setFormat('usb')}
             />
-            USB drive
+            {t('media.format.usb')}
           </label>
         </div>
         {format === 'usb' && (
           <>
             <div className="setting-item">
-              <label>USB drive:</label>
+              <label>{t('media.format.usbDrive')}</label>
               <div className="path-input">
                 <select
                   value={selectedDrive ? usbDrive : ''}
@@ -359,10 +370,12 @@ function MediaView({ onComplete }: MediaViewProps) {
                   }}
                 >
                   <option value="" disabled>
-                    {drivesLoading && !drives ? 'Listing drives…' : 'Select a drive…'}
+                    {drivesLoading && !drives
+                      ? t('media.format.listingDrives')
+                      : t('media.format.selectDrive')}
                   </option>
                   {drives && drives.primary.length > 0 && (
-                    <optgroup label="USB / removable drives">
+                    <optgroup label={t('media.format.usbGroup')}>
                       {drives.primary.map((d) => (
                         <option key={d.letter} value={d.letter}>
                           {driveLabel(d)}
@@ -371,7 +384,7 @@ function MediaView({ onComplete }: MediaViewProps) {
                     </optgroup>
                   )}
                   {drives && drives.others.length > 0 && (
-                    <optgroup label="Other drives — double-check before selecting">
+                    <optgroup label={t('media.format.otherGroup')}>
                       {drives.others.map((d) => (
                         <option key={d.letter} value={d.letter}>
                           {driveLabel(d)}
@@ -381,28 +394,18 @@ function MediaView({ onComplete }: MediaViewProps) {
                   )}
                 </select>
                 <button onClick={() => void loadDrives()} disabled={drivesLoading}>
-                  {drivesLoading ? 'Listing…' : 'Refresh'}
+                  {drivesLoading ? t('media.format.listing') : t('media.format.refresh')}
                 </button>
               </div>
               {drivesError && <p className="field-hint">{drivesError}</p>}
               {!drivesLoading && !drivesError && drives && allDrives.length === 0 && (
-                <p className="field-hint">No drives found — plug in the USB stick, then click Refresh.</p>
+                <p className="field-hint">{t('media.format.noDrives')}</p>
               )}
-              <p className="field-hint">
-                Pick the USB stick to turn into recovery media — it will be completely erased.
-                The default media is a single FAT32 partition, which Windows cannot format above
-                32 GB (and which cannot hold files over 4 GB). For a bigger stick — or to store
-                backup images on it — use the dual-partition layout below.
-              </p>
+              <p className="field-hint">{t('media.format.usbHint')}</p>
             </div>
             {usbTooLarge && (
               <div className="error-message">
-                <p>
-                  {selectedDrive.text} is larger than 32 GB — a single-partition build would fail
-                  at the format step (Windows cannot FAT32-format drives above 32 GB). Turn on
-                  the dual-partition layout below, use a 32 GB or smaller stick, or build an ISO
-                  and write it to this drive with Rufus.
-                </p>
+                <p>{t('media.format.tooLarge', { drive: selectedDrive.text })}</p>
               </div>
             )}
             {selectedDrive && (
@@ -414,53 +417,49 @@ function MediaView({ onComplete }: MediaViewProps) {
                       checked={dualPartition}
                       onChange={(e) => setDualPartition(e.target.checked)}
                     />
-                    Dual-partition layout: FAT32 boot + NTFS data partition (optional)
+                    {t('media.format.dual')}
                   </label>
-                  <p className="field-hint">
-                    Splits the stick into a small boot partition plus an NTFS data partition on
-                    the rest of it, so backup images larger than 4 GB can live on the media. Boot
-                    works the same way (UEFI and BIOS). Off by default: the classic single FAT32
-                    partition is still the one-click path.
-                  </p>
+                  <p className="field-hint">{t('media.format.dualHint')}</p>
                 </div>
                 {dualPartition && (
                   <div className="setting-item">
-                    <label>Boot partition size (MiB):</label>
+                    <label>{t('media.format.bootSize')}</label>
                     <input
                       type="text"
                       value={bootSizeMb}
                       onChange={(e) => setBootSizeMb(e.target.value)}
-                      placeholder="2048"
+                      placeholder={t('media.format.bootSizePlaceholder')}
                     />
                     {bootSizeInvalid && (
-                      <p className="error-text">Enter 1024–32768 MiB (default 2048).</p>
+                      <p className="error-text">{t('media.format.bootSizeInvalid')}</p>
                     )}
                   </div>
                 )}
                 {dualPartition && (
                   <div className="setting-item">
-                    <label>Copy backup images to the data partition (optional):</label>
+                    <label>{t('media.format.dataFolder')}</label>
                     <div className="path-input">
                       <input
                         type="text"
                         value={dataFolder}
                         readOnly
-                        placeholder="A folder of .opbs / Macrium images…"
+                        placeholder={t('media.format.dataFolderPlaceholder')}
                       />
                       <button
                         onClick={async () => {
                           const p = await window.electronAPI.selectDirectory({
-                            title: 'Choose a folder of backup images to copy'
+                            title: t('media.format.dataFolderTitle')
                           });
                           if (p) setDataFolder(p);
                         }}
                       >
-                        Browse
+                        {t('media.format.browse')}
                       </button>
                     </div>
                     <p className="field-hint">
-                      Copied into <code>OPBS-Images</code> on the NTFS partition, so the stick can
-                      restore without another drive. Large folders take a while.
+                      {t('media.format.dataFolderHint.before')}
+                      <code>OPBS-Images</code>
+                      {t('media.format.dataFolderHint.after')}
                     </p>
                   </div>
                 )}
@@ -471,7 +470,7 @@ function MediaView({ onComplete }: MediaViewProps) {
                       checked={usbConfirmed}
                       onChange={(e) => setUsbConfirmed(e.target.checked)}
                     />
-                    I understand: erase everything on {driveLabel(selectedDrive)}
+                    {t('media.format.confirmErase', { drive: driveLabel(selectedDrive) })}
                   </label>
                 </div>
               </>
@@ -480,19 +479,17 @@ function MediaView({ onComplete }: MediaViewProps) {
         )}
 
         <div className="setting-item">
-          <label>Pre-seed restore config (optional):</label>
+          <label>{t('media.restore.title')}</label>
           <div className="path-input">
             <input
               type="text"
               value={restoreConfig}
               readOnly
-              placeholder="OPBS-restore.json to run automatically…"
+              placeholder={t('media.restore.placeholder')}
             />
-            <button onClick={handleSelectRestoreConfig}>Browse</button>
+            <button onClick={handleSelectRestoreConfig}>{t('media.format.browse')}</button>
           </div>
-          <p className="field-hint">
-            If set, the media boots and runs this restore automatically instead of prompting.
-          </p>
+          <p className="field-hint">{t('media.restore.hint')}</p>
         </div>
 
         {error && (
@@ -505,31 +502,37 @@ function MediaView({ onComplete }: MediaViewProps) {
           result.ok ? (
             <div className="success-message">
               <p>
-                Recovery media written: {result.output}
-                {result.sizeBytes ? ` (${formatBytes(result.sizeBytes)})` : ''}
+                {t('media.result.written', { output: result.output })}
+                {result.sizeBytes ? t('media.result.size', { size: formatBytes(result.sizeBytes) }) : ''}
                 {result.bootLetter && result.dataLetter
-                  ? ` — boot ${result.bootLetter}:, data ${result.dataLetter}: (images in OPBS-Images)`
+                  ? t('media.result.dual', {
+                      boot: result.bootLetter,
+                      data: result.dataLetter
+                    })
                   : ''}
               </p>
               <p>
-                <strong>What next:</strong>
+                <strong>{t('media.result.next')}</strong>
               </p>
               <ol className="field-hint" style={{ margin: '6px 0 0 18px' }}>
                 <li>
-                  Unplug the drive and boot the machine you want to restore from it (the firmware
-                  boot menu, or <em>Boot from file</em> → <code>\EFI\BOOT\BOOTX64.EFI</code>).
+                  {t('media.result.step1.before')}
+                  <em>{t('media.result.step1.em')}</em>
+                  {t('media.result.step1.between')}
+                  <code>\EFI\BOOT\BOOTX64.EFI</code>
+                  {t('media.result.step1.after')}
                 </li>
                 <li>
-                  In the recovery environment, the stick is the volume labelled{' '}
+                  {t('media.result.step2.before')}
                   <strong>OPBS-BOOT</strong>
-                  {result.bootLetter ? ` (${result.bootLetter}:)` : ''} — run the restore from the
-                  wizard it starts.
+                  {result.bootLetter ? ` (${result.bootLetter}:)` : ''}
+                  {t('media.result.step2.after')}
                 </li>
               </ol>
             </div>
           ) : (
             <div className="error-message">
-              <p>Media creation failed: {result.error}</p>
+              <p>{t('media.result.failed', { error: result.error ?? '' })}</p>
             </div>
           )
         )}
@@ -537,30 +540,34 @@ function MediaView({ onComplete }: MediaViewProps) {
         <div className="wizard-actions">
           {onComplete && (
             <button className="btn-secondary" onClick={onComplete}>
-              Back
+              {t('media.action.back')}
             </button>
           )}
           {result?.ok ? (
             <>
               <button className="btn-secondary" onClick={() => void handleCreate()}>
-                Rebuild the media
+                {t('media.action.rebuild')}
               </button>
               {onComplete ? (
                 <button className="btn-primary" onClick={onComplete}>
-                  Done
+                  {t('media.action.done')}
                 </button>
               ) : null}
             </>
           ) : (
             <button className="btn-primary" disabled={!canCreate} onClick={() => void handleCreate()}>
-              {building ? 'Building…' : format === 'iso' ? 'Create ISO' : 'Create USB Drive'}
+              {building
+                ? t('media.action.building')
+                : format === 'iso'
+                  ? t('media.action.createIso')
+                  : t('media.action.createUsb')}
             </button>
           )}
         </div>
 
         {building && (
           <p className="field-hint media-progress">
-            {progress || 'Waiting for the elevated build step to start…'}
+            {progress || t('media.action.waiting')}
           </p>
         )}
       </div>
