@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { useI18n } from '../lib/i18n/I18nProvider';
+
+/** The subset of the i18n `t` function the module-level helper needs. */
+type Translate = ReturnType<typeof useI18n>['t'];
 
 interface RecentBackup {
   id: string;
@@ -19,10 +23,10 @@ interface StandardHomeProps {
   onLoaded?: () => void;
 }
 
-function formatWhen(date: number | undefined): string {
-  if (typeof date !== 'number') return 'date not available';
+function formatWhen(date: number | undefined, t: Translate): string {
+  if (typeof date !== 'number') return t('home.dateUnavailable');
   const parsed = new Date(date);
-  if (Number.isNaN(parsed.getTime())) return 'date not available';
+  if (Number.isNaN(parsed.getTime())) return t('home.dateUnavailable');
   return parsed.toLocaleString(undefined, {
     day: 'numeric',
     month: 'short',
@@ -33,6 +37,7 @@ function formatWhen(date: number | undefined): string {
 }
 
 function StandardHome({ onNavigate, onLoaded }: StandardHomeProps) {
+  const { t } = useI18n();
   const [latest, setLatest] = useState<RecentBackup | null>(null);
   const [destinationSummary, setDestinationSummary] = useState<string>('');
   const [loading, setLoading] = useState(true);
@@ -51,12 +56,14 @@ function StandardHome({ onNavigate, onLoaded }: StandardHomeProps) {
 
         const dirs = res?.destinations ?? [];
         if (dirs.length === 0) {
-          setDestinationSummary('No backup destinations are listed yet');
+          setDestinationSummary(t('home.destinations.none'));
         } else {
           const health = (await window.electronAPI.destinationHealth(dirs)) as DestinationHealth[];
           if (!alive) return;
           const reachable = health.filter((entry) => entry.reachable).length;
-          setDestinationSummary(`${reachable} of ${dirs.length} destination(s) reachable`);
+          setDestinationSummary(
+            t('home.destinations.reachable', { reachable, total: dirs.length })
+          );
         }
       } catch {
         if (alive) setListUnavailable(true);
@@ -73,89 +80,90 @@ function StandardHome({ onNavigate, onLoaded }: StandardHomeProps) {
     return () => {
       alive = false;
     };
-  }, [onLoaded]);
+  }, [onLoaded, t]);
 
   return (
     <div className="standard-home">
       <div className="standard-intro">
-        <h1>Home</h1>
-        <p>
-          Start with a backup, restore files from an image, or make recovery media.
-          Everything else is still available in Advanced view.
-        </p>
+        <h1>{t('home.title')}</h1>
+        <p>{t('home.intro')}</p>
       </div>
 
       <div className="standard-actions">
         <button className="standard-action-card" onClick={() => onNavigate('backup')}>
           <span className="standard-action-icon" aria-hidden="true">💾</span>
           <span className="standard-action-copy">
-            <strong>Back up now</strong>
-            <small>Choose what to capture and where to store the image.</small>
+            <strong>{t('home.card.backup.title')}</strong>
+            <small>{t('home.card.backup.body')}</small>
           </span>
           <span className="standard-action-arrow" aria-hidden="true">→</span>
         </button>
         <button className="standard-action-card" onClick={() => onNavigate('files')}>
           <span className="standard-action-icon" aria-hidden="true">📁</span>
           <span className="standard-action-copy">
-            <strong>Back up files &amp; folders</strong>
-            <small>Keep dated, encrypted versions of selected files in a repository.</small>
+            <strong>{t('home.card.files.title')}</strong>
+            <small>{t('home.card.files.body')}</small>
           </span>
           <span className="standard-action-arrow" aria-hidden="true">→</span>
         </button>
         <button className="standard-action-card" onClick={() => onNavigate('restore')}>
           <span className="standard-action-icon" aria-hidden="true">♻️</span>
           <span className="standard-action-copy">
-            <strong>Restore files</strong>
-            <small>Pick an image and follow the restore steps.</small>
+            <strong>{t('home.card.restore.title')}</strong>
+            <small>{t('home.card.restore.body')}</small>
           </span>
           <span className="standard-action-arrow" aria-hidden="true">→</span>
         </button>
         <button className="standard-action-card" onClick={() => onNavigate('browse')}>
           <span className="standard-action-icon" aria-hidden="true">🗂️</span>
           <span className="standard-action-copy">
-            <strong>Browse an image</strong>
-            <small>Look inside an image or mount it as a drive.</small>
+            <strong>{t('home.card.browse.title')}</strong>
+            <small>{t('home.card.browse.body')}</small>
           </span>
           <span className="standard-action-arrow" aria-hidden="true">→</span>
         </button>
         <button className="standard-action-card" onClick={() => onNavigate('media')}>
           <span className="standard-action-icon" aria-hidden="true">💿</span>
           <span className="standard-action-copy">
-            <strong>Recovery media</strong>
-            <small>Build media for restoring outside Windows.</small>
+            <strong>{t('home.card.media.title')}</strong>
+            <small>{t('home.card.media.body')}</small>
           </span>
           <span className="standard-action-arrow" aria-hidden="true">→</span>
         </button>
       </div>
 
       <section className="standard-status">
-        <h2>Backup overview</h2>
+        <h2>{t('home.overview.title')}</h2>
         {loading ? (
-          <p className="standard-muted">Checking the backup list…</p>
+          <p className="standard-muted">{t('home.overview.checking')}</p>
         ) : listUnavailable ? (
-          <p className="standard-muted">The backup list is not available right now. You can still start a backup or restore.</p>
+          <p className="standard-muted">{t('home.overview.unavailable')}</p>
         ) : latest ? (
           <div className="standard-status-grid">
             <div className="standard-status-item">
-              <span className="standard-muted">Latest image listed</span>
+              <span className="standard-muted">{t('home.overview.latest')}</span>
               <strong title={latest.path}>{latest.name || latest.path}</strong>
-              <small>{formatWhen(latest.date)}</small>
+              <small>{formatWhen(latest.date, t)}</small>
             </div>
             <div className="standard-status-item">
-              <span className="standard-muted">Destinations</span>
+              <span className="standard-muted">{t('home.overview.destinations')}</span>
               <strong>{destinationSummary}</strong>
-              <small>Based on the current destination check.</small>
+              <small>{t('home.overview.destinationsHint')}</small>
             </div>
           </div>
         ) : (
           <p className="standard-muted">
-            No backups are listed yet. Start with <strong>Back up now</strong> above.
+            {t('home.overview.none.before')}
+            <strong>{t('home.card.backup.title')}</strong>
+            {t('home.overview.none.after')}
           </p>
         )}
       </section>
 
       <p className="standard-mode-note">
-        Need schedules, disk tools, or other controls? Use <strong>Advanced view</strong> at the bottom of the sidebar.
+        {t('home.modeNote.before')}
+        <strong>{t('home.modeNote.advanced')}</strong>
+        {t('home.modeNote.after')}
       </p>
     </div>
   );
