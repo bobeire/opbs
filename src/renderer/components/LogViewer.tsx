@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useI18n } from '../lib/i18n/I18nProvider';
 
 interface LogFileInfo {
   name: string;
@@ -9,6 +10,7 @@ interface LogFileInfo {
 }
 
 function LogViewer({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n();
   const [files, setFiles] = useState<LogFileInfo[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [content, setContent] = useState('');
@@ -32,12 +34,12 @@ function LogViewer({ onClose }: { onClose: () => void }) {
         }
       })
       .catch(() => {
-        if (!cancelled) setError('Failed to list logs');
+        if (!cancelled) setError(t('logs.error.list'));
       });
     return () => {
       cancelled = true;
     };
-  }, [refreshKey]);
+  }, [refreshKey, t]);
 
   useEffect(() => {
     if (!selected) return;
@@ -50,13 +52,13 @@ function LogViewer({ onClose }: { onClose: () => void }) {
           setContent(res.content ?? '');
           setError(null);
         } else {
-          setError(res.error ?? 'Failed to read log');
+          setError(res.error ?? t('logs.error.read'));
           setContent('');
         }
       })
       .catch(() => {
         if (!cancelled) {
-          setError('Failed to read log');
+          setError(t('logs.error.read'));
           setContent('');
         }
       })
@@ -66,7 +68,7 @@ function LogViewer({ onClose }: { onClose: () => void }) {
     return () => {
       cancelled = true;
     };
-  }, [selected]);
+  }, [selected, t]);
 
   const refresh = () => setRefreshKey((k) => k + 1);
 
@@ -82,13 +84,13 @@ function LogViewer({ onClose }: { onClose: () => void }) {
   return (
     <div className="log-viewer">
       <div className="log-viewer-head">
-        <h1>Logs</h1>
+        <h1>{t('logs.title')}</h1>
         <div className="log-viewer-actions">
           <button className="btn-secondary btn-small" onClick={refresh}>
-            Refresh
+            {t('logs.refresh')}
           </button>
           <button className="btn-secondary btn-small" onClick={onClose}>
-            Back
+            {t('logs.back')}
           </button>
         </div>
       </div>
@@ -102,7 +104,7 @@ function LogViewer({ onClose }: { onClose: () => void }) {
       <div className="log-layout">
         <div className="log-file-list">
           {files.length === 0 ? (
-            <div className="table-empty">No log files yet</div>
+            <div className="table-empty">{t('logs.empty')}</div>
           ) : (
             files.map((f) => (
               <button
@@ -120,11 +122,11 @@ function LogViewer({ onClose }: { onClose: () => void }) {
         </div>
         <div className="log-content-wrap">
           {loading ? (
-            <div className="table-empty">Loading…</div>
+            <div className="table-empty">{t('logs.loading')}</div>
           ) : content ? (
             <textarea className="log-content" readOnly value={content} spellCheck={false} />
           ) : (
-            <div className="table-empty">Select a log file</div>
+            <div className="table-empty">{t('logs.selectFile')}</div>
           )}
         </div>
       </div>

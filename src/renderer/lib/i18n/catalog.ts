@@ -2012,6 +2012,16 @@ export const en = {
   'network.manual.hint.after': " URI. The folder is created if it doesn't exist.",
   'network.manual.reachable': 'Destination is reachable and writable.',
   'network.manual.central': 'Central backup (entire system)',
+
+  // Logs
+  'logs.title': 'Logs',
+  'logs.refresh': 'Refresh',
+  'logs.back': 'Back',
+  'logs.error.list': 'Failed to list logs',
+  'logs.error.read': 'Failed to read log',
+  'logs.empty': 'No log files yet',
+  'logs.loading': 'Loading…',
+  'logs.selectFile': 'Select a log file',
 } as const;
 
 /** Every message key the app can ask for. */
