@@ -418,7 +418,9 @@ std::vector<PartitionInfo> DiskReader::EnumeratePartitions(int diskIndex) {
                 // GPT layout
                 for (DWORD i = 0; i < layout->PartitionCount && i < kMaxPartitions; i++) {
                     PARTITION_INFORMATION_EX* part = &layout->PartitionEntry[i];
-                    if (part->PartitionLength.QuadPart == 0) continue;
+                    // PartitionNumber is 1-based. A zero here would underflow
+                    // into a -1 index when converted below.
+                    if (part->PartitionLength.QuadPart == 0 || part->PartitionNumber == 0) continue;
 
                     PartitionInfo partition;
                     partition.diskIndex = diskIndex;
@@ -432,7 +434,9 @@ std::vector<PartitionInfo> DiskReader::EnumeratePartitions(int diskIndex) {
                 // MBR layout
                 for (DWORD i = 0; i < layout->PartitionCount && i < 4; i++) {
                     PARTITION_INFORMATION_EX* part = &layout->PartitionEntry[i];
-                    if (part->PartitionLength.QuadPart == 0) continue;
+                    // PartitionNumber is 1-based. A zero here would underflow
+                    // into a -1 index when converted below.
+                    if (part->PartitionLength.QuadPart == 0 || part->PartitionNumber == 0) continue;
 
                     PartitionInfo partition;
                     partition.diskIndex = diskIndex;

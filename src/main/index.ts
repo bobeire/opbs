@@ -26,7 +26,7 @@ import { applyRetention, planRetention, scanBackupDirectory, groupIntoChains } f
 import { checkDiskHealth } from './utils/disk-health';
 import { toDiskIndex, toChkdskVolume } from './utils/input-guard';
 import { runCli } from './cli';
-import { runMigrateCli, cancelMigrateCli, type MigrateCliSource } from './imaging/migrate/cli-runner';
+import { runMigrateCli, cancelMigrateCli, isMigrateCliBusy, type MigrateCliSource } from './imaging/migrate/cli-runner';
 import { openMigrateSource } from './imaging/migrate/source';
 import { listProfileNames } from './imaging/migrate/inventory';
 import { isElevatedSync } from './imaging/migrate/identity';
@@ -86,6 +86,57 @@ const restoreManager = new RestoreManager(new RestoreEngine(diskEnumerator));
 const cloneManager = new CloneManager(new CloneEngine(diskEnumerator));
 const settingsManager = new SettingsManager();
 const scheduler = new BackupScheduler(backupManager, settingsManager);
+
+// Set once the user confirms quitting with an operation in flight, so the
+// confirmation is not shown twice during the resulting app.quit().
+let forceQuit = false;
+let quitPromptOpen = false;
+
+function isOperationRunning(): boolean {
+  return (
+    backupManager.running ||
+    restoreManager.running ||
+    cloneManager.running ||
+    isMigrateCliBusy()
+  );
+}
+
+/**
+ * Block a window close or app quit while a destructive job is in flight.
+ * Returns true when the caller must cancel the event; the confirmation is
+ * shared between the window X button and File > Quit so neither path can
+ * silently kill a running backup/restore/clone/migrate.
+ */
+function guardQuit(event: Electron.Event): boolean {
+  if (forceQuit || !isOperationRunning()) return false;
+  event.preventDefault();
+  if (quitPromptOpen) return true;
+  quitPromptOpen = true;
+  const options: Electron.MessageBoxOptions = {
+    type: 'warning',
+    buttons: ['Keep OPBS open', 'Quit anyway'],
+    defaultId: 0,
+    cancelId: 0,
+    title: 'Operation in progress',
+    message: 'An operation is still running.',
+    detail: 'Closing OPBS now may stop it. Keep the window open until it finishes, or quit anyway.'
+  };
+  const prompt = mainWindow
+    ? dialog.showMessageBox(mainWindow, options)
+    : dialog.showMessageBox(options);
+  void prompt
+    .then(({ response }) => {
+      quitPromptOpen = false;
+      if (response === 1) {
+        forceQuit = true;
+        app.quit();
+      }
+    })
+    .catch(() => {
+      quitPromptOpen = false;
+    });
+  return true;
+}
 
 // Read-only image mounts: job launcher per mount id (cancel = unmount).
 const mountLaunchers = new Map<string, { cancel(): void }>();
@@ -386,12 +437,13 @@ function createWindow(): void {
 
   // Persist geometry once per session, on close: getNormalBounds() reports
   // the restore bounds even while maximized, so both are captured correctly.
-  mainWindow.on('close', () => {
+  mainWindow.on('close', (event) => {
     if (!mainWindow || mainWindow.isDestroyed()) return;
     const bounds = mainWindow.getNormalBounds();
     settingsManager.updateSettings({
       windowState: { ...bounds, maximized: mainWindow.isMaximized() }
     });
+    guardQuit(event);
   });
 
   // Show the window only once the first frame (the startup splash) is painted,
@@ -668,6 +720,13 @@ function main(): void {
         createWindow();
       }
     });
+  });
+
+  // Cover File > Quit (role: 'quit') and any other app.quit() caller. The
+  // window close handler already prompts for the X button, so by the time
+  // windows close and this fires, forceQuit is set and this is a no-op.
+  app.on('before-quit', (event) => {
+    guardQuit(event);
   });
 
   app.on('window-all-closed', () => {

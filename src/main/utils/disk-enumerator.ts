@@ -202,19 +202,24 @@ export class DiskEnumerator {
       const partitions = this.native.getPartitions(diskIndex);
       const volumes = await queryVolumes(diskIndex);
 
-      return partitions.map((partition) => {
-        // PartitionNumber is 1-based; partitionIndex is 0-based.
-        const vol = volumes.get(partition.partitionIndex + 1);
-        return {
-          ...partition,
-          driveLetter: vol?.driveLetter ?? null,
-          label: vol?.label || `Partition ${partition.partitionIndex}`,
-          fsType: vol?.fsType || 'Unknown',
-          usedSpace: vol?.usedSpace ?? 0,
-          isSystem: vol?.isSystem ?? false,
-          isBoot: vol?.isBoot ?? false
-        };
-      });
+      return partitions
+        // Native enumeration normally rejects these; guard again here so a
+        // stale addon cannot surface a bogus "Partition -1" entry. Valid
+        // partition indexes are 0-based and therefore never negative.
+        .filter((partition) => partition.partitionIndex >= 0)
+        .map((partition) => {
+          // PartitionNumber is 1-based; partitionIndex is 0-based.
+          const vol = volumes.get(partition.partitionIndex + 1);
+          return {
+            ...partition,
+            driveLetter: vol?.driveLetter ?? null,
+            label: vol?.label || `Partition ${partition.partitionIndex}`,
+            fsType: vol?.fsType || 'Unknown',
+            usedSpace: vol?.usedSpace ?? 0,
+            isSystem: vol?.isSystem ?? false,
+            isBoot: vol?.isBoot ?? false
+          };
+        });
     } catch (error) {
       console.error(`Failed to enumerate partitions for disk ${diskIndex}:`, error);
       return [];

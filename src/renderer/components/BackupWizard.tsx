@@ -181,6 +181,13 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
   // partition-level flow; two or more fan out (one whole-disk image each).
   const [selectedDiskIndexes, setSelectedDiskIndexes] = useState<number[]>([]);
   const [selectedPartitions, setSelectedPartitions] = useState<number[]>([]);
+  // A partition pick belongs to one disk. Remember which one so switching to
+  // multi-disk mode (which images whole disks) can restore it on the way back.
+  const partitionPickRef = useRef<{ diskIndex: number; partitions: number[] } | null>(null);
+  const setPartitionPick = (diskIndex: number, partitions: number[]) => {
+    partitionPickRef.current = { diskIndex, partitions };
+    setSelectedPartitions(partitions);
+  };
   // Derived: the single selected disk (partition panel only appears for one).
   const selectedDisk =
     selectedDiskIndexes.length === 1
@@ -240,7 +247,26 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
     void checkBitlocker('silent');
     window.electronAPI
       .getSettings()
-      .then((s: { backupProfiles?: BackupProfile[] }) => setProfiles(s?.backupProfiles ?? []))
+      .then((s: {
+        backupProfiles?: BackupProfile[];
+        backupLocation?: string;
+        defaultCompression?: number;
+        defaultVerification?: boolean;
+      }) => {
+        setProfiles(s?.backupProfiles ?? []);
+        // Backup Defaults apply to a new wizard. An explicit destination from
+        // the Network view still wins over the saved default.
+        if (!initialDestination && s?.backupLocation) {
+          setDestinationPath(s.backupLocation);
+          void resolveNewestBase(s.backupLocation);
+        }
+        if (typeof s?.defaultCompression === 'number') {
+          setCompressionLevel(s.defaultCompression);
+        }
+        if (typeof s?.defaultVerification === 'boolean') {
+          setVerificationEnabled(s.defaultVerification);
+        }
+      })
       .catch(() => setProfiles([]));
     const cleanup = window.electronAPI.onBackupProgress((p) => {
       // The first progress event proves the job started. The error screen uses
@@ -435,16 +461,23 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
 
   const eligibleDisks = disks.filter((d) => d.partitions.length > 0);
 
-  // Toggle a whole disk in/out of the multi-select. Checking a disk resets the
-  // partition pick (it only applies to a single selected disk); checking any
-  // disk turns off the "all disks" and VHD modes.
+  // Toggle a whole disk in/out of the multi-select. Partitions only apply to
+  // a single selected disk, but the pick is remembered so adding a second disk
+  // does not throw away the user's choices. Checking any disk turns off the
+  // "all disks" and VHD modes.
   const toggleDiskSelection = (index: number) => {
     setAllDisks(false);
     setSourceVhdPath(null);
-    setSelectedDiskIndexes((prev) =>
-      prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index]
-    );
-    setSelectedPartitions([]);
+    const next = selectedDiskIndexes.includes(index)
+      ? selectedDiskIndexes.filter((i) => i !== index)
+      : [...selectedDiskIndexes, index];
+    setSelectedDiskIndexes(next);
+    if (next.length === 1) {
+      const pick = partitionPickRef.current;
+      setSelectedPartitions(pick?.diskIndex === next[0] ? pick.partitions : []);
+    } else {
+      setSelectedPartitions([]);
+    }
   };
 
   const applyProfile = (profile: BackupProfile) => {
@@ -456,7 +489,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
     }
     setAllDisks(false);
     setSelectedDiskIndexes([disk.index]);
-    setSelectedPartitions(profile.sourcePartitions ?? []);
+    setPartitionPick(disk.index, profile.sourcePartitions ?? []);
     if (profile.destinationPath) {
       setDestinationPath(profile.destinationPath);
       void resolveNewestBase(profile.destinationPath);
@@ -510,7 +543,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
     if (picked) {
       setSourceVhdPath(picked);
       setSelectedDiskIndexes([]);
-      setSelectedPartitions([]);
+      setPartitionPick(-1, []);
       setAllDisks(false);
     }
   };
@@ -776,7 +809,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                       setAllDisks(e.target.checked);
                       if (e.target.checked) {
                         setSelectedDiskIndexes([]);
-                        setSelectedPartitions([]);
+                        setPartitionPick(-1, []);
                       }
                     }}
                   />
@@ -879,7 +912,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                           setAllDisks(false);
                           setSourceVhdPath(null);
                           setSelectedDiskIndexes([disk.index]);
-                          setSelectedPartitions(disk.partitions.map((p) => p.partitionIndex));
+                          setPartitionPick(disk.index, disk.partitions.map((p) => p.partitionIndex));
                           setCurrentStep('select_destination');
                         }}
                       >
@@ -902,9 +935,10 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                         checked={selectedPartitions.includes(partition.partitionIndex)}
                         onChange={(e) => {
                           if (e.target.checked) {
-                            setSelectedPartitions([...selectedPartitions, partition.partitionIndex]);
+                            setPartitionPick(selectedDisk.index, [...selectedPartitions, partition.partitionIndex]);
                           } else {
-                            setSelectedPartitions(
+                            setPartitionPick(
+                              selectedDisk.index,
                               selectedPartitions.filter((p) => p !== partition.partitionIndex)
                             );
                           }
