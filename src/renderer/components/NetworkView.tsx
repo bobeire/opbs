@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useI18n } from '../lib/i18n/I18nProvider';
 
 interface Machine {
   name: string;
@@ -20,6 +21,7 @@ interface NetworkViewProps {
 }
 
 function NetworkView({ onStartBackup }: NetworkViewProps) {
+  const { t } = useI18n();
   const [machines, setMachines] = useState<Machine[] | null>(null);
   const [discovering, setDiscovering] = useState(false);
   const [openHost, setOpenHost] = useState<string | null>(null);
@@ -38,11 +40,11 @@ function NetworkView({ onStartBackup }: NetworkViewProps) {
       const res = await window.electronAPI.networkDiscover();
       setMachines(res.machines);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Discovery failed');
+      setError(e instanceof Error ? e.message : t('network.error.discovery'));
     } finally {
       setDiscovering(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     let cancelled = false;
@@ -52,7 +54,7 @@ function NetworkView({ onStartBackup }: NetworkViewProps) {
         if (!cancelled) setMachines(res.machines);
       })
       .catch(() => {
-        if (!cancelled) setError('Discovery failed');
+        if (!cancelled) setError(t('network.error.discovery'));
       })
       .finally(() => {
         if (!cancelled) setDiscovering(false);
@@ -60,7 +62,7 @@ function NetworkView({ onStartBackup }: NetworkViewProps) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [t]);
 
   const toggleHost = async (host: string) => {
     if (openHost === host) {
@@ -115,10 +117,10 @@ function NetworkView({ onStartBackup }: NetworkViewProps) {
   return (
     <div className="network-view">
       <div className="log-viewer-head">
-        <h1>Network Destinations</h1>
+        <h1>{t('network.title')}</h1>
         <div className="log-viewer-actions">
           <button className="btn-secondary btn-small" onClick={() => void discover()} disabled={discovering}>
-            {discovering ? 'Discovering…' : 'Refresh'}
+            {discovering ? t('network.discovering') : t('network.refresh')}
           </button>
         </div>
       </div>
@@ -129,22 +131,21 @@ function NetworkView({ onStartBackup }: NetworkViewProps) {
         </div>
       )}
 
-      <p className="field-hint">
-        Find computers on your local network that can receive backups, list their shared
-        drives/folders, and use them as backup destinations. Back up a single partition, a
-        whole disk, or your entire system to a central machine.
-      </p>
+      <p className="field-hint">{t('network.intro')}</p>
 
       <div className="settings-section">
-        <h2>Discovered machines</h2>
-        {discovering && <div className="table-empty">Scanning the network…</div>}
+        <h2>{t('network.machines.title')}</h2>
+        {discovering && <div className="table-empty">{t('network.machines.scanning')}</div>}
         {!discovering && machines && machines.length === 0 && (
           <div className="table-empty">
-            No machines found. You can still enter a UNC path or <code>smb://host/share</code>{' '}
-            below to reach a computer that isn't auto-discoverable.
+            {t('network.machines.none.before')}
+            <code>smb://host/share</code>
+            {t('network.machines.none.after')}
           </div>
         )}
-        {!discovering && !machines && <div className="table-empty">Press Refresh to scan.</div>}
+        {!discovering && !machines && (
+          <div className="table-empty">{t('network.machines.pressRefresh')}</div>
+        )}
 
         {machines && machines.length > 0 && (
           <div className="net-machines">
@@ -153,16 +154,24 @@ function NetworkView({ onStartBackup }: NetworkViewProps) {
                 <button className="net-machine-head" onClick={() => void toggleHost(m.name)}>
                   <span className="net-machine-name">{m.name}</span>
                   <span className="net-machine-meta">
-                    {m.addresses.join(', ') || 'no address'}
-                    {m.services.length > 0 ? ` · ${m.services.map((s) => s.replace(/^_/, '').replace(/\._tcp$/, '')).join(', ')}` : ''}
+                    {m.addresses.join(', ') || t('network.machines.noAddress')}
+                    {m.services.length > 0
+                      ? t('network.machines.services', {
+                          services: m.services
+                            .map((s) => s.replace(/^_/, '').replace(/\._tcp$/, ''))
+                            .join(', ')
+                        })
+                      : ''}
                   </span>
                   <span className="net-caret">{openHost === m.name ? '▾' : '▸'}</span>
                 </button>
                 {openHost === m.name && (
                   <div className="net-shares">
-                    {loadingShares === m.name && <div className="table-empty">Listing shares…</div>}
+                    {loadingShares === m.name && (
+                      <div className="table-empty">{t('network.shares.listing')}</div>
+                    )}
                     {sharesByHost.get(m.name)?.length === 0 && !loadingShares && (
-                      <div className="table-empty">No shares listed (hidden admin shares are probed below).</div>
+                      <div className="table-empty">{t('network.shares.none')}</div>
                     )}
                     {sharesByHost.get(m.name)?.map((s) => {
                       const tr = stateFor(s.unc);
@@ -171,27 +180,39 @@ function NetworkView({ onStartBackup }: NetworkViewProps) {
                           <div className="net-share-main">
                             <span className={`share-dot ${s.reachable && s.writable ? 'ok' : ''}`} />
                             <code>{s.unc}</code>
-                            <span className="share-kind">{s.kind === 'admin' ? 'admin share' : 'share'}</span>
-                            {tr && tr.ok && <span className="share-ok">reachable &amp; writable</span>}
-                            {tr && !tr.ok && <span className="share-bad">{tr.error ?? 'not writable'}</span>}
+                            <span className="share-kind">
+                              {s.kind === 'admin'
+                                ? t('network.share.kind.admin')
+                                : t('network.share.kind.share')}
+                            </span>
+                            {tr && tr.ok && (
+                              <span className="share-ok">{t('network.share.reachable')}</span>
+                            )}
+                            {tr && !tr.ok && (
+                              <span className="share-bad">
+                                {tr.error ?? t('network.share.notWritable')}
+                              </span>
+                            )}
                           </div>
                           <div className="net-share-actions">
                             <button className="btn-secondary btn-small" onClick={() => void testShare(s.unc)}>
-                              {pendingTest === s.unc ? 'Testing…' : 'Test'}
+                              {pendingTest === s.unc
+                                ? t('network.share.testing')
+                                : t('network.share.test')}
                             </button>
                             <button
                               className="btn-secondary btn-small"
                               disabled={!s.reachable && !s.writable}
                               onClick={() => applyDestination(s.unc, false)}
                             >
-                              Backup here
+                              {t('network.share.backupHere')}
                             </button>
                             <button
                               className="btn-primary btn-small"
                               disabled={!s.reachable && !s.writable}
                               onClick={() => applyDestination(s.unc, true)}
                             >
-                              Central backup
+                              {t('network.share.central')}
                             </button>
                           </div>
                         </div>
@@ -206,10 +227,15 @@ function NetworkView({ onStartBackup }: NetworkViewProps) {
       </div>
 
       <div className="settings-section">
-        <h2>Manual destination</h2>
+        <h2>{t('network.manual.title')}</h2>
         <p className="field-hint">
-          Enter a UNC path such as <code>\\SERVER\Share</code>, <code>\\SERVER\Share\opbs</code>{' '}
-          or an <code>smb://SERVER/share</code> URI. The folder is created if it doesn't exist.
+          {t('network.manual.hint.before')}
+          <code>\\SERVER\Share</code>
+          {t('network.manual.hint.between')}
+          <code>\\SERVER\Share\opbs</code>
+          {t('network.manual.hint.beforeUri')}
+          <code>smb://SERVER/share</code>
+          {t('network.manual.hint.after')}
         </p>
         <div className="path-input">
           <input
@@ -219,13 +245,13 @@ function NetworkView({ onStartBackup }: NetworkViewProps) {
             placeholder="\\\\SERVER\\Share\\opbs"
           />
           <button className="btn-secondary" onClick={() => void testCustom()} disabled={!customPath.trim()}>
-            Test
+            {t('network.share.test')}
           </button>
         </div>
         {customResult && (
           customResult.ok ? (
             <div className="success-message" style={{ marginTop: 8 }}>
-              <p>Destination is reachable and writable.</p>
+              <p>{t('network.manual.reachable')}</p>
             </div>
           ) : (
             <div className="error-message" style={{ marginTop: 8 }}>
@@ -236,10 +262,10 @@ function NetworkView({ onStartBackup }: NetworkViewProps) {
         {customResult?.ok && (
           <div className="net-share-actions" style={{ marginTop: 10 }}>
             <button className="btn-primary" onClick={() => applyDestination(customPath, false)}>
-              Backup here
+              {t('network.share.backupHere')}
             </button>
             <button className="btn-primary" onClick={() => applyDestination(customPath, true)}>
-              Central backup (entire system)
+              {t('network.manual.central')}
             </button>
           </div>
         )}
