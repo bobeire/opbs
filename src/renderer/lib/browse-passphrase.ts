@@ -7,6 +7,11 @@
  * without a DOM renderer.
  */
 
+import type { MessageKey } from './i18n/catalog';
+
+/** The subset of the i18n `t` function this module needs. */
+type Translate = (key: MessageKey, params?: Record<string, string | number>) => string;
+
 /** Whether an encrypted image should show the passphrase field. */
 export function needsBrowsePassphrase(encrypted: boolean | undefined): boolean {
   return Boolean(encrypted);
@@ -35,12 +40,21 @@ export function browsePassphraseAttemptKey(imagePath: string, passphrase: string
 }
 
 /** Hint shown for a partition that cannot be browsed. Prefer the exact reason. */
-export function browsePartitionHint(partition: {
-  partitionIndex: number;
-  fsType?: string;
-  reason?: string;
-}): string {
+export function browsePartitionHint(
+  partition: {
+    partitionIndex: number;
+    fsType?: string;
+    reason?: string;
+  },
+  t?: Translate
+): string {
   if (partition.reason) return partition.reason;
+  if (t) {
+    return t('browse.partitionHint', {
+      index: partition.partitionIndex,
+      fs: partition.fsType ?? t('browse.partitionUnsupported')
+    });
+  }
   return `Partition ${partition.partitionIndex} uses ${partition.fsType ?? 'an unsupported'} — only NTFS, FAT32 and exFAT partitions can be browsed.`;
 }
 

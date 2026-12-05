@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { PassphraseInput } from './PassphraseInput';
+import { useI18n } from '../lib/i18n/I18nProvider';
 import {
   browsePartitionHint,
   browsePassphraseAttemptKey,
@@ -7,6 +8,9 @@ import {
   needsBrowsePassphrase,
   shouldReopenForPassphrase
 } from '../lib/browse-passphrase';
+
+/** The subset of the i18n `t` function the module-level helper needs. */
+type Translate = ReturnType<typeof useI18n>['t'];
 
 interface BrowseNode {
   /** MFT record number (NTFS) or start cluster (FAT/exFAT), as sent by main. */
@@ -51,19 +55,26 @@ interface BrowseViewProps {
  * it as if it were written would point at something that is not there; only a forced stop can leave
  * a partly written file behind.
  */
-function cancelledNotice(outPath: string, files: number, isDir: boolean, partial: boolean): string {
+function cancelledNotice(
+  outPath: string,
+  files: number,
+  isDir: boolean,
+  partial: boolean,
+  t: Translate
+): string {
   if (isDir) {
     return (
-      `Extraction cancelled after ${files} item(s). What was written is in ${outPath}.` +
-      (partial ? ' One file that was part-way through may have been left incomplete there.' : '')
+      t('browse.cancelled.dir', { count: files, path: outPath }) +
+      (partial ? t('browse.cancelled.partialDir') : '')
     );
   }
   return partial
-    ? `Extraction cancelled. A file that was part-way through may have been left incomplete at ${outPath}.`
-    : 'Extraction cancelled. Nothing was left on disk.';
+    ? t('browse.cancelled.partialFile', { path: outPath })
+    : t('browse.cancelled.none');
 }
 
 function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps) {
+  const { t } = useI18n();
   const [imagePath, setImagePath] = useState('');
   const [info, setInfo] = useState<{
     encrypted: boolean;
@@ -107,7 +118,7 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
       .then((status: { available: boolean; note?: string }) => {
         setWinfspOk(status.available);
         if (!status.available && status.note && status.note !== 'not attempted') {
-          setMountError(`WinFsp not available: ${status.note}`);
+          setMountError(t('browse.mount.winfspUnavailable', { note: status.note }));
         }
       })
       .catch(() => setWinfspOk(false));
@@ -122,7 +133,7 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
         setMountError('');
       } else if (status.state === 'unmounted') {
         if (status.ok === false) {
-          setMountError(status.error ?? 'The mount was removed unexpectedly.');
+          setMountError(status.error ?? t('browse.mount.removedUnexpectedly'));
         }
         mountIdRef.current = null;
         mountKeyRef.current = '';
@@ -135,6 +146,8 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
     return () => {
       unsubscribe();
     };
+    // Listener is registered once; `t` only supplies English fallback text.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -187,7 +200,7 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
         // is still browsable, and just clear the previous error.
         const current = loaded.partitions.find((p: BrowsePartition) => p.partitionIndex === partitionIndex);
         if (current && current.browsable !== false) {
-          setNotice('Image unlocked.');
+          setNotice(t('browse.imageUnlocked'));
           return;
         }
       }
@@ -202,16 +215,16 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
         setPartitionIndex(loaded.partitions[0].partitionIndex);
         const refusal = loaded.partitions.find((p: BrowsePartition) => p.reason)?.reason;
         if (needsBrowsePartitionError(refusal)) {
-          setError('No browsable partitions in this image. Only NTFS, FAT32 and exFAT partitions can be browsed.');
+          setError(t('browse.error.noBrowsablePartitions'));
         }
       } else {
-        setError('This image has no partitions.');
+        setError(t('browse.error.noPartitions'));
       }
     } catch (e: unknown) {
       // A wrong passphrase must not discard the partition list: keep the locked
       // view so the user can correct the field instead of re-selecting a file.
       if (!keepSelection) setInfo(null);
-      setError(e instanceof Error ? e.message : 'Failed to read the image');
+      setError(e instanceof Error ? e.message : t('browse.error.readFailed'));
     }
   };
 
@@ -235,10 +248,10 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
   const handleSelectImage = async () => {
     const path = await window.electronAPI.selectFile({
       filters: [
-        { name: 'All supported backup images', extensions: ['opbs', 'mrimgx', 'mrimg'] },
-        { name: 'Backup Images', extensions: ['opbs'] },
-        { name: 'Macrium Reflect Images', extensions: ['mrimgx', 'mrimg'] },
-        { name: 'All Files', extensions: ['*'] }
+        { name: t('browse.filter.allSupported'), extensions: ['opbs', 'mrimgx', 'mrimg'] },
+        { name: t('browse.filter.backupImages'), extensions: ['opbs'] },
+        { name: t('browse.filter.macrium'), extensions: ['mrimgx', 'mrimg'] },
+        { name: t('browse.filter.allFiles'), extensions: ['*'] }
       ]
     });
     if (path) {
@@ -260,7 +273,7 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
       setNodes(list);
       setCwd(relPath);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Failed to list directory');
+      setError(e instanceof Error ? e.message : t('browse.error.listFailed'));
     } finally {
       setLoading(false);
     }
@@ -309,12 +322,12 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
       // Folder picker: the chosen folder is the destination root, and the
       // directory is recreated inside it as <folder>/<name>.
       outPath = await window.electronAPI.selectDirectory({
-        title: `Choose a folder to extract "${displayName}" into`
+        title: t('browse.extract.chooseFolder', { name: displayName })
       });
     } else {
       const suggested = displayName.replace(/[<>:"/\\|?*]/g, '_');
       outPath = await window.electronAPI.selectSaveFile({
-        filters: [{ name: 'Extracted files', extensions: ['*'] }],
+        filters: [{ name: t('browse.filter.extractedFiles'), extensions: ['*'] }],
         name: suggested
       });
     }
@@ -336,18 +349,18 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
       const renamed = problems.filter((p) => p.kind === 'renamed');
       setNotice(
         result.cancelled
-          ? cancelledNotice(result.outPath, result.files, isDir, result.partial === true)
-          : `Extracted ${result.files} item(s) to ${result.outPath}` +
-              (renamed.length > 0 ? ` (${renamed.length} renamed to names Windows accepts)` : '')
+          ? cancelledNotice(result.outPath, result.files, isDir, result.partial === true, t)
+          : t('browse.extract.done', { count: result.files, path: result.outPath }) +
+              (renamed.length > 0 ? t('browse.extract.renamed', { count: renamed.length }) : '')
       );
       if (skipped.length > 0) {
         // Say which files were not recovered and why, rather than leaving a short folder to be noticed later.
         const shown = skipped.slice(0, 3).map((p) => `${p.path}: ${p.reason}`).join(' ');
-        const more = skipped.length > 3 ? ` (and ${skipped.length - 3} more; see the log)` : '';
-        setError(`${skipped.length} item(s) could not be recovered. ${shown}${more}`);
+        const more = skipped.length > 3 ? t('browse.extract.skippedMore', { count: skipped.length - 3 }) : '';
+        setError(t('browse.extract.skipped', { count: skipped.length, details: shown, more }));
       }
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Extraction failed');
+      setError(e instanceof Error ? e.message : t('browse.error.extractionFailed'));
     } finally {
       setExtracting(null);
       setExtractProgress(null);
@@ -360,7 +373,7 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
 
   const handleExtractCurrent = () => {
     if (partitionIndex === null) return;
-    const displayName = cwd ? cwd.split('/').pop() ?? cwd : `partition ${partitionIndex}`;
+    const displayName = cwd ? cwd.split('/').pop() ?? cwd : t('browse.partitionDefaultName', { index: partitionIndex });
     void extractTarget(cwd, displayName, true);
   };
 
@@ -372,7 +385,10 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
       const result = await window.electronAPI.mountImage({
         imagePath,
         partitionIndex,
-        label: `OPBS ${imagePath.split(/[\\/]/).pop() ?? 'image'} (partition ${partitionIndex})`,
+        label: t('browse.mount.label', {
+          name: imagePath.split(/[\\/]/).pop() ?? t('browse.mount.imageFallback'),
+          index: partitionIndex
+        }),
         ...(mountLetter ? { driveLetter: mountLetter } : {}),
         passphrase: passphrase || undefined
       });
@@ -381,7 +397,7 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
       mountKeyRef.current = key;
       mountIdRef.current = result.id ?? null;
       if (!result.ok || !result.id) {
-        setMountError(result.error ?? 'Mount failed');
+        setMountError(result.error ?? t('browse.mount.failed'));
         setMountId(null);
         setMounting(false);
         setMountPoint('');
@@ -398,7 +414,7 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
     } catch (e: unknown) {
       mountIdRef.current = null;
       mountKeyRef.current = '';
-      setMountError(e instanceof Error ? e.message : 'Mount failed');
+      setMountError(e instanceof Error ? e.message : t('browse.mount.failed'));
       setMounting(false);
     }
   };
@@ -446,36 +462,36 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
   return (
     <div className="browse-view">
       <div className="wizard-header">
-        <h1>Browse Backup Image</h1>
+        <h1>{t('browse.title')}</h1>
         <p className="field-hint">
-          Inspect and extract individual files from an image without restoring the whole disk.
+          {t('browse.intro')}
         </p>
       </div>
 
       <div className="image-selector">
         <div className="current-path">
-          <label>Backup Image:</label>
+          <label>{t('browse.imageLabel')}</label>
           <div className="path-input">
-            <input type="text" value={imagePath} readOnly placeholder="Select an image file..." />
-            <button onClick={handleSelectImage}>Browse</button>
+            <input type="text" value={imagePath} readOnly placeholder={t('browse.selectImagePlaceholder')} />
+            <button onClick={handleSelectImage}>{t('browse.browse')}</button>
           </div>
         </div>
 
         {needsBrowsePassphrase(info?.encrypted) && (
           <div className="setting-item">
-            <label>Passphrase:</label>
+            <label>{t('browse.passphraseLabel')}</label>
             <PassphraseInput
               value={passphrase}
               onChange={setPassphrase}
-              placeholder="Required for encrypted image"
-              ariaLabel="Image passphrase"
+              placeholder={t('browse.passphrasePlaceholder')}
+              ariaLabel={t('browse.passphraseAria')}
             />
           </div>
         )}
 
         {info && info.partitions.length > 0 && (
           <div className="setting-item">
-            <label>Partition:</label>
+            <label>{t('browse.partitionLabel')}</label>
             <select
               value={partitionIndex ?? ''}
               onChange={(e) => setPartitionIndex(parseInt(e.target.value))}
@@ -486,9 +502,9 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
                   value={p.partitionIndex}
                   disabled={p.browsable === false}
                 >
-                  Partition {p.partitionIndex} — {formatSize(p.size)}
-                  {p.fsType ? ` (${p.fsType})` : ''}
-                  {p.browsable === false ? ' — not browsable' : ''}
+                  {t('browse.partitionOption', { index: p.partitionIndex, size: formatSize(p.size) })}
+                  {p.fsType ? t('browse.partitionFs', { fs: p.fsType }) : ''}
+                  {p.browsable === false ? t('browse.partitionNotBrowsable') : ''}
                 </option>
               ))}
             </select>
@@ -498,27 +514,27 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
 
       {(mountPoint || (mountedOf && mountedOf === `${imagePath}#${partitionIndex}`)) ? (
         <div className="mount-bar mount-active">
-          <span className="mount-point">Mounted at {mountPoint || mountedOf}</span>
+          <span className="mount-point">{t('browse.mount.mountedAt', { target: mountPoint || mountedOf })}</span>
           <button className="btn-secondary btn-small" onClick={() => void handleUnmount()}>
-            Unmount
+            {t('browse.mount.unmount')}
           </button>
         </div>
       ) : (
         <div className="mount-bar">
           <label className="field-hint" htmlFor="mount-letter">
-            Letter:
+            {t('browse.mount.letter')}
           </label>
           <select
             id="mount-letter"
             value={mountLetter}
             onChange={(e) => setMountLetter(e.target.value)}
             disabled={mounting}
-            aria-label="Drive letter for the mounted image"
+            aria-label={t('browse.mount.letterAria')}
           >
-            <option value="">Auto</option>
+            <option value="">{t('browse.mount.auto')}</option>
             {'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((L) => (
               <option key={L} value={`${L}:`} disabled={usedLetters.includes(L) && mountLetter !== `${L}:`}>
-                {L}: {usedLetters.includes(L) ? '(in use)' : ''}
+                {L}: {usedLetters.includes(L) ? t('browse.mount.inUse') : ''}
               </option>
             ))}
           </select>
@@ -527,11 +543,11 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
             disabled={mounting || partitionIndex === null || currentPartition?.fsType !== 'NTFS'}
             onClick={() => void handleMount()}
           >
-            {mounting ? 'Mounting…' : 'Mount as drive'}
+            {mounting ? t('browse.mount.mounting') : t('browse.mount.action')}
           </button>
-          {!winfspOk && <span className="field-hint">WinFsp not installed — mount unavailable.</span>}
+          {!winfspOk && <span className="field-hint">{t('browse.mount.winfspMissing')}</span>}
           {winfspOk && currentPartition && currentPartition.fsType !== 'NTFS' && (
-            <span className="field-hint">Mounting is only supported for NTFS partitions.</span>
+            <span className="field-hint">{t('browse.mount.ntfsOnly')}</span>
           )}
           {mountError && <span className="error-text">{mountError}</span>}
         </div>
@@ -555,22 +571,21 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
         <div className="field-hint" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
           <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {cancelling
-              ? 'Cancelling…'
+              ? t('browse.extract.cancelling')
               : extractProgress
-                ? `Extracting… ${extractProgress.files} file(s), ${formatSize(extractProgress.bytes)}${
-                    extractProgress.current ? ` — ${extractProgress.current}` : ''
-                  }`
-                : 'Preparing…'}
+                ? t('browse.extract.progress', { count: extractProgress.files, size: formatSize(extractProgress.bytes) }) +
+                  (extractProgress.current ? t('browse.extract.progressCurrent', { path: extractProgress.current }) : '')
+                : t('browse.extract.preparing')}
           </span>
           <button className="btn btn-secondary" onClick={() => void cancelExtraction()} disabled={cancelling}>
-            Cancel
+            {t('browse.extract.cancel')}
           </button>
         </div>
       )}
 
       {imagePath && partitionIndex !== null && !currentBrowsable && currentPartition && (
         <div className="error-message">
-          <p>{browsePartitionHint(currentPartition)}</p>
+          <p>{browsePartitionHint(currentPartition, t)}</p>
         </div>
       )}
 
@@ -578,7 +593,7 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
         <div className="file-browser">
           <div className="breadcrumb-bar">
             <button className="btn-secondary btn-small" onClick={onUp} disabled={!cwd}>
-              ↑ Up
+              {t('browse.up')}
             </button>
             <div className="breadcrumb">
               <span
@@ -607,23 +622,23 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
               className="btn-secondary btn-small btn-extract-dir"
               disabled={loading || extracting !== null}
               onClick={handleExtractCurrent}
-              title="Extract the folder you are currently viewing"
+              title={t('browse.extract.folderTitle')}
             >
-              {extracting === cwd ? 'Extracting…' : 'Extract folder'}
+              {extracting === cwd ? t('browse.extract.extracting') : t('browse.extract.folder')}
             </button>
           </div>
 
           <div className="file-table">
             <div className="file-table-head">
-              <span className="col-name">Name</span>
-              <span className="col-size">Size</span>
-              <span className="col-modified">Modified</span>
+              <span className="col-name">{t('browse.col.name')}</span>
+              <span className="col-size">{t('browse.col.size')}</span>
+              <span className="col-modified">{t('browse.col.modified')}</span>
               <span className="col-actions" />
             </div>
             {loading ? (
-              <p className="table-empty">Loading…</p>
+              <p className="table-empty">{t('browse.loading')}</p>
             ) : nodes.length === 0 ? (
-              <p className="table-empty">This directory is empty.</p>
+              <p className="table-empty">{t('browse.emptyDirectory')}</p>
             ) : (
               nodes.map((node) => (
                 <div className="file-row" key={node.id}>
@@ -632,9 +647,9 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
                     onDoubleClick={() => onEnterDir(node)}
                     title={
                       node.isDirectory
-                        ? 'Double-click to open'
+                        ? t('browse.node.openTitle')
                         : node.isEncrypted
-                          ? `${node.name} — EFS-encrypted (extraction needs a matching private key on this machine)`
+                          ? t('browse.node.efsTitle', { name: node.name })
                           : node.name
                     }
                   >
@@ -650,14 +665,14 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
                     {node.isDirectory ? (
                       <>
                         <button className="btn-secondary btn-small" onClick={() => onEnterDir(node)}>
-                          Open
+                          {t('browse.open')}
                         </button>
                         <button
                           className="btn-primary btn-small"
                           disabled={extracting !== null}
                           onClick={() => handleExtract(node)}
                         >
-                          {extracting === joinPath(cwd, node.name) ? 'Extracting…' : 'Extract'}
+                          {extracting === joinPath(cwd, node.name) ? t('browse.extract.extracting') : t('browse.extract.action')}
                         </button>
                       </>
                     ) : (
@@ -667,15 +682,15 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
                         onClick={() => handleExtract(node)}
                         title={
                           node.isEncrypted
-                            ? 'EFS-encrypted: extraction decrypts it only if this machine holds a matching private key'
+                            ? t('browse.extract.efsTitle')
                             : undefined
                         }
                       >
                         {extracting === joinPath(cwd, node.name)
-                          ? 'Extracting…'
+                          ? t('browse.extract.extracting')
                           : node.isEncrypted
-                            ? 'Extract EFS'
-                            : 'Extract'}
+                            ? t('browse.extract.efs')
+                            : t('browse.extract.action')}
                       </button>
                     )}
                   </span>
@@ -689,7 +704,7 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
       {onComplete && (
         <div className="wizard-actions">
           <button className="btn-secondary" onClick={onComplete}>
-            Back
+            {t('browse.back')}
           </button>
         </div>
       )}
