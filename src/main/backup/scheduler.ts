@@ -25,6 +25,7 @@ import { tryNotify } from '../utils/notify';
 import { ConsecutiveFailureTracker } from '../utils/failure-tracker';
 import { logger } from '../utils/logger';
 import { compactAfterBackup } from '../imaging/compact-engine';
+import { t } from '../i18n';
 
 /**
  * Lazily loads node-cron and electron so the WinPE/CLI payload (which bundles
@@ -374,7 +375,8 @@ export class BackupScheduler {
     notifyOnFailure: boolean
   ): Promise<void> {
     const body =
-      details.slice(0, 5).join('; ') + (details.length > 5 ? ` (+${details.length - 5} more)` : '');
+      details.slice(0, 5).join('; ') +
+      (details.length > 5 ? t('main.notify.moreSuffix', { count: details.length - 5 }) : '');
     logger.warn(`${title}: ${body}`);
     broadcastActivity({
       kind: 'failure',
@@ -412,7 +414,7 @@ export class BackupScheduler {
     });
     if (!report.ok) {
       await this.reportImageGuardFailure(
-        'OPBS image protection FAILED',
+        t('main.notify.imageProtection.title'),
         report.problems.map((problem) => `[${problem.kind}] ${problem.detail}`),
         config.repoDir,
         config.notifyOnFailure
@@ -464,7 +466,7 @@ export class BackupScheduler {
           };
           if (!result.ok) {
             await this.reportImageGuardFailure(
-              'OPBS image verification FAILED',
+              t('main.notify.imageVerify.title'),
               (result.problems ?? []).map((problem) => `[${problem.kind}] ${problem.detail}`),
               config.repoDir,
               config.notifyOnFailure
@@ -630,9 +632,17 @@ export class BackupScheduler {
           // Report against the ORIGINAL image (path or cloud URI), never the
           // staged temp path — the temp dir is removed just below.
           if (!result.ok || !result.validated) {
+            // Log the raw failure text (logs stay English) but translate the
+            // generic fallbacks that reach the notification body.
+            const rawReasons = result.failures?.join('; ');
             const reasons =
-              result.failures?.join('; ') || (result.ok ? 'filesystem validation failed' : 'restore failed');
-            logger.warn(`Restore drill FAILED for ${drillSource}: ${reasons}`);
+              rawReasons ||
+              (result.ok
+                ? t('main.notify.drill.fsValidationFailed')
+                : t('main.notify.drill.restoreFailed'));
+            logger.warn(
+              `Restore drill FAILED for ${drillSource}: ${rawReasons || (result.ok ? 'filesystem validation failed' : 'restore failed')}`
+            );
             recordDrillResult(drillSource, { ok: false, failures: result.failures ?? [], targetDiskIndex: config.targetDiskIndex, durationMs: result.durationMs });
 
             this.drillFailures.record(false);
@@ -819,8 +829,11 @@ export class BackupScheduler {
         if (!ok && config.notifyOnFailure && this.migrateDrillFailures.shouldAlert(config.alertAfter ?? 2)) {
           await tryNotify(
             {
-              title: 'OPBS migration drill FAILED',
-              body: `Migration plan drill for ${path.basename(imagePath)} failed: ${errorDetail}`,
+              title: t('main.notify.migrateDrill.title'),
+              body: t('main.notify.migrateDrill.body', {
+                name: path.basename(imagePath),
+                error: String(errorDetail)
+              }),
               severity: 'error'
             },
             this.settingsManager.getSettings().notifications.webhookUrl || ''
@@ -903,10 +916,13 @@ export class BackupScheduler {
             this.verifyFailures.record(false);
             if (opts.notifyOnFailure && this.verifyFailures.shouldAlert(opts.alertAfter)) {
               const settings = this.settingsManager.getSettings();
-              const body = `${result.failed} image(s) failed verification in ${destinationPath}. Restore may be impossible.`;
+              const body = t('main.notify.verify.body', {
+                count: result.failed,
+                dir: destinationPath
+              });
               broadcastActivity({
                 kind: 'failure',
-                title: 'OPBS verification FAILED',
+                title: t('main.notify.verify.title'),
                 body,
                 backupName: opts.label,
                 bytesWritten: 0,
@@ -916,7 +932,7 @@ export class BackupScheduler {
               });
               await tryNotify(
                 {
-                  title: 'OPBS verification FAILED',
+                  title: t('main.notify.verify.title'),
                   body,
                   severity: 'error'
                 },
@@ -1023,11 +1039,14 @@ export class BackupScheduler {
             this.scrubFailures.record(false);
             if (opts.notifyOnFailure && this.scrubFailures.shouldAlert(opts.alertAfter)) {
               const settings = this.settingsManager.getSettings();
-              const body = `${result.failed} image(s) still failed scrub in ${destinationPath} ` +
-                `after ${result.repairedBlocks} parity repair(s). Restore may be impossible.`;
+              const body = t('main.notify.scrub.body', {
+                count: result.failed,
+                dir: destinationPath,
+                repaired: result.repairedBlocks
+              });
               broadcastActivity({
                 kind: 'failure',
-                title: 'OPBS scrub FAILED',
+                title: t('main.notify.scrub.title'),
                 body,
                 backupName: opts.label,
                 bytesWritten: 0,
@@ -1037,7 +1056,7 @@ export class BackupScheduler {
               });
               await tryNotify(
                 {
-                  title: 'OPBS scrub FAILED',
+                  title: t('main.notify.scrub.title'),
                   body,
                   severity: 'error'
                 },
@@ -1167,8 +1186,14 @@ export class BackupScheduler {
         );
         broadcastActivity({
           kind: 'failure',
-          title: 'OPBS scheduled backup retrying',
-          body: `${config.name} failed and will be retried (${state.attempt}/${maxRetries}) in ${(delayMs / 60000).toFixed(1)} min: ${message}`,
+          title: t('main.notify.scheduled.retryingTitle'),
+          body: t('main.notify.scheduled.retryingBody', {
+            name: config.name,
+            attempt: state.attempt,
+            max: maxRetries,
+            minutes: (delayMs / 60000).toFixed(1),
+            message
+          }),
           backupName: config.name,
           bytesWritten: 0,
           destinationPath: config.destinationPath,
@@ -1199,11 +1224,18 @@ export class BackupScheduler {
   ): Promise<void> {
     // Always surface scheduled activity in the app UI independent of the
     // OS/webhook notification preferences.
-    const title = kind === 'success' ? 'OPBS completed' : 'OPBS failed';
+    const title =
+      kind === 'success'
+        ? t('main.notify.scheduled.titleSuccess')
+        : t('main.notify.scheduled.titleFailure');
     const body =
       kind === 'success'
-        ? `${backupName} finished writing ${(bytesWritten / 1024 / 1024).toFixed(1)} MB to ${destinationPath}`
-        : `${backupName} failed: ${error}`;
+        ? t('main.notify.scheduled.bodySuccess', {
+            name: backupName,
+            mb: (bytesWritten / 1024 / 1024).toFixed(1),
+            dir: destinationPath
+          })
+        : t('main.notify.scheduled.bodyFailure', { name: backupName, error: String(error) });
     broadcastActivity({
       kind,
       title,

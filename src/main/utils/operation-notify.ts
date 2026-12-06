@@ -1,6 +1,7 @@
 import { logger } from './logger';
 import { tryNotify, type NotifyPayload } from './notify';
 import type { NotificationSettings } from './settings-manager';
+import { t } from '../i18n';
 
 export type OperationNotificationKind = 'success' | 'failure';
 export type NotifySender = (payload: NotifyPayload, webhookUrl?: string) => Promise<void>;
@@ -43,7 +44,7 @@ export function failureMessageFromResult(result: unknown): string | undefined {
   if (candidate.ok !== false) return undefined;
   return typeof candidate.error === 'string' && candidate.error.trim()
     ? candidate.error
-    : 'Unknown error';
+    : t('main.notify.unknownError');
 }
 
 export function formatNotificationBytes(bytes: number): string {

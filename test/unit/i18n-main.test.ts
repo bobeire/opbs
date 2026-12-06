@@ -1,0 +1,52 @@
+import { describe, it, expect } from 'vitest';
+import { en } from '../../src/main/i18n/catalog';
+import {
+  getLanguage,
+  interpolate,
+  normalizeLanguage,
+  resolveLanguage,
+  setMainLanguage,
+  t
+} from '../../src/main/i18n';
+
+describe('main-process translation', () => {
+  it('interpolates named placeholders and leaves unknown ones alone', () => {
+    expect(interpolate('{name} finished writing {mb} MB to {dir}', { name: 'Nightly', mb: '12.5' })).toBe(
+      'Nightly finished writing 12.5 MB to {dir}'
+    );
+  });
+
+  it('returns the English catalog text and interpolates it', () => {
+    expect(t('main.menu.file')).toBe('File');
+    expect(t('main.about.version', { version: '1.3.0' })).toBe('Version 1.3.0');
+  });
+
+  it('returns the key itself when it is unknown', () => {
+    expect(t('main.missing.key' as never)).toBe('main.missing.key');
+  });
+
+  it('keeps every key in the main namespace', () => {
+    for (const key of Object.keys(en)) {
+      expect(key.startsWith('main.')).toBe(true);
+    }
+  });
+});
+
+describe('main-process language preference', () => {
+  it('normalizes unknown values to the OS preference', () => {
+    expect(normalizeLanguage('en')).toBe('en');
+    expect(normalizeLanguage('fr')).toBe('system');
+    expect(normalizeLanguage(undefined)).toBe('system');
+  });
+
+  it('resolves the OS language list to a supported language', () => {
+    expect(resolveLanguage('system', ['fr-FR', 'en-GB'])).toBe('en');
+    expect(resolveLanguage('system', ['de-DE'])).toBe('en');
+    expect(resolveLanguage('en', [])).toBe('en');
+  });
+
+  it('applies a saved preference and reports the active language', () => {
+    expect(setMainLanguage('en', [])).toBe('en');
+    expect(getLanguage()).toBe('en');
+  });
+});

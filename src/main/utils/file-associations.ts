@@ -1,6 +1,8 @@
 import { spawnSync } from 'child_process';
 import path from 'path';
 import * as fs from 'fs';
+import { t } from '../i18n';
+import type { MessageKey } from '../i18n/catalog';
 
 /** The Windows registry command lives in System32; fall back to PATH resolution. */
 function regExe(): string {
@@ -16,13 +18,13 @@ function regExe(): string {
 export const FILE_VERBS = ['open', 'browse', 'mount', 'restore', 'verify'] as const;
 export type FileVerb = (typeof FILE_VERBS)[number];
 
-/** Display text for the Explorer context menu. */
-const VERB_LABELS: Record<FileVerb, string> = {
-  open: 'Browse with OPBS',
-  browse: 'Browse files with OPBS',
-  mount: 'Mount with OPBS',
-  restore: 'Restore with OPBS',
-  verify: 'Verify with OPBS'
+/** Display text for the Explorer context menu; resolved when the registry is written. */
+const VERB_LABEL_KEYS: Record<FileVerb, MessageKey> = {
+  open: 'main.shell.openVerb',
+  browse: 'main.shell.browseVerb',
+  mount: 'main.shell.mountVerb',
+  restore: 'main.shell.restoreVerb',
+  verify: 'main.shell.verifyVerb'
 };
 
 const IMAGE_EXTENSIONS = ['.opbs', '.mrimg', '.mrimgx'];
@@ -52,12 +54,12 @@ export function collectAssociationEntries(
   const exe = `"${execPath}"`;
   const entries: RegEntry[] = [
     { key: EXT_KEY, default: PROGID },
-    { key: PROGID, default: `${productName} Disk Image` },
+    { key: PROGID, default: t('main.shell.fileType', { product: productName }) },
     { key: `${PROGID}\\DefaultIcon`, default: `${exe},0` },
     { key: `${PROGID}\\shell`, default: 'open' }
   ];
   for (const verb of FILE_VERBS) {
-    entries.push({ key: `${PROGID}\\shell\\${verb}`, default: VERB_LABELS[verb] });
+    entries.push({ key: `${PROGID}\\shell\\${verb}`, default: t(VERB_LABEL_KEYS[verb]) });
     entries.push({
       key: `${PROGID}\\shell\\${verb}\\command`,
       default: `${exe} --file-verb ${verb} "%1"`

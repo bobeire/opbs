@@ -70,6 +70,7 @@ import {
 } from './utils/operation-notify';
 import type { CloneJobResult, JobResult, RestoreJobResult } from './imaging/imaging-job';
 import type { FileBackupResult, FileRestoreResult } from './files/types';
+import { setMainLanguage, t } from './i18n';
 
 const HELPER_FLAG = '--opbs-helper';
 /** Matches electron-builder's `build.appId` so Windows attributes toasts to
@@ -86,6 +87,15 @@ const restoreManager = new RestoreManager(new RestoreEngine(diskEnumerator));
 const cloneManager = new CloneManager(new CloneEngine(diskEnumerator));
 const settingsManager = new SettingsManager();
 const scheduler = new BackupScheduler(backupManager, settingsManager);
+
+/** OS languages, most preferred first, for the "System default" setting. */
+function currentSystemLanguages(): string[] {
+  try {
+    return app.getPreferredSystemLanguages?.() ?? [app.getLocale()];
+  } catch {
+    return [];
+  }
+}
 
 // Set once the user confirms quitting with an operation in flight, so the
 // confirmation is not shown twice during the resulting app.quit().
@@ -114,12 +124,12 @@ function guardQuit(event: Electron.Event): boolean {
   quitPromptOpen = true;
   const options: Electron.MessageBoxOptions = {
     type: 'warning',
-    buttons: ['Keep OPBS open', 'Quit anyway'],
+    buttons: [t('main.quit.keepOpen'), t('main.quit.quitAnyway')],
     defaultId: 0,
     cancelId: 0,
-    title: 'Operation in progress',
-    message: 'An operation is still running.',
-    detail: 'Closing OPBS now may stop it. Keep the window open until it finishes, or quit anyway.'
+    title: t('main.quit.title'),
+    message: t('main.quit.message'),
+    detail: t('main.quit.detail')
   };
   const prompt = mainWindow
     ? dialog.showMessageBox(mainWindow, options)
@@ -170,7 +180,9 @@ function operationErrorMessage(error: unknown): string {
 }
 
 function warningSuffix(warnings: readonly string[] | undefined): string {
-  return warnings && warnings.length > 0 ? ` with ${warnings.length} warning(s)` : '';
+  return warnings && warnings.length > 0
+    ? t('main.notify.warningSuffix', { count: warnings.length })
+    : '';
 }
 
 function sendOperationNotice(
@@ -218,13 +230,20 @@ async function runHeadlessVerify(imagePath: string): Promise<void> {
   try {
     const result = await verifyImage(imagePath, undefined);
     notify(
-      'OPBS Verification',
+      t('main.notify.headlessVerify.title'),
       result.ok
-        ? `Verified: ${result.blocksVerified} block(s) checked OK.`
-        : `Verification failed: ${result.error ?? 'no frame data in the image'}.`
+        ? t('main.notify.headlessVerify.ok', { blocks: result.blocksVerified })
+        : t('main.notify.headlessVerify.failedDetailed', {
+            error: result.error ?? t('main.notify.headlessVerify.noFrameData')
+          })
     );
   } catch (error) {
-    notify('OPBS Verification', `Verification failed: ${error instanceof Error ? error.message : error}`);
+    notify(
+      t('main.notify.headlessVerify.title'),
+      t('main.notify.headlessVerify.failed', {
+        error: error instanceof Error ? error.message : String(error)
+      })
+    );
   }
 }
 
@@ -234,12 +253,20 @@ function deliverFileAction(action: FileAction): void {
     try {
       const info = readImageInfo(imagePath);
       if (info.header.cipherId !== CIPHER_NONE) {
-        notify('OPBS Verification', 'This image is encrypted. Open it in OPBS to verify with a passphrase.');
+        notify(
+          t('main.notify.headlessVerify.title'),
+          t('main.notify.headlessVerify.encrypted')
+        );
         mainWindow?.webContents.send('open-image', { verb: 'browse', imagePath });
         return;
       }
     } catch (error) {
-      notify('OPBS Verification', `Could not read the image: ${error instanceof Error ? error.message : error}`);
+      notify(
+        t('main.notify.headlessVerify.title'),
+        t('main.notify.headlessVerify.unreadable', {
+          error: error instanceof Error ? error.message : String(error)
+        })
+      );
     }
     void runHeadlessVerify(imagePath);
     return;
@@ -481,7 +508,7 @@ function showAboutDialog(): void {
   const version = app.getVersion();
   const html = `<!DOCTYPE html>
 <html>
-<head><meta charset="utf-8"><title>About OPBS</title>
+<head><meta charset="utf-8"><title>${t('main.about.windowTitle')}</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { font-family: -apple-system, 'Segoe UI', sans-serif; background: #1e1e2e; color: #cdd6f4;
@@ -503,11 +530,10 @@ function showAboutDialog(): void {
   <img class="icon" src="${iconPath.replace(/\\/g, '\\\\')}" />
   <div class="title">OPBS</div>
   <div class="subtitle">Open Pickle Backup System</div>
-  <div class="version">Version ${version}</div>
-  <div class="desc">Disk imaging and backup tool with Macrium&nbsp;Reflect compatibility,
-    scheduled backups, cloud storage support, and read-only image browsing.</div>
+  <div class="version">${t('main.about.version', { version })}</div>
+  <div class="desc">${t('main.about.description')}</div>
   <div class="link"><a href="https://opbs.rhitcs.com">opbs.rhitcs.com</a></div>
-  <div class="copy">&copy; ${new Date().getFullYear()} RHITCS</div>
+  <div class="copy">${t('main.about.copyright', { year: new Date().getFullYear() })}</div>
 </body>
 </html>`;
   aboutWindow = new BrowserWindow({
@@ -517,7 +543,7 @@ function showAboutDialog(): void {
     minimizable: false,
     maximizable: false,
     fullscreenable: false,
-    title: 'About OPBS',
+    title: t('main.about.windowTitle'),
     icon,
     parent: mainWindow ?? undefined,
     modal: true,
@@ -545,10 +571,10 @@ function buildAppMenu(): void {
   const template: Electron.MenuItemConstructorOptions[] = [
     ...(isMac ? [{ role: 'appMenu' as const }] : []),
     {
-      label: 'File',
+      label: t('main.menu.file'),
       submenu: [
-        { label: 'New Backup', click: () => mainWindow?.webContents.send('nav', 'backup') },
-        { label: 'Restore', click: () => mainWindow?.webContents.send('nav', 'restore') },
+        { label: t('main.menu.newBackup'), click: () => mainWindow?.webContents.send('nav', 'backup') },
+        { label: t('main.menu.restore'), click: () => mainWindow?.webContents.send('nav', 'restore') },
         { type: 'separator' },
         isMac ? { role: 'close' as const } : { role: 'quit' as const }
       ]
@@ -557,15 +583,15 @@ function buildAppMenu(): void {
     { role: 'viewMenu' },
     { role: 'windowMenu' },
     {
-      label: 'Help',
+      label: t('main.menu.help'),
       submenu: [
-        { label: 'About OPBS', click: () => showAboutDialog() },
+        { label: t('main.menu.about'), click: () => showAboutDialog() },
         {
-          label: 'Website',
+          label: t('main.menu.website'),
           click: () => void shell.openExternal('https://opbs.rhitcs.com')
         },
         {
-          label: 'Check for Updates',
+          label: t('main.menu.checkForUpdates'),
           click: () => void checkForUpdates()
         }
       ]
@@ -681,6 +707,9 @@ function main(): void {
   app.whenReady().then(() => {
     initErrorReporter(() => settingsManager.getSettings().errorReporting);
     syncNativeTheme(settingsManager.getSettings().theme);
+    // Native UI (window title, menu, dialogs, notifications) follows the saved
+    // language preference, not the renderer's later load.
+    setMainLanguage(settingsManager.getSettings().language, currentSystemLanguages());
     // GUI-only path (helper/CLI branches returned above): clear out job
     // temp dirs orphaned by a crash before their key material can linger.
     try {
@@ -812,12 +841,13 @@ function setupIpcHandlers(): void {
   ipcMain.handle('start-backup', async (_, rawConfig) =>
     runInteractiveOperation<JobResult>(
       {
-        successTitle: 'OPBS backup completed',
-        failureTitle: 'OPBS backup failed',
+        successTitle: t('main.notify.backup.titleSuccess'),
+        failureTitle: t('main.notify.backup.titleFailure'),
         successBody: (result) =>
-          `Backup completed${warningSuffix(result.warnings)} — ${formatNotificationBytes(
-            result.bytesWritten
-          )} written.`
+          t('main.notify.backup.bodySuccess', {
+            warnings: warningSuffix(result.warnings),
+            bytes: formatNotificationBytes(result.bytesWritten)
+          })
       },
       async () => {
     let config = { ...rawConfig, priority: settingsManager.getSettings().jobPriority };
@@ -979,12 +1009,14 @@ function setupIpcHandlers(): void {
   ipcMain.handle('start-restore', async (_, config) =>
     runInteractiveOperation<RestoreJobResult>(
       {
-        successTitle: 'OPBS restore completed',
-        failureTitle: 'OPBS restore failed',
+        successTitle: t('main.notify.restore.titleSuccess'),
+        failureTitle: t('main.notify.restore.titleFailure'),
         successBody: (result) =>
-          `Restore completed${warningSuffix(result.warnings)} — ${result.targetsRestored} target(s), ${formatNotificationBytes(
-            result.bytesWritten
-          )} written.`
+          t('main.notify.restore.bodySuccess', {
+            warnings: warningSuffix(result.warnings),
+            targets: result.targetsRestored,
+            bytes: formatNotificationBytes(result.bytesWritten)
+          })
       },
       () => restoreManager.startRestore({ ...config, priority: settingsManager.getSettings().jobPriority })
     )
@@ -1044,12 +1076,14 @@ function setupIpcHandlers(): void {
   ipcMain.handle('start-clone', async (_, config) =>
     runInteractiveOperation<CloneJobResult>(
       {
-        successTitle: 'OPBS clone completed',
-        failureTitle: 'OPBS clone failed',
+        successTitle: t('main.notify.clone.titleSuccess'),
+        failureTitle: t('main.notify.clone.titleFailure'),
         successBody: (result) =>
-          `Clone completed${warningSuffix(result.warnings)} — ${result.targetsRestored} target(s), ${formatNotificationBytes(
-            result.bytesWritten
-          )} copied.`
+          t('main.notify.clone.bodySuccess', {
+            warnings: warningSuffix(result.warnings),
+            targets: result.targetsRestored,
+            bytes: formatNotificationBytes(result.bytesWritten)
+          })
       },
       () => cloneManager.startClone({ ...config, priority: settingsManager.getSettings().jobPriority })
     )
@@ -1270,6 +1304,11 @@ function setupIpcHandlers(): void {
     const previousPriority = settingsManager.getSettings().jobPriority;
     const result = settingsManager.updateSettings(updates);
     syncNativeTheme(result.theme);
+    if (updates.language !== undefined) {
+      // Menu labels are baked into the native menu, so they need a rebuild.
+      setMainLanguage(result.language, currentSystemLanguages());
+      buildAppMenu();
+    }
     if (result.logLevel) {
       logger.setLevel(result.logLevel);
     }
@@ -1426,7 +1465,7 @@ function setupIpcHandlers(): void {
   // Settings export/import
   ipcMain.handle('export-settings', async () => {
     const result = await dialog.showSaveDialog(mainWindow!, {
-      title: 'Export OPBS settings',
+      title: t('main.dialog.exportSettings'),
       defaultPath: `opbs-settings-${new Date().toISOString().split('T')[0]}.json`,
       filters: [{ name: 'JSON', extensions: ['json'] }]
     });
@@ -1441,7 +1480,7 @@ function setupIpcHandlers(): void {
 
   ipcMain.handle('import-settings', async () => {
     const result = await dialog.showOpenDialog(mainWindow!, {
-      title: 'Import OPBS settings',
+      title: t('main.dialog.importSettings'),
       properties: ['openFile'],
       filters: [{ name: 'JSON', extensions: ['json'] }]
     });
@@ -1460,6 +1499,8 @@ function setupIpcHandlers(): void {
         interfaceMode: normalizeInterfaceMode(parsed.interfaceMode)
       });
       logger.setLevel(merged.logLevel);
+      setMainLanguage(merged.language, currentSystemLanguages());
+      buildAppMenu();
       scheduler.resyncFromSettings();
       return { ok: true, settings: merged };
     } catch (err) {
@@ -2590,17 +2631,24 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
     ) => {
       const dryRun = options.dryRun === true;
       const labels: OperationNoticeLabels<FileBackupResult> = {
-        successTitle: dryRun ? 'OPBS file backup dry run completed' : 'OPBS file backup completed',
-        failureTitle: 'OPBS file backup failed',
+        successTitle: t(
+          dryRun
+            ? 'main.notify.fileBackup.titleSuccessDryRun'
+            : 'main.notify.fileBackup.titleSuccess'
+        ),
+        failureTitle: t('main.notify.fileBackup.titleFailure'),
         successBody: (result) =>
-          `File backup${dryRun ? ' dry run' : ''} completed${warningSuffix(result.warnings)} — ${formatNotificationBytes(
-            result.bytesRead
-          )} read, ${result.filesRead} file(s).`,
+          t('main.notify.fileBackup.bodySuccess', {
+            dryRun: dryRun ? t('main.notify.fileBackup.dryRunSuffix') : '',
+            warnings: warningSuffix(result.warnings),
+            bytes: formatNotificationBytes(result.bytesRead),
+            files: result.filesRead
+          }),
         failureBody: (result) =>
           clipForNotification(
             result.mirror?.problems.join('; ') ||
               failureMessageFromResult(result) ||
-              'File backup did not complete'
+              t('main.notify.fileBackup.failureFallback')
           )
       };
       try {
@@ -2675,12 +2723,14 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
       }
     ) => {
       const labels: OperationNoticeLabels<FileRestoreResult> = {
-        successTitle: 'OPBS file restore completed',
-        failureTitle: 'OPBS file restore failed',
+        successTitle: t('main.notify.fileRestore.titleSuccess'),
+        failureTitle: t('main.notify.fileRestore.titleFailure'),
         successBody: (result) =>
-          `File restore completed${warningSuffix(result.warnings)} — ${result.restored.length} file(s) restored to ${path.basename(
-            result.target
-          )}.`
+          t('main.notify.fileRestore.bodySuccess', {
+            warnings: warningSuffix(result.warnings),
+            count: result.restored.length,
+            target: path.basename(result.target)
+          })
       };
       try {
         const { restoreFileSnapshot } = await import('./files/restore');
