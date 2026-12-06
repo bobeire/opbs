@@ -10,6 +10,31 @@
 export const en = {
   'app.tagline': 'Open Pickle Backup System',
   'app.loadingPage': 'Loading…',
+  'app.footer.advancedView': 'Advanced view',
+  'app.footer.checkForUpdates': 'Check for updates',
+  'app.recovery.interrupted.title': 'A restore was interrupted',
+  'app.recovery.interrupted.targetDisk': 'disk {index}',
+  'app.recovery.interrupted.targetFallback': 'its target',
+  'app.recovery.interrupted.body':
+    'A restore of {image} onto {target} started but did not finish. That target may be partially written and may not start Windows. Nothing has been changed now — re-run the restore from the Restore page when you are ready.',
+  'app.recovery.interrupted.started': 'Started {time}',
+  'app.recovery.earlier.titlePrefix': 'Earlier: recovery restore ',
+  'app.recovery.earlier.finished': 'finished',
+  'app.recovery.earlier.finishedOneWarning': 'finished with 1 warning',
+  'app.recovery.earlier.finishedWarnings': 'finished with {count} warnings',
+  'app.recovery.earlier.failedTitle': 'Earlier: recovery restore failed',
+  'app.recovery.history.when': 'This restore ran {when} — before this session. ',
+  'app.recovery.history.generic':
+    'This is a report from an earlier restore, not from anything you just ran. ',
+  'app.recovery.logNote': ' Full log: {path}.',
+  'app.recovery.earlier.reportedMessages':
+    'These are the messages the recovery environment reported:',
+  'app.recovery.earlier.completed': 'It completed successfully.',
+  'app.recovery.earlier.didNotComplete': 'It did not complete',
+  'app.recovery.earlier.exitCode': ' (exit code {code})',
+  'app.recovery.earlier.errorSuffix': ' {error}',
+  'app.recovery.earlier.failureTail':
+    ' Try the restore again, or run it from the recovery media.',
 
   'nav.home': 'Home',
   'nav.dashboard': 'Dashboard',

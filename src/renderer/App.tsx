@@ -176,22 +176,28 @@ function App() {
         const interrupted = status?.interruptedRestore;
         if (alive && interrupted) {
           const target =
-            typeof interrupted.targetDiskIndex === 'number' ? `disk ${interrupted.targetDiskIndex}` : 'its target';
+            typeof interrupted.targetDiskIndex === 'number'
+              ? t('app.recovery.interrupted.targetDisk', { index: interrupted.targetDiskIndex })
+              : t('app.recovery.interrupted.targetFallback');
           setRecoveryNotice({
             kind: 'error',
-            title: 'A restore was interrupted',
-            body:
-              `A restore of ${interrupted.imagePath} onto ${target} started but did not finish. ` +
-              'That target may be partially written and may not start Windows. Nothing has been ' +
-              'changed now — re-run the restore from the Restore page when you are ready.',
-            details: interrupted.startedAt ? [`Started ${interrupted.startedAt}`] : undefined
+            title: t('app.recovery.interrupted.title'),
+            body: t('app.recovery.interrupted.body', {
+              image: interrupted.imagePath,
+              target
+            }),
+            details: interrupted.startedAt
+              ? [t('app.recovery.interrupted.started', { time: interrupted.startedAt })]
+              : undefined
           });
           return;
         }
         const result = status?.pendingResult;
         if (!alive || !result) return;
         const warnings = result.warnings ?? [];
-        const logNote = result.logPath ? ` Full log: ${result.logPath}.` : '';
+        const logNote = result.logPath
+          ? t('app.recovery.logNote', { path: result.logPath })
+          : '';
         // This reports something that already happened, often hours ago. The
         // toast never auto-hides, so without a time in it the user reads it as
         // belonging to whatever job they just ran (field report 2026-11-02:
@@ -199,31 +205,40 @@ function App() {
         // restore was successful"). Say when, and say it is not now.
         const when = formatRecoveryWhen(result.finishedAt);
         const history = when
-          ? `This restore ran ${when} — before this session. `
-          : 'This is a report from an earlier restore, not from anything you just ran. ';
+          ? t('app.recovery.history.when', { when })
+          : t('app.recovery.history.generic');
         setRecoveryNotice(
           result.ok
             ? {
                 kind: 'success',
                 title:
-                  'Earlier: recovery restore ' +
-                  (warnings.length > 0
-                    ? `finished with ${warnings.length} warning${warnings.length === 1 ? '' : 's'}`
-                    : 'finished'),
+                  t('app.recovery.earlier.titlePrefix') +
+                  (warnings.length === 0
+                    ? t('app.recovery.earlier.finished')
+                    : warnings.length === 1
+                      ? t('app.recovery.earlier.finishedOneWarning')
+                      : t('app.recovery.earlier.finishedWarnings', { count: warnings.length })),
                 body:
                   history +
                   (warnings.length > 0
-                    ? 'These are the messages the recovery environment reported:'
-                    : 'It completed successfully.') +
+                    ? t('app.recovery.earlier.reportedMessages')
+                    : t('app.recovery.earlier.completed')) +
                   logNote,
                 details: warnings.length > 0 ? warnings : undefined
               }
             : {
                 kind: 'error',
-                title: 'Earlier: recovery restore failed',
-                body: `${history}It did not complete${
-                  typeof result.exitCode === 'number' ? ` (exit code ${result.exitCode})` : ''
-                }.${result.error ? ` ${result.error}` : ''} Try the restore again, or run it from the recovery media.${logNote}`,
+                title: t('app.recovery.earlier.failedTitle'),
+                body:
+                  history +
+                  t('app.recovery.earlier.didNotComplete') +
+                  (typeof result.exitCode === 'number'
+                    ? t('app.recovery.earlier.exitCode', { code: result.exitCode })
+                    : '') +
+                  '.' +
+                  (result.error ? t('app.recovery.earlier.errorSuffix', { error: result.error }) : '') +
+                  t('app.recovery.earlier.failureTail') +
+                  logNote,
                 details: warnings.length > 0 ? warnings : undefined
               }
         );
@@ -234,7 +249,7 @@ function App() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [t]);
 
   // Track backup state globally so it persists across navigation
   useEffect(() => {
@@ -590,14 +605,14 @@ function App() {
         <div className={`sidebar-footer ${interfaceMode === 'standard' ? 'standard-sidebar-footer' : ''}`}>
           {interfaceMode === 'standard' && (
             <button className="mode-switch-btn" onClick={() => void switchToAdvanced()}>
-              Advanced view
+              {t('app.footer.advancedView')}
             </button>
           )}
           <button className="version-btn" onClick={() => window.electronAPI.showAbout()}>
             v{appVersion}
           </button>
           <button className="version-btn" onClick={() => void window.electronAPI.checkForUpdates()}>
-            Check for updates
+            {t('app.footer.checkForUpdates')}
           </button>
         </div>
       </nav>
