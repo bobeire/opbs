@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useI18n } from '../lib/i18n/I18nProvider';
 
 interface Toast {
   id: number;
@@ -24,6 +25,7 @@ interface ActivityEvent {
 let nextId = 1;
 
 function ToastHost() {
+  const { t } = useI18n();
   const [toasts, setToasts] = useState<Toast[]>([]);
   const timers = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
 
@@ -63,40 +65,37 @@ function ToastHost() {
         case 'checking':
           // Only for explicit "Check for updates" clicks, not startup checks.
           if (status.manual) {
-            show({ kind: 'info', title: 'Checking for updates…', body: 'Contacting GitHub releases.' });
+            show({ kind: 'info', title: t('toast.checking.title'), body: t('toast.checking.body') });
           }
           break;
         case 'available':
           show({
             kind: 'info',
-            title: 'Update v' + (status.version ?? '') + ' available',
-            body: 'Downloading in the background — you can keep working.'
+            title: t('toast.available.title', { version: status.version ?? '' }),
+            body: t('toast.available.body')
           });
           break;
         case 'not-available':
           if (status.manual) {
             show({
               kind: 'info',
-              title: "You're up to date",
-              body: 'OPBS v' + (status.version ?? '') + ' is the latest version.'
+              title: t('toast.upToDate.title'),
+              body: t('toast.upToDate.body', { version: status.version ?? '' })
             });
           }
           break;
         case 'downloaded':
           show({
             kind: 'update',
-            title: 'Update ready to install',
-            body:
-              'OPBS v' +
-              (status.version ?? '') +
-              ' has been downloaded. Restart to apply, or click here to install now.'
+            title: t('toast.downloaded.title'),
+            body: t('toast.downloaded.body', { version: status.version ?? '' })
           });
           break;
         case 'error':
           show({
             kind: 'error',
-            title: 'Update check failed',
-            body: status.message || 'Unknown error'
+            title: t('toast.error.title'),
+            body: status.message || t('toast.error.body')
           });
           break;
       }
@@ -105,7 +104,7 @@ function ToastHost() {
       offActivity();
       offUpdate();
     };
-  }, [show]);
+  }, [show, t]);
 
   const kit = (kind: Toast['kind']): string => {
     switch (kind) {
@@ -118,11 +117,11 @@ function ToastHost() {
 
   return (
     <div className="toast-host">
-      {toasts.map((t) => (
-        <div key={t.id} className={`toast ${kit(t.kind)}`} onClick={() => t.kind === 'update' ? void window.electronAPI.installUpdate() : dismiss(t.id)}>
-          <div className="toast-title">{t.title}</div>
-          <div className="toast-body">{t.body}</div>
-          <button className="toast-close" onClick={(e) => { e.stopPropagation(); dismiss(t.id); }}>
+      {toasts.map((toast) => (
+        <div key={toast.id} className={`toast ${kit(toast.kind)}`} onClick={() => toast.kind === 'update' ? void window.electronAPI.installUpdate() : dismiss(toast.id)}>
+          <div className="toast-title">{toast.title}</div>
+          <div className="toast-body">{toast.body}</div>
+          <button className="toast-close" onClick={(e) => { e.stopPropagation(); dismiss(toast.id); }}>
             ×
           </button>
         </div>

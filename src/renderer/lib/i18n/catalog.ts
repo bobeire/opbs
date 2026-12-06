@@ -2050,6 +2050,42 @@ export const en = {
   'home.modeNote.before': 'Need schedules, disk tools, or other controls? Use ',
   'home.modeNote.advanced': 'Advanced view',
   'home.modeNote.after': ' at the bottom of the sidebar.',
+
+  // Windows ADK prompt
+  'adkPrompt.title': 'Windows ADK not found',
+  'adkPrompt.body': 'OPBS uses the Windows ADK to build recovery media, and it is not installed on this PC yet.',
+  'adkPrompt.installing.body': 'Downloading and installing the ADK (Deployment Tools + WinPE add-on). Confirm the UAC prompt, then wait — this downloads roughly a gigabyte and can take several minutes.',
+  'adkPrompt.error.install': 'ADK installation failed.',
+  'adkPrompt.install': 'Install now',
+  'adkPrompt.dontShowAgain': "Don't show again",
+  'adkPrompt.later': 'Later',
+  'adkPrompt.installing': 'Installing…',
+  'adkPrompt.retry': 'Retry',
+
+  // Passphrase input
+  'passphrase.aria': 'Passphrase',
+  'passphrase.hide': 'Hide passphrase',
+  'passphrase.show': 'Show passphrase',
+  'passphrase.confirmPlaceholder': 'Re-enter to confirm',
+  'passphrase.confirmAria': 'Confirm passphrase',
+  'passphrase.status.incomplete': 'Re-enter the passphrase to confirm.',
+  'passphrase.status.match': 'Passphrases match.',
+  'passphrase.status.mismatch': 'Passphrases do not match.',
+
+  // Splash screen
+  'splash.status': 'Loading drives and backup data…',
+
+  // Toast host
+  'toast.checking.title': 'Checking for updates…',
+  'toast.checking.body': 'Contacting GitHub releases.',
+  'toast.available.title': 'Update v{version} available',
+  'toast.available.body': 'Downloading in the background — you can keep working.',
+  'toast.upToDate.title': "You're up to date",
+  'toast.upToDate.body': 'OPBS v{version} is the latest version.',
+  'toast.downloaded.title': 'Update ready to install',
+  'toast.downloaded.body': 'OPBS v{version} has been downloaded. Restart to apply, or click here to install now.',
+  'toast.error.title': 'Update check failed',
+  'toast.error.body': 'Unknown error',
 } as const;
 
 /** Every message key the app can ask for. */

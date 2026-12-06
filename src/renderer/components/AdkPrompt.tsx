@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useI18n } from '../lib/i18n/I18nProvider';
 
 /**
  * Startup preflight: if the Windows ADK (WinPE component) is not installed,
@@ -7,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 type Phase = 'checking' | 'missing' | 'installing' | 'installed' | 'dismissed' | 'error';
 
 function AdkPrompt() {
+  const { t } = useI18n();
   const [phase, setPhase] = useState<Phase>('checking');
   const [error, setError] = useState('');
 
@@ -33,12 +35,12 @@ function AdkPrompt() {
     try {
       const result = await window.electronAPI.adkInstall({});
       setPhase(result.ok ? 'installed' : 'error');
-      if (!result.ok) setError(result.error ?? 'ADK installation failed.');
+      if (!result.ok) setError(result.error ?? t('adkPrompt.error.install'));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'ADK installation failed.');
+      setError(e instanceof Error ? e.message : t('adkPrompt.error.install'));
       setPhase('error');
     }
-  }, []);
+  }, [t]);
 
   const dismissForever = useCallback(async () => {
     try {
@@ -54,43 +56,36 @@ function AdkPrompt() {
   return (
     <div className="modal-overlay">
       <div className="modal-card">
-        <h2>Windows ADK not found</h2>
-        <p>
-          OPBS uses the Windows ADK to build recovery media, and it is not installed
-          on this PC yet.
-        </p>
+        <h2>{t('adkPrompt.title')}</h2>
+        <p>{t('adkPrompt.body')}</p>
         {phase === 'installing' && (
-          <p className="modal-note">
-            Downloading and installing the ADK (Deployment Tools + WinPE add-on).
-            Confirm the UAC prompt, then wait — this downloads roughly a gigabyte and
-            can take several minutes.
-          </p>
+          <p className="modal-note">{t('adkPrompt.installing.body')}</p>
         )}
         {phase === 'error' && <p className="modal-error">{error}</p>}
         <div className="modal-actions">
           {phase === 'missing' && (
             <>
               <button className="btn-primary" onClick={() => void install()}>
-                Install now
+                {t('adkPrompt.install')}
               </button>
               <button className="btn-secondary" onClick={() => void dismissForever()}>
-                Don't show again
+                {t('adkPrompt.dontShowAgain')}
               </button>
               <button className="btn-secondary" onClick={() => setPhase('dismissed')}>
-                Later
+                {t('adkPrompt.later')}
               </button>
             </>
           )}
           {phase === 'installing' && (
-            <button className="btn-secondary" disabled>Installing…</button>
+            <button className="btn-secondary" disabled>{t('adkPrompt.installing')}</button>
           )}
           {phase === 'error' && (
             <>
               <button className="btn-primary" onClick={() => void install()}>
-                Retry
+                {t('adkPrompt.retry')}
               </button>
               <button className="btn-secondary" onClick={() => setPhase('dismissed')}>
-                Later
+                {t('adkPrompt.later')}
               </button>
             </>
           )}

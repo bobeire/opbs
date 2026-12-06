@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { confirmStatus } from '../lib/passphrase';
+import { useI18n } from '../lib/i18n/I18nProvider';
 
 /**
  * Shared passphrase entry: a roomy masked input with a show/hide (eye) toggle,
@@ -52,6 +53,7 @@ export function PassphraseInput({
   style,
   compact
 }: PassphraseInputProps) {
+  const { t } = useI18n();
   const [revealed, setRevealed] = useState(false);
   const status = mode === 'create' ? confirmStatus(value, confirmValue ?? '') : 'empty';
 
@@ -74,15 +76,15 @@ export function PassphraseInput({
           placeholder={placeholder}
           disabled={disabled}
           autoComplete={autoComplete}
-          aria-label={ariaLabel ?? 'Passphrase'}
+          aria-label={ariaLabel ?? t('passphrase.aria')}
         />
         <button
           type="button"
           className="passphrase-reveal"
           onClick={() => setRevealed(!revealed)}
           disabled={disabled}
-          aria-label={revealed ? 'Hide passphrase' : 'Show passphrase'}
-          title={revealed ? 'Hide passphrase' : 'Show passphrase'}
+          aria-label={revealed ? t('passphrase.hide') : t('passphrase.show')}
+          title={revealed ? t('passphrase.hide') : t('passphrase.show')}
         >
           {revealed ? (
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
@@ -111,20 +113,20 @@ export function PassphraseInput({
               value={confirmValue}
               onChange={(e) => onConfirmChange(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Re-enter to confirm"
+              placeholder={t('passphrase.confirmPlaceholder')}
               disabled={disabled}
               autoComplete={autoComplete}
-              aria-label={confirmAriaLabel ?? 'Confirm passphrase'}
+              aria-label={confirmAriaLabel ?? t('passphrase.confirmAria')}
             />
           </div>
           {status === 'incomplete' && (
-            <p className="passphrase-status pending">Re-enter the passphrase to confirm.</p>
+            <p className="passphrase-status pending">{t('passphrase.status.incomplete')}</p>
           )}
           {status === 'match' && value !== '' && (
-            <p className="passphrase-status ok">Passphrases match.</p>
+            <p className="passphrase-status ok">{t('passphrase.status.match')}</p>
           )}
           {status === 'mismatch' && (
-            <p className="passphrase-status err">Passphrases do not match.</p>
+            <p className="passphrase-status err">{t('passphrase.status.mismatch')}</p>
           )}
         </div>
       )}
