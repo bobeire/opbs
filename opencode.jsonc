@@ -1,0 +1,16 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Load the durable workflow docs into every session.
+  "instructions": ["AGENTS.md", "docs/status.md"],
+  // Force a human decision on irreversible or outbound actions, regardless of
+  // what a model decides. The approval protocol is in AGENTS.md.
+  "permissions": [
+    { "action": "shell", "resource": "git commit *", "effect": "ask" },
+    { "action": "shell", "resource": "git tag *", "effect": "ask" },
+    { "action": "shell", "resource": "git push *", "effect": "ask" },
+    { "action": "shell", "resource": "git reset --hard *", "effect": "ask" },
+    { "action": "shell", "resource": "git clean *", "effect": "ask" },
+    { "action": "shell", "resource": "npm publish*", "effect": "deny" },
+    { "action": "shell", "resource": "*electron-builder*--publish*", "effect": "deny" }
+  ]
+}

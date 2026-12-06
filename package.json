@@ -17,6 +17,8 @@
     "start": "electron .",
     "test": "vitest",
     "lint": "eslint src",
+    "check:i18n": "node scripts/check-i18n-keys.mjs",
+    "verify": "tsc --noEmit -p tsconfig.main.json && tsc --noEmit && npm run lint && npm run build && vitest run test/unit/i18n.test.ts test/unit/i18n-main.test.ts test/integration/gui-click.test.ts && node scripts/check-i18n-keys.mjs",
     "package": "npm run build && electron-builder",
     "package:portable": "npm run build && electron-builder --win portable",
     "release": "npm run build && electron-builder --publish always",

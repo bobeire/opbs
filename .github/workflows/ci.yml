@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [main, master]
   pull_request:
 
 jobs:
@@ -52,3 +52,5 @@ jobs:
         run: npm run build:native
       - name: Unit tests
         run: npx vitest run
+      - name: i18n key coverage
+        run: node scripts/check-i18n-keys.mjs
