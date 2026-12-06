@@ -789,7 +789,7 @@ function ConfigBuilder() {
                 checked={backup.verificationEnabled}
                 onChange={(e) => setBackup((prev) => ({ ...prev, verificationEnabled: e.target.checked }))}
               />
-              Verify the image after writing
+              {t('config.backup.verifyAfterWrite')}
             </label>
             <label className="checkbox-label">
               <input

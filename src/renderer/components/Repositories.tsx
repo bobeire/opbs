@@ -296,7 +296,7 @@ function Repositories() {
       <h1>{t('repositories.title')}</h1>
       <p className="field-hint">
         {t('repositories.intro.before')}
-        <code>Verify</code>
+        <code>{t('repositories.verifyWord')}</code>
         {t('repositories.intro.after')}
       </p>
 
@@ -419,7 +419,7 @@ function Repositories() {
             {dirIsS3 ? (
               <>
                 {t('repositories.init.s3Hint.before')}
-                <strong>Settings → Cloud (S3)</strong>
+                <strong>{t('repositories.settingsCloudPath')}</strong>
                 {t('repositories.init.s3Hint.mid')}
                 <code>AWS_*</code>
                 {t('repositories.init.s3Hint.after')}
@@ -427,7 +427,7 @@ function Repositories() {
             ) : (
               <>
                 {t('repositories.init.mirrorHint.before')}
-                <strong>Settings → Cloud (S3)</strong>
+                <strong>{t('repositories.settingsCloudPath')}</strong>
                 {t('repositories.init.mirrorHint.mid')}
                 <code>AWS_*</code>
                 {t('repositories.init.mirrorHint.after')}
@@ -551,7 +551,7 @@ function Repositories() {
             </div>
             <p className="field-hint">
               {t('repositories.anchor.hint.before')}
-              <strong>Verify</strong>
+              <strong>{t('repositories.verifyWord')}</strong>
               {t('repositories.anchor.hint.after')}
               {anchorStatus && <span className="mono-value"> — {anchorStatus}</span>}
             </p>
@@ -674,7 +674,7 @@ function Repositories() {
             )}
             <p className="field-hint" style={{ marginTop: 8 }}>
               {t('repositories.footer.before')}
-              <strong>Verify</strong>
+              <strong>{t('repositories.verifyWord')}</strong>
               {t('repositories.footer.mid')}
               <code> --repo &lt;dir&gt;</code>
               {t('repositories.footer.after')}
