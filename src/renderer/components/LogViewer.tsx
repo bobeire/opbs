@@ -16,7 +16,25 @@ function LogViewer({ onClose }: { onClose: () => void }) {
   const [content, setContent] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState('');
+  const [logDir, setLogDir] = useState('');
+  const [saving, setSaving] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    window.electronAPI
+      .getLogDir()
+      .then((dir) => {
+        if (!cancelled) setLogDir(dir);
+      })
+      .catch(() => {
+        /* the path is informational; the file list still works without it */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -48,6 +66,7 @@ function LogViewer({ onClose }: { onClose: () => void }) {
       .readLogFile(selected)
       .then((res) => {
         if (cancelled) return;
+        setNotice('');
         if (res.ok) {
           setContent(res.content ?? '');
           setError(null);
@@ -72,6 +91,36 @@ function LogViewer({ onClose }: { onClose: () => void }) {
 
   const refresh = () => setRefreshKey((k) => k + 1);
 
+  const openFolder = async () => {
+    setNotice('');
+    try {
+      const res = await window.electronAPI.openLogFolder();
+      if (!res.ok) setError(res.error ?? t('logs.error.folder'));
+    } catch {
+      setError(t('logs.error.folder'));
+    }
+  };
+
+  const saveLog = async () => {
+    if (!selected) return;
+    setNotice('');
+    setSaving(true);
+    try {
+      const res = await window.electronAPI.saveLogFile(selected);
+      if (res.canceled) return;
+      if (res.ok) {
+        setError(null);
+        setNotice(t('logs.saved', { path: res.path ?? '' }));
+      } else {
+        setError(res.error ?? t('logs.error.save'));
+      }
+    } catch {
+      setError(t('logs.error.save'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const formatSize = (bytes: number): string => {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -86,6 +135,12 @@ function LogViewer({ onClose }: { onClose: () => void }) {
       <div className="log-viewer-head">
         <h1>{t('logs.title')}</h1>
         <div className="log-viewer-actions">
+          <button className="btn-secondary btn-small" onClick={openFolder}>
+            {t('logs.openFolder')}
+          </button>
+          <button className="btn-secondary btn-small" onClick={saveLog} disabled={!selected || saving}>
+            {t('logs.saveLog')}
+          </button>
           <button className="btn-secondary btn-small" onClick={refresh}>
             {t('logs.refresh')}
           </button>
@@ -94,6 +149,18 @@ function LogViewer({ onClose }: { onClose: () => void }) {
           </button>
         </div>
       </div>
+
+      {logDir && (
+        <div className="log-dir" title={logDir}>
+          {t('logs.folder')} <code>{logDir}</code>
+        </div>
+      )}
+
+      {notice && (
+        <div className="success-message">
+          <p>{notice}</p>
+        </div>
+      )}
 
       {error && (
         <div className="error-message">

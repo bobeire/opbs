@@ -529,6 +529,9 @@ declare global {
       showAbout: () => Promise<void>;
       getLogs: () => Promise<{ name: string; path: string; size: number; modified: number; ageDays: number }[]>;
       readLogFile: (filePath: string) => Promise<{ ok: boolean; content?: string; error?: string }>;
+      getLogDir: () => Promise<string>;
+      openLogFolder: () => Promise<{ ok: boolean; error?: string }>;
+      saveLogFile: (filePath: string) => Promise<{ ok: boolean; canceled?: boolean; path?: string; error?: string }>;
       exportSettings: () => Promise<{ ok: boolean; canceled?: boolean; path?: string; error?: string }>;
       importSettings: () => Promise<{ ok: boolean; canceled?: boolean; settings?: any; error?: string }>;
       checkForUpdates: () => Promise<{ ok: boolean }>;

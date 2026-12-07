@@ -1462,6 +1462,45 @@ function setupIpcHandlers(): void {
     }
   });
 
+  // Where the log files live, so the Logs page can show the path instead of
+  // making people guess (field request on issue #13).
+  ipcMain.handle('get-log-dir', () => logger.getLogDir());
+
+  ipcMain.handle('open-log-folder', async () => {
+    const logDir = logger.getLogDir();
+    try {
+      fs.mkdirSync(logDir, { recursive: true });
+      const error = await shell.openPath(logDir);
+      return error ? { ok: false, error } : { ok: true };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  });
+
+  // Copy the whole log, not just the 2000 lines the viewer renders: the count
+  // above is a display limit and a bug report may need the head of the file.
+  ipcMain.handle('save-log-file', async (_, filePath: string) => {
+    const logDir = logger.getLogDir();
+    const resolved = path.resolve(filePath);
+    const relative = path.relative(logDir, resolved);
+    if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) {
+      return { ok: false, error: 'Invalid log file path' };
+    }
+    try {
+      if (!fs.existsSync(resolved)) return { ok: false, error: 'Log file not found' };
+      const result = await dialog.showSaveDialog(mainWindow!, {
+        title: t('main.dialog.saveLog'),
+        defaultPath: path.basename(resolved),
+        filters: [{ name: 'Log', extensions: ['log'] }]
+      });
+      if (result.canceled || !result.filePath) return { ok: false, canceled: true };
+      fs.copyFileSync(resolved, result.filePath);
+      return { ok: true, path: result.filePath };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  });
+
   // Settings export/import
   ipcMain.handle('export-settings', async () => {
     const result = await dialog.showSaveDialog(mainWindow!, {

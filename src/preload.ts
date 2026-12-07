@@ -198,6 +198,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Logs
   getLogs: () => ipcRenderer.invoke('get-logs'),
   readLogFile: (filePath: string) => ipcRenderer.invoke('read-log-file', filePath),
+  getLogDir: () => ipcRenderer.invoke('get-log-dir'),
+  openLogFolder: () => ipcRenderer.invoke('open-log-folder'),
+  saveLogFile: (filePath: string) => ipcRenderer.invoke('save-log-file', filePath),
 
   // Settings export/import
   exportSettings: () => ipcRenderer.invoke('export-settings'),

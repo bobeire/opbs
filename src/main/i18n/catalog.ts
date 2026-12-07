@@ -34,6 +34,7 @@ export const en = {
 
   'main.dialog.exportSettings': 'Export OPBS settings',
   'main.dialog.importSettings': 'Import OPBS settings',
+  'main.dialog.saveLog': 'Save OPBS log',
 
   'main.notify.warningSuffix': ' with {count} warning(s)',
   'main.notify.moreSuffix': ' (+{count} more)',
