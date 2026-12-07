@@ -36,6 +36,15 @@ export interface JobLaunchOptions<P> {
   onProgress(cb: (p: P) => void): void;
 }
 
+export interface ElevatedJobOptions {
+  /**
+   * Message the promise rejects with when the job is cancelled before the
+   * helper is launched. Callers pass their operation's usual cancellation
+   * text so the UI stays consistent.
+   */
+  cancelMessage?: string;
+}
+
 function quotePowerShell(value: string): string {
   return "'" + value.replace(/'/g, "''") + "'";
 }
@@ -57,7 +66,10 @@ function newTempDir(): string {
  *   { type: "result", ok, error, ... }          — job complete
  *   { type: "cancelled" }                       — cancel acknowledged
  */
-export function launchElevatedJob<J, P, R>(job: J): JobLaunchOptions<P> & { promise: Promise<R>; cancel(): void } {
+export function launchElevatedJob<J, P, R>(
+  job: J,
+  options: ElevatedJobOptions = {}
+): JobLaunchOptions<P> & { promise: Promise<R>; cancel(): void } {
   // Under plain node.exe `require('electron').app` is undefined, and the old
   // code dereferenced it: a CLI backup died with "Cannot read properties of
   // undefined (reading 'isPackaged')" before VSS was ever reached. That is a
@@ -86,6 +98,9 @@ export function launchElevatedJob<J, P, R>(job: J): JobLaunchOptions<P> & { prom
 
   const emitter = new EventEmitter();
   let cancelled = false;
+  // True once we actually asked Windows to start the helper (spawn, scheduled
+  // task, or UAC). A cancel before that point must not launch anything.
+  let launchAttempted = false;
   let settled = false;
   let pipeConnected = false;
   let pipeResult: unknown = null;
@@ -250,6 +265,7 @@ export function launchElevatedJob<J, P, R>(job: J): JobLaunchOptions<P> & { prom
   const appPath = app.isPackaged ? undefined : app.getAppPath();
 
   (async (): Promise<void> => {
+    if (cancelled) return;
     // Try to start the pipe server.
     try {
       await pipe.start();
@@ -257,6 +273,8 @@ export function launchElevatedJob<J, P, R>(job: J): JobLaunchOptions<P> & { prom
     } catch (pipeError) {
       logger.warn(`Pipe server creation failed, using file-based IPC: ${pipeError}`);
     }
+    // Cancelled while the pipe server was starting: nothing was launched.
+    if (cancelled) return;
 
     // Spawn the helper via task scheduler (primary) or UAC fallback.
     // If this process is already elevated, the helper inherits elevation —
@@ -269,6 +287,7 @@ export function launchElevatedJob<J, P, R>(job: J): JobLaunchOptions<P> & { prom
       jobPath
     ];
 
+    launchAttempted = true;
     if (alreadyElevated) {
       logger.info('App is already elevated, spawning helper directly.');
       const child = spawn(exe, args, { windowsHide: true, stdio: 'ignore' });
@@ -282,6 +301,9 @@ export function launchElevatedJob<J, P, R>(job: J): JobLaunchOptions<P> & { prom
         await triggerHelperTask(exe, jobPath, appPath);
         logger.info('Launched helper via scheduled task (no UAC).');
       } catch (taskError) {
+        // Cancelled during the scheduled-task attempt: do not fall through to
+        // a UAC prompt for a job the user already cancelled.
+        if (cancelled) return;
         logger.warn('Scheduled task launch failed, falling back to UAC:', taskError);
         const psArgs = args.map(quotePowerShell);
         const psScript =
@@ -315,6 +337,12 @@ export function launchElevatedJob<J, P, R>(job: J): JobLaunchOptions<P> & { prom
       /* best-effort */
     }
     pipe.send({ type: 'cancel' });
+    // Nothing was launched yet: a UAC prompt for a job the user already
+    // cancelled is confusing and the run would be a no-op (field report).
+    // Settle now instead of waiting for the 45 s elevation timeout.
+    if (!launchAttempted && !settled) {
+      fail(new Error(options.cancelMessage ?? 'Operation cancelled by user'));
+    }
   };
 
   return {

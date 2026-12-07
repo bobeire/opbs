@@ -777,6 +777,32 @@ function main(): void {
       app.quit();
     }
   });
+
+  // Crash visibility: when a renderer or utility process dies, the log used to
+  // stop with no trace, so a "the program crashed" report had nothing to act
+  // on. Record reason and exit code for every unexpected process death.
+  app.on('render-process-gone', (_event, webContents, details) => {
+    if (details.reason === 'clean-exit') return;
+    logger.error(
+      `Renderer process gone: reason=${details.reason} exitCode=${details.exitCode} url=${webContents.getURL()}`
+    );
+  });
+
+  app.on('child-process-gone', (_event, details) => {
+    if (details.reason === 'clean-exit') return;
+    logger.error(
+      `Child process gone: type=${details.type} reason=${details.reason} exitCode=${details.exitCode}` +
+        `${details.name ? ` name=${details.name}` : ''}` +
+        `${details.serviceName ? ` service=${details.serviceName}` : ''}`
+    );
+  });
+
+  // A hung window is the other half of a "crash": log it so the report shows
+  // whether the UI or a helper was stuck.
+  app.on('web-contents-created', (_event, contents) => {
+    contents.on('unresponsive', () => logger.warn(`Web contents unresponsive: ${contents.getURL()}`));
+    contents.on('responsive', () => logger.info(`Web contents responsive again: ${contents.getURL()}`));
+  });
 }
 
 main();

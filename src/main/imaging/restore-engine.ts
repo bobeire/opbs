@@ -745,7 +745,9 @@ export class RestoreEngine implements RestoreCoordinator {
       virtualDisk: config.targetVirtualDisk?.path
     });
 
-    const launched = launchElevatedJob<RestoreJob | RestoreVhdJob, RestoreJobProgress, RestoreJobResult>(payload);
+    const launched = launchElevatedJob<RestoreJob | RestoreVhdJob, RestoreJobProgress, RestoreJobResult>(payload, {
+      cancelMessage: 'Restore cancelled by user'
+    });
     this.current = launched;
 
     launched.onProgress(onProgress);

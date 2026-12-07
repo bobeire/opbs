@@ -477,7 +477,9 @@ export class ImagingEngine implements BackupCoordinator {
         : { destination: config.destinationPath }
     );
 
-    const launched = launchElevatedJob<ImagingJob | BackupVhdJob, JobProgress, JobResult>(payload);
+    const launched = launchElevatedJob<ImagingJob | BackupVhdJob, JobProgress, JobResult>(payload, {
+      cancelMessage: 'Backup cancelled by user'
+    });
     this.current = launched;
 
     launched.onProgress(onProgress);

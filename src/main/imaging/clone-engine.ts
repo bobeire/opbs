@@ -272,7 +272,9 @@ export class CloneEngine implements CloneCoordinator {
       partitions: job.targets.length
     });
 
-    const launched = launchElevatedJob<CloneJob, CloneJobProgress, CloneJobResult>(job);
+    const launched = launchElevatedJob<CloneJob, CloneJobProgress, CloneJobResult>(job, {
+      cancelMessage: 'Clone cancelled by user'
+    });
     this.current = launched;
 
     launched.onProgress(onProgress);
