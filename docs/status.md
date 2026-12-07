@@ -1,6 +1,6 @@
 # OPBS status
 
-Last updated: 2026-12-06
+Last updated: 2026-12-07
 
 Use this file to resume work in a fresh session: it is the durable state, not
 the chat. Update it after each approved commit.
@@ -8,50 +8,59 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `0d9d7f3` — `i18n(main): extract native UI strings into a main-process catalog`
-- Version: `1.3.0` (`v1.3.0` already published)
+- HEAD: `70c458e` — `fix: honour cancellation before helper launch and log process crashes`
+- Version: `1.3.1` in `package.json` (not tagged or published; `v1.3.0` is the
+  latest release)
 - Working tree: clean except the pre-existing untracked `release-1.0/`
-- `main` is 12 commits ahead of `origin/main` and 36 ahead of `origin/master`;
-  nothing has been pushed from this work line.
+- Nothing has been pushed from this work line.
 
 ## Done
 
-- Bug fixes committed in `9e6289c`:
-  backup defaults, partition picks preserved, bogus partition `-1` removed,
-  quit confirmation while an operation is running.
-- Renderer i18n extraction complete (`9e6289c`…`2188c29`), one area per commit:
-  repositories/config/home/backup/restore/browse/schedules/settings and shared
-  components, ending with the app shell and remaining inline labels.
-- Main-process i18n extraction complete (`0d9d7f3`):
-  new `src/main/i18n/` catalog + `t()`; quit dialog, About window, app menu,
-  settings import/export dialog titles, interactive and scheduled notifications,
-  headless verify notifications, and Explorer verb labels now resolve through it.
-- Main language follows the saved `language` preference at startup and on
-  settings update/import; the native menu rebuilds when it changes.
-- Durable workflow files added: `AGENTS.md`, `docs/status.md`,
+- Renderer i18n extraction complete (one area per commit).
+- Main-process i18n extraction complete (`0d9d7f3`): separate
+  `src/main/i18n/` catalog because `tsconfig.main.json` pins `rootDir`.
+- Durable workflow files: `AGENTS.md`, `docs/status.md`,
   `scripts/check-i18n-keys.mjs`, `opencode.jsonc`, `npm run verify`.
+- Issue #13 fix (`bef55f3`): backup jobs with a negative `partitionIndex`
+  (the v1.3.0 "Partition -1" unallocated-space entry) are rejected before any
+  I/O, and `encodeBlockIndexEntry` names the cause instead of a bare
+  `RangeError`. Regression tests cover the job guard, the encoder, and the
+  disk-enumerator filter.
+- Logs UX (`e1b2d36`): the Logs page shows the log directory and offers
+  Open folder / Save log, backed by `get-log-dir`, `open-log-folder` and
+  `save-log-file` IPC. Save copies the whole log, not just the displayed 2000
+  lines.
+- Issue #12 hardening (`09c40c3`): browse sessions are capped at one parsed
+  filesystem (`BrowseSessionCache`), because an NTFS session holds the whole
+  MFT; heap/rss are logged on browse open/close for future reports.
+- Cancel/launch race and crash visibility (`70c458e`): a job cancelled before
+  elevation no longer prompts for UAC or spawns a no-op helper, and renderer /
+  child process deaths plus unresponsive windows are now logged.
+- Version bumped to `1.3.1` (`eff95e9`); not tagged or released.
 
 ## Verification (current)
 
-- `npm run verify` is the gate: typechecks, lint, build, i18n unit tests,
-  GUI click-through, and key coverage.
-- Key coverage: renderer 1841/1841, main 68/68 — zero missing, zero unused.
-- `gui-click` passes and leaves the app alive.
+- `npm run verify` passes at `09c40c3` (typechecks, lint, build, i18n unit
+  tests, GUI click-through, key coverage).
+- Key coverage: renderer 1847/1847, main 69/69 — zero missing, zero unused.
+- Full unit suite: 1740 passed, 18 skipped across 152 files.
 
 ## Next
 
-- No i18n work is pending. Renderer and main are both English-first complete.
-- Await explicit approval before any push, tag, or release.
-- Known open logistics: the winget-pkgs PR has not been opened; the
-  `release-1.0/` directory is intentionally untouched.
+- Await explicit approval before tagging `v1.3.1`, pushing, packaging, or
+  publishing a release.
+- Reply on issue #13 (fixed on `main`, workaround on 1.3.0: deselect
+  `Partition -1`) and issue #12 (memory bounded, retest requested). Drafts are
+  in the conversation; posting needs approval.
+- Logs request from #13 is addressed; the winget-pkgs PR is still not opened.
 
 ## Decisions worth not re-litigating
 
 - In-house i18n with stable keys and `{name}` interpolation; English is the
   complete base catalog.
 - `AppLanguage` stays `'system' | 'en'` and defaults to `'system'`.
-- The main process has a separate catalog because `tsconfig.main.json` pins
-  `rootDir` to `src/main`; do not try to import the renderer catalog there.
+- The main process has a separate catalog; do not import the renderer catalog
+  there.
 - CLI output, logs, engine warning/data strings, and internal activity labels
   stay English.
 - One component/concern per commit, with the full gate run before approval.
