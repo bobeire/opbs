@@ -70,6 +70,7 @@ import {
 } from './utils/operation-notify';
 import type { CloneJobResult, JobResult, RestoreJobResult } from './imaging/imaging-job';
 import type { FileBackupResult, FileRestoreResult } from './files/types';
+import { BrowseSessionCache } from './imaging/fs/browse-session-cache';
 import { setMainLanguage, t } from './i18n';
 
 const HELPER_FLAG = '--opbs-helper';
@@ -301,7 +302,18 @@ interface BrowseCacheEntry {
   signature: string;
 }
 
-const browseSessions = new Map<string, BrowseCacheEntry>();
+// One parsed filesystem at a time: a full NTFS MFT is hundreds of MB and the
+// Browse view only shows one partition. Keeping every partition opened in a
+// visit alive let memory grow with navigation alone (issue #12,
+// RADAR_PRE_LEAK_64). Least recently used entries are dropped automatically.
+const browseSessions = new BrowseSessionCache<BrowseCacheEntry>(1);
+
+/** Log process memory so a field report about growth has numbers to compare. */
+function logMemory(context: string): void {
+  const usage = process.memoryUsage();
+  const mb = (bytes: number): string => (bytes / 1024 / 1024).toFixed(1);
+  logger.info(`Memory ${context}: heap ${mb(usage.heapUsed)} MB, rss ${mb(usage.rss)} MB`);
+}
 
 /** Refuse a partition that has nothing in it, with a message the user can act on. */
 function assertPartitionBrowsable(imagePath: string, partitionIndex: number): void {
@@ -330,6 +342,7 @@ function openBrowseSession(imagePath: string, partitionIndex: number, passphrase
   }
   const session = fsOpenBrowseAny(imagePath, partitionIndex, passphrase);
   browseSessions.set(cacheKey, { session, signature: imageFileSignature(imagePath) });
+  logMemory(`browse open ${path.basename(imagePath)}#${partitionIndex}`);
   return session;
 }
 
@@ -2152,6 +2165,7 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
     closeImageFds();
     clearMacriumInfoCache();
     clearImageInfoCache();
+    logMemory('browse close');
   });
 
   // Read-only WinFsp mounts of image partitions (elevated helper)
