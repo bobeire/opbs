@@ -130,6 +130,38 @@ describe('runBackupJob', () => {
     expect(fs.existsSync(jobPath)).toBe(false);
   });
 
+  it('rejects a negative partition index before touching the disk', async () => {
+    writeJob({
+      type: 'backup',
+      imagePath,
+      blockSize: BLOCK,
+      compressionLevel: 0,
+      verificationEnabled: false,
+      partitions: [
+        {
+          diskIndex: 0,
+          partitionIndex: -1,
+          size: BLOCK * 2,
+          offset: 268037199360,
+          label: 'Partition -1',
+          readSource: 'physical'
+        }
+      ]
+    });
+
+    const native = createMockNative();
+    await runBackupJob(jobPath, resultPath, progressPath, cancelPath, native);
+
+    const result = readResult();
+    expect(result.ok).toBe(false);
+    expect(result.error).toMatch(/Invalid partition index -1/);
+    expect(result.error).toMatch(/re-select the partitions/);
+    // The guard runs before capture, so nothing was read and no image was made.
+    expect(native.readBlocks).not.toHaveBeenCalled();
+    expect(native.createSnapshot).not.toHaveBeenCalled();
+    expect(fs.existsSync(imagePath)).toBe(false);
+  });
+
   it('creates one snapshot per unique volume', async () => {
     writeJob({
       type: 'backup',

@@ -293,6 +293,18 @@ describe('image-format', () => {
       };
       expect(parseBlockIndexEntry(encodeBlockIndexEntry(block))).toEqual(block);
     });
+
+    it('rejects a negative block index partition instead of throwing a bare RangeError', () => {
+      const block: BlockRecord = {
+        partitionIndex: -1,
+        blockIndex: 0,
+        fileOffset: 0,
+        rawSize: 512,
+        compSize: 0,
+        rawCrc32: 0
+      };
+      expect(() => encodeBlockIndexEntry(block)).toThrow(/Invalid block index partition -1/);
+    });
   });
 
   describe('compression/decompression', () => {

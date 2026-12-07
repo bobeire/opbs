@@ -111,6 +111,19 @@ describe('DiskEnumerator', () => {
       expect(partitions[0].label).toBe('Partition 2');
     });
 
+    it('drops a bogus negative partition from a stale addon', async () => {
+      (mockNative.getPartitions as any).mockReturnValue([
+        { diskIndex: 0, partitionIndex: 0, offset: 0, size: 268037167104, type: 7 },
+        // v1.3.0 native enumeration turned a PartitionNumber 0 entry into -1.
+        { diskIndex: 0, partitionIndex: -1, offset: 268037199360, size: 88981079040, type: 0 },
+        { diskIndex: 0, partitionIndex: 2, offset: 357536340480, size: 143086583808, type: 7 }
+      ]);
+
+      const partitions = await enumerator.getPartitions(0);
+
+      expect(partitions.map((partition) => partition.partitionIndex)).toEqual([0, 2]);
+    });
+
     it('should handle errors gracefully', async () => {
       (mockNative.getPartitions as any).mockImplementation(() => {
         throw new Error('native failure');

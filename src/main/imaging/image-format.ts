@@ -438,6 +438,14 @@ export function parsePartitionEntry(buf: Buffer): PartitionEntryMeta {
 }
 
 export function encodeBlockIndexEntry(record: BlockRecord): Buffer {
+  // The on-disk field is unsigned. A negative partition index reaches here only
+  // from a job built off a bogus partition listing; name the cause instead of
+  // letting Node throw a bare RangeError after a long capture.
+  if (!Number.isInteger(record.partitionIndex) || record.partitionIndex < 0) {
+    throw new Error(
+      `Invalid block index partition ${record.partitionIndex}: partition indexes must be zero or greater`
+    );
+  }
   const buf = Buffer.alloc(BLOCK_INDEX_ENTRY_SIZE);
   buf.writeUInt32LE(record.partitionIndex, 0);
   buf.writeUInt32LE(record.blockIndex, 4);

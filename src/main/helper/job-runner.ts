@@ -175,6 +175,21 @@ export async function runBackupJob(
   let native: NativeImagingApi;
   try {
     job = readAndConsumeJob<ImagingJob>(jobPath);
+    // A negative partition index cannot be written to the image: the block
+    // index stores it in an unsigned field and only throws after the entire
+    // capture has finished. Reject it before any I/O so a job built from a
+    // stale disk listing (the v1.3.0 "Partition -1" bug) fails in seconds
+    // with an actionable message instead of after hours of work.
+    const invalid = job.partitions.find(
+      (partition) => !Number.isInteger(partition.partitionIndex) || partition.partitionIndex < 0
+    );
+    if (invalid) {
+      throw new Error(
+        `Invalid partition index ${invalid.partitionIndex} for ${invalid.label}: ` +
+          `backup partition indexes must be zero or greater. This job was created from a ` +
+          `stale disk listing; reopen the backup wizard, re-select the partitions, and start again.`
+      );
+    }
     native = nativeApi ?? loadNative<NativeImagingApi>();
   } catch (error) {
     // Everything before the main body's own try/catch (below) used to be
