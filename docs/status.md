@@ -8,9 +8,11 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `57237c5` — `chore: release 1.4.0` (tag `v1.4.0`, pushed)
-- Version: `1.4.0`; released as `v1.4.0` on GitHub (previous release `v1.3.0`)
-- Working tree: clean except the pre-existing untracked `release-1.0/`
+- HEAD: `9596e8f` plus the 1.4.1 release commit
+- Version: `1.4.1` in `package.json`; preparing `v1.4.1` (latest release
+  `v1.4.0`)
+- Working tree: the 1.4.1 release prep; otherwise only the pre-existing
+  untracked `release-1.0/`
 
 ## Done
 
@@ -44,6 +46,10 @@ the chat. Update it after each approved commit.
   `nodemailer` is the only new dependency.
 - Version bumped to `1.3.1` (`eff95e9`) and then `1.4.0` for the release that
   includes the two features above.
+- Issue #14 fix (`9596e8f`): disk model/serial are compared in the same
+  27-character form the image header stores, in the incremental-base check,
+  automatic base selection and the same-disk restore guard.
+- Preparing `1.4.1` with the #14 fix; not tagged or published yet.
 
 ## Verification (current)
 
@@ -55,12 +61,13 @@ the chat. Update it after each approved commit.
 
 ## Next
 
-- `v1.4.0` is released (installer, portable exe, portable ZIP, latest.yml).
-- Reply on issue #13 (fixed, workaround on 1.3.0: deselect `Partition -1`) and
-  issue #12 (memory bounded, retest requested). Drafts are in the conversation;
-  posting needs approval.
-- Update the winget manifests to 1.4.0 (installer SHA-256 available from the
-  release asset) and open the winget-pkgs PR.
+- `v1.4.0` is released (installer, portable exe, portable ZIP, latest.yml);
+  `1.4.1` with the #14 fix is prepped and awaiting release approval.
+- Reply on issue #13 (fixed, workaround on 1.3.0: deselect `Partition -1`),
+  issue #12 (memory bounded, retest requested) and issue #14 (fixed, in the
+  next release). Drafts are in the conversation; posting needs approval.
+- Update the winget manifests to the released version (installer SHA-256
+  available from the release assets) and open the winget-pkgs PR.
 - The restore-crash report and the slow-backup report still need evidence /
   a decision.
 
