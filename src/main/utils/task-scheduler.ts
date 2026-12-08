@@ -327,6 +327,12 @@ export async function ensureHelperTaskRegistered(exePath: string, appPath?: stri
     runLevel: 'high',
     overwrite: true
   });
+  // Registration can report success without the task existing (an elevated
+  // schtasks that exits 0, a denied prompt swallowed by the wrapper). Verify,
+  // so callers can stop retrying instead of prompting on every backup.
+  if (!(await isHelperTaskRegistered())) {
+    throw new Error('The OPBS Helper task was not created (registration did not take effect)');
+  }
   logger.info(`Registered helper task: ${commandLine}`);
 }
 

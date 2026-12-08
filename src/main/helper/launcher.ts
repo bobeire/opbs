@@ -32,6 +32,12 @@ export const PIPE_FLAG = '--pipe';
 const STARTED_TIMEOUT_MS = 45000;
 const JOB_DIR_PREFIX = 'opbs-job-';
 
+// Set when the OPBS Helper task could not be used (denied UAC prompt, or a
+// registration that did not actually create the task). Until the app restarts,
+// further jobs go straight to the UAC launch the user approves instead of
+// prompting for the helper task again on every backup.
+let helperTaskUnavailable = false;
+
 export interface JobLaunchOptions<P> {
   onProgress(cb: (p: P) => void): void;
 }
@@ -264,6 +270,31 @@ export function launchElevatedJob<J, P, R>(
   const exe = process.execPath;
   const appPath = app.isPackaged ? undefined : app.getAppPath();
 
+  // Launch through UAC: the reliable path when the helper task is missing or
+  // cannot be registered. A UAC prompt appears once per job.
+  const launchViaUac = (): void => {
+    const args = [
+      ...(appPath ? [appPath] : []),
+      HELPER_FLAG,
+      jobPath
+    ];
+    const psArgs = args.map(quotePowerShell);
+    const psScript =
+      `Start-Process -FilePath ${quotePowerShell(exe)} -ArgumentList @(${psArgs.join(', ')}) ` +
+      `-Verb RunAs -WindowStyle Hidden -PassThru`;
+
+    logger.info(`Launching elevated helper (UAC fallback): ${psScript}`);
+    const ps = spawn(resolvePowershell(), ['-NoProfile', '-NonInteractive', '-Command', psScript], {
+      windowsHide: true,
+      env: windowsPowerShellEnv()
+    });
+
+    ps.on('error', (error) => {
+      clearInterval(startupTimer);
+      fail(error);
+    });
+  };
+
   (async (): Promise<void> => {
     if (cancelled) return;
     // Try to start the pipe server.
@@ -295,6 +326,12 @@ export function launchElevatedJob<J, P, R>(
         clearInterval(startupTimer);
         fail(error);
       });
+    } else if (helperTaskUnavailable) {
+      // The helper task failed earlier in this session (denied UAC prompt or a
+      // registration that did not take effect). Asking again on every backup
+      // is noise: use the UAC launch the user actually approves.
+      logger.info('Skipping the OPBS Helper task (unavailable this session); launching with UAC.');
+      launchViaUac();
     } else {
       try {
         await ensureHelperTaskRegistered(exe, appPath);
@@ -304,22 +341,9 @@ export function launchElevatedJob<J, P, R>(
         // Cancelled during the scheduled-task attempt: do not fall through to
         // a UAC prompt for a job the user already cancelled.
         if (cancelled) return;
+        helperTaskUnavailable = true;
         logger.warn('Scheduled task launch failed, falling back to UAC:', taskError);
-        const psArgs = args.map(quotePowerShell);
-        const psScript =
-          `Start-Process -FilePath ${quotePowerShell(exe)} -ArgumentList @(${psArgs.join(', ')}) ` +
-          `-Verb RunAs -WindowStyle Hidden -PassThru`;
-
-        logger.info(`Launching elevated helper (UAC fallback): ${psScript}`);
-        const ps = spawn(resolvePowershell(), ['-NoProfile', '-NonInteractive', '-Command', psScript], {
-          windowsHide: true,
-          env: windowsPowerShellEnv()
-        });
-
-        ps.on('error', (error) => {
-          clearInterval(startupTimer);
-          fail(error);
-        });
+        launchViaUac();
       }
     }
   })();
