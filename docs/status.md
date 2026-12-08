@@ -8,7 +8,7 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `70c458e` — `fix: honour cancellation before helper launch and log process crashes`
+- HEAD: `e853d78` — `feat: send notifications by email over SMTP`
 - Version: `1.3.1` in `package.json` (not tagged or published; `v1.3.0` is the
   latest release)
 - Working tree: clean except the pre-existing untracked `release-1.0/`
@@ -36,14 +36,24 @@ the chat. Update it after each approved commit.
 - Cancel/launch race and crash visibility (`70c458e`): a job cancelled before
   elevation no longer prompts for UAC or spawns a no-op helper, and renderer /
   child process deaths plus unresponsive windows are now logged.
-- Version bumped to `1.3.1` (`eff95e9`); not tagged or released.
+- Explorer drive menu (`8dff05c`): while an image is mounted, the drive context
+  menu offers "Unmount OPBS image drive" (plain registry verb, no shell
+  extension); `--unmount-drive` is routed to the running app and checked
+  against the real mounts.
+- Email notifications (`e853d78`): SMTP settings under Settings ->
+  Notifications with a test button; email follows the success/failure toggles
+  alongside toasts and the webhook; the SMTP password is encrypted at rest.
+  `nodemailer` is the only new dependency.
+- Version bumped to `1.3.1` (`eff95e9`); not tagged or released. The two
+  features above target the next release, so the version still needs a bump.
 
 ## Verification (current)
 
-- `npm run verify` passes at `09c40c3` (typechecks, lint, build, i18n unit
+- `npm run verify` passes at `e853d78` (typechecks, lint, build, i18n unit
   tests, GUI click-through, key coverage).
-- Key coverage: renderer 1847/1847, main 69/69 — zero missing, zero unused.
-- Full unit suite: 1740 passed, 18 skipped across 152 files.
+- Key coverage: renderer 1859/1859, main 72/72 — zero missing, zero unused.
+- Full unit suite: 1740 passed, 18 skipped across 152 files (before the two
+  feature commits; their new tests pass individually).
 
 ## Next
 
