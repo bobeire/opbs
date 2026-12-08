@@ -5,7 +5,9 @@
  * for every other language. Add a code here (and to the main-process
  * AppSettings type) when a translation ships.
  */
-export type LanguageCode = 'en' | 'de';
+export type LanguageCode = 'en' | 'de' | 'es';
+
+const LANGUAGE_CODES: readonly LanguageCode[] = ['en', 'de', 'es'];
 
 /**
  * The persisted language preference. `'system'` follows the OS; any concrete
@@ -15,5 +17,7 @@ export type AppLanguage = 'system' | LanguageCode;
 
 /** Unknown or malformed values fall back to following the OS. */
 export function normalizeLanguage(value: unknown): AppLanguage {
-  return value === 'en' || value === 'de' ? value : 'system';
+  return typeof value === 'string' && (LANGUAGE_CODES as readonly string[]).includes(value)
+    ? (value as LanguageCode)
+    : 'system';
 }

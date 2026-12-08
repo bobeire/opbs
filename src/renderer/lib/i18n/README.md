@@ -1,18 +1,19 @@
 # i18n
 
 English is the source catalog and the fallback for every language. German is
-the first translation and grows area by area; untranslated keys stay English.
+complete and Spanish is in progress; untranslated keys stay English.
 
 ## Files
 
 - `catalog.ts` — the English catalog and `MessageKey`. Add new user-facing
   strings here as `area.thing` keys, with `{name}` placeholders for values.
-- `catalog.de.ts` — the German translation, a `PartialMessageCatalog` layered
-  over English. Keep placeholders identical to `catalog.ts`.
+- `catalog.de.ts`, `catalog.es.ts` — the German and Spanish translations, a
+  `PartialMessageCatalog` layered over English. Keep placeholders identical to
+  `catalog.ts`.
 - `translate.ts` — interpolation, lookup with English fallback, and catalog
   merging. Empty translations count as missing.
-- `language.ts` — `AppLanguage` (`'system' | 'en' | 'de'`) and normalization of
-  saved values.
+- `language.ts` — `AppLanguage` (`'system' | 'en' | 'de' | 'es'`) and
+  normalization of saved values.
 - `locales.ts` — the explicit locale registry, OS-language resolution, and
   lazy catalog loading. English has no loader because it is built in.
 - `I18nProvider.tsx` — provider/hook exposing `{ language, preference,

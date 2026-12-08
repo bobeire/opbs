@@ -153,6 +153,7 @@ export const de: PartialMessageCatalog = {
   'settings.language.system': 'Systemstandard',
   'settings.language.english': 'Englisch',
   'settings.language.german': 'Deutsch',
+  'settings.language.spanish': 'Spanisch',
   'settings.language.help':
     'Weitere Sprachen erscheinen hier, sobald Übersetzungen verfügbar sind. Nicht Übersetztes wird auf Englisch angezeigt.',
 

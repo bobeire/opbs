@@ -60,6 +60,7 @@ describe('main-process language preference', () => {
   it('normalizes unknown values to the OS preference', () => {
     expect(normalizeLanguage('en')).toBe('en');
     expect(normalizeLanguage('de')).toBe('de');
+    expect(normalizeLanguage('es')).toBe('es');
     expect(normalizeLanguage('fr')).toBe('system');
     expect(normalizeLanguage(undefined)).toBe('system');
   });
@@ -67,6 +68,7 @@ describe('main-process language preference', () => {
   it('resolves the OS language list to a supported language', () => {
     expect(resolveLanguage('system', ['fr-FR', 'en-GB'])).toBe('en');
     expect(resolveLanguage('system', ['de-DE'])).toBe('de');
+    expect(resolveLanguage('system', ['es-ES'])).toBe('es');
     expect(resolveLanguage('en', [])).toBe('en');
   });
 
@@ -75,6 +77,13 @@ describe('main-process language preference', () => {
     expect(t('main.menu.file')).toBe('Datei');
     expect(t('main.about.version', { version: '1.4.1' })).toBe('Version 1.4.1');
     // Leave the module in its default state for the other tests.
+    setMainLanguage('en', []);
+  });
+
+  it('translates the main-process catalog into Spanish', () => {
+    expect(setMainLanguage('es', [])).toBe('es');
+    expect(t('main.menu.file')).toBe('Archivo');
+    expect(t('main.about.version', { version: '1.5.0' })).toBe('Versión 1.5.0');
     setMainLanguage('en', []);
   });
 

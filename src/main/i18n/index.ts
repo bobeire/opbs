@@ -7,17 +7,20 @@
  */
 import { en, type MessageKey } from './catalog';
 import { de } from './catalog.de';
+import { es } from './catalog.es';
 
-export type LanguageCode = 'en' | 'de';
+export type LanguageCode = 'en' | 'de' | 'es';
 export type AppLanguage = 'system' | LanguageCode;
 
-const SUPPORTED_LANGUAGES: readonly LanguageCode[] = ['en', 'de'];
+const SUPPORTED_LANGUAGES: readonly LanguageCode[] = ['en', 'de', 'es'];
 
-const catalogs: Record<LanguageCode, Partial<Record<MessageKey, string>>> = { en, de };
+const catalogs: Record<LanguageCode, Partial<Record<MessageKey, string>>> = { en, de, es };
 
 /** Unknown or malformed values fall back to following the OS. */
 export function normalizeLanguage(value: unknown): AppLanguage {
-  return value === 'en' || value === 'de' ? value : 'system';
+  return typeof value === 'string' && (SUPPORTED_LANGUAGES as readonly string[]).includes(value)
+    ? (value as LanguageCode)
+    : 'system';
 }
 
 function baseLanguage(tag: string): string {
