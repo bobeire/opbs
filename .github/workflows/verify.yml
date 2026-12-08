@@ -1,0 +1,28 @@
+name: verify
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    # The GUI click-through test needs a desktop session and the native addon,
+    # so CI runs the deterministic part of `npm run verify`.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit -p tsconfig.main.json
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: npm run build
+      - run: npx vitest run test/unit/i18n.test.ts test/unit/i18n-main.test.ts test/unit/i18n-german.test.ts
+      - run: node scripts/check-i18n-keys.mjs
