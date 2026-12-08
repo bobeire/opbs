@@ -32,6 +32,25 @@ describe('main-process translation', () => {
   });
 });
 
+describe('German main-process catalog', () => {
+  const placeholders = (value: string): string[] =>
+    [...value.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
+
+  it('only translates keys that exist in English', async () => {
+    const { de } = await import('../../src/main/i18n/catalog.de');
+    for (const key of Object.keys(de)) {
+      expect(key in en, key).toBe(true);
+    }
+  });
+
+  it('keeps every {placeholder} of the English source', async () => {
+    const { de } = await import('../../src/main/i18n/catalog.de');
+    for (const [key, value] of Object.entries(de)) {
+      expect(placeholders(value!), key).toEqual(placeholders(en[key as keyof typeof en]));
+    }
+  });
+});
+
 describe('main-process language preference', () => {
   it('normalizes unknown values to the OS preference', () => {
     expect(normalizeLanguage('en')).toBe('en');
