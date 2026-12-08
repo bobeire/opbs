@@ -1,6 +1,6 @@
 # OPBS status
 
-Last updated: 2026-12-07
+Last updated: 2026-12-08
 
 Use this file to resume work in a fresh session: it is the durable state, not
 the chat. Update it after each approved commit.
@@ -8,9 +8,11 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `bdc9592` — `chore: release 1.4.1` (tag `v1.4.1`, pushed)
-- Version: `1.4.1`; released as `v1.4.1` on GitHub (previous `v1.4.0`)
-- Working tree: clean except the pre-existing untracked `release-1.0/`
+- HEAD: `a37b8a1` plus the 1.5.0 release commit
+- Version: `1.5.0` in `package.json`; preparing `v1.5.0` (latest release
+  `v1.4.1`)
+- Working tree: the 1.5.0 release prep; otherwise only the pre-existing
+  untracked `release-1.0/`
 
 ## Done
 
@@ -48,32 +50,39 @@ the chat. Update it after each approved commit.
   27-character form the image header stores, in the incremental-base check,
   automatic base selection and the same-disk restore guard.
 - Released `1.4.1` (`bdc9592`) with the #14 fix.
+- Reporter (kelper/Martin) confirmed 1.4.1 fixed their restore crash; no code
+  change was made for it beyond the 1.4.1 hardening.
+- German translation complete (`1a42d6b`…`a37b8a1`): `de` added to both
+  language models, the full main-process catalog (72/72), all 1860 renderer
+  keys, a language-picker option, and catalog tests that check key coverage,
+  `{placeholder}` parity and non-empty values. `AGENTS.md` now allows
+  reviewed translations to ship; English remains the base and fallback.
 
 ## Verification (current)
 
-- `npm run verify` passes at `e853d78` (typechecks, lint, build, i18n unit
+- `npm run verify` passes at `a37b8a1` (typechecks, lint, build, i18n unit
   tests, GUI click-through, key coverage).
-- Key coverage: renderer 1859/1859, main 72/72 — zero missing, zero unused.
-- Full unit suite: 1740 passed, 18 skipped across 152 files (before the two
-  feature commits; their new tests pass individually).
+- Key coverage: renderer 1860/1860, main 72/72 — zero missing, zero unused.
+- German catalog tests also assert full key coverage and `{placeholder}`
+  parity against English.
+- Full unit suite was green before the German work (1740 passed, 18 skipped);
+  the new German tests pass individually and `verify` is green.
 
 ## Next
 
-- `v1.4.0` and `v1.4.1` are released; the winget manifests still need the new
-  version and installer SHA-256 before the winget-pkgs PR.
-- Reply on issue #13 (fixed, workaround on 1.3.0: deselect `Partition -1`),
-  issue #12 (memory bounded, retest requested) and issue #14 (fixed, in the
-  next release). Drafts are in the conversation; posting needs approval.
+- Releasing `v1.5.0` (German UI); awaiting explicit release approval.
+- Slow-backup report (kelper/Martin): OPBS 30+ min vs Macrium 5'46" for
+  ~94 GB images. Waiting for the 1.4.1 `Timing:` lines to see the bottleneck;
+  parity + consistency are ~5 min of it, the capture pipeline is the rest.
 - Update the winget manifests to the released version (installer SHA-256
   available from the release assets) and open the winget-pkgs PR.
-- The restore-crash report and the slow-backup report still need evidence /
-  a decision.
 
 ## Decisions worth not re-litigating
 
 - In-house i18n with stable keys and `{name}` interpolation; English is the
-  complete base catalog.
-- `AppLanguage` stays `'system' | 'en'` and defaults to `'system'`.
+  complete base catalog and the fallback for every language.
+- German is the first translation and is complete; `AppLanguage` is
+  `'system' | 'en' | 'de'` and defaults to `'system'`.
 - The main process has a separate catalog; do not import the renderer catalog
   there.
 - CLI output, logs, engine warning/data strings, and internal activity labels
