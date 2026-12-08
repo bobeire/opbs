@@ -8,11 +8,9 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `9596e8f` plus the 1.4.1 release commit
-- Version: `1.4.1` in `package.json`; preparing `v1.4.1` (latest release
-  `v1.4.0`)
-- Working tree: the 1.4.1 release prep; otherwise only the pre-existing
-  untracked `release-1.0/`
+- HEAD: `bdc9592` — `chore: release 1.4.1` (tag `v1.4.1`, pushed)
+- Version: `1.4.1`; released as `v1.4.1` on GitHub (previous `v1.4.0`)
+- Working tree: clean except the pre-existing untracked `release-1.0/`
 
 ## Done
 
@@ -49,7 +47,7 @@ the chat. Update it after each approved commit.
 - Issue #14 fix (`9596e8f`): disk model/serial are compared in the same
   27-character form the image header stores, in the incremental-base check,
   automatic base selection and the same-disk restore guard.
-- Preparing `1.4.1` with the #14 fix; not tagged or published yet.
+- Released `1.4.1` (`bdc9592`) with the #14 fix.
 
 ## Verification (current)
 
@@ -61,8 +59,8 @@ the chat. Update it after each approved commit.
 
 ## Next
 
-- `v1.4.0` is released (installer, portable exe, portable ZIP, latest.yml);
-  `1.4.1` with the #14 fix is prepped and awaiting release approval.
+- `v1.4.0` and `v1.4.1` are released; the winget manifests still need the new
+  version and installer SHA-256 before the winget-pkgs PR.
 - Reply on issue #13 (fixed, workaround on 1.3.0: deselect `Partition -1`),
   issue #12 (memory bounded, retest requested) and issue #14 (fixed, in the
   next release). Drafts are in the conversation; posting needs approval.
