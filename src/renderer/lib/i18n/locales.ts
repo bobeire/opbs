@@ -1,7 +1,7 @@
 import type { PartialMessageCatalog } from './catalog';
 import type { AppLanguage, LanguageCode } from './language';
 
-const SUPPORTED_LANGUAGES: readonly LanguageCode[] = ['en'];
+const SUPPORTED_LANGUAGES: readonly LanguageCode[] = ['en', 'de'];
 
 /**
  * Translation catalogs loaded on demand.
@@ -11,7 +11,9 @@ const SUPPORTED_LANGUAGES: readonly LanguageCode[] = ['en'];
  * keys fall back to English. Keeping this an explicit registry means a locale
  * is only downloaded when it exists — no glob of half-written files.
  */
-const localeLoaders: Partial<Record<LanguageCode, () => Promise<PartialMessageCatalog>>> = {};
+const localeLoaders: Partial<Record<LanguageCode, () => Promise<PartialMessageCatalog>>> = {
+  de: () => import('./catalog.de').then((module) => module.de)
+};
 
 /** `en-GB` and `EN_us` both match the `en` catalog. */
 function baseLanguage(tag: string): string {

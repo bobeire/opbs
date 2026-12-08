@@ -34,18 +34,25 @@ describe('translation helpers', () => {
 describe('language preference', () => {
   it('normalizes unknown values to the OS preference', () => {
     expect(normalizeLanguage('en')).toBe('en');
+    expect(normalizeLanguage('de')).toBe('de');
     expect(normalizeLanguage('fr')).toBe('system');
     expect(normalizeLanguage(undefined)).toBe('system');
   });
 
   it('resolves the OS language list to a supported language', () => {
     expect(resolveLanguage('system', ['fr-FR', 'en-GB'])).toBe('en');
-    expect(resolveLanguage('system', ['de-DE'])).toBe('en');
+    expect(resolveLanguage('system', ['de-DE'])).toBe('de');
     expect(resolveLanguage('en', [])).toBe('en');
   });
 
   it('has no separate English catalog to download', async () => {
     // English is the built-in base; a missing loader means "use English".
     await expect(loadCatalog('en')).resolves.toBeNull();
+  });
+
+  it('loads the German catalog on demand', async () => {
+    const catalog = await loadCatalog('de');
+    expect(catalog).not.toBeNull();
+    expect(typeof catalog).toBe('object');
   });
 });

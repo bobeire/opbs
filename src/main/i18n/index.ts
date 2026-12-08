@@ -1,20 +1,23 @@
 /**
  * Main-process translation lookup.
  *
- * Mirrors the renderer's language model (`'system' | 'en'`) so a saved
- * preference behaves the same in native UI. Only English ships today, but the
- * resolution path is in place for the first translated main-process catalog.
+ * Mirrors the renderer's language model so a saved preference behaves the same
+ * in native UI. English is the base catalog; other languages are partial and
+ * fall back per key.
  */
 import { en, type MessageKey } from './catalog';
+import { de } from './catalog.de';
 
-export type LanguageCode = 'en';
+export type LanguageCode = 'en' | 'de';
 export type AppLanguage = 'system' | LanguageCode;
 
-const SUPPORTED_LANGUAGES: readonly LanguageCode[] = ['en'];
+const SUPPORTED_LANGUAGES: readonly LanguageCode[] = ['en', 'de'];
+
+const catalogs: Record<LanguageCode, Partial<Record<MessageKey, string>>> = { en, de };
 
 /** Unknown or malformed values fall back to following the OS. */
 export function normalizeLanguage(value: unknown): AppLanguage {
-  return value === 'en' ? 'en' : 'system';
+  return value === 'en' || value === 'de' ? value : 'system';
 }
 
 function baseLanguage(tag: string): string {
@@ -63,6 +66,6 @@ export function interpolate(template: string, params?: Record<string, string | n
 
 /** Look up a main-process message. Returns the key when it is unknown. */
 export function t(key: MessageKey, params?: Record<string, string | number>): string {
-  const template: string = en[key] ?? key;
+  const template: string = catalogs[language][key] ?? en[key] ?? key;
   return interpolate(template, params);
 }

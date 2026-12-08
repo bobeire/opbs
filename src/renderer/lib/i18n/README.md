@@ -1,16 +1,18 @@
-# i18n (Phase 1 scaffold)
+# i18n
 
-English is the source catalog and the fallback for every language. No other
-translations ship yet, and English behavior/text is unchanged.
+English is the source catalog and the fallback for every language. German is
+the first translation and grows area by area; untranslated keys stay English.
 
 ## Files
 
 - `catalog.ts` — the English catalog and `MessageKey`. Add new user-facing
   strings here as `area.thing` keys, with `{name}` placeholders for values.
+- `catalog.de.ts` — the German translation, a `PartialMessageCatalog` layered
+  over English. Keep placeholders identical to `catalog.ts`.
 - `translate.ts` — interpolation, lookup with English fallback, and catalog
   merging. Empty translations count as missing.
-- `language.ts` — `AppLanguage` (`'system' | 'en'`) and normalization of saved
-  values.
+- `language.ts` — `AppLanguage` (`'system' | 'en' | 'de'`) and normalization of
+  saved values.
 - `locales.ts` — the explicit locale registry, OS-language resolution, and
   lazy catalog loading. English has no loader because it is built in.
 - `I18nProvider.tsx` — provider/hook exposing `{ language, preference,
@@ -41,10 +43,13 @@ setting changes; changing it rebuilds the native menu.
 1. Add the code to `LanguageCode` in `language.ts`, to `LanguageCode` in
    `src/main/i18n/index.ts`, and to `language` in
    `src/main/utils/settings-manager.ts`.
-2. Create `locales/<code>.ts` exporting a `PartialMessageCatalog`, and the
-   matching main-process translations in `src/main/i18n/catalog.ts`.
-3. Add a loader entry in `locales.ts`.
-4. Add the option to the Language select in `Settings.tsx`.
+2. Create `catalog.<code>.ts` in this folder exporting a
+   `PartialMessageCatalog`, and the matching main-process translations in
+   `src/main/i18n/catalog.<code>.ts`.
+3. Add a loader entry in `locales.ts` and the catalog to `catalogs` in
+   `src/main/i18n/index.ts`.
+4. Add the option to the Language select in `Settings.tsx` (and its English
+   label key in `catalog.ts`).
 
 Unlisted keys fall back to English automatically. Keep logs, CLI output, file
 extensions, disk/partition terms, product names and error codes English.

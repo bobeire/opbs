@@ -29,7 +29,9 @@ Never echo a password. Read `D:\mrpass.txt` only when a task genuinely needs it.
 - Builds remain unsigned; do not add signing steps.
 - The renderer is English-first. English text and behavior must stay
   byte-for-byte identical when extracting strings.
-- Ship no translations yet.
+- Ship no unreviewed translations: English stays the complete base catalog and
+  the fallback for every other language. German is the first translation and
+  ships area by area.
 - Keep these English: product names, CLI flags, env vars, file extensions,
   disk/partition terms, error codes, logs, CLI output, and engine warning/data
   strings.
@@ -70,9 +72,11 @@ see exactly what will be committed.
   `src/main/i18n/index.ts`. Keys are `main.*`. `tsconfig.main.json` pins
   `rootDir` to `src/main`, so the main process cannot import the renderer
   catalog — keep the two catalogs separate.
-- `AppLanguage` is `'system' | 'en'`, default `'system'`; only English resolves
-  today. `setMainLanguage()` applies the saved preference at startup and on
-  settings changes; changing it rebuilds the native menu via `buildAppMenu()`.
+- `AppLanguage` is `'system' | 'en' | 'de'`, default `'system'`. English is the
+  base catalog; German (`catalog.de.ts` in both processes) is partial and a
+  missing key falls back to English. `setMainLanguage()` applies the saved
+  preference at startup and on settings changes; changing it rebuilds the
+  native menu via `buildAppMenu()`.
 - Preserve special glyphs byte-for-byte: `“ ”`, `—`, `–`, `·`, `…`, `→`, and
   leading-space continuation fragments.
 - Exempt literals: product names, paths, protocols, CLI/env/code tokens, file
