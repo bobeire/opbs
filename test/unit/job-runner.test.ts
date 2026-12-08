@@ -130,6 +130,35 @@ describe('runBackupJob', () => {
     expect(fs.existsSync(jobPath)).toBe(false);
   });
 
+  it('rolls to a new volume at maxVolumeSize and the image still verifies', async () => {
+    writeJob({
+      type: 'backup',
+      imagePath,
+      blockSize: BLOCK,
+      compressionLevel: 0,
+      verificationEnabled: false,
+      maxVolumeSize: HEADER_SIZE + PARTITION_TABLE_ENTRY_SIZE + BLOCK * 2,
+      partitions: [
+        {
+          diskIndex: 0,
+          partitionIndex: 2,
+          size: BLOCK * 5,
+          offset: 122683392,
+          label: 'Partition 2',
+          readSource: 'physical'
+        }
+      ]
+    });
+
+    await runBackupJob(jobPath, resultPath, progressPath, cancelPath, createMockNative());
+
+    const result = readResult();
+    expect(result.ok).toBe(true);
+    // Five blocks do not fit in a two-block volume: the writer rolled over.
+    expect(fs.existsSync(`${imagePath}.001`)).toBe(true);
+    await expect(verifyImage(imagePath)).resolves.toMatchObject({ ok: true });
+  });
+
   it('rejects a negative partition index before touching the disk', async () => {
     writeJob({
       type: 'backup',

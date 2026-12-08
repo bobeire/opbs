@@ -546,6 +546,9 @@ export async function runBackupJob(
   const fd = isMultiVolume ? openVolume(0) : fs.openSync(job.imagePath, isResume ? 'r+' : 'w+');
   volumePaths[0] = job.imagePath;
   currentFd = fd;
+  // Set by the capture loop so the failure path can stop the async writer
+  // before the file descriptor is closed.
+  let stopWriter: (() => void) | undefined;
 
   try {
     // Resume support: when a partial image exists at the destination, keep the
@@ -1014,103 +1017,197 @@ export async function runBackupJob(
         return inFlight.length >= windowSize;
       };
 
-      const finalizeSync = (
+      // --- Pipelined frame writes -----------------------------------------
+      // Encoding stays on this thread, but the disk write runs behind it: a
+      // slow destination used to stall the capture loop completely (write was
+      // 22% of an otherwise serialized run, field report 2026-12-07). Frames
+      // are written strictly in order; offsets, volume rolls and ENOSPC
+      // recovery are owned by the single writer below.
+      const WRITE_QUEUE_MAX_BYTES = 64 * 1024 * 1024;
+      interface QueuedFrame {
+        frame: Buffer;
+        blockIndex: number;
+        rawSize: number;
+        rawCrc: number;
+        compSize: number;
+        entry: PartitionEntryMeta;
+        partitionIndex: number;
+      }
+      const writeQueue: QueuedFrame[] = [];
+      let writeQueuedBytes = 0;
+      let writeError: Error | null = null;
+      let writerRunning = false;
+      let writerStopped = false;
+      const writeWaiters: Array<() => void> = [];
+      const wakeWriteWaiters = (): void => {
+        while (writeWaiters.length > 0) writeWaiters.pop()!();
+      };
+      const waitForWriteSpace = (): Promise<void> =>
+        new Promise<void>((resolve) => writeWaiters.push(resolve));
+      // Stopped by the failure path so no write touches the fd after it closes.
+      stopWriter = (): void => {
+        writerStopped = true;
+        writeQueue.length = 0;
+        writeQueuedBytes = 0;
+        wakeWriteWaiters();
+      };
+
+      const writeFrameAsync = (frame: Buffer, offset: number): Promise<number> =>
+        new Promise<number>((resolve, reject) => {
+          fs.write(currentFd, frame, 0, frame.length, offset, (err, written) => {
+            if (err) reject(err);
+            else resolve(written);
+          });
+        });
+
+      const runWriter = async (): Promise<void> => {
+        if (writerRunning) return;
+        writerRunning = true;
+        try {
+          while (!writerStopped && writeQueue.length > 0) {
+            const queued = writeQueue[0];
+            const frame = queued.frame;
+
+            // Multi-volume: if this frame would exceed the current volume's
+            // size limit, close this volume and open the next one.
+            if (isMultiVolume && maxVolumeSize > 0 && cursor + frame.length > maxVolumeSize && cursor > dataOffset) {
+              openNextVolume();
+            }
+
+            let frameOffset = cursor;
+            const writeStartedAt = performance.now();
+            try {
+              const written = await writeFrameAsync(frame, frameOffset);
+              if (written !== frame.length) {
+                // Short write: treat like ENOSPC so we roll to the next volume
+                // instead of silently corrupting the frame stream.
+                const shortErr = new Error(`Short write (${written}/${frame.length})`) as NodeJS.ErrnoException;
+                shortErr.code = 'ENOSPC';
+                throw shortErr;
+              }
+            } catch (writeErr) {
+              // ENOSPC on FAT32/exFAT (or a full disk): the write failed,
+              // possibly after a partial frame was left on this volume.
+              // Truncate back to the last complete frame, switch to
+              // multi-volume, and retry on the next volume. Without the
+              // truncate, verifyImage streams the partial frame and fails with
+              // "Decompressed size mismatch".
+              if ((writeErr as NodeJS.ErrnoException).code === 'ENOSPC') {
+                const wasSingle = !isMultiVolume;
+                logger.info(
+                  wasSingle
+                    ? 'ENOSPC on write — switching to multi-volume mode'
+                    : `ENOSPC on write — rolling from volume ${currentVolume} to ${currentVolume + 1}`
+                );
+                try {
+                  fs.ftruncateSync(currentFd, cursor);
+                } catch (truncErr) {
+                  logger.warn(
+                    `ENOSPC cleanup: truncate volume ${currentVolume} to ${cursor} failed: ${
+                      truncErr instanceof Error ? truncErr.message : String(truncErr)
+                    }`
+                  );
+                }
+                if (wasSingle) {
+                  isMultiVolume = true;
+                  // Do not derive maxVolumeSize from `cursor` — an early
+                  // ENOSPC would cap later volumes to a few frames. Leave the
+                  // cap at 0 so further rolls are driven only by ENOSPC.
+                  header.maxVolumeSize = maxVolumeSize;
+                  header.flags |= FLAG_MULTI_VOLUME;
+                }
+                volumePaths[0] = job.imagePath;
+                openNextVolume();
+                frameOffset = cursor;
+                try {
+                  const retried = await writeFrameAsync(frame, frameOffset);
+                  if (retried !== frame.length) {
+                    throw writeErr;
+                  }
+                } catch (retryErr) {
+                  // Destination is genuinely out of space (not just a cap).
+                  if ((retryErr as NodeJS.ErrnoException).code === 'ENOSPC') {
+                    const fullErr = new Error(
+                      `Destination is out of space while writing volume ${currentVolume} (${path.basename(
+                        volumePath(currentVolume)
+                      )}). Free space on the destination and retry.`
+                    ) as NodeJS.ErrnoException;
+                    fullErr.code = 'ENOSPC';
+                    throw fullErr;
+                  }
+                  throw retryErr;
+                }
+              } else {
+                throw writeErr;
+              }
+            } finally {
+              captureWriteMs += performance.now() - writeStartedAt;
+            }
+            setCursor(cursor + frame.length);
+
+            const block: BlockRecord = {
+              partitionIndex: queued.partitionIndex,
+              blockIndex: queued.blockIndex,
+              fileOffset: frameOffset,
+              rawSize: queued.rawSize,
+              compSize: queued.compSize,
+              rawCrc32: queued.rawCrc,
+              volumeIndex: isMultiVolume ? currentVolume : undefined
+            };
+            blocks.push(block);
+            queued.entry.blockCount++;
+            blocksWritten++;
+            bytesWritten += queued.rawSize;
+            writeQueue.shift();
+            writeQueuedBytes -= frame.length;
+            wakeWriteWaiters();
+          }
+        } catch (error) {
+          writeError = error instanceof Error ? error : new Error(String(error));
+          writeQueue.length = 0;
+          writeQueuedBytes = 0;
+        } finally {
+          writerRunning = false;
+          wakeWriteWaiters();
+        }
+      };
+
+      /** Hand one encoded frame to the writer; waits only for queue space. */
+      const enqueueFrame = async (queued: QueuedFrame): Promise<void> => {
+        if (writeError) throw writeError;
+        writeQueue.push(queued);
+        writeQueuedBytes += queued.frame.length;
+        void runWriter();
+        while (writeQueuedBytes > WRITE_QUEUE_MAX_BYTES && !writeError) {
+          await waitForWriteSpace();
+        }
+        if (writeError) throw writeError;
+      };
+
+      /** Wait until every queued frame has been written (or failed). */
+      const flushWrites = async (): Promise<void> => {
+        while (!writerStopped && (writerRunning || writeQueue.length > 0)) {
+          await waitForWriteSpace();
+        }
+        if (writeError) throw writeError;
+      };
+
+      const finalizeBlock = async (
         item: { raw: Buffer; blockIndex: number; rawSize: number; rawCrc: number },
         compressed: Buffer
-      ): void => {
+      ): Promise<void> => {
         const encodeStartedAt = performance.now();
         const frame = encodeBlockFrame(item.raw, compressed, cipher, { rawSize: item.rawSize, rawCrc: item.rawCrc });
         captureEncodeMs += performance.now() - encodeStartedAt;
-
-        // Multi-volume: if this frame would exceed the current volume's size
-        // limit, close this volume and open the next one.
-        if (isMultiVolume && maxVolumeSize > 0 && cursor + frame.length > maxVolumeSize && cursor > dataOffset) {
-          openNextVolume();
-        }
-
-        let frameOffset = cursor;
-        const writeStartedAt = performance.now();
-        try {
-          const written = fs.writeSync(currentFd, frame, 0, frame.length, cursor);
-          if (written !== frame.length) {
-            // Short write: treat like ENOSPC so we roll to the next volume
-            // instead of silently corrupting the frame stream.
-            const shortErr = new Error(`Short write (${written}/${frame.length})`) as NodeJS.ErrnoException;
-            shortErr.code = 'ENOSPC';
-            throw shortErr;
-          }
-        } catch (writeErr) {
-          // ENOSPC on FAT32/exFAT (or a full disk): the write failed, possibly
-          // after a partial frame was left on this volume. Truncate back to the
-          // last complete frame, switch to multi-volume, and retry on the next
-          // volume. Without the truncate, verifyImage streams the partial frame
-          // and fails with "Decompressed size mismatch".
-          if ((writeErr as NodeJS.ErrnoException).code === 'ENOSPC') {
-            const wasSingle = !isMultiVolume;
-            logger.info(
-              wasSingle
-                ? 'ENOSPC on write — switching to multi-volume mode'
-                : `ENOSPC on write — rolling from volume ${currentVolume} to ${currentVolume + 1}`
-            );
-            try {
-              fs.ftruncateSync(currentFd, cursor);
-            } catch (truncErr) {
-              logger.warn(
-                `ENOSPC cleanup: truncate volume ${currentVolume} to ${cursor} failed: ${
-                  truncErr instanceof Error ? truncErr.message : String(truncErr)
-                }`
-              );
-            }
-            if (wasSingle) {
-              isMultiVolume = true;
-              // Do not derive maxVolumeSize from `cursor` — an early ENOSPC
-              // would cap later volumes to a few frames. Leave the cap at 0 so
-              // further rolls are driven only by ENOSPC (file-size or disk).
-              header.maxVolumeSize = maxVolumeSize;
-              header.flags |= FLAG_MULTI_VOLUME;
-            }
-            volumePaths[0] = job.imagePath;
-            openNextVolume();
-            frameOffset = cursor;
-            try {
-              const retried = fs.writeSync(currentFd, frame, 0, frame.length, cursor);
-              if (retried !== frame.length) {
-                throw writeErr;
-              }
-            } catch (retryErr) {
-              // Destination is genuinely out of space (not just a per-file cap).
-              if ((retryErr as NodeJS.ErrnoException).code === 'ENOSPC') {
-                const fullErr = new Error(
-                  `Destination is out of space while writing volume ${currentVolume} (${path.basename(
-                    volumePath(currentVolume)
-                  )}). Free space on the destination and retry.`
-                ) as NodeJS.ErrnoException;
-                fullErr.code = 'ENOSPC';
-                throw fullErr;
-              }
-              throw retryErr;
-            }
-          } else {
-            throw writeErr;
-          }
-        } finally {
-          captureWriteMs += performance.now() - writeStartedAt;
-        }
-        setCursor(cursor + frame.length);
-
-        const block: BlockRecord = {
-          partitionIndex: part.partitionIndex,
+        await enqueueFrame({
+          frame,
           blockIndex: item.blockIndex,
-          fileOffset: frameOffset,
           rawSize: item.rawSize,
+          rawCrc: item.rawCrc,
           compSize: compressed.length,
-          rawCrc32: item.rawCrc,
-          volumeIndex: isMultiVolume ? currentVolume : undefined
-        };
-        blocks.push(block);
-        entry.blockCount++;
-        blocksWritten++;
-        bytesWritten += item.rawSize;
+          entry,
+          partitionIndex: part.partitionIndex
+        });
       };
 
       const drainOne = async (item: {
@@ -1139,7 +1236,7 @@ export async function runBackupJob(
             captureCompressMs += performance.now() - compressionStartedAt;
           }
         }
-        finalizeSync(item, compressed);
+        await finalizeBlock(item, compressed);
       };
 
       const drainAll = async (): Promise<void> => {
@@ -1147,6 +1244,9 @@ export async function runBackupJob(
           await drainOne(item);
         }
         inFlight.length = 0;
+        // The partition entry records `cursor` as its first frame offset, so
+        // every queued write must be on disk before the next partition starts.
+        await flushWrites();
       };
 
       while (partitionBytes < part.size) {
@@ -1258,7 +1358,7 @@ export async function runBackupJob(
           } finally {
             captureCompressMs += performance.now() - compressionStartedAt;
           }
-          finalizeSync({ raw, blockIndex, rawSize: raw.length, rawCrc: rawCrc ?? crc32Timed(raw) }, compressed);
+          await finalizeBlock({ raw, blockIndex, rawSize: raw.length, rawCrc: rawCrc ?? crc32Timed(raw) }, compressed);
         }
 
         if (Date.now() - lastProgressWrite > 100) {
@@ -1590,6 +1690,8 @@ export async function runBackupJob(
     emitResult(resultPath, result, pipeClient);
     return;
     } catch (error) {
+      // Stop the async writer before the descriptor goes away.
+      stopWriter?.();
       try {
         fs.closeSync(fd);
       } catch {
