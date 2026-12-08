@@ -8,11 +8,9 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `8df78a7` plus the 1.6.0 release commit
-- Version: `1.6.0` in `package.json`; preparing `v1.6.0` (latest release
-  `v1.5.0`)
-- Working tree: the 1.6.0 release prep; otherwise only the pre-existing
-  untracked `release-1.0/`
+- HEAD: `128280e` — `chore: release 1.6.0` (tag `v1.6.0`, pushed)
+- Version: `1.6.0`; released as `v1.6.0` on GitHub (previous `v1.5.0`)
+- Working tree: clean except the pre-existing untracked `release-1.0/`
 
 ## Done
 
@@ -50,6 +48,8 @@ the chat. Update it after each approved commit.
   27-character form the image header stores, in the incremental-base check,
   automatic base selection and the same-disk restore guard.
 - Released `1.4.1` (`bdc9592`) with the #14 fix.
+- Released `1.5.0` (German UI) and `1.6.0` (`128280e`: Spanish UI, pipelined
+  capture writes, parity built during capture, Helper-task fix).
 - Reporter (kelper/Martin) confirmed 1.4.1 fixed their restore crash; no code
   change was made for it beyond the 1.4.1 hardening.
 - German translation complete (`1a42d6b`…`a37b8a1`): `de` added to both
@@ -71,11 +71,11 @@ the chat. Update it after each approved commit.
 
 ## Next
 
-- Releasing `v1.6.0` (Spanish UI + pipelined capture + parity during capture).
+- Winget manifests updated to 1.6.0; open the winget-pkgs PR.
 - Slow-backup report (kelper/Martin): the 1.4.1 timing lines were received and
   drove the pipeline/parity work; ask for a fresh 1.6.0 measurement.
-- Update the winget manifests to the released version (installer SHA-256
-  available from the release assets) and open the winget-pkgs PR.
+- Spanish and German translations are complete but should still get a native
+  speaker's review before they are considered final.
 
 ## Decisions worth not re-litigating
 
