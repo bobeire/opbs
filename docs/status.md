@@ -8,9 +8,8 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `6e09f82` plus the 1.4.0 release commit
-- Version: `1.4.0` in `package.json`; releasing as `v1.4.0` (previous release
-  `v1.3.0`)
+- HEAD: `57237c5` — `chore: release 1.4.0` (tag `v1.4.0`, pushed)
+- Version: `1.4.0`; released as `v1.4.0` on GitHub (previous release `v1.3.0`)
 - Working tree: clean except the pre-existing untracked `release-1.0/`
 
 ## Done
@@ -56,12 +55,14 @@ the chat. Update it after each approved commit.
 
 ## Next
 
-- Releasing `v1.4.0`: version bump committed, tag, push, publish.
+- `v1.4.0` is released (installer, portable exe, portable ZIP, latest.yml).
 - Reply on issue #13 (fixed, workaround on 1.3.0: deselect `Partition -1`) and
   issue #12 (memory bounded, retest requested). Drafts are in the conversation;
   posting needs approval.
-- Logs request from #13 is addressed; the winget-pkgs PR is still not opened
-  (manifests still point at 1.3.0 until the 1.4.0 installer hash exists).
+- Update the winget manifests to 1.4.0 (installer SHA-256 available from the
+  release asset) and open the winget-pkgs PR.
+- The restore-crash report and the slow-backup report still need evidence /
+  a decision.
 
 ## Decisions worth not re-litigating
 
