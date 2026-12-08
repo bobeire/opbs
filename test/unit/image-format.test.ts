@@ -42,7 +42,8 @@ import {
   GCM_TAG_LENGTH,
   newImageCipher,
   deriveImageKey,
-  scanPartialImage
+  scanPartialImage,
+  normalizeSourceDiskIdentity
 } from '../../src/main/imaging/image-format';
 
 function randomData(size: number): Buffer {
@@ -195,6 +196,15 @@ describe('image-format', () => {
       const parsed = parseHeader(encodeHeader(header));
       expect(parsed.sourceDiskModel).toBe('SAMSUNG MZVLB1T0HBLR-000L2');
       expect(parsed.sourceDiskSerial).toBe('S5XXNX0T987654');
+    });
+
+    it('normalizes a live disk identity exactly like the header field', () => {
+      // Comparisons must use the stored form; a 40-character serial is 27
+      // characters after the header round-trip (issue #14).
+      expect(normalizeSourceDiskIdentity('X'.repeat(40))).toBe('X'.repeat(27));
+      expect(normalizeSourceDiskIdentity('short')).toBe('short');
+      expect(normalizeSourceDiskIdentity(undefined)).toBe('');
+      expect(normalizeSourceDiskIdentity('')).toBe('');
     });
 
     it('truncates over-long identity fields and tolerates legacy headers', () => {

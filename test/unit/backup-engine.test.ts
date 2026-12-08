@@ -133,7 +133,11 @@ function createWinpeEnumerator(unmapped = false): DiskEnumerator {
 }
 
 /** Header-only image good enough for `buildJob`'s base-image partition check. */
-function writeBaseImage(imgPath: string, partitionCount: number): void {
+function writeBaseImage(
+  imgPath: string,
+  partitionCount: number,
+  identity: { model?: string; serial?: string } = {}
+): void {
   const header: ImageHeader = {
     version: IMAGE_VERSION,
     timestamp: Date.now(),
@@ -146,7 +150,9 @@ function writeBaseImage(imgPath: string, partitionCount: number): void {
     cipherId: CIPHER_NONE,
     kdfIterations: 0,
     salt: Buffer.alloc(0),
-    baseImagePath: ''
+    baseImagePath: '',
+    sourceDiskModel: identity.model ?? '',
+    sourceDiskSerial: identity.serial ?? ''
   };
   fs.writeFileSync(imgPath, encodeHeader(header));
 }
@@ -382,6 +388,56 @@ describe('ImagingEngine', () => {
         0: { volume: '\\\\?\\Volume{c}\\', lastUsn: 55 },
         1: { volume: '\\\\?\\Volume{d}\\', lastUsn: 0 }
       });
+    });
+
+    it('accepts an incremental base when a long model/serial was truncated in the header', async () => {
+      // Issue #14: the header keeps 27 characters, so the comparison must use
+      // the same truncation or the same disk always looks like a different one.
+      const base = path.join(dir, 'long-base.opbs');
+      const model = 'WD PC SN810 SDCPNRY-1T00-1006';
+      const serial = 'XXXX_XXXX_XXXX_XXXX_XXXX_XXXX_XXXX_XXXX';
+      writeBaseImage(base, 2, { model, serial });
+      const enumerator = createVolumeBackedEnumerator();
+      (enumerator.getDisks as ReturnType<typeof vi.fn>).mockResolvedValue([
+        { index: 0, model, size: 1_000_000_000_000, serial }
+      ]);
+
+      const job = await new ImagingEngine(enumerator).buildJob({
+        sourceDiskIndex: 0,
+        sourcePartitions: [0, 1],
+        destinationPath: dir,
+        compressionLevel: 3,
+        verificationEnabled: false,
+        baseImagePath: base
+      });
+
+      expect(job.partitions).toHaveLength(2);
+    });
+
+    it('still refuses an incremental base made from a different disk', async () => {
+      const base = path.join(dir, 'other-base.opbs');
+      const model = 'WD PC SN810 SDCPNRY-1T00-1006';
+      writeBaseImage(base, 2, { model, serial: 'DIFFERENT-DISK-SERIAL' });
+      const enumerator = createVolumeBackedEnumerator();
+      (enumerator.getDisks as ReturnType<typeof vi.fn>).mockResolvedValue([
+        {
+          index: 0,
+          model,
+          size: 1_000_000_000_000,
+          serial: 'XXXX_XXXX_XXXX_XXXX_XXXX_XXXX_XXXX_XXXX'
+        }
+      ]);
+
+      await expect(
+        new ImagingEngine(enumerator).buildJob({
+          sourceDiskIndex: 0,
+          sourcePartitions: [0, 1],
+          destinationPath: dir,
+          compressionLevel: 3,
+          verificationEnabled: false,
+          baseImagePath: base
+        })
+      ).rejects.toThrow(/different disk/i);
     });
 
     it('forwards usnFullScanThreshold and disables USN without volume-backed partitions', async () => {
@@ -674,7 +730,8 @@ describe('ImagingEngine runBackup payloads', () => {
     expect(result).toEqual({ ok: true });
     expect(launchElevatedJob).toHaveBeenCalledTimes(1);
     expect(launchElevatedJob).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'backup-vhd', config })
+      expect.objectContaining({ type: 'backup-vhd', config }),
+      { cancelMessage: 'Backup cancelled by user' }
     );
   });
 
@@ -693,7 +750,8 @@ describe('ImagingEngine runBackup payloads', () => {
     expect(result).toEqual({ ok: true });
     expect(launchElevatedJob).toHaveBeenCalledTimes(1);
     expect(launchElevatedJob).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'backup', partitions: expect.any(Array) })
+      expect.objectContaining({ type: 'backup', partitions: expect.any(Array) }),
+      { cancelMessage: 'Backup cancelled by user' }
     );
   });
 });

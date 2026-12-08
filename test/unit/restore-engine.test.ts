@@ -401,6 +401,21 @@ describe('RestoreEngine same-disk identity guards', () => {
     expect(job.warnings).toBeUndefined();
   });
 
+  it('fires the same-disk guard when the serial is longer than the header field', async () => {
+    // Issue #14: the image stores 27 characters; the live serial is longer.
+    const serial = 'XXXX_XXXX_XXXX_XXXX_XXXX_XXXX_XXXX_XXXX';
+    writeImage(imagePath, { model: 'WD PC SN810 SDCPNRY-1T00-1006', serial });
+    const engine = new RestoreEngine(createTargetEnumerator({ serial }));
+    await expect(engine.buildJob({ ...base, imagePath })).rejects.toThrow(/same disk|acknowledgeSameDisk/i);
+  });
+
+  it('does not treat a different long serial as the same disk', async () => {
+    writeImage(imagePath, { model: 'ACME NVMe', serial: 'A'.repeat(40) });
+    const engine = new RestoreEngine(createTargetEnumerator({ serial: 'B'.repeat(40) }));
+    const job = await engine.buildJob({ ...base, imagePath });
+    expect(job.targets[0].offset).toBe(2097152);
+  });
+
   it('does not gate an identity-layout restore even on the same serial', async () => {
     writeImage(imagePath, { model: 'ACME NVMe', serial: 'SRC123' });
     const engine = new RestoreEngine(createTargetEnumerator({ serial: 'SRC123' }));
@@ -493,7 +508,8 @@ describe('RestoreEngine virtual-disk targets', () => {
     const result = await engine.runRestore(config, () => undefined);
     expect(result).toEqual({ ok: true });
     expect(launchElevatedJob).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'restore-vhd', config })
+      expect.objectContaining({ type: 'restore-vhd', config }),
+      { cancelMessage: 'Restore cancelled by user' }
     );
   });
 
@@ -505,7 +521,8 @@ describe('RestoreEngine virtual-disk targets', () => {
     );
     expect(result).toEqual({ ok: true });
     expect(launchElevatedJob).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'restore' })
+      expect.objectContaining({ type: 'restore' }),
+      { cancelMessage: 'Restore cancelled by user' }
     );
   });
 });
@@ -1067,7 +1084,9 @@ describe('RestoreEngine Macrium images', () => {
       () => undefined
     );
     expect(result).toEqual({ ok: true });
-    expect(launchElevatedJob).toHaveBeenCalledWith(expect.objectContaining({ type: 'restore' }));
+    expect(launchElevatedJob).toHaveBeenCalledWith(expect.objectContaining({ type: 'restore' }), {
+      cancelMessage: 'Restore cancelled by user'
+    });
   });
 
   it('forwards a virtual-disk restore with the derived key, never the passphrase', async () => {
@@ -1082,7 +1101,9 @@ describe('RestoreEngine Macrium images', () => {
       },
       () => undefined
     );
-    expect(launchElevatedJob).toHaveBeenCalledWith(expect.objectContaining({ type: 'restore-vhd' }));
+    expect(launchElevatedJob).toHaveBeenCalledWith(expect.objectContaining({ type: 'restore-vhd' }), {
+      cancelMessage: 'Restore cancelled by user'
+    });
     const payload = vi.mocked(launchElevatedJob).mock.calls[0][0] as {
       config: { passphrase?: string; macriumKey?: { key: string; aes: number } };
     };

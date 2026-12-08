@@ -389,6 +389,17 @@ export function encodeSourceDiskIdentity(model: string, serial: string): Buffer 
   return buf;
 }
 
+/**
+ * The header keeps at most `SOURCE_DISK_IDENTITY_LENGTH - 1` ASCII characters
+ * of the disk model and serial. Every comparison against a live disk value must
+ * run through this, or a model/serial longer than the field can never match
+ * what was stored and the disk is reported as a different one (issue #14).
+ */
+export function normalizeSourceDiskIdentity(value: string | undefined): string {
+  if (!value) return '';
+  return decodeAsciiField(encodeAsciiField(value, SOURCE_DISK_IDENTITY_LENGTH));
+}
+
 export function parseHeader(buf: Buffer): ImageHeader {
   if (buf.length < HEADER_SIZE) {
     throw new Error('Image header is truncated');

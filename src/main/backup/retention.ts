@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { readImageInfo, FLAG_INCREMENTAL, FLAG_VERIFIED, ImageInfo, baseImageCandidates } from '../imaging/image-format';
+import { readImageInfo, FLAG_INCREMENTAL, FLAG_VERIFIED, ImageInfo, baseImageCandidates, normalizeSourceDiskIdentity } from '../imaging/image-format';
 import { isRepository } from '../imaging/repository';
 import { logger } from '../utils/logger';
 
@@ -470,8 +470,12 @@ export function findNewestImage(
 
   for (const entry of entries) {
     const have = identityOf.get(entry.path) ?? {};
-    const serialMismatch = !!have.serial && !!expected?.serial && have.serial !== expected.serial;
-    const modelMismatch = !!have.model && !!expected?.model && have.model !== expected.model;
+    // The header field is truncated to 27 characters; normalize the live values
+    // the same way before comparing (issue #14).
+    const expectedSerial = normalizeSourceDiskIdentity(expected?.serial);
+    const expectedModel = normalizeSourceDiskIdentity(expected?.model);
+    const serialMismatch = !!have.serial && !!expectedSerial && have.serial !== expectedSerial;
+    const modelMismatch = !!have.model && !!expectedModel && have.model !== expectedModel;
     if (serialMismatch || modelMismatch) {
       logger.warn(
         `Skipping ${entry.path} as an incremental base: it was made from a different disk ` +

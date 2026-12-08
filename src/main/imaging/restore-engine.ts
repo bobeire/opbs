@@ -8,6 +8,7 @@ import {
   FLAG_INCREMENTAL,
   FLAG_INCONSISTENT_CAPTURE,
   COMPRESSION_NONE,
+  normalizeSourceDiskIdentity,
   CIPHER_NONE
 } from './image-format';
 import { detectPartitionFilesystem, inferMbrTypes, inferTableTypeGuids } from './fs/file-browse';
@@ -487,13 +488,19 @@ export class RestoreEngine implements RestoreCoordinator {
     // image came from (matched by serial) with a deviating layout overwrites
     // the source layout in place and cannot be undone, so it needs its own
     // explicit acknowledgement beyond the generic layout one.
+    // The header stores only 27 characters of each identity, so both sides are
+    // normalized before comparing; otherwise a long serial never matches and
+    // the guard silently does not fire (issue #14).
     const sourceModel = source.sourceDiskModel;
     const sourceSerial = source.sourceDiskSerial;
     const targetModel = targetDisk?.model ?? '';
     const targetSerial = targetDisk?.serial ?? '';
     const warnings: string[] = [];
 
-    const sameDisk = deviatesFromCaptured && sourceSerial !== '' && targetSerial === sourceSerial;
+    const sameDisk =
+      deviatesFromCaptured &&
+      sourceSerial !== '' &&
+      normalizeSourceDiskIdentity(targetSerial) === normalizeSourceDiskIdentity(sourceSerial);
     if (sameDisk) {
       if (config.acknowledgeSameDisk !== true) {
         throw new Error(
@@ -506,8 +513,8 @@ export class RestoreEngine implements RestoreCoordinator {
     } else if (
       deviatesFromCaptured &&
       sourceModel !== '' &&
-      targetModel === sourceModel &&
-      targetSerial !== sourceSerial
+      normalizeSourceDiskIdentity(targetModel) === normalizeSourceDiskIdentity(sourceModel) &&
+      normalizeSourceDiskIdentity(targetSerial) !== normalizeSourceDiskIdentity(sourceSerial)
     ) {
       warnings.push(
         `Target disk model (${targetModel}) matches the source disk model of the image (${sourceModel}). ` +

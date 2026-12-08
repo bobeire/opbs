@@ -11,6 +11,7 @@ import {
   readImageInfo,
   scanPartialImage,
   getCompressionId,
+  normalizeSourceDiskIdentity,
   CIPHER_NONE
 } from './image-format';
 import { ImagingJob, JobProgress, JobResult, ImagingPartition, JobEncryption, ResumeCheckpoint } from './imaging-job';
@@ -259,16 +260,21 @@ export class ImagingEngine implements BackupCoordinator {
       // that mixes sources, and that restores as a corrupt volume — silently,
       // because every block of both images is intact. Refuse instead.
       // (Field report 2026-11-04.)
-      const baseSerial = baseInfo.header.sourceDiskSerial || '';
-      const baseModel = baseInfo.header.sourceDiskModel || '';
+      // Both sides go through the header's fixed field first: it stores 27
+      // characters, so comparing it with an untruncated value called every
+      // long-model/serial disk "different" (issue #14).
+      const baseSerial = normalizeSourceDiskIdentity(baseInfo.header.sourceDiskSerial);
+      const baseModel = normalizeSourceDiskIdentity(baseInfo.header.sourceDiskModel);
       if (sourceDisk && (baseSerial || baseModel)) {
-        const serialMismatch = !!baseSerial && !!sourceDisk.serial && baseSerial !== sourceDisk.serial;
-        const modelMismatch = !!baseModel && !!sourceDisk.model && baseModel !== sourceDisk.model;
+        const diskSerial = normalizeSourceDiskIdentity(sourceDisk.serial);
+        const diskModel = normalizeSourceDiskIdentity(sourceDisk.model);
+        const serialMismatch = !!baseSerial && !!diskSerial && baseSerial !== diskSerial;
+        const modelMismatch = !!baseModel && !!diskModel && baseModel !== diskModel;
         if (serialMismatch || modelMismatch) {
           throw new Error(
             `Refusing to build an incremental on ${config.baseImagePath}: that image was made from a ` +
               `different disk (image: ${baseModel || '?'}/${baseSerial || '?'}; this run: ` +
-              `${sourceDisk.model || '?'}/${sourceDisk.serial || '?'}). A chain that mixes two source ` +
+              `${diskModel || '?'}/${diskSerial || '?'}). A chain that mixes two source ` +
               `disks restores as a corrupt volume even though every block verifies. Point the backup at ` +
               `a folder per source disk, or run a full backup instead. Nothing has been written.`
           );

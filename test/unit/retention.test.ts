@@ -27,6 +27,7 @@ import {
   manifestFilePath,
   selectImagesForVerify,
   resolveScheduledRetention,
+  findNewestImage,
   BackupImageEntry
 } from '../../src/main/backup/retention';
 
@@ -36,7 +37,14 @@ const NOW = Date.now();
 function writeTestImage(
   dir: string,
   name: string,
-  opts: { ts: number; incremental?: boolean; baseImagePath?: string; encrypted?: boolean }
+  opts: {
+    ts: number;
+    incremental?: boolean;
+    baseImagePath?: string;
+    encrypted?: boolean;
+    model?: string;
+    serial?: string;
+  }
 ): string {
   const header: ImageHeader = {
     version: IMAGE_VERSION,
@@ -50,7 +58,9 @@ function writeTestImage(
     cipherId: opts.encrypted ? CIPHER_AES256_GCM : CIPHER_NONE,
     kdfIterations: opts.encrypted ? KDF_ITERATIONS_DEFAULT : 0,
     salt: Buffer.alloc(SALT_LENGTH),
-    baseImagePath: opts.baseImagePath ?? ''
+    baseImagePath: opts.baseImagePath ?? '',
+    sourceDiskModel: opts.model ?? '',
+    sourceDiskSerial: opts.serial ?? ''
   };
   const filePath = path.join(dir, name);
   fs.writeFileSync(filePath, encodeHeader(header));
@@ -137,6 +147,19 @@ describe('retention planning', () => {
     fs.writeFileSync(path.join(dir, 'junk.opbs'), Buffer.from('not an image at all'));
     const entries = scanBackupDirectory(dir);
     expect(names(entries)).toEqual(['full_1.opbs']);
+  });
+
+  it('picks a base for a long disk serial by comparing the stored form', () => {
+    // Issue #14: the header keeps 27 characters; the live serial is longer.
+    const serial = 'S'.repeat(40);
+    const model = 'WD PC SN810 SDCPNRY-1T00-1006';
+    writeTestImage(dir, 'full_1.opbs', { ts: NOW - DAY, model, serial });
+    expect(findNewestImage(dir, { model, serial })).toBe(path.join(dir, 'full_1.opbs'));
+  });
+
+  it('skips a base made from a genuinely different disk', () => {
+    writeTestImage(dir, 'full_1.opbs', { ts: NOW - DAY, serial: 'DISK-A' });
+    expect(findNewestImage(dir, { serial: 'DISK-B' })).toBeUndefined();
   });
 
   it('applyRetention with dryRun deletes nothing but real run prunes and writes manifest', async () => {
