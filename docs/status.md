@@ -8,11 +8,10 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `e853d78` — `feat: send notifications by email over SMTP`
-- Version: `1.3.1` in `package.json` (not tagged or published; `v1.3.0` is the
-  latest release)
+- HEAD: `6e09f82` plus the 1.4.0 release commit
+- Version: `1.4.0` in `package.json`; releasing as `v1.4.0` (previous release
+  `v1.3.0`)
 - Working tree: clean except the pre-existing untracked `release-1.0/`
-- Nothing has been pushed from this work line.
 
 ## Done
 
@@ -44,8 +43,8 @@ the chat. Update it after each approved commit.
   Notifications with a test button; email follows the success/failure toggles
   alongside toasts and the webhook; the SMTP password is encrypted at rest.
   `nodemailer` is the only new dependency.
-- Version bumped to `1.3.1` (`eff95e9`); not tagged or released. The two
-  features above target the next release, so the version still needs a bump.
+- Version bumped to `1.3.1` (`eff95e9`) and then `1.4.0` for the release that
+  includes the two features above.
 
 ## Verification (current)
 
@@ -57,12 +56,12 @@ the chat. Update it after each approved commit.
 
 ## Next
 
-- Await explicit approval before tagging `v1.3.1`, pushing, packaging, or
-  publishing a release.
-- Reply on issue #13 (fixed on `main`, workaround on 1.3.0: deselect
-  `Partition -1`) and issue #12 (memory bounded, retest requested). Drafts are
-  in the conversation; posting needs approval.
-- Logs request from #13 is addressed; the winget-pkgs PR is still not opened.
+- Releasing `v1.4.0`: version bump committed, tag, push, publish.
+- Reply on issue #13 (fixed, workaround on 1.3.0: deselect `Partition -1`) and
+  issue #12 (memory bounded, retest requested). Drafts are in the conversation;
+  posting needs approval.
+- Logs request from #13 is addressed; the winget-pkgs PR is still not opened
+  (manifests still point at 1.3.0 until the 1.4.0 installer hash exists).
 
 ## Decisions worth not re-litigating
 
