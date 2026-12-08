@@ -45,6 +45,7 @@ import {
   baseImageHeaderValue
 } from '../imaging/image-format';
 import { CompressionPool } from '../imaging/compression-pool';
+import { ParityWriter } from '../imaging/parity';
 import { validateRestoredFilesystem, FsValidation } from '../imaging/drill-validation';
 import { computeChangedBlockIndices } from '../imaging/usn-tracking';
 import { planNtfsGrow, MAX_METADATA_BYTES } from '../imaging/fs/ntfs-resize';
@@ -549,6 +550,9 @@ export async function runBackupJob(
   // Set by the capture loop so the failure path can stop the async writer
   // before the file descriptor is closed.
   let stopWriter: (() => void) | undefined;
+  // Writes the parity sidecar from the frames as they are stored, so the
+  // parent does not have to re-read the whole image afterwards.
+  let parityWriter: ParityWriter | null = null;
 
   try {
     // Resume support: when a partial image exists at the destination, keep the
@@ -641,6 +645,19 @@ export async function runBackupJob(
     const dataOffset = HEADER_SIZE + job.partitions.length * PARTITION_TABLE_ENTRY_SIZE;
     if (!isResume) {
       cursor = dataOffset;
+    }
+
+    // Build the parity sidecar from the frames as they are stored: the parent
+    // used to re-read the whole image afterwards (5.8 min on a 195 GB backup).
+    // A resumed run keeps frames from the earlier one, so it cannot be built
+    // incrementally there - the parent rebuilds it in that case.
+    if (!isResume) {
+      try {
+        parityWriter = new ParityWriter(job.imagePath, blockSize);
+      } catch (error) {
+        logger.warn(`Could not start the parity sidecar: ${errorMessage(error)}`);
+        parityWriter = null;
+      }
     }
 
     // Multi-volume: open the next volume when the current one exceeds maxVolumeSize.
@@ -1145,6 +1162,16 @@ export async function runBackupJob(
             }
             setCursor(cursor + frame.length);
 
+            parityWriter?.add(
+              {
+                blockIndex: queued.blockIndex,
+                fileOffset: frameOffset,
+                frameLen: frame.length,
+                volumeIndex: isMultiVolume ? currentVolume : undefined
+              },
+              frame
+            );
+
             const block: BlockRecord = {
               partitionIndex: queued.partitionIndex,
               blockIndex: queued.blockIndex,
@@ -1368,6 +1395,14 @@ export async function runBackupJob(
 
       // Flush any remaining compressed blocks for this partition in order.
       await drainAll();
+    }
+
+    if (parityWriter) {
+      const parityReport = parityWriter.finish();
+      logger.info(
+        `Parity sidecar written during capture: ${parityReport.groups} group(s), ` +
+          `${parityReport.blocksProtected} block(s) protected`
+      );
     }
 
     // Per-phase timing for field reports: the old log jumped straight from
@@ -1685,12 +1720,14 @@ export async function runBackupJob(
       skippedBlocks,
       incremental: !!job.baseImagePath,
       resumed: isResume,
+      parityBuilt: parityWriter !== null,
       warnings
     };
     emitResult(resultPath, result, pipeClient);
     return;
     } catch (error) {
-      // Stop the async writer before the descriptor goes away.
+      // Stop the sidecar and the async writer before the descriptors go away.
+      parityWriter?.abort();
       stopWriter?.();
       try {
         fs.closeSync(fd);

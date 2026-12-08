@@ -70,10 +70,46 @@ vi.mock('fs', async (importOriginal) => {
     return actual.writeSync(...args);
   }) as typeof actual.writeSync;
 
+  // The capture loop writes frames asynchronously now (write-behind), so the
+  // same injection has to cover fs.write's callback form.
+  const write = ((...args: Parameters<typeof actual.write>) => {
+    const position = args[4];
+    const length = args[3];
+    const callback = args[5] as (err: NodeJS.ErrnoException | null, written?: number, buffer?: Buffer) => void;
+    const failAsync = (): void => {
+      const err = new Error('ENOSPC: no space left on device') as NodeJS.ErrnoException;
+      err.code = 'ENOSPC';
+      process.nextTick(() => callback(err));
+    };
+    if (enospcControl.mode === 'always' && isFrameWrite(position, length)) {
+      failAsync();
+      return;
+    }
+    if (
+      enospcControl.mode === 'once' &&
+      !enospcControl.injected &&
+      isFrameWrite(position, length)
+    ) {
+      enospcControl.frameWrites += 1;
+      if (enospcControl.frameWrites === enospcControl.failOnFrameWrite) {
+        enospcControl.injected = true;
+        try {
+          actual.writeSync(args[0], args[1], args[2], 24, position);
+        } catch {
+          /* best-effort partial frame */
+        }
+        failAsync();
+        return;
+      }
+    }
+    return actual.write(...args);
+  }) as typeof actual.write;
+
   return {
     ...actual,
     writeSync,
-    default: { ...actual, writeSync }
+    write,
+    default: { ...actual, writeSync, write }
   };
 });
 

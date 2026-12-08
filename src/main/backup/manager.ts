@@ -105,44 +105,43 @@ export class BackupManager extends EventEmitter {
       recordBackupDestination(config.destinationPath);
       recordBackupAnalytics(config.destinationPath, result.imagePath, result);
 
-      // Self-healing: build XOR parity sidecar for bit-rot protection. This
-      // re-reads every block of the image and can take a long time on a large
-      // backup. It used to run silently after the helper already reported
-      // 100%/"completed", so the wizard sat on a finished-looking progress
-      // bar with no way to reach the completion screen. Surface it as its
-      // own phase so the user sees real activity — and run it on a worker
-      // thread so the main thread (and the whole UI) stays responsive while
-      // every frame is re-read, with per-group progress instead of a frozen
-      // window. The final 'completed' emit still waits for parity: a backup
-      // is not done until its recovery data exists.
+      // Self-healing: build XOR parity sidecar for bit-rot protection. The
+      // backup helper already writes it while capturing, so this only runs for
+      // jobs where that was impossible (a resumed image, or a sidecar that
+      // could not be created). Re-reading every block of a large image takes
+      // minutes, so it runs on a worker thread with per-group progress.
       const parityStartedAt = Date.now();
-      this.emitProgress({
-        phase: 'finalizing',
-        percentComplete: 100,
-        bytesProcessed: result.bytesWritten,
-        totalBytes: result.totalBytes,
-        speed: 0,
-        estimatedTimeRemaining: 0,
-        currentPartition: 'Building parity recovery data…'
-      });
-      await new Promise<void>((resolve) => setImmediate(resolve));
-      try {
-        await buildParityAsync(result.imagePath, (groupsDone, groupsTotal) => {
-          const pct = groupsTotal > 0 ? Math.round((groupsDone / groupsTotal) * 100) : 100;
-          this.emitProgress({
-            phase: 'finalizing',
-            percentComplete: 100,
-            bytesProcessed: result.bytesWritten,
-            totalBytes: result.totalBytes,
-            speed: 0,
-            estimatedTimeRemaining: 0,
-            currentPartition: `Building parity recovery data… ${pct}%`
-          });
+      if (result.parityBuilt) {
+        logger.info('Timing: parity 0.0s (written during capture by the helper)');
+      } else {
+        this.emitProgress({
+          phase: 'finalizing',
+          percentComplete: 100,
+          bytesProcessed: result.bytesWritten,
+          totalBytes: result.totalBytes,
+          speed: 0,
+          estimatedTimeRemaining: 0,
+          currentPartition: 'Building parity recovery data…'
         });
-      } catch (error) {
-        logger.warn(`Could not build parity for ${result.imagePath}: ${error instanceof Error ? error.message : error}`);
+        await new Promise<void>((resolve) => setImmediate(resolve));
+        try {
+          await buildParityAsync(result.imagePath, (groupsDone, groupsTotal) => {
+            const pct = groupsTotal > 0 ? Math.round((groupsDone / groupsTotal) * 100) : 100;
+            this.emitProgress({
+              phase: 'finalizing',
+              percentComplete: 100,
+              bytesProcessed: result.bytesWritten,
+              totalBytes: result.totalBytes,
+              speed: 0,
+              estimatedTimeRemaining: 0,
+              currentPartition: `Building parity recovery data… ${pct}%`
+            });
+          });
+        } catch (error) {
+          logger.warn(`Could not build parity for ${result.imagePath}: ${error instanceof Error ? error.message : error}`);
+        }
+        logger.info(`Timing: parity ${((Date.now() - parityStartedAt) / 1000).toFixed(1)}s`);
       }
-      logger.info(`Timing: parity ${((Date.now() - parityStartedAt) / 1000).toFixed(1)}s`);
 
       this.emitProgress({
         phase: 'completed',

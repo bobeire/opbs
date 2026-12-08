@@ -318,6 +318,8 @@ export interface JobResult {
   skippedBlocks?: number;
   incremental?: boolean;
   resumed?: boolean;
+  /** The helper already wrote the `.opar` parity sidecar during capture. */
+  parityBuilt?: boolean;
   warnings: string[];
   /** Set when the image was journaled into an immutable repository. */
   repoRecord?: { image: string; lockUntil: string };

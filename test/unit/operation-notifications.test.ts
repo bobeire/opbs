@@ -13,7 +13,17 @@ const enabled: NotificationSettings = {
   enabled: true,
   webhookUrl: 'https://example.test/hook',
   notifyOnFailure: true,
-  notifyOnSuccess: true
+  notifyOnSuccess: true,
+  email: {
+    enabled: false,
+    smtpHost: '',
+    smtpPort: 587,
+    secure: false,
+    username: '',
+    password: '',
+    from: '',
+    to: ''
+  }
 };
 
 describe('interactive operation notifications', () => {
@@ -42,7 +52,8 @@ describe('interactive operation notifications', () => {
         body: 'Backup completed — 1.5 MB written.',
         severity: 'success'
       },
-      'https://example.test/hook'
+      'https://example.test/hook',
+      enabled.email
     );
   });
 

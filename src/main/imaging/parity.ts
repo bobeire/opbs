@@ -93,6 +93,133 @@ function xorInto(target: Buffer, src: Buffer, length: number): void {
 }
 
 /**
+ * Incremental `.opar` writer: feed each stored frame as it is written and it
+ * emits the same sidecar `buildParity` produces, without re-reading the image.
+ * Used by the backup helper so parity costs no extra I/O pass.
+ *
+ * Frames must arrive in image order. A group is flushed every
+ * PARITY_GROUP_SIZE frames, and a tail group with fewer than two members is
+ * dropped (there is nothing to reconstruct from a single member), matching
+ * `buildParity`.
+ */
+export class ParityWriter {
+  private readonly fd: number;
+  private readonly sidecarPath: string;
+  private readonly headerLen: number;
+  private readonly header: Buffer;
+  private cursor: number;
+  private groups = 0;
+  private blocksProtected = 0;
+  private parityBytes = 0;
+  private members: ParityMember[] = [];
+  private xor = Buffer.alloc(0);
+  private maxLen = 0;
+  private closed = false;
+
+  constructor(imagePath: string, blockSize: number) {
+    this.sidecarPath = paritySidecarPath(imagePath);
+    const nameBuf = Buffer.from(path.basename(imagePath), 'utf-8');
+    this.headerLen = 24 + nameBuf.length;
+    this.cursor = this.headerLen;
+    this.fd = fs.openSync(this.sidecarPath, 'w');
+    // The group count is only known at the end, so the header starts with 0
+    // and is rewritten by finish().
+    this.header = Buffer.alloc(this.headerLen);
+    this.header.write(PARITY_MAGIC, 0, 'ascii');
+    this.header.writeUInt16LE(PARITY_VERSION, 4);
+    this.header.writeUInt16LE(0, 6);
+    this.header.writeUInt32LE(PARITY_GROUP_SIZE, 8);
+    this.header.writeUInt32LE(blockSize, 12);
+    this.header.writeUInt32LE(0, 16);
+    this.header.writeUInt32LE(nameBuf.length, 20);
+    nameBuf.copy(this.header, 24);
+    fs.writeSync(this.fd, this.header, 0, this.header.length, 0);
+  }
+
+  /** Add one written frame: its index metadata and the exact stored bytes. */
+  add(member: ParityMember, frame: Buffer): void {
+    if (this.closed) return;
+    const len = Math.min(member.frameLen, frame.length);
+    if (len > this.xor.length) {
+      const grown = Buffer.alloc(len);
+      this.xor.copy(grown);
+      this.xor = grown;
+    }
+    xorInto(this.xor, frame, len);
+    this.members.push(member);
+    if (len > this.maxLen) this.maxLen = len;
+    if (this.members.length >= PARITY_GROUP_SIZE) this.flushGroup();
+  }
+
+  private flushGroup(): void {
+    const members = this.members;
+    const parityLen = this.maxLen;
+    this.members = [];
+    this.maxLen = 0;
+    if (members.length < 2) {
+      this.xor.fill(0);
+      return;
+    }
+    const groupHead = Buffer.alloc(GROUP_HEADER_SIZE);
+    groupHead.writeUInt16LE(members.length, 0);
+    groupHead.writeUInt16LE(0, 2);
+    groupHead.writeUInt32LE(parityLen, 4);
+    fs.writeSync(this.fd, groupHead, 0, GROUP_HEADER_SIZE, this.cursor);
+    this.cursor += GROUP_HEADER_SIZE;
+
+    const memberBuf = Buffer.alloc(MEMBER_ENTRY_SIZE);
+    for (const member of members) {
+      memberBuf.writeUInt32LE(member.blockIndex, 0);
+      memberBuf.writeBigUInt64LE(BigInt(member.fileOffset), 4);
+      memberBuf.writeUInt32LE(member.frameLen, 12);
+      memberBuf.writeUInt32LE(member.volumeIndex ?? 0, 16);
+      fs.writeSync(this.fd, memberBuf, 0, MEMBER_ENTRY_SIZE, this.cursor);
+      this.cursor += MEMBER_ENTRY_SIZE;
+      this.blocksProtected++;
+    }
+    fs.writeSync(this.fd, this.xor, 0, parityLen, this.cursor);
+    this.cursor += parityLen;
+    this.parityBytes += parityLen;
+    this.groups++;
+    this.xor.fill(0);
+  }
+
+  /** Flush the tail group, patch the header and close. */
+  finish(): ParityBuildReport {
+    if (!this.closed) {
+      this.flushGroup();
+      this.header.writeUInt32LE(this.groups, 16);
+      fs.writeSync(this.fd, this.header, 0, this.header.length, 0);
+      fs.closeSync(this.fd);
+      this.closed = true;
+    }
+    return {
+      sidecarPath: this.sidecarPath,
+      groups: this.groups,
+      blocksProtected: this.blocksProtected,
+      parityBytes: this.parityBytes
+    };
+  }
+
+  /** Discard the sidecar: the capture failed or will be resumed. */
+  abort(): void {
+    if (!this.closed) {
+      try {
+        fs.closeSync(this.fd);
+      } catch {
+        /* already closed */
+      }
+      this.closed = true;
+    }
+    try {
+      fs.rmSync(this.sidecarPath, { force: true });
+    } catch {
+      /* best-effort */
+    }
+  }
+}
+
+/**
  * Per-volume fd cache for multi-volume images: block-index offsets are
  * volume-relative, so every frame read must go through the volume file the
  * block actually lives in. Volume 0 is the base image path.

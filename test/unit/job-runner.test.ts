@@ -8,6 +8,7 @@ import { runBackupJob, runRestoreJob } from '../../src/main/helper/job-runner';
 import { readMacriumImage, openMacriumPartitionReader, macriumPartitionSize } from '../../src/main/imaging/mrimg';
 import { buildMrimgxImage } from '../helpers/mrimg-image';
 import { verifyImage, readImageInfo, readBlockDataFromImage, resolveImageChain, clearImageInfoCache, encodeHeader, encodeBlockFrame, encodePartitionEntry, encodeBlockIndexEntry, HEADER_SIZE, PARTITION_TABLE_ENTRY_SIZE, BLOCK_INDEX_ENTRY_SIZE, IMAGE_VERSION, FLAG_HAS_BLOCK_INDEX, FLAG_INCONSISTENT_CAPTURE, FLAG_VERIFIED, FLAGS_OFFSET, FLAG_INCREMENTAL, FLAG_RESUMED, COMPRESSION_DEFLATE, COMPRESSION_ZSTD, crc32, newImageCipher, metadataFromCipher, scanPartialImage, compressBlock, PartitionEntryMeta, BlockRecord, ImageHeader } from '../../src/main/imaging/image-format';
+import { readParity } from '../../src/main/imaging/parity';
 import { ImagingJob, RestoreJob, NativeImagingApi, JobResult, RestoreJobResult } from '../../src/main/imaging/imaging-job';
 import { buildNtfsVolumeData, CLUSTER as NTFS_CLUSTER } from '../helpers/ntfs-fixture';
 import { buildCanonicalNtfsVolumeData, GR_CLUSTER, GR_SPC } from '../helpers/ntfs-resize-fixture';
@@ -128,6 +129,48 @@ describe('runBackupJob', () => {
 
     // The runner consumes job.json on read so a crashed helper cannot leave it behind.
     expect(fs.existsSync(jobPath)).toBe(false);
+  });
+
+  it('writes the parity sidecar during capture instead of re-reading the image', async () => {
+    writeJob({
+      type: 'backup',
+      imagePath,
+      blockSize: BLOCK,
+      compressionLevel: 0,
+      verificationEnabled: false,
+      partitions: [
+        {
+          diskIndex: 0,
+          partitionIndex: 2,
+          size: BLOCK * 5,
+          offset: 122683392,
+          label: 'Partition 2',
+          readSource: 'physical'
+        }
+      ]
+    });
+
+    await runBackupJob(jobPath, resultPath, progressPath, cancelPath, createMockNative());
+
+    expect(readResult().ok).toBe(true);
+    expect(readResult().parityBuilt).toBe(true);
+
+    const parity = readParity(imagePath);
+    expect(parity.groups.length).toBeGreaterThan(0);
+    // The stored parity must be the XOR of the stored frames, exactly.
+    const group = parity.groups[0];
+    const expected = Buffer.alloc(group.parityLen);
+    const fd = fs.openSync(imagePath, 'r');
+    for (const member of group.members) {
+      const frame = Buffer.alloc(member.frameLen);
+      fs.readSync(fd, frame, 0, member.frameLen, member.fileOffset);
+      for (let i = 0; i < member.frameLen; i++) expected[i] ^= frame[i];
+    }
+    fs.closeSync(fd);
+    const sidecar = fs.readFileSync(`${imagePath}.opar`);
+    expect(
+      sidecar.subarray(group.parityOffset, group.parityOffset + group.parityLen).equals(expected)
+    ).toBe(true);
   });
 
   it('rolls to a new volume at maxVolumeSize and the image still verifies', async () => {
