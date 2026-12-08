@@ -105,7 +105,11 @@ export const en = {
   'main.shell.browseVerb': 'Browse files with OPBS',
   'main.shell.mountVerb': 'Mount with OPBS',
   'main.shell.restoreVerb': 'Restore with OPBS',
-  'main.shell.verifyVerb': 'Verify with OPBS'
+  'main.shell.verifyVerb': 'Verify with OPBS',
+  'main.shell.unmountDriveVerb': 'Unmount OPBS image drive',
+
+  'main.driveMenu.title': 'OPBS',
+  'main.driveMenu.notMounted': 'No OPBS image is mounted on drive {drive}.'
 } as const;
 
 /** Every main-process message key. */

@@ -1,18 +1,7 @@
-import { spawnSync } from 'child_process';
 import path from 'path';
-import * as fs from 'fs';
 import { t } from '../i18n';
 import type { MessageKey } from '../i18n/catalog';
-
-/** The Windows registry command lives in System32; fall back to PATH resolution. */
-function regExe(): string {
-  const windir = process.env.windir ?? 'C:\\Windows';
-  const viaSystem32 = path.join(windir, 'System32', 'reg.exe');
-  if (fs.existsSync(viaSystem32)) {
-    return viaSystem32;
-  }
-  return 'reg';
-}
+import { execReg, type RegRunner } from './registry';
 
 /** Verb names used as Windows shell verbs for the `.opbs` association. */
 export const FILE_VERBS = ['open', 'browse', 'mount', 'restore', 'verify'] as const;
@@ -92,19 +81,10 @@ export interface AssociatorResult {
   failures: string[];
 }
 
-function execReg(args: string[]): { status: number | null; error?: string } {
-  // A timeout, deliberately. `reg.exe` is a separate process and can stall —
-  // a locked registry hive, a policy, a bad filter driver — and without a
-  // limit this blocks whatever called it. At launch that means the window
-  // never opens and the app looks dead. (Field report 2026-11-04.)
-  const res = spawnSync(regExe(), args, { encoding: 'utf8', windowsHide: true, timeout: 15_000 });
-  return { status: res.status, error: res.error?.message };
-}
-
 /** Apply the association entries to the user registry. Returns the failing keys. */
 export function applyAssociationEntries(
   entries: RegEntry[],
-  run: (args: string[]) => { status: number | null; error?: string } = execReg
+  run: RegRunner = execReg
 ): AssociatorResult {
   const failures: string[] = [];
   for (const entry of entries) {
@@ -128,7 +108,7 @@ export function registerFileAssociations(
 
 /** Remove the user-level association and verbs. */
 export function unregisterFileAssociations(
-  run: (args: string[]) => { status: number | null; error?: string } = execReg,
+  run: RegRunner = execReg,
   appId = APP_ID
 ): AssociatorResult {
   const failures: string[] = [];

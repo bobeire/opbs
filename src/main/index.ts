@@ -56,6 +56,7 @@ import { normalizeBackupLocation } from './utils/location';
 import { initErrorReporter, setErrorReporting } from './utils/error-reporter';
 import { resolveImageChain } from './imaging/restore-engine';
 import { registerFileAssociations, unregisterFileAssociations, parseFileActionArgs, FileAction } from './utils/file-associations';
+import { registerDriveMenu, unregisterDriveMenu, parseUnmountDriveArg } from './utils/drive-menu';
 import { parseOpenPageArg, type OpenPage } from './utils/startup-nav';
 import { sanitizeWindowState, WINDOW_MIN_WIDTH, WINDOW_MIN_HEIGHT } from './utils/window-state';
 import { readDrillHistory } from './utils/drill-history';
@@ -68,6 +69,7 @@ import {
   formatNotificationBytes,
   notifyOperationResult
 } from './utils/operation-notify';
+import { sendTestEmail } from './utils/email-notify';
 import type { CloneJobResult, JobResult, RestoreJobResult } from './imaging/imaging-job';
 import type { FileBackupResult, FileRestoreResult } from './files/types';
 import { BrowseSessionCache } from './imaging/fs/browse-session-cache';
@@ -149,8 +151,41 @@ function guardQuit(event: Electron.Event): boolean {
   return true;
 }
 
-// Read-only image mounts: job launcher per mount id (cancel = unmount).
-const mountLaunchers = new Map<string, { cancel(): void }>();
+// Read-only image mounts: job launcher per mount id (cancel = unmount), with
+// the drive letter once the mount is live (for the Explorer drive menu).
+const mountLaunchers = new Map<string, { cancel(): void; mountPoint: string }>();
+
+/**
+ * Unmount requested from Explorer's drive context menu. The verb is shared by
+ * every drive, so verify that an OPBS mount actually owns this letter.
+ */
+function unmountDriveFromMenu(drive: string): boolean {
+  const wanted = drive.toUpperCase();
+  for (const [id, launcher] of mountLaunchers) {
+    if ((launcher.mountPoint ?? '').toUpperCase().startsWith(wanted)) {
+      logger.info(`Unmount requested from Explorer for ${drive} (${id})`);
+      launcher.cancel();
+      return true;
+    }
+  }
+  logger.warn(`Unmount requested from Explorer for ${drive}, but no OPBS mount is on that drive`);
+  if (mainWindow) {
+    void dialog.showMessageBox(mainWindow, {
+      type: 'warning',
+      title: t('main.driveMenu.title'),
+      message: t('main.driveMenu.notMounted', { drive })
+    });
+  }
+  return false;
+}
+
+/** Drop a finished mount; the Explorer drive menu goes with the last one. */
+function releaseMount(id: string): void {
+  mountLaunchers.delete(id);
+  if (mountLaunchers.size === 0) {
+    unregisterDriveMenu();
+  }
+}
 
 // Explorer file-handler action (context-menu verb on an image): delivered to
 // the renderer once it has loaded, or run headless for verify.
@@ -694,6 +729,7 @@ function main(): void {
 
   const startupFileAction = parseFileActionArgs(process.argv);
   const startupOpenPage = parseOpenPageArg(process.argv);
+  const startupUnmountDrive = parseUnmountDriveArg(process.argv);
 
   // One window per app instance; a second launch (e.g. another context-menu
   // click) focuses the existing window and hands it the file action.
@@ -704,11 +740,14 @@ function main(): void {
   app.on('second-instance', (_event, argv) => {
     const action = parseFileActionArgs(argv);
     const openPage = parseOpenPageArg(argv);
+    const unmountDrive = parseUnmountDriveArg(argv);
     if (mainWindow) {
       if (mainWindow.isMinimized()) mainWindow.restore();
       mainWindow.focus();
     }
-    if (action) {
+    if (unmountDrive) {
+      unmountDriveFromMenu(unmountDrive);
+    } else if (action) {
       queueFileAction(action);
     } else if (openPage && mainWindow && !mainWindow.webContents.isLoading()) {
       // Renderer is already mounted here (second instance implies a running
@@ -741,6 +780,11 @@ function main(): void {
         logger.warn(`File association registration failed: ${result.failures.join('; ')}`);
       }
     }
+    // A drive menu verb left by a previous run is stale: this instance owns no
+    // mounts yet, and re-registers it when one goes live.
+    if (app.isPackaged) {
+      unregisterDriveMenu();
+    }
     buildAppMenu();
     setupIpcHandlers();
     setupBackupEvents();
@@ -749,6 +793,11 @@ function main(): void {
     scheduler.startAll();
     if (startupFileAction) {
       queueFileAction(startupFileAction);
+    }
+    if (startupUnmountDrive) {
+      // A stale Explorer verb can survive a crash; say so instead of doing
+      // nothing when no mount is known to this instance.
+      unmountDriveFromMenu(startupUnmountDrive);
     }
     if (startupOpenPage) {
       pendingOpenPage = startupOpenPage;
@@ -1541,6 +1590,10 @@ function setupIpcHandlers(): void {
   });
 
   // Settings export/import
+  ipcMain.handle('test-email', async (_, email) => {
+    return sendTestEmail(email);
+  });
+
   ipcMain.handle('export-settings', async () => {
     const result = await dialog.showSaveDialog(mainWindow!, {
       title: t('main.dialog.exportSettings'),
@@ -2223,7 +2276,7 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
     };
     logger.info(`mount-image: launching helper for ${job.imagePath}#${job.partitionIndex} (${id})`);
     const launcher = launchElevatedJob<typeof job, MountJobProgress, MountJobResult>(job);
-    mountLaunchers.set(id, { cancel: launcher.cancel });
+    mountLaunchers.set(id, { cancel: launcher.cancel, mountPoint: '' });
 
     // Resolve only once the mount is live (or has failed). Returning early
     // raced the progress event: the renderer set mountIdRef after the invoke
@@ -2257,17 +2310,24 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
         if (p && (p as { state?: string }).state === 'mounted') {
           mounted = true;
           clearTimeout(timeout);
-          finish({
-            ok: true,
-            id,
-            mountPoint: String((p as { mountPoint?: string }).mountPoint ?? '')
-          });
+          const mountPoint = String((p as { mountPoint?: string }).mountPoint ?? '');
+          const entry = mountLaunchers.get(id);
+          if (entry) entry.mountPoint = mountPoint;
+          // The Explorer drive menu exists only while something is mounted;
+          // in dev the command would point at electron.exe, so skip it.
+          if (app.isPackaged) {
+            const result = registerDriveMenu();
+            if (!result.ok) {
+              logger.warn(`Drive context menu registration failed: ${result.failures.join('; ')}`);
+            }
+          }
+          finish({ ok: true, id, mountPoint });
         }
       });
 
       launcher.promise
         .then((result) => {
-          mountLaunchers.delete(id);
+          releaseMount(id);
           clearTimeout(timeout);
           const ok = result?.ok !== false;
           if (!ok) {
@@ -2288,7 +2348,7 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
           });
         })
         .catch((error: unknown) => {
-          mountLaunchers.delete(id);
+          releaseMount(id);
           clearTimeout(timeout);
           const message = error instanceof Error ? error.message : String(error);
           if (mounted) {
