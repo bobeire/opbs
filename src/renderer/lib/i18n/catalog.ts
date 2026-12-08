@@ -71,6 +71,7 @@ export const en = {
   'settings.language.english': 'English',
   'settings.language.german': 'German',
   'settings.language.spanish': 'Spanish',
+  'settings.language.chineseSimplified': 'Chinese (Simplified)',
   'settings.language.help':
     'Additional languages appear here when translations are available. Anything not translated falls back to English.',
 

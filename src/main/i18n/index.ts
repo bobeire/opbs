@@ -8,13 +8,14 @@
 import { en, type MessageKey } from './catalog';
 import { de } from './catalog.de';
 import { es } from './catalog.es';
+import { zh } from './catalog.zh';
 
-export type LanguageCode = 'en' | 'de' | 'es';
+export type LanguageCode = 'en' | 'de' | 'es' | 'zh';
 export type AppLanguage = 'system' | LanguageCode;
 
-const SUPPORTED_LANGUAGES: readonly LanguageCode[] = ['en', 'de', 'es'];
+const SUPPORTED_LANGUAGES: readonly LanguageCode[] = ['en', 'de', 'es', 'zh'];
 
-const catalogs: Record<LanguageCode, Partial<Record<MessageKey, string>>> = { en, de, es };
+const catalogs: Record<LanguageCode, Partial<Record<MessageKey, string>>> = { en, de, es, zh };
 
 /** Unknown or malformed values fall back to following the OS. */
 export function normalizeLanguage(value: unknown): AppLanguage {

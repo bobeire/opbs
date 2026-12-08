@@ -72,12 +72,12 @@ see exactly what will be committed.
   `src/main/i18n/index.ts`. Keys are `main.*`. `tsconfig.main.json` pins
   `rootDir` to `src/main`, so the main process cannot import the renderer
   catalog — keep the two catalogs separate.
-- `AppLanguage` is `'system' | 'en' | 'de' | 'es'`, default `'system'`.
-  English is the base catalog; German is complete and Spanish is in progress
-  (`catalog.de.ts` / `catalog.es.ts` in both processes), and a missing key
-  falls back to English. `setMainLanguage()` applies the saved preference at
-  startup and on settings changes; changing it rebuilds the native menu via
-  `buildAppMenu()`.
+- `AppLanguage` is `'system' | 'en' | 'de' | 'es' | 'zh'`, default
+  `'system'`. English is the base catalog; German and Spanish are complete and
+  Simplified Chinese is in progress (`catalog.de.ts` / `catalog.es.ts` /
+  `catalog.zh.ts` in both processes), and a missing key falls back to English.
+  `setMainLanguage()` applies the saved preference at startup and on settings
+  changes; changing it rebuilds the native menu via `buildAppMenu()`.
 - Preserve special glyphs byte-for-byte: `“ ”`, `—`, `–`, `·`, `…`, `→`, and
   leading-space continuation fragments.
 - Exempt literals: product names, paths, protocols, CLI/env/code tokens, file

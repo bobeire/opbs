@@ -56,11 +56,30 @@ describe('German main-process catalog', () => {
   });
 });
 
+describe('Simplified Chinese main-process catalog', () => {
+  const placeholders = (value: string): string[] =>
+    [...value.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
+
+  it('only translates keys that exist in English and keeps every placeholder', async () => {
+    const { zh } = await import('../../src/main/i18n/catalog.zh');
+    for (const [key, value] of Object.entries(zh)) {
+      expect(key in en, key).toBe(true);
+      expect(placeholders(value!), key).toEqual(placeholders(en[key as keyof typeof en]));
+    }
+  });
+
+  it('covers every English main-process key', async () => {
+    const { zh } = await import('../../src/main/i18n/catalog.zh');
+    expect(Object.keys(zh).sort()).toEqual(Object.keys(en).sort());
+  });
+});
+
 describe('main-process language preference', () => {
   it('normalizes unknown values to the OS preference', () => {
     expect(normalizeLanguage('en')).toBe('en');
     expect(normalizeLanguage('de')).toBe('de');
     expect(normalizeLanguage('es')).toBe('es');
+    expect(normalizeLanguage('zh')).toBe('zh');
     expect(normalizeLanguage('fr')).toBe('system');
     expect(normalizeLanguage(undefined)).toBe('system');
   });
@@ -69,6 +88,7 @@ describe('main-process language preference', () => {
     expect(resolveLanguage('system', ['fr-FR', 'en-GB'])).toBe('en');
     expect(resolveLanguage('system', ['de-DE'])).toBe('de');
     expect(resolveLanguage('system', ['es-ES'])).toBe('es');
+    expect(resolveLanguage('system', ['zh-CN'])).toBe('zh');
     expect(resolveLanguage('en', [])).toBe('en');
   });
 
@@ -84,6 +104,13 @@ describe('main-process language preference', () => {
     expect(setMainLanguage('es', [])).toBe('es');
     expect(t('main.menu.file')).toBe('Archivo');
     expect(t('main.about.version', { version: '1.5.0' })).toBe('Versión 1.5.0');
+    setMainLanguage('en', []);
+  });
+
+  it('translates the main-process catalog into Chinese', () => {
+    expect(setMainLanguage('zh', [])).toBe('zh');
+    expect(t('main.menu.file')).toBe('文件');
+    expect(t('main.about.version', { version: '1.6.0' })).toBe('版本 1.6.0');
     setMainLanguage('en', []);
   });
 
