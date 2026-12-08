@@ -6,11 +6,23 @@ import { useI18n } from '../lib/i18n/I18nProvider';
 import { PassphraseInput } from './PassphraseInput';
 import { SchedulePicker } from './SchedulePicker';
 
+interface EmailNotificationSettings {
+  enabled: boolean;
+  smtpHost: string;
+  smtpPort: number;
+  secure: boolean;
+  username: string;
+  password: string;
+  from: string;
+  to: string;
+}
+
 interface NotificationSettings {
   enabled: boolean;
   webhookUrl: string;
   notifyOnFailure: boolean;
   notifyOnSuccess: boolean;
+  email: EmailNotificationSettings;
 }
 
 interface ScheduledVerification {
@@ -200,7 +212,17 @@ const DEFAULT_SETTINGS: Settings = {
     enabled: true,
     webhookUrl: '',
     notifyOnFailure: true,
-    notifyOnSuccess: true
+    notifyOnSuccess: true,
+    email: {
+      enabled: false,
+      smtpHost: '',
+      smtpPort: 587,
+      secure: false,
+      username: '',
+      password: '',
+      from: '',
+      to: ''
+    }
   },
   scheduledVerification: {
     enabled: false,
@@ -294,6 +316,8 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
   const [sftpResult, setSftpResult] = useState<{ ok: boolean; count?: number; error?: string } | null>(null);
   const [ftpChecking, setFtpChecking] = useState(false);
   const [ftpResult, setFtpResult] = useState<{ ok: boolean; count?: number; error?: string } | null>(null);
+  const [emailTesting, setEmailTesting] = useState(false);
+  const [emailTestResult, setEmailTestResult] = useState<{ ok: boolean; error?: string } | null>(null);
   const [exportResult, setExportResult] = useState<{ ok: boolean; message?: string } | null>(null);
   const [importResult, setImportResult] = useState<{ ok: boolean; message?: string } | null>(null);
   const [disks, setDisks] = useState<DiskInfo[]>([]);
@@ -383,7 +407,11 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
   const mergeSettings = (loaded: LoadedSettings | null | undefined): Settings => ({
     ...DEFAULT_SETTINGS,
     ...loaded,
-    notifications: { ...DEFAULT_SETTINGS.notifications, ...(loaded?.notifications || {}) },
+    notifications: {
+      ...DEFAULT_SETTINGS.notifications,
+      ...(loaded?.notifications || {}),
+      email: { ...DEFAULT_SETTINGS.notifications.email, ...(loaded?.notifications?.email || {}) }
+    },
     scheduledVerification: { ...DEFAULT_SETTINGS.scheduledVerification, ...(loaded?.scheduledVerification || {}) },
     scheduledDrill: { ...DEFAULT_SETTINGS.scheduledDrill, ...(loaded?.scheduledDrill || {}) },
     scheduledMigrateDrill: { ...DEFAULT_SETTINGS.scheduledMigrateDrill, ...(loaded?.scheduledMigrateDrill || {}) },
@@ -523,6 +551,24 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
       });
     } finally {
       setFtpChecking(false);
+    }
+  };
+
+  const handleTestEmail = async () => {
+    setEmailTesting(true);
+    setEmailTestResult(null);
+    try {
+      // Test the values on screen, saved or not: a typo should be findable
+      // before the settings are committed.
+      const result = await window.electronAPI.testEmail(settings.notifications.email);
+      setEmailTestResult(result.ok ? { ok: true } : { ok: false, error: result.error });
+    } catch (e: unknown) {
+      setEmailTestResult({
+        ok: false,
+        error: e instanceof Error ? e.message : t('settings.common.connectionFailedBare')
+      });
+    } finally {
+      setEmailTesting(false);
     }
   };
 
@@ -1729,6 +1775,155 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                 placeholder={t('settings.notifications.webhookPlaceholder')}
               />
             </div>
+
+            <div className="setting-item">
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={settings.notifications.email.enabled}
+                  onChange={(e) =>
+                    handleChange('notifications', {
+                      ...settings.notifications,
+                      email: { ...settings.notifications.email, enabled: e.target.checked }
+                    })
+                  }
+                />
+                {t('settings.notifications.email.enable')}
+              </label>
+              <p className="field-hint">{t('settings.notifications.email.help')}</p>
+            </div>
+
+            {settings.notifications.email.enabled && (
+              <>
+                <div className="setting-item">
+                  <label>{t('settings.notifications.email.host')}</label>
+                  <input
+                    type="text"
+                    value={settings.notifications.email.smtpHost}
+                    onChange={(e) =>
+                      handleChange('notifications', {
+                        ...settings.notifications,
+                        email: { ...settings.notifications.email, smtpHost: e.target.value }
+                      })
+                    }
+                    placeholder="smtp.example.com"
+                  />
+                </div>
+                <div className="setting-item">
+                  <label>{t('settings.notifications.email.port')}</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={65535}
+                    value={settings.notifications.email.smtpPort}
+                    onChange={(e) =>
+                      handleChange('notifications', {
+                        ...settings.notifications,
+                        email: {
+                          ...settings.notifications.email,
+                          smtpPort: Number(e.target.value) || 0
+                        }
+                      })
+                    }
+                  />
+                  <label className="checkbox-label">
+                    <input
+                      type="checkbox"
+                      checked={settings.notifications.email.secure}
+                      onChange={(e) =>
+                        handleChange('notifications', {
+                          ...settings.notifications,
+                          email: { ...settings.notifications.email, secure: e.target.checked }
+                        })
+                      }
+                    />
+                    {t('settings.notifications.email.secure')}
+                  </label>
+                  <p className="field-hint">{t('settings.notifications.email.secureHint')}</p>
+                </div>
+                <div className="setting-item">
+                  <label>{t('settings.notifications.email.username')}</label>
+                  <input
+                    type="text"
+                    value={settings.notifications.email.username}
+                    onChange={(e) =>
+                      handleChange('notifications', {
+                        ...settings.notifications,
+                        email: { ...settings.notifications.email, username: e.target.value }
+                      })
+                    }
+                    autoComplete="off"
+                  />
+                </div>
+                <div className="setting-item">
+                  <label>{t('settings.notifications.email.password')}</label>
+                  <input
+                    type="password"
+                    value={settings.notifications.email.password}
+                    onChange={(e) =>
+                      handleChange('notifications', {
+                        ...settings.notifications,
+                        email: { ...settings.notifications.email, password: e.target.value }
+                      })
+                    }
+                    autoComplete="new-password"
+                  />
+                </div>
+                <div className="setting-item">
+                  <label>{t('settings.notifications.email.from')}</label>
+                  <input
+                    type="text"
+                    value={settings.notifications.email.from}
+                    onChange={(e) =>
+                      handleChange('notifications', {
+                        ...settings.notifications,
+                        email: { ...settings.notifications.email, from: e.target.value }
+                      })
+                    }
+                    placeholder="opbs@example.com"
+                  />
+                </div>
+                <div className="setting-item">
+                  <label>{t('settings.notifications.email.to')}</label>
+                  <input
+                    type="text"
+                    value={settings.notifications.email.to}
+                    onChange={(e) =>
+                      handleChange('notifications', {
+                        ...settings.notifications,
+                        email: { ...settings.notifications.email, to: e.target.value }
+                      })
+                    }
+                    placeholder="you@example.com"
+                  />
+                </div>
+                <div className="setting-item">
+                  <button
+                    className="btn-secondary"
+                    onClick={() => void handleTestEmail()}
+                    disabled={emailTesting}
+                  >
+                    {emailTesting
+                      ? t('settings.common.testing')
+                      : t('settings.notifications.email.test')}
+                  </button>
+                  {emailTestResult &&
+                    (emailTestResult.ok ? (
+                      <div className="success-message">
+                        <p>{t('settings.notifications.email.testOk')}</p>
+                      </div>
+                    ) : (
+                      <div className="error-message">
+                        <p>
+                          {t('settings.common.connectionFailed', {
+                            error: emailTestResult.error ?? ''
+                          })}
+                        </p>
+                      </div>
+                    ))}
+                </div>
+              </>
+            )}
 </>
       )}
       </div>

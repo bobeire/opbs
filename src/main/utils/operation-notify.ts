@@ -4,7 +4,11 @@ import type { NotificationSettings } from './settings-manager';
 import { t } from '../i18n';
 
 export type OperationNotificationKind = 'success' | 'failure';
-export type NotifySender = (payload: NotifyPayload, webhookUrl?: string) => Promise<void>;
+export type NotifySender = (
+  payload: NotifyPayload,
+  webhookUrl?: string,
+  email?: NotificationSettings['email']
+) => Promise<void>;
 
 /** Success/failure toasts use the same toggles as scheduled backup alerts. */
 export function shouldNotify(
@@ -30,7 +34,8 @@ export async function notifyOperationResult(
   try {
     await send(
       { title, body, severity: kind === 'success' ? 'success' : 'error' },
-      settings.webhookUrl || ''
+      settings.webhookUrl || '',
+      settings.email
     );
   } catch (err) {
     logger.warn(`Operation notification failed: ${err instanceof Error ? err.message : err}`);

@@ -534,6 +534,16 @@ declare global {
       saveLogFile: (filePath: string) => Promise<{ ok: boolean; canceled?: boolean; path?: string; error?: string }>;
       exportSettings: () => Promise<{ ok: boolean; canceled?: boolean; path?: string; error?: string }>;
       importSettings: () => Promise<{ ok: boolean; canceled?: boolean; settings?: any; error?: string }>;
+      testEmail: (email: {
+        enabled: boolean;
+        smtpHost: string;
+        smtpPort: number;
+        secure: boolean;
+        username: string;
+        password: string;
+        from: string;
+        to: string;
+      }) => Promise<{ ok: boolean; error?: string }>;
       checkForUpdates: () => Promise<{ ok: boolean }>;
       installUpdate: () => Promise<{ ok: boolean }>;
       getVersion: () => Promise<string>;

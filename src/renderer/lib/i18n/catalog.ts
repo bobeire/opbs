@@ -301,6 +301,20 @@ export const en = {
   'settings.notifications.success': 'Notify on success',
   'settings.notifications.webhook': 'Webhook URL (optional):',
   'settings.notifications.webhookPlaceholder': 'https://example.com/hook',
+  'settings.notifications.email.enable': 'Send notifications by email',
+  'settings.notifications.email.help':
+    'Email uses the same success/failure choices as desktop notifications and the webhook.',
+  'settings.notifications.email.host': 'SMTP server:',
+  'settings.notifications.email.port': 'SMTP port:',
+  'settings.notifications.email.secure': 'Use implicit TLS (usually port 465)',
+  'settings.notifications.email.secureHint':
+    'Leave off for STARTTLS (usually port 587). Turn on when your provider requires a TLS connection from the start.',
+  'settings.notifications.email.username': 'SMTP username (optional):',
+  'settings.notifications.email.password': 'SMTP password:',
+  'settings.notifications.email.from': 'From address:',
+  'settings.notifications.email.to': 'To address:',
+  'settings.notifications.email.test': 'Send test email',
+  'settings.notifications.email.testOk': 'Test email sent. Check the inbox.',
 
   'settings.errorReporting.title': 'Error Reporting',
   'settings.errorReporting.help':

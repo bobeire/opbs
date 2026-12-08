@@ -116,11 +116,25 @@ export interface S3ProfileSettings {
   objectLockRetainDays: number;
 }
 
+export interface EmailNotificationSettings {
+  enabled: boolean;
+  smtpHost: string;
+  smtpPort: number;
+  /** Implicit TLS (usually port 465). When false, STARTTLS is used if offered. */
+  secure: boolean;
+  username: string;
+  password: string;
+  from: string;
+  to: string;
+}
+
 export interface NotificationSettings {
   enabled: boolean;
   webhookUrl: string;
   notifyOnFailure: boolean;
   notifyOnSuccess: boolean;
+  /** SMTP delivery of the same success/failure alerts. */
+  email: EmailNotificationSettings;
 }
 
 export interface ScheduledVerification {
@@ -301,7 +315,17 @@ const DEFAULT_SETTINGS: AppSettings = {
     enabled: true,
     webhookUrl: '',
     notifyOnFailure: true,
-    notifyOnSuccess: true
+    notifyOnSuccess: true,
+    email: {
+      enabled: false,
+      smtpHost: '',
+      smtpPort: 587,
+      secure: false,
+      username: '',
+      password: '',
+      from: '',
+      to: ''
+    }
   },
   scheduledVerification: {
     enabled: false,
@@ -410,6 +434,9 @@ function forEachSecret(settings: AppSettings, fn: (value: string) => string): vo
   if (cloud.sftp.password) cloud.sftp.password = fn(cloud.sftp.password);
   if (cloud.sftp.privateKey) cloud.sftp.privateKey = fn(cloud.sftp.privateKey);
   if (cloud.ftp.password) cloud.ftp.password = fn(cloud.ftp.password);
+  if (settings.notifications?.email?.password) {
+    settings.notifications.email.password = fn(settings.notifications.email.password);
+  }
 }
 
 export class SettingsManager {
@@ -448,6 +475,14 @@ export class SettingsManager {
           ftp: { ...DEFAULT_SETTINGS.cloud.ftp, ...(parsed?.cloud?.ftp || {}) }
         },
         imageProtection: { ...DEFAULT_SETTINGS.imageProtection, ...(parsed?.imageProtection || {}) },
+        notifications: {
+          ...DEFAULT_SETTINGS.notifications,
+          ...(parsed?.notifications || {}),
+          email: {
+            ...DEFAULT_SETTINGS.notifications.email,
+            ...(parsed?.notifications?.email || {})
+          }
+        },
         // Old files have no mode; malformed values must not produce an
         // unusable shell. Both cases deliberately land on Advanced.
         interfaceMode: normalizeInterfaceMode(parsed?.interfaceMode),
@@ -536,6 +571,14 @@ export class SettingsManager {
       imageProtection: {
         ...this.settings.imageProtection,
         ...(updates.imageProtection || {})
+      },
+      notifications: {
+        ...this.settings.notifications,
+        ...(updates.notifications || {}),
+        email: {
+          ...this.settings.notifications.email,
+          ...(updates.notifications?.email || {})
+        }
       },
       interfaceMode:
         updates.interfaceMode === undefined

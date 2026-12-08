@@ -171,4 +171,45 @@ describe('SettingsManager secret encryption at rest', () => {
     const raw = readDisk(dir);
     expect((raw as { scheduledBackups: { passphrase?: string }[] }).scheduledBackups[0].passphrase).toBe('plainpw');
   });
+
+  it('encrypts the SMTP password at rest and hydrates it', () => {
+    const manager = new SettingsManager();
+    manager.updateSettings({
+      notifications: {
+        ...manager.getSettings().notifications,
+        email: { ...manager.getSettings().notifications.email, enabled: true, password: 'smtppw' }
+      }
+    });
+
+    const raw = readDisk(dir);
+    const email = (raw as { notifications: { email: { password?: string } } }).notifications.email;
+    expect(email.password).toMatch(/^enc:v1:/);
+    expect(JSON.stringify(raw)).not.toContain('smtppw');
+
+    const reloaded = new SettingsManager();
+    expect(reloaded.getSettings().notifications.email.password).toBe('smtppw');
+  });
+
+  it('fills email defaults for a settings file written before email existed', () => {
+    fs.writeFileSync(
+      path.join(dir, 'settings.json'),
+      JSON.stringify({
+        notifications: {
+          enabled: true,
+          webhookUrl: 'https://example.com/hook',
+          notifyOnFailure: true,
+          notifyOnSuccess: false
+        }
+      }),
+      'utf-8'
+    );
+
+    const manager = new SettingsManager();
+    const notifications = manager.getSettings().notifications;
+    // The old notification fields survive; the new email block gets defaults
+    // instead of `undefined` (which would crash the Settings page).
+    expect(notifications.webhookUrl).toBe('https://example.com/hook');
+    expect(notifications.notifyOnSuccess).toBe(false);
+    expect(notifications.email).toMatchObject({ enabled: false, smtpPort: 587, secure: false });
+  });
 });

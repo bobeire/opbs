@@ -1,6 +1,8 @@
 import * as https from 'https';
 import * as http from 'http';
 import { logger } from './logger';
+import { sendEmailNotification } from './email-notify';
+import type { EmailNotificationSettings } from './settings-manager';
 
 export interface NotifyPayload {
   title: string;
@@ -10,10 +12,14 @@ export interface NotifyPayload {
 
 /**
  * Best-effort notification delivery. Tries a native toast when running under
- * Electron, then optionally fires an empty worker to a webhook URL. It never
- * throws - failed notifications degrade to a log line.
+ * Electron, then optionally fires an empty worker to a webhook URL and sends
+ * an email. It never throws - failed notifications degrade to a log line.
  */
-export async function tryNotify(payload: NotifyPayload, webhookUrl?: string): Promise<void> {
+export async function tryNotify(
+  payload: NotifyPayload,
+  webhookUrl?: string,
+  email?: EmailNotificationSettings
+): Promise<void> {
   try {
     showToast(payload);
   } catch (err) {
@@ -25,6 +31,8 @@ export async function tryNotify(payload: NotifyPayload, webhookUrl?: string): Pr
       logger.warn(`Webhook to ${webhookUrl} failed: ${err instanceof Error ? err.message : err}`);
     });
   }
+
+  await sendEmailNotification(email, payload);
 }
 
 function showToast(payload: NotifyPayload): void {

@@ -836,7 +836,8 @@ export class BackupScheduler {
               }),
               severity: 'error'
             },
-            this.settingsManager.getSettings().notifications.webhookUrl || ''
+            this.settingsManager.getSettings().notifications.webhookUrl || '',
+            this.settingsManager.getSettings().notifications.email
           );
           this.migrateDrillFailures.reset();
         }
@@ -936,7 +937,8 @@ export class BackupScheduler {
                   body,
                   severity: 'error'
                 },
-                settings.notifications.webhookUrl || ''
+                settings.notifications.webhookUrl || '',
+                settings.notifications.email
               );
               this.verifyFailures.reset();
             }
@@ -1060,7 +1062,8 @@ export class BackupScheduler {
                   body,
                   severity: 'error'
                 },
-                settings.notifications.webhookUrl || ''
+                settings.notifications.webhookUrl || '',
+                settings.notifications.email
               );
               this.scrubFailures.reset();
             }
@@ -1259,6 +1262,6 @@ export class BackupScheduler {
       return;
     }
 
-    await tryNotify({ title, body, severity: kind === 'success' ? 'success' : 'error' }, notif.webhookUrl || '');
+    await tryNotify({ title, body, severity: kind === 'success' ? 'success' : 'error' }, notif.webhookUrl || '', notif.email);
   }
 }

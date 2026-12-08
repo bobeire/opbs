@@ -205,6 +205,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Settings export/import
   exportSettings: () => ipcRenderer.invoke('export-settings'),
   importSettings: () => ipcRenderer.invoke('import-settings'),
+  testEmail: (email: unknown) => ipcRenderer.invoke('test-email', email),
 
   // Auto-update
   checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),
