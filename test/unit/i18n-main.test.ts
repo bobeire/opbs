@@ -49,6 +49,11 @@ describe('German main-process catalog', () => {
       expect(placeholders(value!), key).toEqual(placeholders(en[key as keyof typeof en]));
     }
   });
+
+  it('covers every English main-process key', async () => {
+    const { de } = await import('../../src/main/i18n/catalog.de');
+    expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort());
+  });
 });
 
 describe('main-process language preference', () => {
