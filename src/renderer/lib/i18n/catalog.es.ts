@@ -686,5 +686,226 @@ export const es: PartialMessageCatalog = {
   'backup.network.emptyBefore': 'No se encontraron equipos. Introduzca arriba una ruta UNC o ',
   'backup.network.emptyAfter': ' en su lugar.',
   'backup.network.noShares': 'Sin recursos compartidos.',
-  'backup.network.discoveryFailed': 'La detección falló'
+  'backup.network.discoveryFailed': 'La detección falló',
+
+  // Restore
+  'restore.action.cancel': 'Cancelar',
+  'restore.action.next': 'Siguiente',
+  'restore.action.back': 'Atrás',
+  'restore.action.done': 'Listo',
+  'restore.action.close': 'Cerrar',
+  'restore.action.browse': 'Examinar',
+  'restore.action.check': 'Comprobar',
+  'restore.action.useOneMiB': 'Usar 1 MiB',
+  'restore.action.restartNow': 'Reiniciar ahora',
+  'restore.action.restartLater': 'Reiniciar más tarde',
+  'restore.action.cancelStaged': 'Cancelar la restauración preparada',
+  'restore.action.details': 'Detalles…',
+  'restore.action.startRestore': 'Iniciar restauración',
+  'restore.action.startClone': 'Iniciar clonación',
+  'restore.action.chooseDifferentTarget': 'Elegir otro destino',
+  'restore.action.staging': 'Preparando…',
+  'restore.action.restoreAfterReboot': 'Restaurar tras reiniciar en el entorno de recuperación…',
+  'restore.action.hideMediaSteps': 'Ocultar los pasos para arrancar desde el medio',
+  'restore.action.bootFromMedia': 'Arrancar desde el medio de recuperación en su lugar',
+
+  'restore.title.restore': 'Restaurar copia de seguridad',
+  'restore.title.clone': 'Clonar copia de seguridad',
+  'restore.step.selectImage': 'Seleccionar imagen de copia',
+  'restore.step.selectTargetDisk': 'Seleccionar disco de destino',
+  'restore.step.selectTargetVirtualDisk': 'Seleccionar disco virtual de destino',
+  'restore.step.options': 'Opciones de restauración',
+  'restore.summary.restoreTitle': 'Resumen de la restauración',
+  'restore.summary.cloneTitle': 'Resumen de la clonación',
+  'restore.complete.restoreTitle': 'Restauración completada',
+  'restore.complete.cloneTitle': 'Clonación completada',
+  'restore.progress.restoreTitle': 'Restauración en curso',
+  'restore.progress.cloneTitle': 'Clonación en curso',
+  'restore.failure.title': 'La restauración falló',
+
+  'restore.phase.readingImage': 'Leyendo la imagen',
+  'restore.phase.writingTarget': 'Escribiendo en el destino',
+  'restore.phase.completed': 'Completado',
+  'restore.phase.failed': 'Fallido',
+  'restore.phase.preparing': 'Preparando',
+
+  'restore.error.preflightFailed': 'La comprobación previa falló',
+  'restore.error.downloadFailed': 'La descarga falló',
+  'restore.error.stagingFailed': 'La preparación de la restauración falló.',
+  'restore.error.restartFailed': 'El comando de reinicio falló.',
+  'restore.error.cancelStagedFailed': 'Cancelar la restauración preparada falló.',
+  'restore.error.notCompleted': 'La restauración no se completó.',
+  'restore.error.planCannotRun': 'Este plan no puede ejecutarse: vea el mensaje de arriba.',
+  'restore.error.cannotRestore': 'No se puede restaurar: {error}',
+
+  'restore.blocked.waiting': 'Esperando a que se valide el plan…',
+  'restore.blocked.chooseTarget': 'Elija primero un destino.',
+  'restore.blocked.enterPassphrase': 'Introduzca la frase de contraseña de la imagen en el paso anterior para restaurar.',
+  'restore.blocked.acknowledge': 'Marque la confirmación de arriba para continuar.',
+  'restore.blocked.generic': 'Esta restauración aún no puede iniciarse.',
+
+  'restore.filter.allSupported': 'Todas las imágenes de copia compatibles',
+  'restore.filter.backupImages': 'Imágenes de copia',
+  'restore.filter.macrium': 'Imágenes de Macrium Reflect',
+  'restore.filter.allFiles': 'Todos los archivos',
+  'restore.filter.virtualDisks': 'Discos virtuales',
+
+  'restore.image.label': 'Archivo de imagen de copia:',
+  'restore.image.selectPlaceholder': 'Seleccione un archivo de imagen...',
+  'restore.image.cloudLabel': 'Obtener de la nube (s3://, sftp://, ftp://)',
+  'restore.image.fetching': 'Obteniendo…',
+  'restore.image.fetch': 'Obtener',
+  'restore.image.downloading':
+    'Descargando {file} ({fileIndex}/{fileCount}) — {percent}% ({done} de {total})',
+  'restore.image.staged':
+    '{stagedFrom} preparado: la copia temporal se elimina al terminar la restauración.',
+  'restore.image.infoTitle': 'Información de la imagen',
+  'restore.image.totalSize': 'Tamaño total: {size}',
+  'restore.image.partitions': 'Particiones: {count}',
+  'restore.image.backupDate': 'Fecha de la copia: {date}',
+  'restore.image.typeIncremental': 'Tipo: incremental {base}',
+  'restore.image.baseSuffix': '(base: {name})',
+  'restore.image.typeFull': 'Tipo: completa',
+  'restore.image.encryption': 'Cifrado: {value}',
+  'restore.state.none': 'Ninguno',
+  'restore.state.aes': 'AES-256-GCM',
+
+  'restore.target.physicalDisk': 'Disco físico',
+  'restore.target.virtualDisk': 'Disco virtual (VHD / VHDX)',
+  'restore.target.warningVirtual':
+    '¡Advertencia: la restauración escribe en el archivo de disco virtual y sobrescribe su contenido!',
+  'restore.target.warningDisk':
+    '¡Advertencia: restaurar sobrescribe las particiones seleccionadas del disco de destino con el contenido de la imagen!',
+  'restore.target.loading': 'Cargando discos...',
+  'restore.target.size': 'Tamaño: {size}',
+  'restore.target.partitions': 'Particiones: {count}',
+  'restore.target.vhdFileLabel': 'Archivo de disco virtual (.vhd / .vhdx):',
+  'restore.target.sizeLabel': 'Tamaño (GB):',
+  'restore.target.typeLabel': 'Tipo:',
+  'restore.target.dynamic': 'Dinámico (crece a medida que se escribe)',
+  'restore.target.fixed': 'Fijo (reserva el tamaño completo)',
+  'restore.target.vhdHint':
+    'El tamaño solo se usa cuando hay que crear el archivo: la capacidad de un archivo existente se aprovecha tal cual. Un archivo nuevo recibe una tabla de particiones nueva para que los volúmenes restaurados aparezcan en Windows.',
+  'restore.target.partitionTitle': 'Seleccionar particiones a restaurar',
+  'restore.target.partitionInfo': 'Partición {index} - {size} ({fsType})',
+  'restore.target.partitionSizeTitle':
+    'Tamaño de destino en GB. Déjelo vacío para conservar el tamaño capturado; un valor menor reduce el sistema de archivos NTFS.',
+  'restore.target.unitGb': 'GB',
+  'restore.target.minSize': '(mín. {size})',
+
+  'restore.placement.warningStrong':
+    'Esta imagen no registra dónde empezaba la partición seleccionada en el disco de origen.',
+  'restore.placement.warningBody':
+    ' Para esta restauración es obligatorio introducir un desplazamiento inicial de destino. Este aviso es normal para este tipo de imagen y no significa que la unidad de destino no sea adecuada.',
+  'restore.placement.offsetLabel': 'Desplazamiento de destino de la partición {index} (bytes):',
+  'restore.placement.offsetAria': 'Desplazamiento de destino de la partición {index} en bytes',
+  'restore.placement.hint':
+    'Use el desplazamiento que coincida con el diseño de la unidad de destino. «Usar 1 MiB» rellena 1048576 bytes, un desplazamiento habitual de la primera partición; elíjalo solo si ese es el diseño que desea. Un desplazamiento desconocido nunca se supone 0, y una tabla GPT nueva no puede colocar una partición en el byte 0. Cambiarlo requiere la confirmación de diseño destructivo en el paso siguiente.',
+
+  'restore.preflight.passwordProtected': 'Esta imagen está protegida con contraseña.',
+  'restore.preflight.imagePassphrase': 'Frase de contraseña de la imagen',
+  'restore.preflight.checkingPassphrase': 'Comprobando la frase de contraseña…',
+  'restore.preflight.passphraseHint':
+    'Pulse Intro o Comprobar para usar esta frase de contraseña. La clave se deriva en la aplicación; solo la clave derivada se pasa al helper elevado.',
+  'restore.preflight.checkingTarget': 'Comprobando el disco de destino…',
+  'restore.preflight.recoveryPassword': 'Contraseña de recuperación de {letter}: (48 dígitos)',
+  'restore.preflight.recoveryPasswordAria': 'Contraseña de recuperación de BitLocker para {letter}',
+  'restore.preflight.unlocking': 'Desbloqueando…',
+  'restore.preflight.unlock': 'Desbloquear',
+  'restore.preflight.unlockNotice': 'Volumen {letter}: desbloqueado. Volviendo a comprobar la restauración…',
+  'restore.preflight.unlockHint':
+    'Desbloquear cuesta una confirmación de UAC en Windows. La contraseña se pasa al helper elevado solo en su entorno: nunca se escribe en disco.',
+  'restore.preflight.required': 'Obligatorio',
+  'restore.preflight.targetCapacity': 'Capacidad de destino',
+  'restore.preflight.target': 'Destino',
+  'restore.preflight.virtualDiskFallback': 'Disco virtual',
+  'restore.preflight.diskFallback': 'Disco {index}',
+  'restore.preflight.systemStrong': 'Este es el disco desde el que se ejecuta Windows.',
+  'restore.preflight.systemBody':
+    ' Una restauración no puede ejecutarse desde una sesión de Windows en vivo: el volumen del sistema no se puede desbloquear para escritura, así que fallaría (y podría dejar el disco parcialmente escrito).',
+  'restore.preflight.chooseHow': 'Elija cómo continuar:',
+  'restore.preflight.mediaStep1Before': 'Cree un lápiz de recuperación arrancable en ',
+  'restore.preflight.mediaStep1Strong': 'Medio',
+  'restore.preflight.mediaStep1After': '.',
+  'restore.preflight.mediaStep2': 'Arranque este equipo desde ese lápiz.',
+  'restore.preflight.mediaStep3':
+    'Ejecute la restauración desde el asistente que se inicia: entonces no hay nada de Windows en ejecución, así que el disco puede escribirse.',
+  'restore.preflight.stagingNote': 'Preparando la restauración para el reinicio en el entorno de recuperación…',
+  'restore.preflight.stagedBody':
+    'Preparada. En el próximo reinicio el equipo arranca una vez en el entorno de recuperación de OPBS y la restauración se ejecuta allí automáticamente: puede cancelarla en los primeros 10 segundos de ese arranque. El resultado se informa la próxima vez que OPBS se inicie.',
+  'restore.preflight.bitLockerSuspended':
+    'La protección de BitLocker está suspendida durante un arranque para que la restauración pueda escribir el volumen.',
+  'restore.preflight.restarting': 'Reiniciando…',
+  'restore.preflight.stagedCollapsed':
+    'Hay una restauración preparada: se ejecutará automáticamente en el próximo reinicio.',
+  'restore.preflight.partitionCount': 'El disco de destino ya tiene {count} partición(es).',
+  'restore.preflight.overwriteExisting': ' La restauración sobrescribe los datos existentes en su lugar.',
+  'restore.preflight.partialWrite':
+    ' Esta restauración solo escribe las {count} partición(es) seleccionadas de vuelta en sus desplazamientos originales: la tabla de particiones y las particiones no seleccionadas quedan intactas.',
+  'restore.preflight.selectedWord': 'seleccionadas',
+  'restore.preflight.writeTableScheme':
+    'Esta restauración escribe una tabla de particiones {scheme} nueva y borra el diseño actual del disco de destino.',
+  'restore.preflight.targetFileExists':
+    'Ya existe un archivo de disco virtual en esta ruta: la restauración sobrescribe su contenido.',
+  'restore.preflight.sameDisk':
+    'El disco de destino coincide con el disco del que se capturó la imagen. La restauración sobrescribe el origen.',
+  'restore.preflight.encryptedPassphrase':
+    'Esta imagen está cifrada. Introduzca la frase de contraseña para restaurarla.',
+
+  'restore.options.incremental': 'Incluir los deltas incrementales hasta esta imagen',
+  'restore.options.clearFreeSpace': 'Borrar el espacio libre después de restaurar',
+  'restore.options.clearHint':
+    'Rellena con ceros cada bloque que no está en la imagen para que los archivos creados después de la copia no sobrevivan (ni siquiera con herramientas de recuperación). Esto escribe todo el espacio libre del destino y puede tardar horas en unidades lentas: desmárquelo para una restauración mucho más rápida que omita la limpieza.',
+  'restore.options.passphraseLabel': 'Frase de contraseña de la imagen:',
+  'restore.options.passphraseChecked':
+    'Comprobada en el paso anterior y usada para esta restauración. Vuelva atrás para cambiarla.',
+  'restore.options.passphraseMissing':
+    'Aún no se ha comprobado ninguna frase de contraseña. Vuelva atrás e introdúzcala antes de empezar.',
+  'restore.ack.full': 'Sí, entiendo que {detail}',
+  'restore.ack.virtualDisk':
+    'el archivo de disco virtual se sobrescribirá y los datos existentes en él se perderán.',
+  'restore.ack.writeTable':
+    'el disco de destino se sobrescribirá de forma permanente y los datos existentes se perderán.',
+  'restore.ack.partitions':
+    'las particiones seleccionadas se sobrescribirán con el contenido de la imagen.',
+  'restore.summary.sourceImage': 'Imagen de origen: {path}',
+  'restore.summary.target': '{label}: {target} ({size})',
+  'restore.summary.targetVirtualDisk': 'Disco virtual de destino',
+  'restore.summary.targetDisk': 'Disco de destino',
+  'restore.summary.partitions': 'Particiones a restaurar: {count}',
+  'restore.summary.requiredSpace': 'Espacio necesario: {size}',
+  'restore.summary.clearFreeSpace': 'Borrar espacio libre: {value}',
+  'restore.summary.clearYes': 'Sí (más lento, minucioso)',
+  'restore.summary.clearNo': 'No (rápido)',
+  'restore.system.hintBefore':
+    'Una restauración no puede ejecutarse desde Windows hacia este disco, así que el botón ofrece el camino posible: la restauración se prepara y se ejecuta en el entorno de recuperación tras un reinicio. Sus opciones de arriba van con ella. Para usar el medio de recuperación en su lugar, vaya',
+  'restore.system.hintBackStrong': ' Atrás',
+  'restore.system.hintAfter': ' y elija «Arrancar desde el medio de recuperación en su lugar».',
+
+  'restore.progress.phase': 'Fase: {phase}',
+  'restore.progress.percent': 'Progreso: {percent}%',
+  'restore.progress.current': 'Actual: {partition}',
+  'restore.progress.bytes': '{done} de {total}',
+  'restore.progress.speed': 'Velocidad: {speed}',
+  'restore.progress.eta': 'Tiempo restante: {duration}',
+  'restore.progress.lockedNote':
+    'El volumen de destino está bloqueado y oculto temporalmente del Explorador mientras se escribe: reaparecerá cuando termine la restauración. Es normal.',
+  'restore.progress.cancel': 'Cancelar restauración',
+
+  'restore.complete.cloneSuccess':
+    'El disco se ha clonado correctamente desde la imagen de copia.',
+  'restore.complete.systemSuccess': '¡Su sistema se ha restaurado correctamente!',
+  'restore.complete.restoreSuccess': '¡Restauración completada correctamente!',
+  'restore.complete.restartRequired': 'Reinicie el equipo para completar el proceso.',
+  'restore.complete.noRestart':
+    'No hace falta reiniciar para esta unidad. Los volúmenes restaurados están listos: ábralos en el Explorador de archivos o en Administración de discos.',
+  'restore.complete.wrote': 'Se escribieron {size}{targets}{duration}.',
+  'restore.complete.wroteTargets': ' en {count} partición(es)',
+  'restore.complete.wroteDuration': ' en {seconds}s',
+  'restore.complete.cleared':
+    'Se borraron {count} bloques de espacio libre que no estaban en la imagen, así que los archivos creados después de la copia han desaparecido.',
+  'restore.complete.cacheHint':
+    'Si un archivo sigue apareciendo en el Explorador, expulse la unidad y vuelva a conectarla (o reinicie) para que Windows descarte su caché.',
+  'restore.complete.warnings': 'Advertencias',
+  'restore.complete.drillFailures': 'La prueba de restauración informó fallos'
 };
