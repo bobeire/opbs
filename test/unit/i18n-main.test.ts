@@ -81,6 +81,7 @@ describe('main-process language preference', () => {
     expect(normalizeLanguage('es')).toBe('es');
     expect(normalizeLanguage('zh')).toBe('zh');
     expect(normalizeLanguage('fr')).toBe('fr');
+    expect(normalizeLanguage('pt')).toBe('pt');
     expect(normalizeLanguage('ja')).toBe('system');
     expect(normalizeLanguage(undefined)).toBe('system');
   });
@@ -91,6 +92,7 @@ describe('main-process language preference', () => {
     expect(resolveLanguage('system', ['es-ES'])).toBe('es');
     expect(resolveLanguage('system', ['zh-CN'])).toBe('zh');
     expect(resolveLanguage('system', ['fr-FR'])).toBe('fr');
+    expect(resolveLanguage('system', ['pt-BR'])).toBe('pt');
     expect(resolveLanguage('en', [])).toBe('en');
   });
 
@@ -120,6 +122,13 @@ describe('main-process language preference', () => {
     expect(setMainLanguage('fr', [])).toBe('fr');
     expect(t('main.menu.file')).toBe('Fichier');
     expect(t('main.about.version', { version: '1.7.0' })).toBe('Version 1.7.0');
+    setMainLanguage('en', []);
+  });
+
+  it('translates the main-process catalog into Portuguese', () => {
+    expect(setMainLanguage('pt', [])).toBe('pt');
+    expect(t('main.menu.file')).toBe('Arquivo');
+    expect(t('main.about.version', { version: '1.7.0' })).toBe('Versão 1.7.0');
     setMainLanguage('en', []);
   });
 

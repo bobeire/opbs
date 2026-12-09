@@ -153,6 +153,7 @@ export const zh: PartialMessageCatalog = {
   'settings.language.spanish': '西班牙语',
   'settings.language.chineseSimplified': '简体中文',
   'settings.language.french': '法语',
+  'settings.language.portuguese': '葡萄牙语（巴西）',
   'settings.language.help': '有可用翻译时会在此显示其他语言。未翻译的内容会回退为英语。',
 
   'settings.common.browse': '浏览',

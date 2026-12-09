@@ -156,6 +156,7 @@ export const es: PartialMessageCatalog = {
   'settings.language.spanish': 'Español',
   'settings.language.chineseSimplified': 'Chino (simplificado)',
   'settings.language.french': 'Francés',
+  'settings.language.portuguese': 'Portugués (Brasil)',
   'settings.language.help':
     'Los idiomas adicionales aparecen aquí cuando hay traducciones disponibles. Lo que no esté traducido se muestra en inglés.',
 

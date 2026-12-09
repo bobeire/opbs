@@ -5,9 +5,9 @@
  * for every other language. Add a code here (and to the main-process
  * AppSettings type) when a translation ships.
  */
-export type LanguageCode = 'en' | 'de' | 'es' | 'zh' | 'fr';
+export type LanguageCode = 'en' | 'de' | 'es' | 'zh' | 'fr' | 'pt';
 
-const LANGUAGE_CODES: readonly LanguageCode[] = ['en', 'de', 'es', 'zh', 'fr'];
+const LANGUAGE_CODES: readonly LanguageCode[] = ['en', 'de', 'es', 'zh', 'fr', 'pt'];
 
 /**
  * The persisted language preference. `'system'` follows the OS; any concrete

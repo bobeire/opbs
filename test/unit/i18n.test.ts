@@ -38,6 +38,7 @@ describe('language preference', () => {
     expect(normalizeLanguage('es')).toBe('es');
     expect(normalizeLanguage('zh')).toBe('zh');
     expect(normalizeLanguage('fr')).toBe('fr');
+    expect(normalizeLanguage('pt')).toBe('pt');
     expect(normalizeLanguage('ja')).toBe('system');
     expect(normalizeLanguage(undefined)).toBe('system');
   });
@@ -48,6 +49,7 @@ describe('language preference', () => {
     expect(resolveLanguage('system', ['es-ES'])).toBe('es');
     expect(resolveLanguage('system', ['zh-CN'])).toBe('zh');
     expect(resolveLanguage('system', ['fr-FR'])).toBe('fr');
+    expect(resolveLanguage('system', ['pt-BR'])).toBe('pt');
     expect(resolveLanguage('en', [])).toBe('en');
   });
 
@@ -56,10 +58,11 @@ describe('language preference', () => {
     await expect(loadCatalog('en')).resolves.toBeNull();
   });
 
-  it('loads the German, Spanish, Chinese and French catalogs on demand', async () => {
+  it('loads the German, Spanish, Chinese, French and Portuguese catalogs on demand', async () => {
     await expect(loadCatalog('de')).resolves.toEqual(expect.any(Object));
     await expect(loadCatalog('es')).resolves.toEqual(expect.any(Object));
     await expect(loadCatalog('zh')).resolves.toEqual(expect.any(Object));
     await expect(loadCatalog('fr')).resolves.toEqual(expect.any(Object));
+    await expect(loadCatalog('pt')).resolves.toEqual(expect.any(Object));
   });
 });
