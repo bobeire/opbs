@@ -158,6 +158,7 @@ export const ja: PartialMessageCatalog = {
   'settings.language.french': 'フランス語',
   'settings.language.portuguese': 'ポルトガル語（ブラジル）',
   'settings.language.japanese': '日本語',
+  'settings.language.polish': 'ポーランド語',
   'settings.language.help':
     '翻訳が利用可能になると、ここに他の言語が表示されます。翻訳されていない部分は英語で表示されます。',
 

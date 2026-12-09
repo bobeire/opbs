@@ -1,7 +1,7 @@
 import type { PartialMessageCatalog } from './catalog';
 import type { AppLanguage, LanguageCode } from './language';
 
-const SUPPORTED_LANGUAGES: readonly LanguageCode[] = ['en', 'de', 'es', 'zh', 'fr', 'pt', 'ja'];
+const SUPPORTED_LANGUAGES: readonly LanguageCode[] = ['en', 'de', 'es', 'zh', 'fr', 'pt', 'ja', 'pl'];
 
 /**
  * Translation catalogs loaded on demand.
@@ -17,7 +17,8 @@ const localeLoaders: Partial<Record<LanguageCode, () => Promise<PartialMessageCa
   zh: () => import('./catalog.zh').then((module) => module.zh),
   fr: () => import('./catalog.fr').then((module) => module.fr),
   pt: () => import('./catalog.pt').then((module) => module.pt),
-  ja: () => import('./catalog.ja').then((module) => module.ja)
+  ja: () => import('./catalog.ja').then((module) => module.ja),
+  pl: () => import('./catalog.pl').then((module) => module.pl)
 };
 
 /** `en-GB` and `EN_us` both match the `en` catalog. */

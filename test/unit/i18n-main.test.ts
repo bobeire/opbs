@@ -101,6 +101,7 @@ describe('main-process language preference', () => {
     expect(normalizeLanguage('fr')).toBe('fr');
     expect(normalizeLanguage('pt')).toBe('pt');
     expect(normalizeLanguage('ja')).toBe('ja');
+    expect(normalizeLanguage('pl')).toBe('pl');
     expect(normalizeLanguage('ko')).toBe('system');
     expect(normalizeLanguage(undefined)).toBe('system');
   });
@@ -113,6 +114,7 @@ describe('main-process language preference', () => {
     expect(resolveLanguage('system', ['fr-FR'])).toBe('fr');
     expect(resolveLanguage('system', ['pt-BR'])).toBe('pt');
     expect(resolveLanguage('system', ['ja-JP'])).toBe('ja');
+    expect(resolveLanguage('system', ['pl-PL'])).toBe('pl');
     expect(resolveLanguage('en', [])).toBe('en');
   });
 
@@ -156,6 +158,13 @@ describe('main-process language preference', () => {
     expect(setMainLanguage('ja', [])).toBe('ja');
     expect(t('main.menu.file')).toBe('ファイル');
     expect(t('main.about.version', { version: '1.8.0' })).toBe('バージョン 1.8.0');
+    setMainLanguage('en', []);
+  });
+
+  it('translates the main-process catalog into Polish', () => {
+    expect(setMainLanguage('pl', [])).toBe('pl');
+    expect(t('main.menu.file')).toBe('Plik');
+    expect(t('main.about.version', { version: '1.9.0' })).toBe('Wersja 1.9.0');
     setMainLanguage('en', []);
   });
 
