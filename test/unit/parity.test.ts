@@ -33,6 +33,7 @@ import {
   paritySidecarPath,
   readParity,
   frameLength,
+  ParityWriter,
   PARITY_GROUP_SIZE
 } from '../../src/main/imaging/parity';
 import { classifyImage } from '../../src/main/imaging/scrub';
@@ -410,6 +411,19 @@ describe('parity async (worker thread)', () => {
   it('rejects for a missing image and leaves no sidecar behind', async () => {
     const imagePath = path.join(dir, 'missing.opbs');
     await expect(buildParityAsync(imagePath)).rejects.toThrow();
+    expect(fs.existsSync(paritySidecarPath(imagePath))).toBe(false);
+  });
+
+  it('stops the incremental writer before the sidecar crosses a file size limit', () => {
+    const imagePath = path.join(dir, 'streamed.opbs');
+    const writer = new ParityWriter(imagePath, 4096, { maxBytes: 512 });
+    const frame = Buffer.alloc(64, 0xab);
+    expect(() => {
+      for (let i = 0; i < 100; i++) {
+        writer.add({ blockIndex: i, fileOffset: i * frame.length, frameLen: frame.length }, frame);
+      }
+    }).toThrow(/file size limit/);
+    writer.abort();
     expect(fs.existsSync(paritySidecarPath(imagePath))).toBe(false);
   });
 });

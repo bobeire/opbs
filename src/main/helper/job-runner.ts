@@ -650,10 +650,14 @@ export async function runBackupJob(
     // Build the parity sidecar from the frames as they are stored: the parent
     // used to re-read the whole image afterwards (5.8 min on a 195 GB backup).
     // A resumed run keeps frames from the earlier one, so it cannot be built
-    // incrementally there - the parent rebuilds it in that case.
+    // incrementally there - the parent rebuilds it in that case. FAT32 splits
+    // the image into volumes and caps a file at 4 GB: the sidecar is still
+    // built, but stops with a notice before it would cross that limit.
     if (!isResume) {
       try {
-        parityWriter = new ParityWriter(job.imagePath, blockSize);
+        parityWriter = new ParityWriter(job.imagePath, blockSize, {
+          maxBytes: maxVolumeSize > 0 ? 0xffffffff : undefined
+        });
       } catch (error) {
         logger.warn(`Could not start the parity sidecar: ${errorMessage(error)}`);
         parityWriter = null;
@@ -1162,15 +1166,30 @@ export async function runBackupJob(
             }
             setCursor(cursor + frame.length);
 
-            parityWriter?.add(
-              {
-                blockIndex: queued.blockIndex,
-                fileOffset: frameOffset,
-                frameLen: frame.length,
-                volumeIndex: isMultiVolume ? currentVolume : undefined
-              },
-              frame
-            );
+            if (parityWriter) {
+              try {
+                parityWriter.add(
+                  {
+                    blockIndex: queued.blockIndex,
+                    fileOffset: frameOffset,
+                    frameLen: frame.length,
+                    volumeIndex: isMultiVolume ? currentVolume : undefined
+                  },
+                  frame
+                );
+              } catch (parityError) {
+                // Parity is recovery data, not the backup itself: a full or
+                // unwritable destination must not destroy an otherwise good
+                // image. Drop the sidecar; the parent retries after the run.
+                const detail = errorMessage(parityError);
+                logger.warn(`Parity sidecar disabled: ${detail}`);
+                warnings.push(
+                  `Parity recovery data was not built: ${detail}. The backup itself is complete.`
+                );
+                parityWriter.abort();
+                parityWriter = null;
+              }
+            }
 
             const block: BlockRecord = {
               partitionIndex: queued.partitionIndex,
@@ -1398,11 +1417,21 @@ export async function runBackupJob(
     }
 
     if (parityWriter) {
-      const parityReport = parityWriter.finish();
-      logger.info(
-        `Parity sidecar written during capture: ${parityReport.groups} group(s), ` +
-          `${parityReport.blocksProtected} block(s) protected`
-      );
+      try {
+        const parityReport = parityWriter.finish();
+        logger.info(
+          `Parity sidecar written during capture: ${parityReport.groups} group(s), ` +
+            `${parityReport.blocksProtected} block(s) protected`
+        );
+      } catch (parityError) {
+        const detail = errorMessage(parityError);
+        logger.warn(`Parity sidecar could not be finished: ${detail}`);
+        warnings.push(
+          `Parity recovery data was not built: ${detail}. The backup itself is complete.`
+        );
+        parityWriter.abort();
+        parityWriter = null;
+      }
     }
 
     // Per-phase timing for field reports: the old log jumped straight from

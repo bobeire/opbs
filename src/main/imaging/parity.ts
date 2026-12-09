@@ -115,8 +115,11 @@ export class ParityWriter {
   private xor = Buffer.alloc(0);
   private maxLen = 0;
   private closed = false;
+  /** Optional cap on the sidecar's size (a FAT32 file stops at 4 GB). */
+  private readonly maxBytes?: number;
 
-  constructor(imagePath: string, blockSize: number) {
+  constructor(imagePath: string, blockSize: number, options: { maxBytes?: number } = {}) {
+    this.maxBytes = options.maxBytes;
     this.sidecarPath = paritySidecarPath(imagePath);
     const nameBuf = Buffer.from(path.basename(imagePath), 'utf-8');
     this.headerLen = 24 + nameBuf.length;
@@ -159,6 +162,14 @@ export class ParityWriter {
     if (members.length < 2) {
       this.xor.fill(0);
       return;
+    }
+    // Refuse before writing anything: a partially written group would make the
+    // sidecar unreadable, and the caller can still fall back cleanly.
+    const groupBytes = GROUP_HEADER_SIZE + members.length * MEMBER_ENTRY_SIZE + parityLen;
+    if (this.maxBytes !== undefined && this.cursor + groupBytes > this.maxBytes) {
+      throw new Error(
+        `parity sidecar would exceed the ${(this.maxBytes / (1024 * 1024 * 1024)).toFixed(0)} GB file size limit`
+      );
     }
     const groupHead = Buffer.alloc(GROUP_HEADER_SIZE);
     groupHead.writeUInt16LE(members.length, 0);

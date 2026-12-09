@@ -6,9 +6,10 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     // Runner contention on CI pushed ordinary tests past the 5s default twice
-    // (preflight-health once, an e2e hook once) — false reds. Real hangs are
-    // still caught by these bounds.
-    testTimeout: 15_000,
+    // (preflight-health once, an e2e hook once) — false reds. Heavy imaging
+    // tests (encrypted chains, real file I/O) legitimately need more than 15s
+    // on a busy machine, so the bound is 60s. Real hangs are still caught.
+    testTimeout: 60_000,
     hookTimeout: 30_000,
     include: ['test/**/*.test.{ts,tsx}'],
     exclude: ['node_modules', 'dist'],

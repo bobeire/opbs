@@ -199,6 +199,9 @@ describe('runBackupJob', () => {
     expect(result.ok).toBe(true);
     // Five blocks do not fit in a two-block volume: the writer rolled over.
     expect(fs.existsSync(`${imagePath}.001`)).toBe(true);
+    // The sidecar is still written: it is a separate file and only stops if
+    // it would cross the destination filesystem's file size limit.
+    expect(fs.existsSync(`${imagePath}.opar`)).toBe(true);
     await expect(verifyImage(imagePath)).resolves.toMatchObject({ ok: true });
   });
 
