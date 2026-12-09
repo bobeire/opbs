@@ -11,13 +11,22 @@ import { es } from './catalog.es';
 import { zh } from './catalog.zh';
 import { fr } from './catalog.fr';
 import { pt } from './catalog.pt';
+import { ja } from './catalog.ja';
 
-export type LanguageCode = 'en' | 'de' | 'es' | 'zh' | 'fr' | 'pt';
+export type LanguageCode = 'en' | 'de' | 'es' | 'zh' | 'fr' | 'pt' | 'ja';
 export type AppLanguage = 'system' | LanguageCode;
 
-const SUPPORTED_LANGUAGES: readonly LanguageCode[] = ['en', 'de', 'es', 'zh', 'fr', 'pt'];
+const SUPPORTED_LANGUAGES: readonly LanguageCode[] = ['en', 'de', 'es', 'zh', 'fr', 'pt', 'ja'];
 
-const catalogs: Record<LanguageCode, Partial<Record<MessageKey, string>>> = { en, de, es, zh, fr, pt };
+const catalogs: Record<LanguageCode, Partial<Record<MessageKey, string>>> = {
+  en,
+  de,
+  es,
+  zh,
+  fr,
+  pt,
+  ja
+};
 
 /** Unknown or malformed values fall back to following the OS. */
 export function normalizeLanguage(value: unknown): AppLanguage {
