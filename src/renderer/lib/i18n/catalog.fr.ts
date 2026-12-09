@@ -432,5 +432,256 @@ export const fr: PartialMessageCatalog = {
   'settings.settingsBackup.imported': 'Paramètres importés.',
   'settings.settingsBackup.importFailed': 'Échec de l’importation',
 
-  'settings.save': 'Enregistrer les paramètres'
+  'settings.save': 'Enregistrer les paramètres',
+
+  // Backup
+  'backup.action.cancel': 'Annuler',
+  'backup.action.next': 'Suivant',
+  'backup.action.back': 'Retour',
+  'backup.action.delete': 'Supprimer',
+  'backup.action.retry': 'Réessayer',
+  'backup.action.clear': 'Effacer',
+  'backup.action.done': 'Terminé',
+  'backup.action.use': 'Utiliser',
+  'backup.action.browse': 'Parcourir',
+  'backup.action.startBackup': 'Démarrer la sauvegarde',
+
+  'backup.title': 'Créer une nouvelle sauvegarde',
+  'backup.step.source': 'Sélectionner le disque source',
+  'backup.step.destination': 'Sélectionner la destination',
+  'backup.step.options': 'Options de sauvegarde',
+  'backup.summary.title': 'Résumé de la sauvegarde',
+
+  'backup.phase.snapshotting': 'Création de l’instantané',
+  'backup.phase.backingUp': 'Sauvegarde en cours',
+  'backup.phase.verifying': 'Vérification de l’image',
+  'backup.phase.finalizing': 'Finalisation',
+  'backup.phase.completed': 'Terminé',
+  'backup.phase.error': 'Erreur',
+  'backup.phase.preparing': 'Préparation...',
+
+  'backup.bitlocker.label': 'BitLocker :',
+  'backup.bitlocker.checking': 'Vérification du statut…',
+  'backup.bitlocker.none': 'Aucun volume BitLocker trouvé.',
+  'backup.bitlocker.checkedWithNotesOne': '1 volume vérifié — voir les notes ci-dessous.',
+  'backup.bitlocker.checkedWithNotesMany': '{count} volumes vérifiés — voir les notes ci-dessous.',
+  'backup.bitlocker.checkedOkOne': '1 volume vérifié — aucun problème détecté.',
+  'backup.bitlocker.checkedOkMany': '{count} volumes vérifiés — aucun problème détecté.',
+  'backup.bitlocker.needsElevation': 'Droits d’administrateur requis pour lire le statut.',
+  'backup.bitlocker.checkElevated': 'Vérifier (une invite UAC)',
+  'backup.bitlocker.notChecked': 'Non vérifié',
+  'backup.bitlocker.statusFailed': 'La vérification du statut BitLocker a échoué.',
+  'backup.bitlocker.locked':
+    '{letter} : est verrouillé par BitLocker — déverrouillez-le (Outils de disque) avant d’en faire l’image.',
+  'backup.bitlocker.encrypted':
+    '{letter} : est chiffré ({conversion}) — activez le chiffrement de la sauvegarde (phrase secrète) à l’étape des options pour que les clés de récupération soient enregistrées avec la sauvegarde.',
+  'backup.bitlocker.noRecoveryProtector':
+    '{letter} : n’a pas de protecteur par mot de passe de récupération, OPBS ne peut donc pas enregistrer de clé de récupération pour lui.',
+  'backup.bitlocker.unlockedNotEncrypted':
+    '{letter} : déverrouillé et non chiffré — aucune action nécessaire.',
+  'backup.bitlocker.unlocked': '{letter} : déverrouillé — aucune action nécessaire.',
+
+  'backup.source.loading': 'Chargement des disques...',
+  'backup.source.allDisks':
+    'Sauvegarder tout le système (tous les disques, toutes les partitions) vers une destination',
+  'backup.source.allDisksHint':
+    'Sauvegarde centrale : chaque disque avec partitions ({count} disponibles) est imagé séquentiellement vers la destination que vous choisirez ensuite.',
+  'backup.source.virtualDisk': 'Disque virtuel :',
+  'backup.source.change': 'Modifier…',
+  'backup.source.useDiskInstead': 'Utiliser un disque à la place',
+  'backup.source.pickVhd': 'Sauvegarder depuis un fichier VHD/VHDX…',
+  'backup.source.vhdHint':
+    'Toutes les partitions du disque virtuel sont capturées — la disposition du fichier est lue au début de la sauvegarde (attaché en écriture protégée, puis détaché).',
+  'backup.source.vhdDialogTitle': 'Sélectionner un disque virtuel à sauvegarder',
+  'backup.source.vhdFilterVirtual': 'Disques virtuels',
+  'backup.source.vhdFilterAll': 'Tous les fichiers',
+  'backup.source.loadProfile': 'Charger un profil :',
+  'backup.source.chooseProfile': 'Choisir une configuration enregistrée…',
+  'backup.source.imageEntireDisk': 'Imager tout ce disque',
+  'backup.source.size': 'Taille : {size}',
+  'backup.source.partitions': 'Partitions : {count}',
+  'backup.source.partitionSelect': 'Sélectionner les partitions à sauvegarder',
+  'backup.source.partitionFallback': 'Partition {index}',
+
+  'backup.profile.missingDisk':
+    'Le profil « {name} » référence le disque {index}, absent de cette machine.',
+  'backup.profile.applied': 'Profil « {name} » appliqué.',
+  'backup.profile.saved': 'Profil « {name} » enregistré.',
+  'backup.profile.enterName': 'Saisissez un nom de profil.',
+  'backup.profile.physicalOnly':
+    'Les profils enregistrent des sources de disque physiques — sélectionnez un disque au lieu d’un fichier VHD/VHDX.',
+  'backup.profile.singleDisk':
+    'Les profils enregistrés sauvegardent un seul disque (c’est ce que le planificateur exécute). Réduisez à un disque pour enregistrer un profil, ou lancez la sauvegarde multi-disques directement.',
+  'backup.profile.selectSourceAndDest': 'Sélectionnez d’abord un disque source et une destination.',
+  'backup.profile.selectPartition': 'Sélectionnez au moins une partition à sauvegarder.',
+  'backup.profile.passphraseMismatch':
+    'Les phrases secrètes ne correspondent pas — saisissez-les à nouveau pour confirmer.',
+  'backup.profile.saveFailed': 'Impossible d’enregistrer le profil.',
+  'backup.profile.namePlaceholder': 'Nom du profil, p. ex. Poste hebdomadaire',
+  'backup.profile.saveButton': 'Enregistrer comme profil',
+  'backup.profile.saveLabel': 'Enregistrer comme profil :',
+  'backup.profile.reuseHint': 'Réutilisez cette configuration plus tard depuis la première étape.',
+
+  'backup.destination.label': 'Destination :',
+  'backup.destination.placeholder':
+    'Dossier local, s3://bucket/prefix ou sftp://user@host/path',
+  'backup.destination.hideNetwork': 'Masquer les partages réseau',
+  'backup.destination.browseNetwork': 'Parcourir le réseau…',
+  'backup.destination.protocolNoteBefore': 'Utilisez ',
+  'backup.destination.protocolNoteMid': ' ou ',
+  'backup.destination.protocolNoteAfter':
+    ' pour envoyer l’image terminée avec les identifiants cloud configurés dans les Paramètres.',
+  'backup.destination.imageName': 'Nom de l’image :',
+  'backup.destination.imageNamePlaceholder': 'Laissez vide pour opbs-diskN-<date>.opbs',
+  'backup.destination.imageNoteBefore': 'Nom de base du fichier image. ',
+  'backup.destination.imageNoteAfterExt':
+    ' est ajouté automatiquement ; les images multi-volumes ajoutent ',
+  'backup.destination.imageNoteComma': ', ',
+  'backup.destination.imageNoteAfterSuffixes': ', … suffixes.',
+  'backup.destination.repoLabel': 'Dépôt immuable :',
+  'backup.destination.repoSelectTitle': 'Sélectionner un dépôt OPBS',
+  'backup.destination.repoInvalid':
+    'Ce n’est pas un dépôt OPBS — initialisez-en un d’abord dans la vue Dépôts.',
+  'backup.destination.s3Invalid': 'Saisissez un emplacement s3://bucket/prefix.',
+  'backup.destination.useRepo': 'Utiliser un dépôt…',
+  'backup.destination.openS3': 'Ouvrir le dépôt S3',
+  'backup.destination.lockDays': 'Verrouillage (jours) :',
+  'backup.destination.s3NoteBefore': 'L’image est téléversée vers ',
+  'backup.destination.s3NoteAfter':
+    ' dans S3 et journalisée comme immuable pendant {days} jour(s). Suivez-la dans la vue Dépôts.',
+  'backup.destination.localNoteBefore': 'L’image va dans ',
+  'backup.destination.localNoteAfter':
+    ', est protégée en écriture et journalisée comme immuable pendant {days} jour(s). Suivez-la dans la vue Dépôts.',
+  'backup.destination.noRepoNoteBefore':
+    'Stockez les sauvegardes dans un dépôt signé en ajout seul — les images sont protégées en écriture et verrouillées dans le temps, et ',
+  'backup.destination.noRepoNoteAfter': ' détecte les modifications ou suppressions.',
+
+  'backup.options.compressionLevel': 'Niveau de compression :',
+  'backup.options.compression0': 'Aucune — la plus rapide, sans compression',
+  'backup.options.compression1': 'Rapide — ~200 Mo/s, compression légère',
+  'backup.options.compression3': 'Équilibrée — ~100 Mo/s, bon taux (par défaut)',
+  'backup.options.compression6': 'Meilleure — ~40 Mo/s, compression élevée',
+  'backup.options.compression9': 'Maximale — ~15 Mo/s, taille minimale',
+  'backup.options.compressionHint':
+    'Les niveaux plus élevés produisent des images plus petites mais prennent plus de temps. Avec zstd natif, « Équilibrée » maintient généralement plus de 100 Mo/s sur du matériel moderne.',
+  'backup.options.compressionMethod': 'Méthode de compression :',
+  'backup.options.methodZstd': 'Zstandard (zstd)',
+  'backup.options.methodDeflate': 'Deflate (zlib)',
+  'backup.options.methodHint':
+    'Zstandard compresse plus vite et généralement plus fort ; deflate est la solution de repli classique.',
+  'backup.options.compressionThreads': 'Threads de compression :',
+  'backup.options.threadsHint':
+    '1+ parallélise la compression sur plusieurs threads de travail (0 désactive).',
+  'backup.options.advanced': 'Options avancées',
+  'backup.options.readLanes': 'Voies de lecture chevauchées (expérimental) :',
+  'backup.options.lane1': '1 - une lecture à la fois (par défaut)',
+  'backup.options.lane2': '2 - deux lectures en cours',
+  'backup.options.lane4': '4 - quatre lectures en cours',
+  'backup.options.lane8': '8 - huit lectures en cours',
+  'backup.options.lanesHint':
+    'Garde plusieurs lectures de la source en cours pendant que les trames sont écrites dans l’ordre. Optionnel : pas encore mesuré hors du projet, et le pool de threads d’E/S de Node ne peut servir que quatre lectures à la fois, donc les valeurs supérieures à 4 font surtout la queue.',
+  'backup.options.vssConsistency': 'Cohérence de l’instantané VSS :',
+  'backup.options.vssApplication':
+    'Cohérente avec les applications (par défaut, coordonne avec les writers)',
+  'backup.options.vssCrash': 'Cohérente après plantage (plus rapide, sans coordination des writers)',
+  'backup.options.vssHint':
+    'Les instantanés cohérents après plantage sautent les métadonnées/la coordination des writers VSS et peuvent être plus rapides, mais ne sont pas cohérents avec les applications compatibles VSS (par exemple les bases de données). À utiliser comme option avancée lorsque la coordination des writers est lente ou inutile.',
+  'backup.options.verify': 'Vérifier la sauvegarde à la fin',
+  'backup.options.usedData': 'Ne sauvegarder que les données utilisées (ignorer l’espace libre)',
+  'backup.options.usedDataHint':
+    'Lit la carte d’allocation du système de fichiers (NTFS, FAT32, exFAT) pour ignorer entièrement l’espace libre — un disque de 256 Go presque vide est sauvegardé en quelques Go au lieu du disque entier.',
+  'backup.options.liveFallback':
+    'Sauvegarder sans instantané quand Windows ne peut pas figer un volume',
+  'backup.options.liveFallbackHint':
+    'Normalement OPBS s’arrête quand Windows ne peut pas créer de copie instantanée, car l’image n’aurait pas de point unique dans le temps et pourrait être restaurée comme un système de fichiers qui semble corrompu alors que chaque bloc se vérifie. Activez ceci uniquement pour une clé USB ou un volume qu’un VSS sain refuse d’instantanéiser (par exemple un périphérique flash qui renvoie 0x8004230c). Les volumes concernés sont capturés en direct, avec un avertissement qui les nomme ; le reste est figé normalement.',
+  'backup.options.usn': 'Journal USN (lire uniquement les blocs modifiés pour les incrémentales)',
+  'backup.options.usnHint':
+    'Demande à NTFS quels fichiers ont changé depuis la dernière sauvegarde et lit seulement leurs blocs. Si le journal est indisponible ou incertain, la sauvegarde lit tout silencieusement, donc c’est toujours sûr — juste plus rapide quand ça fonctionne.',
+  'backup.options.usnThreshold': 'Seuil de balayage complet USN (%) :',
+  'backup.options.noLimit': 'Sans limite',
+  'backup.options.usnThresholdHint':
+    'Quand le journal signale plus de cette proportion d’une partition comme modifiée, tous les blocs sont lus (0-100 ; vide = jamais de repli).',
+  'backup.options.incremental': 'Sauvegarde incrémentale (blocs modifiés uniquement)',
+  'backup.options.baseImage': 'Base : {name}',
+  'backup.options.noBaseImage':
+    'Aucune image existante trouvée - cette exécution sera une sauvegarde complète.',
+  'backup.options.resume': 'Reprendre une sauvegarde interrompue si elle existe',
+  'backup.options.resumeHint':
+    'Si une sauvegarde précédente vers cette destination a été interrompue, ses partitions terminées sont conservées et l’exécution reprend là où elle s’est arrêtée au lieu de recommencer. Fonctionne uniquement pour les destinations locales.',
+  'backup.options.passphrase': 'Phrase secrète de chiffrement :',
+  'backup.options.passphrasePlaceholder': 'Laissez vide pour ne pas chiffrer',
+  'backup.options.passphraseAria': 'Phrase secrète de chiffrement',
+  'backup.options.passphraseConfirmAria': 'Confirmer la phrase secrète de chiffrement',
+  'backup.options.passphraseHint':
+    'AES-256-GCM par bloc. La phrase secrète est requise pour vérifier ou restaurer cette sauvegarde.',
+
+  'backup.summary.virtualSource': 'Source : fichier de disque virtuel',
+  'backup.summary.file': 'Fichier : {path}',
+  'backup.summary.allPartitions': 'Partitions : toutes (résolues à l’attachement du fichier)',
+  'backup.summary.entireSystem': 'Source : système entier ({count} disques)',
+  'backup.summary.noneFound': 'aucun trouvé',
+  'backup.summary.selectedDisks': 'Source : {count} disques sélectionnés (disques entiers)',
+  'backup.summary.disks': 'Disques : {models}',
+  'backup.summary.sourceDisk': 'Disque source : {model}',
+  'backup.summary.partitions': 'Partitions : {count}',
+  'backup.summary.destination': 'Destination : {path}',
+  'backup.summary.compression': 'Compression : niveau {level} ({method}{threads})',
+  'backup.summary.readLanes': 'Voies de lecture : {value}',
+  'backup.summary.lanesExperimental': '{count} lectures chevauchées (expérimental)',
+  'backup.summary.lanesSequential': '1 (séquentiel)',
+  'backup.summary.verification': 'Vérification : {value}',
+  'backup.summary.usedData': 'Données utilisées uniquement : {value}',
+  'backup.summary.liveFallback': 'Repli en capture directe : {value}',
+  'backup.summary.usn': 'Journal USN : {value}',
+  'backup.summary.incremental': 'Incrémentale : {value}',
+  'backup.summary.resume': 'Reprise : {value}',
+  'backup.summary.encryption': 'Chiffrement : {value}',
+  'backup.state.enabled': 'Activé',
+  'backup.state.disabled': 'Désactivé',
+  'backup.state.enabledSkipFree': 'Activé (ignore l’espace libre)',
+  'backup.state.disabledWholePartition': 'Désactivé (partition entière)',
+  'backup.state.liveEnabled': 'Activé (les volumes que VSS refuse sont capturés sans point dans le temps)',
+  'backup.state.liveDisabled': 'Désactivé (arrêt si un volume ne peut pas être figé)',
+  'backup.state.usnEnabledWithLimit': 'Activé (balayage complet au-delà de {percent} %)',
+  'backup.state.usnEnabledNoLimit': 'Activé (sans limite de repli)',
+  'backup.state.usnDisabled': 'Désactivé (les incrémentales lisent tout)',
+  'backup.state.fullBackup': 'Sauvegarde complète',
+  'backup.state.resumeEnabled': 'Activé (continue les sauvegardes interrompues)',
+  'backup.state.aes': 'AES-256-GCM',
+  'backup.state.none': 'Aucun',
+  'backup.state.enabledThreads': ', {count} threads',
+
+  'backup.advice.title': 'Fermez d’abord les applications ouvertes',
+  'backup.advice.body':
+    'Cette sauvegarde est prise depuis un Windows en cours d’exécution, elle capture donc un état cohérent après plantage — le même qu’une coupure de courant, pas un arrêt propre. Ce qu’une application était en train d’écrire à ce moment (le cas typique est le profil d’un navigateur) peut revenir inutilisable après une restauration, et Windows peut écarter ce qui semble cassé au premier démarrage. Les documents et applications que vous avez fermés sont intacts.',
+
+  'backup.failure.title': 'Échec de la sauvegarde',
+  'backup.failure.tryAgain': 'Réessayer',
+  'backup.failure.withoutSnapshot': 'Sauvegarder sans instantané',
+  'backup.failure.backToSource': 'Retour à la source',
+  'backup.progress.completeTitle': 'Sauvegarde terminée',
+  'backup.progress.inProgress': 'Sauvegarde en cours',
+  'backup.progress.diskLabel': 'Disque {current} sur {total} : {model}',
+  'backup.progress.resuming': 'Reprise d’une sauvegarde interrompue — les partitions déjà terminées sont conservées.',
+  'backup.progress.phase': 'Phase : {phase}',
+  'backup.progress.percent': 'Progression : {percent} %',
+  'backup.progress.verifying': 'Vérification de l’image… {done} / {total} blocs',
+  'backup.progress.currentPartition': 'Partition actuelle : {partition}',
+  'backup.progress.eta': 'Temps restant : {duration}',
+  'backup.progress.readSpeed': 'Vitesse de lecture : {speed}',
+  'backup.progress.viewImage': 'Voir l’image',
+  'backup.progress.continue': 'Continuer',
+  'backup.progress.cancel': 'Annuler la sauvegarde',
+  'backup.complete.title': 'Sauvegarde terminée',
+  'backup.complete.success': 'Votre sauvegarde a été créée avec succès !',
+
+  'backup.repo.journaled': 'Journalisée : {image} — immuable jusqu’à {until}',
+  'backup.repo.anchored': 'journal ancré hors machine jusqu’à la séquence {seq}',
+  'backup.error.failed': 'Échec de la sauvegarde',
+
+  'backup.network.scanning': 'Exploration du réseau…',
+  'backup.network.emptyBefore': 'Aucune machine trouvée. Saisissez plutôt ci-dessus un chemin UNC ou ',
+  'backup.network.emptyAfter': '.',
+  'backup.network.noShares': 'Aucun partage.',
+  'backup.network.discoveryFailed': 'Échec de la découverte'
 };
