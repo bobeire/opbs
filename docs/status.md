@@ -8,9 +8,11 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `128280e` — `chore: release 1.6.0` (tag `v1.6.0`, pushed)
-- Version: `1.6.0`; released as `v1.6.0` on GitHub (previous `v1.5.0`)
-- Working tree: clean except the pre-existing untracked `release-1.0/`
+- HEAD: `4fdcc95` plus the 1.7.0 release commit
+- Version: `1.7.0` in `package.json`; preparing `v1.7.0` (latest release
+  `v1.6.0`)
+- Working tree: the 1.7.0 release prep; otherwise only the pre-existing
+  untracked `release-1.0/`
 
 ## Done
 
@@ -57,25 +59,32 @@ the chat. Update it after each approved commit.
   keys, a language-picker option, and catalog tests that check key coverage,
   `{placeholder}` parity and non-empty values. `AGENTS.md` now allows
   reviewed translations to ship; English remains the base and fallback.
+- Spanish (`ad43abb`…`0771e21`), Simplified Chinese (`52523f6`…`911c222`) and
+  French (`ad43abb`…`4fdcc95`) translations complete, each with the full
+  native catalog and every renderer key.
+- CI workflow (`.github/workflows/verify.yml`) and `CONTRIBUTING.md`
+  (`a2b343f`); winget manifests updated to `1.6.0` (`5813eb4`).
 
 ## Verification (current)
 
-- `npm run verify` passes at `8df78a7` (typechecks, lint, build, i18n unit
+- `npm run verify` passes at `4fdcc95` (typechecks, lint, build, i18n unit
   tests, GUI click-through, key coverage).
-- Key coverage: renderer 1861/1861, main 72/72 — zero missing, zero unused.
-- German and Spanish catalog tests assert full key coverage and
-  `{placeholder}` parity against English.
+- Key coverage: renderer 1863/1863, main 72/72 — zero missing, zero unused.
+- German, Spanish, Chinese and French catalog tests assert full key coverage
+  and `{placeholder}` parity against English.
 - Full unit suite: one environment-bound timeout in `preflight-health` (each
   preflight runs a real ~10 s BitLocker query) and two encrypted restore tests
   that are flaky under parallel load but pass alone.
 
 ## Next
 
-- Winget manifests updated to 1.6.0; open the winget-pkgs PR.
-- Slow-backup report (kelper/Martin): the 1.4.1 timing lines were received and
-  drove the pipeline/parity work; ask for a fresh 1.6.0 measurement.
-- Spanish and German translations are complete but should still get a native
-  speaker's review before they are considered final.
+- Releasing `v1.7.0` (Chinese and French UI, CI, contributor guide).
+- Winget manifests are at 1.6.0; update them to the new release and open the
+  winget-pkgs PR.
+- Slow-backup report (kelper/Martin): the 1.4.1 timing lines drove the
+  pipeline/parity work; ask for a fresh measurement on 1.6.0 or later.
+- All translations (German, Spanish, Chinese, French) should still get a
+  native speaker's review before they are considered final.
 
 ## Decisions worth not re-litigating
 
