@@ -80,15 +80,17 @@ describe('main-process language preference', () => {
     expect(normalizeLanguage('de')).toBe('de');
     expect(normalizeLanguage('es')).toBe('es');
     expect(normalizeLanguage('zh')).toBe('zh');
-    expect(normalizeLanguage('fr')).toBe('system');
+    expect(normalizeLanguage('fr')).toBe('fr');
+    expect(normalizeLanguage('ja')).toBe('system');
     expect(normalizeLanguage(undefined)).toBe('system');
   });
 
   it('resolves the OS language list to a supported language', () => {
-    expect(resolveLanguage('system', ['fr-FR', 'en-GB'])).toBe('en');
+    expect(resolveLanguage('system', ['ja-JP', 'en-GB'])).toBe('en');
     expect(resolveLanguage('system', ['de-DE'])).toBe('de');
     expect(resolveLanguage('system', ['es-ES'])).toBe('es');
     expect(resolveLanguage('system', ['zh-CN'])).toBe('zh');
+    expect(resolveLanguage('system', ['fr-FR'])).toBe('fr');
     expect(resolveLanguage('en', [])).toBe('en');
   });
 
@@ -111,6 +113,13 @@ describe('main-process language preference', () => {
     expect(setMainLanguage('zh', [])).toBe('zh');
     expect(t('main.menu.file')).toBe('文件');
     expect(t('main.about.version', { version: '1.6.0' })).toBe('版本 1.6.0');
+    setMainLanguage('en', []);
+  });
+
+  it('translates the main-process catalog into French', () => {
+    expect(setMainLanguage('fr', [])).toBe('fr');
+    expect(t('main.menu.file')).toBe('Fichier');
+    expect(t('main.about.version', { version: '1.7.0' })).toBe('Version 1.7.0');
     setMainLanguage('en', []);
   });
 

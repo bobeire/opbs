@@ -9,13 +9,14 @@ import { en, type MessageKey } from './catalog';
 import { de } from './catalog.de';
 import { es } from './catalog.es';
 import { zh } from './catalog.zh';
+import { fr } from './catalog.fr';
 
-export type LanguageCode = 'en' | 'de' | 'es' | 'zh';
+export type LanguageCode = 'en' | 'de' | 'es' | 'zh' | 'fr';
 export type AppLanguage = 'system' | LanguageCode;
 
-const SUPPORTED_LANGUAGES: readonly LanguageCode[] = ['en', 'de', 'es', 'zh'];
+const SUPPORTED_LANGUAGES: readonly LanguageCode[] = ['en', 'de', 'es', 'zh', 'fr'];
 
-const catalogs: Record<LanguageCode, Partial<Record<MessageKey, string>>> = { en, de, es, zh };
+const catalogs: Record<LanguageCode, Partial<Record<MessageKey, string>>> = { en, de, es, zh, fr };
 
 /** Unknown or malformed values fall back to following the OS. */
 export function normalizeLanguage(value: unknown): AppLanguage {
