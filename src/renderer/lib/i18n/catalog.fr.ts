@@ -683,5 +683,225 @@ export const fr: PartialMessageCatalog = {
   'backup.network.emptyBefore': 'Aucune machine trouvée. Saisissez plutôt ci-dessus un chemin UNC ou ',
   'backup.network.emptyAfter': '.',
   'backup.network.noShares': 'Aucun partage.',
-  'backup.network.discoveryFailed': 'Échec de la découverte'
+  'backup.network.discoveryFailed': 'Échec de la découverte',
+
+  // Restore
+  'restore.action.cancel': 'Annuler',
+  'restore.action.next': 'Suivant',
+  'restore.action.back': 'Retour',
+  'restore.action.done': 'Terminé',
+  'restore.action.close': 'Fermer',
+  'restore.action.browse': 'Parcourir',
+  'restore.action.check': 'Vérifier',
+  'restore.action.useOneMiB': 'Utiliser 1 MiB',
+  'restore.action.restartNow': 'Redémarrer maintenant',
+  'restore.action.restartLater': 'Redémarrer plus tard',
+  'restore.action.cancelStaged': 'Annuler la restauration préparée',
+  'restore.action.details': 'Détails…',
+  'restore.action.startRestore': 'Démarrer la restauration',
+  'restore.action.startClone': 'Démarrer le clonage',
+  'restore.action.chooseDifferentTarget': 'Choisir une autre cible',
+  'restore.action.staging': 'Préparation…',
+  'restore.action.restoreAfterReboot': 'Restaurer après redémarrage dans l’environnement de récupération…',
+  'restore.action.hideMediaSteps': 'Masquer les étapes de démarrage depuis le support',
+  'restore.action.bootFromMedia': 'Démarrer depuis le support de récupération à la place',
+
+  'restore.title.restore': 'Restaurer une sauvegarde',
+  'restore.title.clone': 'Cloner une sauvegarde',
+  'restore.step.selectImage': 'Sélectionner l’image de sauvegarde',
+  'restore.step.selectTargetDisk': 'Sélectionner le disque cible',
+  'restore.step.selectTargetVirtualDisk': 'Sélectionner le disque virtuel cible',
+  'restore.step.options': 'Options de restauration',
+  'restore.summary.restoreTitle': 'Résumé de la restauration',
+  'restore.summary.cloneTitle': 'Résumé du clonage',
+  'restore.complete.restoreTitle': 'Restauration terminée',
+  'restore.complete.cloneTitle': 'Clonage terminé',
+  'restore.progress.restoreTitle': 'Restauration en cours',
+  'restore.progress.cloneTitle': 'Clonage en cours',
+  'restore.failure.title': 'Échec de la restauration',
+
+  'restore.phase.readingImage': 'Lecture de l’image',
+  'restore.phase.writingTarget': 'Écriture sur la cible',
+  'restore.phase.completed': 'Terminé',
+  'restore.phase.failed': 'Échec',
+  'restore.phase.preparing': 'Préparation',
+
+  'restore.error.preflightFailed': 'Échec de la vérification préalable',
+  'restore.error.downloadFailed': 'Échec du téléchargement',
+  'restore.error.stagingFailed': 'La préparation de la restauration a échoué.',
+  'restore.error.restartFailed': 'La commande de redémarrage a échoué.',
+  'restore.error.cancelStagedFailed': 'L’annulation de la restauration préparée a échoué.',
+  'restore.error.notCompleted': 'La restauration ne s’est pas terminée.',
+  'restore.error.planCannotRun': 'Ce plan ne peut pas s’exécuter — voir le message ci-dessus.',
+  'restore.error.cannotRestore': 'Restauration impossible : {error}',
+
+  'restore.blocked.waiting': 'En attente de la validation du plan…',
+  'restore.blocked.chooseTarget': 'Choisissez d’abord une cible.',
+  'restore.blocked.enterPassphrase': 'Saisissez la phrase secrète de l’image à l’étape précédente pour restaurer.',
+  'restore.blocked.acknowledge': 'Cochez la confirmation ci-dessus pour continuer.',
+  'restore.blocked.generic': 'Cette restauration ne peut pas encore démarrer.',
+
+  'restore.filter.allSupported': 'Toutes les images de sauvegarde prises en charge',
+  'restore.filter.backupImages': 'Images de sauvegarde',
+  'restore.filter.macrium': 'Images Macrium Reflect',
+  'restore.filter.allFiles': 'Tous les fichiers',
+  'restore.filter.virtualDisks': 'Disques virtuels',
+
+  'restore.image.label': 'Fichier image de sauvegarde :',
+  'restore.image.selectPlaceholder': 'Sélectionnez un fichier image...',
+  'restore.image.cloudLabel': 'Récupérer depuis le cloud (s3://, sftp://, ftp://)',
+  'restore.image.fetching': 'Récupération…',
+  'restore.image.fetch': 'Récupérer',
+  'restore.image.downloading':
+    'Téléchargement de {file} ({fileIndex}/{fileCount}) — {percent} % ({done} sur {total})',
+  'restore.image.staged':
+    '{stagedFrom} préparé — la copie temporaire est supprimée à la fin de la restauration.',
+  'restore.image.infoTitle': 'Informations sur l’image',
+  'restore.image.totalSize': 'Taille totale : {size}',
+  'restore.image.partitions': 'Partitions : {count}',
+  'restore.image.backupDate': 'Date de la sauvegarde : {date}',
+  'restore.image.typeIncremental': 'Type : incrémentale {base}',
+  'restore.image.baseSuffix': '(base : {name})',
+  'restore.image.typeFull': 'Type : complète',
+  'restore.image.encryption': 'Chiffrement : {value}',
+  'restore.state.none': 'Aucun',
+  'restore.state.aes': 'AES-256-GCM',
+
+  'restore.target.physicalDisk': 'Disque physique',
+  'restore.target.virtualDisk': 'Disque virtuel (VHD / VHDX)',
+  'restore.target.warningVirtual':
+    'Attention : la restauration écrit dans le fichier de disque virtuel et écrase son contenu !',
+  'restore.target.warningDisk':
+    'Attention : la restauration écrase les partitions sélectionnées du disque cible avec le contenu de l’image !',
+  'restore.target.loading': 'Chargement des disques...',
+  'restore.target.size': 'Taille : {size}',
+  'restore.target.partitions': 'Partitions : {count}',
+  'restore.target.vhdFileLabel': 'Fichier de disque virtuel (.vhd / .vhdx) :',
+  'restore.target.sizeLabel': 'Taille (Go) :',
+  'restore.target.typeLabel': 'Type :',
+  'restore.target.dynamic': 'Dynamique (grandit à mesure que les données sont écrites)',
+  'restore.target.fixed': 'Fixe (préalloue la taille complète)',
+  'restore.target.vhdHint':
+    'La taille n’est utilisée que lorsqu’il faut créer le fichier — la capacité d’un fichier existant est utilisée telle quelle. Un nouveau fichier reçoit une nouvelle table de partitions pour que les volumes restaurés apparaissent dans Windows.',
+  'restore.target.partitionTitle': 'Sélectionner les partitions à restaurer',
+  'restore.target.partitionInfo': 'Partition {index} - {size} ({fsType})',
+  'restore.target.partitionSizeTitle':
+    'Taille cible en Go. Laissez vide pour conserver la taille capturée ; une valeur inférieure réduit le système de fichiers NTFS.',
+  'restore.target.unitGb': 'Go',
+  'restore.target.minSize': '(min {size})',
+
+  'restore.placement.warningStrong':
+    'Cette image n’enregistre pas où commençait la partition sélectionnée sur le disque source.',
+  'restore.placement.warningBody':
+    ' La saisie d’un décalage de début cible est obligatoire pour cette restauration. Cette invite est normale pour ce type d’image et ne signifie pas que le disque cible est inadapté.',
+  'restore.placement.offsetLabel': 'Décalage cible de la partition {index} (octets) :',
+  'restore.placement.offsetAria': 'Décalage cible de la partition {index} en octets',
+  'restore.placement.hint':
+    'Utilisez le décalage qui correspond à la disposition du disque cible. « Utiliser 1 MiB » remplit 1048576 octets, un décalage courant pour la première partition ; ne le choisissez que si c’est la disposition souhaitée. Un décalage inconnu n’est jamais supposé être 0, et une nouvelle table GPT ne peut pas placer une partition à l’octet 0. Le modifier exige l’acquiescement à la disposition destructive à l’étape suivante.',
+
+  'restore.preflight.passwordProtected': 'Cette image est protégée par mot de passe.',
+  'restore.preflight.imagePassphrase': 'Phrase secrète de l’image',
+  'restore.preflight.checkingPassphrase': 'Vérification de la phrase secrète…',
+  'restore.preflight.passphraseHint':
+    'Appuyez sur Entrée ou Vérifier pour utiliser cette phrase secrète. La clé est dérivée dans l’application ; seule la clé dérivée est transmise au helper élevé.',
+  'restore.preflight.checkingTarget': 'Vérification du disque cible…',
+  'restore.preflight.recoveryPassword': 'Mot de passe de récupération pour {letter} : (48 chiffres)',
+  'restore.preflight.recoveryPasswordAria': 'Mot de passe de récupération BitLocker pour {letter}',
+  'restore.preflight.unlocking': 'Déverrouillage…',
+  'restore.preflight.unlock': 'Déverrouiller',
+  'restore.preflight.unlockNotice': 'Volume {letter} : déverrouillé. Nouvelle vérification de la restauration…',
+  'restore.preflight.unlockHint':
+    'Le déverrouillage coûte une confirmation UAC sous Windows. Le mot de passe est transmis au helper élevé uniquement via son environnement — il n’est jamais écrit sur le disque.',
+  'restore.preflight.required': 'Requis',
+  'restore.preflight.targetCapacity': 'Capacité cible',
+  'restore.preflight.target': 'Cible',
+  'restore.preflight.virtualDiskFallback': 'Disque virtuel',
+  'restore.preflight.diskFallback': 'Disque {index}',
+  'restore.preflight.systemStrong': 'C’est le disque depuis lequel Windows s’exécute.',
+  'restore.preflight.systemBody':
+    ' Une restauration ne peut pas s’exécuter depuis une session Windows active vers ce disque — le volume système ne peut pas être déverrouillé en écriture, elle échouerait donc (et pourrait laisser le disque partiellement écrit).',
+  'restore.preflight.chooseHow': 'Choisissez comment continuer :',
+  'restore.preflight.mediaStep1Before': 'Créez une clé de récupération amorçable sous ',
+  'restore.preflight.mediaStep1Strong': 'Support',
+  'restore.preflight.mediaStep1After': '.',
+  'restore.preflight.mediaStep2': 'Démarrez cette machine depuis cette clé.',
+  'restore.preflight.mediaStep3':
+    'Exécutez la restauration depuis l’assistant qu’elle lance — plus rien de Windows ne s’exécute alors, le disque peut donc être écrit.',
+  'restore.preflight.stagingNote': 'Préparation de la restauration pour le redémarrage dans l’environnement de récupération…',
+  'restore.preflight.stagedBody':
+    'Préparée. Au prochain redémarrage, le PC démarre une fois dans l’environnement de récupération OPBS et la restauration s’y exécute automatiquement — vous pouvez l’annuler dans les 10 premières secondes de ce démarrage. Le résultat est rapporté au prochain lancement d’OPBS.',
+  'restore.preflight.bitLockerSuspended':
+    'La protection BitLocker est suspendue pendant un démarrage pour que la restauration puisse écrire le volume.',
+  'restore.preflight.restarting': 'Redémarrage…',
+  'restore.preflight.stagedCollapsed':
+    'Une restauration est préparée — elle s’exécutera automatiquement au prochain redémarrage.',
+  'restore.preflight.partitionCount': 'Le disque cible a déjà {count} partition(s).',
+  'restore.preflight.overwriteExisting': ' La restauration écrase les données existantes sur place.',
+  'restore.preflight.partialWrite':
+    ' Cette restauration ne réécrit que les {count} partition(s) sélectionnée(s) à leurs décalages d’origine — la table de partitions et les partitions non sélectionnées restent intactes.',
+  'restore.preflight.selectedWord': 'sélectionnée',
+  'restore.preflight.writeTableScheme':
+    'Cette restauration écrit une nouvelle table de partitions {scheme}, en effaçant la disposition actuelle du disque cible.',
+  'restore.preflight.targetFileExists':
+    'Un fichier de disque virtuel existe déjà à cet emplacement — la restauration écrase son contenu.',
+  'restore.preflight.sameDisk':
+    'Le disque cible correspond au disque depuis lequel l’image a été capturée. La restauration écrase la source.',
+  'restore.preflight.encryptedPassphrase':
+    'Cette image est chiffrée. Saisissez la phrase secrète pour la restaurer.',
+
+  'restore.options.incremental': 'Inclure les deltas incrémentaux jusqu’à cette image',
+  'restore.options.clearFreeSpace': 'Effacer l’espace libre après la restauration',
+  'restore.options.clearHint':
+    'Met à zéro chaque bloc absent de l’image pour que les fichiers créés après la sauvegarde ne puissent pas survivre (même avec des outils de récupération). Cela écrit tout l’espace libre de la cible et peut prendre des heures sur des disques lents — décochez pour une restauration bien plus rapide qui saute le nettoyage.',
+  'restore.options.passphraseLabel': 'Phrase secrète de l’image :',
+  'restore.options.passphraseChecked':
+    'Vérifiée à l’étape précédente et utilisée pour cette restauration. Revenez en arrière pour la modifier.',
+  'restore.options.passphraseMissing':
+    'Aucune phrase secrète n’a encore été vérifiée. Revenez en arrière et saisissez-la avant de démarrer.',
+  'restore.ack.full': 'Oui, je comprends que {detail}',
+  'restore.ack.virtualDisk':
+    'le fichier de disque virtuel sera écrasé et les données existantes seront perdues.',
+  'restore.ack.writeTable':
+    'le disque cible sera écrasé définitivement et les données existantes seront perdues.',
+  'restore.ack.partitions':
+    'les partitions sélectionnées seront écrasées par le contenu de l’image.',
+  'restore.summary.sourceImage': 'Image source : {path}',
+  'restore.summary.target': '{label} : {target} ({size})',
+  'restore.summary.targetVirtualDisk': 'Disque virtuel cible',
+  'restore.summary.targetDisk': 'Disque cible',
+  'restore.summary.partitions': 'Partitions à restaurer : {count}',
+  'restore.summary.requiredSpace': 'Espace requis : {size}',
+  'restore.summary.clearFreeSpace': 'Effacer l’espace libre : {value}',
+  'restore.summary.clearYes': 'Oui (plus lent, minutieux)',
+  'restore.summary.clearNo': 'Non (rapide)',
+  'restore.system.hintBefore':
+    'Une restauration ne peut pas s’exécuter depuis Windows vers ce disque, le bouton propose donc la voie possible : la restauration est préparée et s’exécute dans l’environnement de récupération après un redémarrage. Vos options ci-dessus l’accompagnent. Pour utiliser le support de récupération à la place, allez',
+  'restore.system.hintBackStrong': ' Retour',
+  'restore.system.hintAfter': ' et choisissez « Démarrer depuis le support de récupération à la place ».',
+
+  'restore.progress.phase': 'Phase : {phase}',
+  'restore.progress.percent': 'Progression : {percent} %',
+  'restore.progress.current': 'En cours : {partition}',
+  'restore.progress.bytes': '{done} sur {total}',
+  'restore.progress.speed': 'Vitesse : {speed}',
+  'restore.progress.eta': 'Temps restant : {duration}',
+  'restore.progress.lockedNote':
+    'Le volume cible est verrouillé et temporairement masqué de l’Explorateur pendant l’écriture — il réapparaît à la fin de la restauration. C’est normal.',
+  'restore.progress.cancel': 'Annuler la restauration',
+
+  'restore.complete.cloneSuccess': 'Le disque a été cloné avec succès depuis l’image de sauvegarde.',
+  'restore.complete.systemSuccess': 'Votre système a été restauré avec succès !',
+  'restore.complete.restoreSuccess': 'Restauration terminée avec succès !',
+  'restore.complete.restartRequired': 'Redémarrez l’ordinateur pour terminer le processus.',
+  'restore.complete.noRestart':
+    'Aucun redémarrage n’est nécessaire pour ce disque. Les volumes restaurés sont prêts — ouvrez-les dans l’Explorateur de fichiers ou la Gestion des disques.',
+  'restore.complete.wrote': '{size}{targets}{duration} écrits.',
+  'restore.complete.wroteTargets': ' sur {count} partition(s)',
+  'restore.complete.wroteDuration': ' en {seconds}s',
+  'restore.complete.cleared':
+    '{count} blocs d’espace libre absents de l’image ont été effacés, les fichiers créés après la sauvegarde ont donc disparu.',
+  'restore.complete.cacheHint':
+    'Si un fichier apparaît encore dans l’Explorateur, éjectez le disque et rebranchez-le (ou redémarrez) pour que Windows vide son cache.',
+  'restore.complete.warnings': 'Avertissements',
+  'restore.complete.drillFailures': 'La simulation de restauration a signalé des échecs'
 };
