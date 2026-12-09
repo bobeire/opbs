@@ -23,4 +23,8 @@ describe('Polish renderer catalog', () => {
       expect(value!.length, key).toBeGreaterThan(0);
     }
   });
+
+  it('covers every English key', () => {
+    expect(Object.keys(pl).sort()).toEqual(Object.keys(en).sort());
+  });
 });
