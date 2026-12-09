@@ -560,6 +560,8 @@ export function readFileRecords(reader: PartitionReader, layout: NtfsLayout): Nt
   const recordCount = Math.floor(mftFile.size / layout.fileRecordSize);
   let consecutiveFailures = 0;
   let firstFailure = '';
+  let parseFailures = 0;
+  let firstParseFailure = '';
   for (let i = 0; i < recordCount; i++) {
     let raw: Buffer;
     try {
@@ -590,13 +592,31 @@ export function readFileRecords(reader: PartitionReader, layout: NtfsLayout): Nt
     }
     try {
       records.push(parseFileRecord(raw, i));
-    } catch {
-      // Skip invalid records (e.g. sparse/unallocated MFT slots).
+    } catch (error) {
+      // Skip invalid records (e.g. sparse/unallocated MFT slots), but keep the
+      // first reason: "0 of N records loaded" otherwise says nothing about
+      // whether the data was unreadable, encrypted or just not NTFS.
+      parseFailures++;
+      if (!firstParseFailure) {
+        const head = raw.subarray(0, 4).toString('latin1').replace(/[^\x20-\x7e]/g, '.');
+        const allZero = raw.every((byte) => byte === 0);
+        firstParseFailure =
+          `${error instanceof Error ? error.message : String(error)} ` +
+          `(magic "${head}"${allZero ? ', all zero' : ''})`;
+      }
       continue;
     }
   }
   if (records.length === 0 && recordCount > 0) {
-    logger.warn(`readFileRecords: loaded 0 of ${recordCount} MFT records (first failure: ${firstFailure || 'none'})`);
+    logger.warn(
+      `readFileRecords: loaded 0 of ${recordCount} MFT records ` +
+        `(read failure: ${firstFailure || 'none'}; parse failure: ${firstParseFailure || 'none'})`
+    );
+  } else if (parseFailures > 0) {
+    logger.warn(
+      `readFileRecords: ${parseFailures} of ${recordCount} MFT records could not be parsed ` +
+        `(first: ${firstParseFailure})`
+    );
   }
   return resolveAttributeLists(records);
 }
