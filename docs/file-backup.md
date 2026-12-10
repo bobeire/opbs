@@ -61,9 +61,31 @@ Standard home page). The page is organized as a short sequence:
 No modal or confirmation dialog appears when switching to this page. All
 data-changing actions are explicit buttons inside the page.
 
-## Prerequisites
+## Before you start: create a repository
 
-An existing OPBS repository:
+File snapshots live inside an **OPBS repository** - the same kind of repository
+disk images use. It is a folder OPBS prepared for this, not an ordinary backup
+folder, and the Files & Folders page will not create one for you.
+
+A repository folder contains:
+
+- `opbs-repo.json` - the header. This is the "valid JSON" OPBS checks for;
+  without it the folder is not a repository.
+- `opbs-repo.journal` - the append-only, signed record of what was written.
+- `images/` - image volumes (file snapshots are stored here too).
+
+### Create one in the GUI
+
+1. Open **Repositories** in the sidebar.
+2. Enter the folder path (or browse to it), e.g. `D:\OPBS-REPO`.
+3. Optionally enter a passphrase under the path. If you leave it empty, OPBS
+   creates a random keyfile instead, by default in
+   `%USERPROFILE%\.opbs\repo-keys\<id>.key` - **back that file up**: without it
+   (or the passphrase) the repository cannot be opened.
+4. Set the default lock period if you want something other than 30 days.
+5. Press **Initialize repository**.
+
+### Or from the CLI
 
 ```bat
 OPBS.exe --cli repo init D:\OPBS-REPO --lock-days 30
@@ -73,6 +95,23 @@ The repository key is resolved exactly like disk-image repositories: `--keyfile
 F`, `--passphrase-file F`, `OPBS_PASSPHRASE`, or the legacy `--passphrase P`.
 File snapshots use domain-separated subkeys, so file catalog records cannot be
 replayed as disk-image journal records.
+
+### Then use it
+
+Back in **Files & Folders**, enter or browse to the repository folder; OPBS
+lists its versions immediately. Leave the passphrase and keyfile fields empty
+when the automatic keyfile is available, otherwise provide the same passphrase
+or keyfile used to initialize it.
+
+### Common mistakes
+
+- Selecting a subfolder such as `...\images`, or the parent of the repository -
+  `opbs-repo.json` must be directly in the selected folder.
+- Selecting a normal backup folder - it has no `opbs-repo.json`.
+- Clicking an action before entering a repository - "Choose the repository
+  first".
+- Not keeping either the passphrase or the keyfile - without one of them the
+  repository cannot be opened.
 
 ## Configuration
 
