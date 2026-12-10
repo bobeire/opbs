@@ -8,10 +8,10 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `4fdcc95` plus the 1.7.0 release commit
-- Version: `1.7.0` in `package.json`; preparing `v1.7.0` (latest release
-  `v1.6.0`)
-- Working tree: the 1.7.0 release prep; otherwise only the pre-existing
+- HEAD: `479716e` plus the 1.8.0 release commit
+- Version: `1.8.0` in `package.json`; preparing `v1.8.0` (latest release
+  `v1.7.0`)
+- Working tree: the 1.8.0 release prep; otherwise only the pre-existing
   untracked `release-1.0/`
 
 ## Done
@@ -64,34 +64,44 @@ the chat. Update it after each approved commit.
   native catalog and every renderer key.
 - CI workflow (`.github/workflows/verify.yml`) and `CONTRIBUTING.md`
   (`a2b343f`); winget manifests updated to `1.6.0` (`5813eb4`).
+- Japanese (`421c0fe`…`b6c0904`) and Polish (`24cf504`…`937a0fb`) translations
+  complete, each with the full native catalog and every renderer key.
+- Parity/ENOSPC fix (`1879234`): a sidecar failure is a warning on a successful
+  backup, the sidecar stops before the FAT32 4 GB limit, and rollover no
+  longer aborts it.
+- MFT diagnostics (`479716e`): a browse failure now logs the first parse
+  failure with magic bytes and an all-zero flag (issue #15).
 
 ## Verification (current)
 
-- `npm run verify` passes at `4fdcc95` (typechecks, lint, build, i18n unit
+- `npm run verify` passes at `479716e` (typechecks, lint, build, i18n unit
   tests, GUI click-through, key coverage).
-- Key coverage: renderer 1863/1863, main 72/72 — zero missing, zero unused.
-- German, Spanish, Chinese and French catalog tests assert full key coverage
-  and `{placeholder}` parity against English.
+- Key coverage: renderer 1866/1866, main 72/72 — zero missing, zero unused.
+- All six translation catalog tests assert full key coverage and
+  `{placeholder}` parity against English.
 - Full unit suite: one environment-bound timeout in `preflight-health` (each
-  preflight runs a real ~10 s BitLocker query) and two encrypted restore tests
-  that are flaky under parallel load but pass alone.
+  preflight runs a real ~10 s BitLocker query). Test timeout raised to 60 s for
+  the heavy imaging tests.
 
 ## Next
 
-- Releasing `v1.7.0` (Chinese and French UI, CI, contributor guide).
-- Winget manifests are at 1.6.0; update them to the new release and open the
+- Releasing `v1.8.0` (Japanese and Polish UI, parity/ENOSPC fix, MFT
+  diagnostics).
+- Winget manifests are at 1.7.0; update them to the new release and open the
   winget-pkgs PR.
 - Slow-backup report (kelper/Martin): the 1.4.1 timing lines drove the
   pipeline/parity work; ask for a fresh measurement on 1.6.0 or later.
-- All translations (German, Spanish, Chinese, French) should still get a
-  native speaker's review before they are considered final.
+- All translations (German, Spanish, Chinese, French, Japanese, Polish) should
+  still get a native speaker's review before they are considered final.
 
 ## Decisions worth not re-litigating
 
 - In-house i18n with stable keys and `{name}` interpolation; English is the
   complete base catalog and the fallback for every language.
-- German is the first translation and is complete; Spanish is complete too.
-  `AppLanguage` is `'system' | 'en' | 'de' | 'es'` and defaults to `'system'`.
+- German, Spanish, Simplified Chinese, French, Portuguese (Brazil), Japanese
+  and Polish are complete translations; `AppLanguage` is
+  `'system' | 'en' | 'de' | 'es' | 'zh' | 'fr' | 'pt' | 'ja' | 'pl'` and
+  defaults to `'system'`.
 - The main process has a separate catalog; do not import the renderer catalog
   there.
 - CLI output, logs, engine warning/data strings, and internal activity labels
