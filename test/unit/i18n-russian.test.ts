@@ -23,4 +23,8 @@ describe('Russian renderer catalog', () => {
       expect(value!.length, key).toBeGreaterThan(0);
     }
   });
+
+  it('covers every English key', () => {
+    expect(Object.keys(ru).sort()).toEqual(Object.keys(en).sort());
+  });
 });
