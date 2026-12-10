@@ -133,6 +133,11 @@ Scope of this policy: [opbs.rhitcs.com/code-signing.html](https://opbs.rhitcs.co
   env vars or the Settings cloud profile).
 - **Headless CLI**: run backups/restores/verification/pruning from a script or task scheduler
 - **Simple wizard UI**: step-by-step backup and restore workflows
+- **Interface languages**: English is the base catalog; German, Spanish,
+  Simplified Chinese, French, Portuguese (Brazil), Japanese and Polish are
+  translated. OPBS follows the Windows display language by default and any
+  supported language can be picked in Settings → Language; untranslated text
+  falls back to English.
 - **Windows file associations**: per-user `.opbs` registration with a
   right-click menu (Browse / Mount / Restore / Verify) plus a GUI toggle under
   Settings → File Associations
