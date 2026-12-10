@@ -2,7 +2,7 @@
 
 English is the source catalog and the fallback for every language. German,
 Spanish, Simplified Chinese, French, Portuguese (Brazil), Japanese, Polish,
-Irish and Russian are translated; untranslated keys stay English.
+Irish, Russian and Italian are translated; untranslated keys stay English.
 
 ## Files
 

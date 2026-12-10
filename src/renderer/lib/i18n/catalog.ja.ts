@@ -161,6 +161,7 @@ export const ja: PartialMessageCatalog = {
   'settings.language.polish': 'ポーランド語',
   'settings.language.irish': 'アイルランド語',
   'settings.language.russian': 'ロシア語',
+  'settings.language.italian': 'イタリア語',
   'settings.language.help':
     '翻訳が利用可能になると、ここに他の言語が表示されます。翻訳されていない部分は英語で表示されます。',
 

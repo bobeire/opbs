@@ -685,6 +685,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
             <option value="pl">{t('settings.language.polish')}</option>
             <option value="ga">{t('settings.language.irish')}</option>
             <option value="ru">{t('settings.language.russian')}</option>
+            <option value="it">{t('settings.language.italian')}</option>
           </select>
           <div className="setting-help">{t('settings.language.help')}</div>
         </div>

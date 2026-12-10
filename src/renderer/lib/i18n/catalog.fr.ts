@@ -161,6 +161,7 @@ export const fr: PartialMessageCatalog = {
   'settings.language.polish': 'Polonais',
   'settings.language.irish': 'Irlandais',
   'settings.language.russian': 'Russe',
+  'settings.language.italian': 'Italien',
   'settings.language.help':
     'Les langues supplémentaires apparaissent ici lorsque des traductions sont disponibles. Tout ce qui n’est pas traduit s’affiche en anglais.',
 

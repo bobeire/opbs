@@ -73,7 +73,7 @@ see exactly what will be committed.
   `rootDir` to `src/main`, so the main process cannot import the renderer
   catalog — keep the two catalogs separate.
 - `AppLanguage` is
-  `'system' | 'en' | 'de' | 'es' | 'zh' | 'fr' | 'pt' | 'ja' | 'pl' | 'ga' | 'ru'`,
+  `'system' | 'en' | 'de' | 'es' | 'zh' | 'fr' | 'pt' | 'ja' | 'pl' | 'ga' | 'ru' | 'it'`,
   default `'system'`. English is the base catalog; all other registered
   languages are translated (`catalog.<code>.ts` in both processes), and a
   missing key falls back to English. `setMainLanguage()` applies the saved

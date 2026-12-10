@@ -104,6 +104,7 @@ describe('main-process language preference', () => {
     expect(normalizeLanguage('pl')).toBe('pl');
     expect(normalizeLanguage('ga')).toBe('ga');
     expect(normalizeLanguage('ru')).toBe('ru');
+    expect(normalizeLanguage('it')).toBe('it');
     expect(normalizeLanguage('ko')).toBe('system');
     expect(normalizeLanguage(undefined)).toBe('system');
   });
@@ -119,6 +120,7 @@ describe('main-process language preference', () => {
     expect(resolveLanguage('system', ['pl-PL'])).toBe('pl');
     expect(resolveLanguage('system', ['ga-IE'])).toBe('ga');
     expect(resolveLanguage('system', ['ru-RU'])).toBe('ru');
+    expect(resolveLanguage('system', ['it-IT'])).toBe('it');
     expect(resolveLanguage('en', [])).toBe('en');
   });
 
@@ -183,6 +185,13 @@ describe('main-process language preference', () => {
     expect(setMainLanguage('ru', [])).toBe('ru');
     expect(t('main.menu.file')).toBe('Файл');
     expect(t('main.about.version', { version: '1.11.0' })).toBe('Версия 1.11.0');
+    setMainLanguage('en', []);
+  });
+
+  it('translates the main-process catalog into Italian', () => {
+    expect(setMainLanguage('it', [])).toBe('it');
+    expect(t('main.menu.restore')).toBe('Ripristina');
+    expect(t('main.about.version', { version: '1.12.0' })).toBe('Versione 1.12.0');
     setMainLanguage('en', []);
   });
 

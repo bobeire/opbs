@@ -161,6 +161,7 @@ export const ru: PartialMessageCatalog = {
   'settings.language.polish': 'Польский',
   'settings.language.irish': 'Ирландский',
   'settings.language.russian': 'Русский',
+  'settings.language.italian': 'Итальянский',
   'settings.language.help':
     'Дополнительные языки появляются здесь по мере появления переводов. Непереведённые строки отображаются на английском.',
 
