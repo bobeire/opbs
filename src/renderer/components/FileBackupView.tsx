@@ -119,6 +119,14 @@ function FileBackupView() {
     return repo.trim();
   };
 
+  const setRepoAndReset = (value: string): void => {
+    setRepo(value);
+    // Versions belong to one repository: never show the old list under a new
+    // path, and never let a restore act on a version from another repo.
+    setSnapshots([]);
+    setSnapshotId('');
+  };
+
   const requireSnapshot = (): string => {
     if (!snapshotId.trim()) throw new Error(t('fileBackup.error.chooseVersion'));
     return snapshotId.trim();
@@ -159,8 +167,12 @@ function FileBackupView() {
         };
         const picked = await window.electronAPI.selectDirectory({ title: titles[kind] });
         if (!picked) return;
-        if (kind === 'repo') setRepo(picked);
-        else if (kind === 'source-dir') setSources((prev) => (prev.includes(picked) ? prev : [...prev, picked]));
+        if (kind === 'repo') {
+          setRepoAndReset(picked);
+          // Validate the choice immediately: the versions list is the cheapest
+          // check and its error says exactly why the folder cannot be used.
+          await perform('list', () => refreshVersions(false));
+        } else if (kind === 'source-dir') setSources((prev) => (prev.includes(picked) ? prev : [...prev, picked]));
         else if (kind === 'restore') setRestoreTarget(picked);
         else setMirrorTarget(picked);
       }
@@ -372,7 +384,7 @@ function FileBackupView() {
             <input
               type="text"
               value={repo}
-              onChange={(event) => setRepo(event.target.value)}
+              onChange={(event) => setRepoAndReset(event.target.value)}
               placeholder="D:\\OPBS-REPO"
               aria-label={t('fileBackup.repo.folderAria')}
             />
