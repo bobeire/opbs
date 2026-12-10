@@ -13,11 +13,12 @@ import { fr } from './catalog.fr';
 import { pt } from './catalog.pt';
 import { ja } from './catalog.ja';
 import { pl } from './catalog.pl';
+import { ga } from './catalog.ga';
 
-export type LanguageCode = 'en' | 'de' | 'es' | 'zh' | 'fr' | 'pt' | 'ja' | 'pl';
+export type LanguageCode = 'en' | 'de' | 'es' | 'zh' | 'fr' | 'pt' | 'ja' | 'pl' | 'ga';
 export type AppLanguage = 'system' | LanguageCode;
 
-const SUPPORTED_LANGUAGES: readonly LanguageCode[] = ['en', 'de', 'es', 'zh', 'fr', 'pt', 'ja', 'pl'];
+const SUPPORTED_LANGUAGES: readonly LanguageCode[] = ['en', 'de', 'es', 'zh', 'fr', 'pt', 'ja', 'pl', 'ga'];
 
 const catalogs: Record<LanguageCode, Partial<Record<MessageKey, string>>> = {
   en,
@@ -27,7 +28,8 @@ const catalogs: Record<LanguageCode, Partial<Record<MessageKey, string>>> = {
   fr,
   pt,
   ja,
-  pl
+  pl,
+  ga
 };
 
 /** Unknown or malformed values fall back to following the OS. */

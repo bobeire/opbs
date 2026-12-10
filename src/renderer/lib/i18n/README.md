@@ -1,8 +1,8 @@
 # i18n
 
 English is the source catalog and the fallback for every language. German,
-Spanish, Simplified Chinese, French, Portuguese (Brazil) and Japanese are
-complete and Polish is in progress; untranslated keys stay English.
+Spanish, Simplified Chinese, French, Portuguese (Brazil), Japanese and Polish
+are complete and Irish is in progress; untranslated keys stay English.
 
 ## Files
 

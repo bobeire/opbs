@@ -158,6 +158,7 @@ export const pl: PartialMessageCatalog = {
   'settings.language.portuguese': 'Portugalski (Brazylia)',
   'settings.language.japanese': 'Japoński',
   'settings.language.polish': 'Polski',
+  'settings.language.irish': 'Irlandzki',
   'settings.language.help':
     'Dodatkowe języki pojawiają się tutaj, gdy dostępne są tłumaczenia. Wszystko, co nie zostało przetłumaczone, jest wyświetlane po angielsku.',
 

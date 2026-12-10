@@ -41,6 +41,7 @@ describe('language preference', () => {
     expect(normalizeLanguage('pt')).toBe('pt');
     expect(normalizeLanguage('ja')).toBe('ja');
     expect(normalizeLanguage('pl')).toBe('pl');
+    expect(normalizeLanguage('ga')).toBe('ga');
     expect(normalizeLanguage('ko')).toBe('system');
     expect(normalizeLanguage(undefined)).toBe('system');
   });
@@ -54,6 +55,7 @@ describe('language preference', () => {
     expect(resolveLanguage('system', ['pt-BR'])).toBe('pt');
     expect(resolveLanguage('system', ['ja-JP'])).toBe('ja');
     expect(resolveLanguage('system', ['pl-PL'])).toBe('pl');
+    expect(resolveLanguage('system', ['ga-IE'])).toBe('ga');
     expect(resolveLanguage('en', [])).toBe('en');
   });
 
@@ -70,5 +72,6 @@ describe('language preference', () => {
     await expect(loadCatalog('pt')).resolves.toEqual(expect.any(Object));
     await expect(loadCatalog('ja')).resolves.toEqual(expect.any(Object));
     await expect(loadCatalog('pl')).resolves.toEqual(expect.any(Object));
+    await expect(loadCatalog('ga')).resolves.toEqual(expect.any(Object));
   });
 });

@@ -102,6 +102,7 @@ describe('main-process language preference', () => {
     expect(normalizeLanguage('pt')).toBe('pt');
     expect(normalizeLanguage('ja')).toBe('ja');
     expect(normalizeLanguage('pl')).toBe('pl');
+    expect(normalizeLanguage('ga')).toBe('ga');
     expect(normalizeLanguage('ko')).toBe('system');
     expect(normalizeLanguage(undefined)).toBe('system');
   });
@@ -115,6 +116,7 @@ describe('main-process language preference', () => {
     expect(resolveLanguage('system', ['pt-BR'])).toBe('pt');
     expect(resolveLanguage('system', ['ja-JP'])).toBe('ja');
     expect(resolveLanguage('system', ['pl-PL'])).toBe('pl');
+    expect(resolveLanguage('system', ['ga-IE'])).toBe('ga');
     expect(resolveLanguage('en', [])).toBe('en');
   });
 
@@ -165,6 +167,13 @@ describe('main-process language preference', () => {
     expect(setMainLanguage('pl', [])).toBe('pl');
     expect(t('main.menu.file')).toBe('Plik');
     expect(t('main.about.version', { version: '1.9.0' })).toBe('Wersja 1.9.0');
+    setMainLanguage('en', []);
+  });
+
+  it('translates the main-process catalog into Irish', () => {
+    expect(setMainLanguage('ga', [])).toBe('ga');
+    expect(t('main.menu.file')).toBe('Comhad');
+    expect(t('main.about.version', { version: '1.10.0' })).toBe('Leagan 1.10.0');
     setMainLanguage('en', []);
   });
 
