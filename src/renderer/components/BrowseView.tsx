@@ -273,10 +273,23 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
       setNodes(list);
       setCwd(relPath);
     } catch (e: unknown) {
+      // Never leave the previous partition's (or folder's) contents on screen
+      // under a new selection: it reads as if that partition had them.
+      setNodes([]);
+      setCwd('');
       setError(e instanceof Error ? e.message : t('browse.error.listFailed'));
     } finally {
       setLoading(false);
     }
+  };
+
+  /** Switch partition, clearing the old listing before anything is read. */
+  const selectPartition = (index: number): void => {
+    if (index === partitionIndex) return;
+    setNodes([]);
+    setCwd('');
+    setError('');
+    setPartitionIndex(index);
   };
 
   const joinPath = (base: string, name: string): string => {
@@ -494,7 +507,7 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
             <label>{t('browse.partitionLabel')}</label>
             <select
               value={partitionIndex ?? ''}
-              onChange={(e) => setPartitionIndex(parseInt(e.target.value))}
+              onChange={(e) => selectPartition(parseInt(e.target.value))}
             >
               {info.partitions.map((p) => (
                 <option

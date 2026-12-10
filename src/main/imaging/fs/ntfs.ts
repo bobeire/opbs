@@ -544,12 +544,14 @@ export function readFileRecords(reader: PartitionReader, layout: NtfsLayout): Nt
   // $MFT's own FILE record (record 0) lives at a fixed location. If it is
   // corrupt, fall back to $MFTMirr (a mirror of the first MFT records).
   let mftFile: NtfsFile;
+  let usedMirror = false;
   try {
     mftFile = parseFileRecord(
       reader.read(layout.mftStartCluster * layout.clusterSize, layout.fileRecordSize),
       0
     );
   } catch {
+    usedMirror = true;
     mftFile = parseFileRecord(
       reader.read(layout.mftMirrStartCluster * layout.clusterSize, layout.fileRecordSize),
       0
@@ -610,7 +612,11 @@ export function readFileRecords(reader: PartitionReader, layout: NtfsLayout): Nt
   if (records.length === 0 && recordCount > 0) {
     logger.warn(
       `readFileRecords: loaded 0 of ${recordCount} MFT records ` +
-        `(read failure: ${firstFailure || 'none'}; parse failure: ${firstParseFailure || 'none'})`
+        `(read failure: ${firstFailure || 'none'}; parse failure: ${firstParseFailure || 'none'}). ` +
+        `MFT at cluster ${layout.mftStartCluster}` +
+        `${usedMirror ? ` (mirror ${layout.mftMirrStartCluster} used)` : ''}, ` +
+        `size ${mftFile.size}, ${mftFile.dataRuns.length} data run(s)` +
+        `${mftFile.dataRuns[0] ? `, first run LCN ${mftFile.dataRuns[0].startLcn}` : ''}`
     );
   } else if (parseFailures > 0) {
     logger.warn(
