@@ -1,9 +1,23 @@
-import { test, expect } from 'vitest';
+import { test, expect, afterAll } from 'vitest';
 import { _electron as electron, type ElectronApplication, type Page } from 'playwright';
 import * as path from 'path';
 import * as fs from 'fs';
+import * as os from 'os';
 
 const APP_ROOT = path.resolve(__dirname, '../..');
+
+// A throwaway profile for the launched app: the test must neither collide with
+// a running OPBS (the single-instance lock lives in %APPDATA%\opbs) nor touch
+// the user's real settings and logs.
+let guiUserDataDir: string | undefined;
+afterAll(() => {
+  if (!guiUserDataDir) return;
+  try {
+    fs.rmSync(guiUserDataDir, { recursive: true, force: true });
+  } catch {
+    /* best-effort */
+  }
+});
 
 interface NavTarget {
   label: RegExp;
@@ -193,10 +207,24 @@ test(
     );
 
     console.log('[gui-click] launching electron…');
+    guiUserDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opbs-gui-'));
+    // Advanced keeps every sidebar view visible; the rest keeps first-run
+    // prompts and system changes out of the test.
+    fs.writeFileSync(
+      path.join(guiUserDataDir, 'settings.json'),
+      JSON.stringify({
+        interfaceMode: 'advanced',
+        adkPromptDisabled: true,
+        checkForUpdatesOnStartup: false,
+        fileAssociations: false
+      }),
+      'utf-8'
+    );
     const app: ElectronApplication = await electron.launch(
     {
     args: [
       APP_ROOT,
+      `--user-data-dir=${guiUserDataDir}`,
       // Runner display stack crash loop (death certificate, 842275d): the
       // GPU process dies with 0xC0000005 every ~4s until Chromium logs
       // "GPU process isn't usable. Goodbye." and the whole app exits —
