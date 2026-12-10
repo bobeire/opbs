@@ -1,6 +1,7 @@
 import { createHash } from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { logger } from '../../utils/logger';
 import { PartitionReader } from '../image-browse';
 import { decompressBlock, COMPRESSION_ZSTD } from '../image-format';
 import { decompressQuickLz, parseQuickLzFrame } from './quicklz';
@@ -176,6 +177,24 @@ export class MacriumPartitionReader implements PartitionReader {
   /** Decompressed blocks keyed by index, in least-recently-used order. */
   private readonly cache = new Map<number, Buffer>();
   private cacheBytes = 0;
+  /** Whether a zero-filled block has already been reported. */
+  private zeroFillWarned = false;
+
+  /**
+   * A block that the index does not map (or that could not be decoded) reads
+   * as zeros. Log the first one so a field report can tell an unallocated
+   * region from a decode failure instead of just seeing an empty filesystem.
+   */
+  private zeroFill(idx: number, length: number, reason: string): Buffer {
+    if (!this.zeroFillWarned) {
+      this.zeroFillWarned = true;
+      logger.warn(
+        `Macrium block ${idx} in ${this.info.imagePath}: ${reason} - returning zeros ` +
+          `(further zero-filled blocks are not logged)`
+      );
+    }
+    return Buffer.alloc(length);
+  }
 
   constructor(
     private readonly info: MacriumImageInfo,
@@ -373,7 +392,7 @@ export class MacriumPartitionReader implements PartitionReader {
             raw = undefined;
           }
         } else {
-          return Buffer.alloc(expected);
+          return this.zeroFill(idx, expected, 'block is unallocated in the image index');
         }
       } else {
         expectedMd5 = el.md5;
@@ -391,7 +410,7 @@ export class MacriumPartitionReader implements PartitionReader {
     }
 
     if (!raw) {
-      return Buffer.alloc(expected);
+      return this.zeroFill(idx, expected, 'block could not be decoded');
     }
     if (expectedMd5) {
       const digest = createHash('md5').update(raw).digest();
