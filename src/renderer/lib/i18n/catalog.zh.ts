@@ -157,6 +157,7 @@ export const zh: PartialMessageCatalog = {
   'settings.language.japanese': '日语',
   'settings.language.polish': '波兰语',
   'settings.language.irish': '爱尔兰语',
+  'settings.language.russian': '俄语',
   'settings.language.help': '有可用翻译时会在此显示其他语言。未翻译的内容会回退为英语。',
 
   'settings.common.browse': '浏览',

@@ -103,6 +103,7 @@ describe('main-process language preference', () => {
     expect(normalizeLanguage('ja')).toBe('ja');
     expect(normalizeLanguage('pl')).toBe('pl');
     expect(normalizeLanguage('ga')).toBe('ga');
+    expect(normalizeLanguage('ru')).toBe('ru');
     expect(normalizeLanguage('ko')).toBe('system');
     expect(normalizeLanguage(undefined)).toBe('system');
   });
@@ -117,6 +118,7 @@ describe('main-process language preference', () => {
     expect(resolveLanguage('system', ['ja-JP'])).toBe('ja');
     expect(resolveLanguage('system', ['pl-PL'])).toBe('pl');
     expect(resolveLanguage('system', ['ga-IE'])).toBe('ga');
+    expect(resolveLanguage('system', ['ru-RU'])).toBe('ru');
     expect(resolveLanguage('en', [])).toBe('en');
   });
 
@@ -174,6 +176,13 @@ describe('main-process language preference', () => {
     expect(setMainLanguage('ga', [])).toBe('ga');
     expect(t('main.menu.file')).toBe('Comhad');
     expect(t('main.about.version', { version: '1.10.0' })).toBe('Leagan 1.10.0');
+    setMainLanguage('en', []);
+  });
+
+  it('translates the main-process catalog into Russian', () => {
+    expect(setMainLanguage('ru', [])).toBe('ru');
+    expect(t('main.menu.file')).toBe('Файл');
+    expect(t('main.about.version', { version: '1.11.0' })).toBe('Версия 1.11.0');
     setMainLanguage('en', []);
   });
 

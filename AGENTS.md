@@ -73,13 +73,12 @@ see exactly what will be committed.
   `rootDir` to `src/main`, so the main process cannot import the renderer
   catalog — keep the two catalogs separate.
 - `AppLanguage` is
-  `'system' | 'en' | 'de' | 'es' | 'zh' | 'fr' | 'pt' | 'ja' | 'pl' | 'ga'`,
-  default `'system'`. English is the base catalog; German, Spanish,
-  Simplified Chinese, French, Portuguese (Brazil), Japanese and Polish are
-  complete and Irish is in progress (`catalog.<code>.ts` in both processes),
-  and a missing key falls back to English. `setMainLanguage()` applies the
-  saved preference at startup and on settings changes; changing it rebuilds
-  the native menu via `buildAppMenu()`.
+  `'system' | 'en' | 'de' | 'es' | 'zh' | 'fr' | 'pt' | 'ja' | 'pl' | 'ga' | 'ru'`,
+  default `'system'`. English is the base catalog; all other registered
+  languages are translated (`catalog.<code>.ts` in both processes), and a
+  missing key falls back to English. `setMainLanguage()` applies the saved
+  preference at startup and on settings changes; changing it rebuilds the
+  native menu via `buildAppMenu()`.
 - Preserve special glyphs byte-for-byte: `“ ”`, `—`, `–`, `·`, `…`, `→`, and
   leading-space continuation fragments.
 - Exempt literals: product names, paths, protocols, CLI/env/code tokens, file

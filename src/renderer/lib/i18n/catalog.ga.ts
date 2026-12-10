@@ -162,6 +162,7 @@ export const ga: PartialMessageCatalog = {
   'settings.language.japanese': 'Seapáinis',
   'settings.language.polish': 'Polainnis',
   'settings.language.irish': 'Gaeilge',
+  'settings.language.russian': 'Rúisis',
   'settings.language.help':
     'Taispeántar teangacha breise anseo nuair a bhíonn aistriúcháin ar fáil. Taispeántar aon rud nach bhfuil aistrithe i mBéarla.',
 

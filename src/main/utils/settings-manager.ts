@@ -77,7 +77,7 @@ export interface AppSettings {
   interfaceMode: 'advanced' | 'standard';
   /** UI language. `'system'` follows the OS; English is the only shipped
    *  language today and is also the fallback for every other locale. */
-  language: 'system' | 'en' | 'de' | 'es' | 'zh' | 'fr' | 'pt' | 'ja' | 'pl' | 'ga';
+  language: 'system' | 'en' | 'de' | 'es' | 'zh' | 'fr' | 'pt' | 'ja' | 'pl' | 'ga' | 'ru';
   /** Opt-in CPU priority for disk backup/restore/clone/drill jobs. Applies to
    *  the elevated helper (and its worker threads); default is normal. */
   jobPriority: JobPriority;
@@ -295,7 +295,8 @@ export function normalizeLanguage(value: unknown): AppSettings['language'] {
     value === 'pt' ||
     value === 'ja' ||
     value === 'pl' ||
-    value === 'ga'
+    value === 'ga' ||
+    value === 'ru'
     ? value
     : 'system';
 }

@@ -77,6 +77,7 @@ export const en = {
   'settings.language.japanese': 'Japanese',
   'settings.language.polish': 'Polish',
   'settings.language.irish': 'Irish',
+  'settings.language.russian': 'Russian',
   'settings.language.help':
     'Additional languages appear here when translations are available. Anything not translated falls back to English.',
 

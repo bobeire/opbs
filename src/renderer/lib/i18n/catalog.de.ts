@@ -160,6 +160,7 @@ export const de: PartialMessageCatalog = {
   'settings.language.japanese': 'Japanisch',
   'settings.language.polish': 'Polnisch',
   'settings.language.irish': 'Irisch',
+  'settings.language.russian': 'Russisch',
   'settings.language.help':
     'Weitere Sprachen erscheinen hier, sobald Übersetzungen verfügbar sind. Nicht Übersetztes wird auf Englisch angezeigt.',
 
