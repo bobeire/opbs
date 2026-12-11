@@ -139,7 +139,7 @@ describe('settings persistence', () => {
     expect(manager.getSettings().language).toBe('en');
 
     // A malformed update from IPC normalizes back to following the OS.
-    manager.updateSettings({ language: 'fr' as never });
+    manager.updateSettings({ language: 'xx' as never });
     expect(manager.getSettings().language).toBe('system');
   });
 });
