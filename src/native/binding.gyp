@@ -48,6 +48,14 @@
       },
       "conditions": [
         [
+          "OS!='win'",
+          {
+            "cflags_cc": [
+              "-fexceptions"
+            ]
+          }
+        ],
+        [
           "OS=='win'",
           {
             "sources": [
