@@ -21,6 +21,7 @@ import {
   type VerifyResult
 } from '../imaging/repository';
 import { verifyWithAnchor, writeRepositoryAnchor, type VerifyWithAnchorResult } from '../imaging/repo-anchor';
+import { buildRepoAudit, renderRepoAudit } from '../imaging/repo-audit';
 import { verifyFileSnapshots } from '../files/verify';
 import { openRepoSession, isS3RepoTarget, type RepoSession } from '../imaging/repo-s3';
 import type { S3Config } from '../utils/s3';
@@ -189,6 +190,30 @@ async function runRepoAction(
           }
         }
         return 0;
+      }
+
+      case 'audit': {
+        if (!isRepository(dir)) {
+          console.error(`Not an OPBS repository (run 'repo init ${dir}')`);
+          return 1;
+        }
+        const anchorTarget = flagValue(ctx.argv, '--anchor');
+        const report = await buildRepoAudit(dir, {
+          ...keyOpts(ctx.argv),
+          ...(anchorTarget ? { anchorTarget } : {})
+        });
+        const jsonOutPath = flagValue(ctx.argv, '--json-out');
+        if (jsonOutPath) {
+          fs.writeFileSync(jsonOutPath, JSON.stringify(report, null, 2), 'utf-8');
+        }
+        if (ctx.opts.json) {
+          console.log(JSON.stringify(report, null, 2));
+        } else if (jsonOutPath) {
+          console.log(`Audit report written: ${jsonOutPath}`);
+        } else {
+          console.log(renderRepoAudit(report));
+        }
+        return report.verdict === 'failed' ? 1 : 0;
       }
 
       case 'verify': {

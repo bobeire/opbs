@@ -309,6 +309,10 @@ Commands:
                                          adds S3 Object Lock retention equal to the journal
                                          lock, so the WORM copy outlives the backup machine.
   repo list <dir> [--json]               List repository images with lock/unlock/expiry state.
+  repo audit <dir> [--json] [--json-out F] [--anchor t]
+                                         Read-only audit report: header, journal chain and
+                                         signatures, image lock state and file presence,
+                                         orphans, optional anchor. Exits 1 when failed.
   repo verify <dir> [--fast] [--anchor t] Verify journal chain + signatures and re-hash every
                                          image (catches tampering, truncation, silent
                                          encryption). --fast checks sizes only. --anchor
