@@ -54,6 +54,7 @@
     "esbuild": "^0.28.2",
     "eslint": "^10.10.0",
     "eslint-plugin-react-hooks": "^7.1.1",
+    "node-addon-api": "^8.9.2",
     "node-gyp": "^12.4.0",
     "playwright": "^1.63.0",
     "react": "^18.2.0",
