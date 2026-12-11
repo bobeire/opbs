@@ -1378,6 +1378,8 @@ export const pt: PartialMessageCatalog = {
   'repositories.action.verifying': 'Verificando…',
   'repositories.action.verifyFull': 'Verificar (completo)',
   'repositories.action.verifyFast': 'Verificar (rápido)',
+  'repositories.action.exportAudit': 'Exportar auditoria…',
+  'repositories.notice.auditSaved': 'Relatório de auditoria salvo em {path}.',
   'repositories.action.pruning': 'Limpando…',
   'repositories.action.confirmPrune': 'Confirmar — limpar {count} imagem(ns)',
   'repositories.action.prune': 'Limpar…',

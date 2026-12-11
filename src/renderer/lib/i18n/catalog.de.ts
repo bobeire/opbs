@@ -1441,6 +1441,8 @@ export const de: PartialMessageCatalog = {
   'repositories.action.verifying': 'Wird überprüft…',
   'repositories.action.verifyFull': 'Überprüfen (vollständig)',
   'repositories.action.verifyFast': 'Überprüfen (schnell)',
+  'repositories.action.exportAudit': 'Prüfbericht exportieren…',
+  'repositories.notice.auditSaved': 'Prüfbericht gespeichert unter {path}.',
   'repositories.action.pruning': 'Wird bereinigt…',
   'repositories.action.confirmPrune': 'Bestätigen – {count} Image(s) bereinigen',
   'repositories.action.prune': 'Bereinigen…',

@@ -1370,6 +1370,8 @@ export const ga: PartialMessageCatalog = {
   'repositories.action.verifying': 'Ag fíorú…',
   'repositories.action.verifyFull': 'Fíoraigh (iomlán)',
   'repositories.action.verifyFast': 'Fíoraigh (tapa)',
+  'repositories.action.exportAudit': 'Easpórtáil iniúchadh…',
+  'repositories.notice.auditSaved': 'Sábháladh tuarascáil iniúchta i {path}.',
   'repositories.action.pruning': 'Ag glanadh…',
   'repositories.action.confirmPrune': 'Deimhnigh — glan {count} íomhá',
   'repositories.action.prune': 'Glan…',

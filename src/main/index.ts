@@ -2671,6 +2671,32 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
     }
   });
 
+  ipcMain.handle(
+    'repo-audit',
+    async (_, options: { dir: string; passphrase?: string; anchorTarget?: string }) => {
+      try {
+        const { buildRepoAudit, renderRepoAudit } = await import('./imaging/repo-audit');
+        const { openRepoSession } = await import('./imaging/repo-s3');
+        const session = await openRepoSession(options.dir, {
+          s3Profile: s3ProfileFromSettings() ?? undefined
+        });
+        const report = await buildRepoAudit(session.dir, {
+          ...(options.passphrase ? { passphrase: options.passphrase } : {}),
+          ...(options.anchorTarget
+            ? {
+                anchorTarget: options.anchorTarget,
+                s3Profile: s3ProfileFromSettings() ?? undefined,
+                sftpProfile: sftpProfileFromSettings() ?? undefined
+              }
+            : {})
+        });
+        return { ok: true, report, text: renderRepoAudit(report) };
+      } catch (error) {
+        return { ok: false, error: error instanceof Error ? error.message : String(error) };
+      }
+    }
+  );
+
   ipcMain.handle('repo-anchor', async (_event, options: { dir: string; target: string }) => {
     try {
       const { writeRepositoryAnchor } = await import('./imaging/repo-anchor');

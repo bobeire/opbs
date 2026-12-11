@@ -570,6 +570,11 @@ declare global {
         passphrase?: string;
         anchorTarget?: string;
       }) => Promise<RepoVerifyResult>;
+      repoAudit: (options: {
+        dir: string;
+        passphrase?: string;
+        anchorTarget?: string;
+      }) => Promise<{ ok: boolean; text?: string; report?: unknown; error?: string }>;
       repoAnchor: (options: { dir: string; target: string }) => Promise<RepoAnchorResult>;
       repoPrune: (options: { dir: string; dryRun?: boolean; passphrase?: string }) => Promise<RepoPruneResult>;
       repoUnlock: (options: { dir: string; target: string; passphrase?: string }) => Promise<RepoActionResult>;

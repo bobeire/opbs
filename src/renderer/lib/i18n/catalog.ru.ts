@@ -1367,6 +1367,8 @@ export const ru: PartialMessageCatalog = {
   'repositories.action.verifying': 'Проверка…',
   'repositories.action.verifyFull': 'Проверить (полностью)',
   'repositories.action.verifyFast': 'Проверить (быстро)',
+  'repositories.action.exportAudit': 'Экспорт аудита…',
+  'repositories.notice.auditSaved': 'Отчёт аудита сохранён в {path}.',
   'repositories.action.pruning': 'Очистка…',
   'repositories.action.confirmPrune': 'Подтвердите — очистить образов: {count}',
   'repositories.action.prune': 'Очистить…',

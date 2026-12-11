@@ -1328,6 +1328,8 @@ export const zh: PartialMessageCatalog = {
   'repositories.action.verifying': '正在校验…',
   'repositories.action.verifyFull': '校验（完整）',
   'repositories.action.verifyFast': '校验（快速）',
+  'repositories.action.exportAudit': '导出审计报告…',
+  'repositories.notice.auditSaved': '审计报告已保存到 {path}。',
   'repositories.action.pruning': '正在清理…',
   'repositories.action.confirmPrune': '确认 — 清理 {count} 个镜像',
   'repositories.action.prune': '清理…',

@@ -315,6 +315,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('repo-init', options),
   repoVerify: (options: { dir: string; fast?: boolean; passphrase?: string; anchorTarget?: string }) =>
     ipcRenderer.invoke('repo-verify', options),
+  repoAudit: (options: { dir: string; passphrase?: string; anchorTarget?: string }) =>
+    ipcRenderer.invoke('repo-audit', options),
   repoAnchor: (options: { dir: string; target: string }) => ipcRenderer.invoke('repo-anchor', options),
   repoPrune: (options: { dir: string; dryRun?: boolean; passphrase?: string }) =>
     ipcRenderer.invoke('repo-prune', options),

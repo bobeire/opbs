@@ -1354,6 +1354,8 @@ export const en = {
   'repositories.action.verifying': 'Verifying…',
   'repositories.action.verifyFull': 'Verify (full)',
   'repositories.action.verifyFast': 'Verify (fast)',
+  'repositories.action.exportAudit': 'Export audit…',
+  'repositories.notice.auditSaved': 'Audit report saved to {path}.',
   'repositories.action.pruning': 'Pruning…',
   'repositories.action.confirmPrune': 'Confirm — prune {count} image(s)',
   'repositories.action.prune': 'Prune…',

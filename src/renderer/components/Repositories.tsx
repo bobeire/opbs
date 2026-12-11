@@ -195,6 +195,36 @@ function Repositories() {
     }
   };
 
+  const runAuditExport = async (): Promise<void> => {
+    if (!dir.trim()) return;
+    setBusy('verify');
+    setError('');
+    setNotice('');
+    try {
+      const res = await window.electronAPI.repoAudit({
+        dir,
+        passphrase: passphrase || undefined,
+        anchorTarget: anchorTarget.trim() || undefined
+      });
+      if (!res.ok || !res.text) {
+        fail(res.error ?? t('repositories.error.openFailed'));
+        return;
+      }
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      const target = await window.electronAPI.selectSaveFile({
+        name: `opbs-repository-audit-${stamp}.txt`,
+        filters: [{ name: 'Text', extensions: ['txt'] }]
+      });
+      if (!target) return;
+      await window.electronAPI.saveTextFile(target, res.text);
+      setNotice(t('repositories.notice.auditSaved', { path: target }));
+    } catch (caught) {
+      fail(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const runAnchor = async () => {
     const target = anchorTarget.trim();
     if (!dir || !target) return;
@@ -502,6 +532,9 @@ function Repositories() {
               </button>
               <button disabled={busy !== null} onClick={() => void runVerify(true)}>
                 {t('repositories.action.verifyFast')}
+              </button>
+              <button disabled={busy !== null || !dir} onClick={() => void runAuditExport()}>
+                {t('repositories.action.exportAudit')}
               </button>
               <button
                 className={confirmPrune ? 'btn-danger' : 'btn-secondary'}

@@ -1366,6 +1366,8 @@ export const ja: PartialMessageCatalog = {
   'repositories.action.verifying': '検証中…',
   'repositories.action.verifyFull': '検証（完全）',
   'repositories.action.verifyFast': '検証（高速）',
+  'repositories.action.exportAudit': '監査レポートをエクスポート…',
+  'repositories.notice.auditSaved': '監査レポートを {path} に保存しました。',
   'repositories.action.pruning': '整理中…',
   'repositories.action.confirmPrune': '確認 — {count} 件のイメージを整理',
   'repositories.action.prune': '整理…',
