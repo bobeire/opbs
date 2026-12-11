@@ -5,13 +5,6 @@
       "sources": [
         "src/addon.cpp",
         "src/zstd.cpp",
-        "src/partition_table.cpp",
-        "src/vss_manager.cpp",
-        "src/disk_reader.cpp",
-        "src/backup_format.cpp",
-        "src/winfsp_mount.cpp",
-        "src/efs.cpp",
-        "src/virtual_disk.cpp",
         "vendor/zstd/common/entropy_common.c",
         "vendor/zstd/common/error_private.c",
         "vendor/zstd/common/fse_decompress.c",
@@ -40,17 +33,8 @@
       ],
       "include_dirs": [
         "<!@(node -p \"require('node-addon-api').include\")",
-        "vendor/winfsp",
         "vendor/zstd",
         "vendor/zstd/common"
-      ],
-      "libraries": [
-        "-lole32",
-        "-loleaut32",
-        "-luuid",
-        "-ladvapi32",
-        "-lcrypt32",
-        "-lncrypt"
       ],
       "msvs_settings": {
         "VCCLCompilerTool": {
@@ -62,29 +46,41 @@
           "GenerateDebugInformation": "true"
         }
       },
-"conditions": [
-            [
-              "OS=='win'",
-              {
-                "libraries": [
-                  "-lole32",
-                  "-loleaut32",
-                  "-luuid",
-                  "-ladvapi32",
-                  "-lcrypt32",
-                  "-lncrypt",
-                  "-lBcrypt",
-                  "-lrpcrt4",
-                  "-lsetupapi",
-                  "-lvssapi",
-                  "-ldbghelp",
-                  "-lshell32",
-                  "-luser32",
-                  "-lVirtdisk"
-                ]
-              }
+      "conditions": [
+        [
+          "OS=='win'",
+          {
+            "sources": [
+              "src/partition_table.cpp",
+              "src/vss_manager.cpp",
+              "src/disk_reader.cpp",
+              "src/backup_format.cpp",
+              "src/winfsp_mount.cpp",
+              "src/efs.cpp",
+              "src/virtual_disk.cpp"
+            ],
+            "include_dirs": [
+              "vendor/winfsp"
+            ],
+            "libraries": [
+              "-lole32",
+              "-loleaut32",
+              "-luuid",
+              "-ladvapi32",
+              "-lcrypt32",
+              "-lncrypt",
+              "-lBcrypt",
+              "-lrpcrt4",
+              "-lsetupapi",
+              "-lvssapi",
+              "-ldbghelp",
+              "-lshell32",
+              "-luser32",
+              "-lVirtdisk"
             ]
-          ]
+          }
+        ]
+      ]
     }
   ]
 }

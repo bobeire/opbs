@@ -1,5 +1,9 @@
 #include <napi.h>
 
+// The disk, VSS, WinFsp, EFS and virtual-disk bindings are Win32-only. The
+// portable codec bindings build everywhere: a Linux build currently exposes
+// zstd only (see the Linux support plan).
+#ifdef _WIN32
 #include "disk_reader.h"
 #include "vss_manager.h"
 #include "backup_format.h"
@@ -8,6 +12,11 @@
 void RegisterWinFspMount(Napi::Env env, Napi::Object exports);
 void RegisterVirtualDisk(Napi::Env env, Napi::Object exports);
 void RegisterEfs(Napi::Env env, Napi::Object exports);
+#endif
+
+Napi::Object RegisterZstd(Napi::Env env, Napi::Object exports);
+
+#ifdef _WIN32
 
 // Disk enumeration wrapper
 Napi::Value GetDisks(const Napi::CallbackInfo& info) {
@@ -462,8 +471,11 @@ Napi::Value WriteBlocksAsync(const Napi::CallbackInfo& info) {
     return promise;
 }
 
+#endif  // _WIN32
+
 Napi::Object Init(Napi::Env env, Napi::Object exports) {
     RegisterZstd(env, exports);
+#ifdef _WIN32
     RegisterPartitionTable(env, exports);
     RegisterWinFspMount(env, exports);
     RegisterVirtualDisk(env, exports);
@@ -488,6 +500,7 @@ Napi::Object Init(Napi::Env env, Napi::Object exports) {
     exports.Set("writeBlocksAsync", Napi::Function::New(env, WriteBlocksAsync));
     exports.Set("openImageForWrite", Napi::Function::New(env, OpenImageForWrite));
     exports.Set("closeAllHandles", Napi::Function::New(env, CloseAllHandles));
+#endif  // _WIN32
     return exports;
 }
 

@@ -26,3 +26,21 @@ jobs:
       - run: npm run build
       - run: npx vitest run test/unit/i18n.test.ts test/unit/i18n-main.test.ts test/unit/i18n-german.test.ts test/unit/i18n-spanish.test.ts test/unit/i18n-chinese.test.ts test/unit/i18n-french.test.ts test/unit/i18n-portuguese.test.ts test/unit/i18n-japanese.test.ts test/unit/i18n-polish.test.ts test/unit/i18n-irish.test.ts test/unit/i18n-russian.test.ts test/unit/i18n-italian.test.ts
       - run: node scripts/check-i18n-keys.mjs
+
+  linux-native:
+    # Proves the portable part of the native addon and the TypeScript gates
+    # build off Windows. The Win32 bindings (disk, VSS, WinFsp, EFS, VHD) are
+    # compiled out there - see the Linux support plan.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build:native
+      - run: npx tsc --noEmit -p tsconfig.main.json
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: node scripts/check-i18n-keys.mjs
