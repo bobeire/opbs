@@ -52,6 +52,9 @@
           {
             "cflags_cc": [
               "-fexceptions"
+            ],
+            "defines": [
+              "ZSTD_DISABLE_ASM"
             ]
           }
         ],
