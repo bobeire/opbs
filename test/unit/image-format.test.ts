@@ -566,8 +566,11 @@ describe('image-format', () => {
     });
 
     it('builds a timestamped image path', () => {
-      const p = defaultImagePath('C:\\backups', 0, new Date('2026-09-07T10:15:30.000Z').getTime());
-      expect(p).toMatch(/^C:\\backups\\opbs-disk0-2026-09-07T10-15-30\.opbs$/);
+      const dir = path.join(os.tmpdir(), 'opbs-backups');
+      const p = defaultImagePath(dir, 0, new Date('2026-09-07T10:15:30.000Z').getTime());
+      // Compare with the platform's own join: on Linux a Windows-style
+      // literal would come back with mixed separators.
+      expect(p).toBe(path.join(dir, 'opbs-disk0-2026-09-07T10-15-30.opbs'));
       expect(DEFAULT_BLOCK_SIZE).toBe(1024 * 1024);
     });
   });
