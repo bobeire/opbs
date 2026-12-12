@@ -83,7 +83,7 @@ jobs:
           OPBS_PASSPHRASE=test-pass node -e "$CLI" files list --repo "$REPO"
           OPBS_PASSPHRASE=test-pass node -e "$CLI" files verify --repo "$REPO"
       - name: Image-file unit tests (no Win32 needed)
-        run: npx vitest run test/unit/image-format.test.ts test/unit/parity.test.ts test/unit/ntfs.test.ts test/unit/repo-audit.test.ts test/unit/mrimg-browse.test.ts test/unit/file-browse.test.ts test/unit/browse-session-cache.test.ts test/unit/extract-hooks.test.ts test/unit/extract-robustness.test.ts test/unit/disk-enumerator-linux.test.ts
+        run: npx vitest run test/unit/image-format.test.ts test/unit/parity.test.ts test/unit/ntfs.test.ts test/unit/repo-audit.test.ts test/unit/mrimg-browse.test.ts test/unit/file-browse.test.ts test/unit/browse-session-cache.test.ts test/unit/extract-hooks.test.ts test/unit/extract-robustness.test.ts test/unit/disk-enumerator-linux.test.ts test/unit/native-posix-io.test.ts
       - run: npx tsc --noEmit -p tsconfig.main.json
       - run: npx tsc --noEmit
       - run: npm run lint

@@ -16,6 +16,10 @@ void RegisterEfs(Napi::Env env, Napi::Object exports);
 
 Napi::Object RegisterZstd(Napi::Env env, Napi::Object exports);
 
+#ifndef _WIN32
+#include "posix_io.h"
+#endif
+
 #ifdef _WIN32
 
 // Disk enumeration wrapper
@@ -473,8 +477,56 @@ Napi::Value WriteBlocksAsync(const Napi::CallbackInfo& info) {
 
 #endif  // _WIN32
 
+#ifndef _WIN32
+// POSIX raw I/O: /dev/sdX and regular files are both just files there.
+Napi::Value ReadBlocksPosix(const Napi::CallbackInfo& info) {
+    Napi::Env env = info.Env();
+    std::string devicePath = info[0].As<Napi::String>().Utf8Value();
+    bool lossless = false;
+    const int64_t offset = info[1].As<Napi::BigInt>().Int64Value(&lossless);
+    const int64_t length = info[2].As<Napi::BigInt>().Int64Value(&lossless);
+    try {
+        auto data = PosixDisk::ReadBlocks(devicePath, static_cast<uint64_t>(offset), static_cast<uint64_t>(length));
+        return Napi::Buffer<char>::Copy(env, data.data(), data.size());
+    } catch (const std::exception& e) {
+        Napi::TypeError::New(env, e.what()).ThrowAsJavaScriptException();
+        return env.Null();
+    }
+}
+
+Napi::Value WriteBlocksPosix(const Napi::CallbackInfo& info) {
+    Napi::Env env = info.Env();
+    std::string devicePath = info[0].As<Napi::String>().Utf8Value();
+    uint64_t offset = 0;
+    if (info[1].IsBigInt()) {
+        bool lossless = false;
+        offset = info[1].As<Napi::BigInt>().Uint64Value(&lossless);
+    } else {
+        offset = static_cast<uint64_t>(info[1].As<Napi::Number>().Int64Value());
+    }
+    Napi::Buffer<char> bufferData = info[2].As<Napi::Buffer<char>>();
+    try {
+        const uint64_t written = PosixDisk::WriteBlocks(devicePath, offset, bufferData.Data(), bufferData.Length());
+        return Napi::Number::New(env, static_cast<double>(written));
+    } catch (const std::exception& e) {
+        Napi::TypeError::New(env, e.what()).ThrowAsJavaScriptException();
+        return env.Null();
+    }
+}
+
+Napi::Value CloseAllHandlesPosix(const Napi::CallbackInfo& info) {
+    PosixDisk::CloseAllHandles();
+    return info.Env().Undefined();
+}
+#endif  // !_WIN32
+
 Napi::Object Init(Napi::Env env, Napi::Object exports) {
     RegisterZstd(env, exports);
+#ifndef _WIN32
+    exports.Set("readBlocks", Napi::Function::New(env, ReadBlocksPosix));
+    exports.Set("writeBlocks", Napi::Function::New(env, WriteBlocksPosix));
+    exports.Set("closeAllHandles", Napi::Function::New(env, CloseAllHandlesPosix));
+#endif
 #ifdef _WIN32
     RegisterPartitionTable(env, exports);
     RegisterWinFspMount(env, exports);

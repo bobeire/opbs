@@ -50,6 +50,9 @@
         [
           "OS!='win'",
           {
+            "sources": [
+              "src/posix_io.cpp"
+            ],
             "cflags_cc": [
               "-fexceptions"
             ],
