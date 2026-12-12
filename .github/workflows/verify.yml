@@ -28,10 +28,9 @@ jobs:
       - run: node scripts/check-i18n-keys.mjs
 
   linux-gui:
-    # The GUI itself on Linux: Electron under a virtual display. Most IPC
-    # backends are still Win32-only, so the window does not open yet - this
-    # job is the probe for the GUI port and must not block the rest of CI.
-    continue-on-error: true
+    # The GUI itself on Linux: Electron under a virtual display. It starts and
+    # every view renders; Win32-only IPC backends (disk enumeration, VSS,
+    # mounts) return empty results instead of crashing.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
