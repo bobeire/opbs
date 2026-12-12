@@ -75,6 +75,9 @@ describe('parseLsblk', () => {
     });
     // 0-based ordinals, like the Windows enumerator.
     expect(disks[0].partitions.map((part) => part.partitionIndex)).toEqual([0, 1, 2]);
+    // Kernel device paths are kept for the raw I/O layer.
+    expect(disks[0].devicePath).toBe('/dev/nvme0n1');
+    expect(disks[0].partitions[1].devicePath).toBe('/dev/nvme0n1p2');
     expect(disks[0].partitions[0]).toMatchObject({
       diskIndex: 0,
       offset: 2048 * 512,

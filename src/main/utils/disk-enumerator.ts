@@ -166,6 +166,7 @@ export function parseLsblk(json: unknown): DiskInfo[] {
             offset: (child.start ?? 0) * 512,
             size: child.size ?? 0,
             type: 0,
+            devicePath: child.name,
             driveLetter: null,
             label: child.label ?? '',
             fsType: child.fstype ?? 'Unknown',
@@ -183,6 +184,7 @@ export function parseLsblk(json: unknown): DiskInfo[] {
       model: (node.model ?? '').trim() || node.name || 'Linux disk',
       size: node.size ?? 0,
       serial: (node.serial ?? '').trim(),
+      devicePath: node.name,
       partitions
     });
   }
@@ -209,6 +211,8 @@ export interface DiskInfo {
   model: string;
   size: number;
   serial: string;
+  /** Kernel device path (Linux, e.g. /dev/nvme0n1); absent on Windows. */
+  devicePath?: string;
   partitions: PartitionInfo[];
 }
 
@@ -218,6 +222,8 @@ export interface PartitionInfo {
   offset: number;
   size: number;
   type: number;
+  /** Kernel device path (Linux, e.g. /dev/nvme0n1p2); absent on Windows. */
+  devicePath?: string;
   driveLetter?: string | null;
   label?: string;
   fsType?: string;
@@ -335,6 +341,10 @@ export class DiskEnumerator {
    * Get the physical drive device path, e.g. "\\\\.\\PhysicalDrive0"
    */
   getPhysicalDrivePath(diskIndex: number): string {
+    if (process.platform !== 'win32') {
+      // POSIX devices are plain paths; lsblk already named them.
+      return this.linuxSnapshot?.find((disk) => disk.index === diskIndex)?.devicePath ?? '';
+    }
     try {
       return this.native.getPhysicalDrivePath(diskIndex) as string;
     } catch (error) {
@@ -348,6 +358,11 @@ export class DiskEnumerator {
    * partition starting at the given offset on the given disk, or null.
    */
   getVolumePath(diskIndex: number, partitionOffset: number): string | null {
+    if (process.platform !== 'win32') {
+      const disk = this.linuxSnapshot?.find((entry) => entry.index === diskIndex);
+      const partition = disk?.partitions.find((part) => part.offset === partitionOffset);
+      return partition?.devicePath ?? null;
+    }
     try {
       const path = this.native.getVolumePath(diskIndex, partitionOffset) as string;
       return path ? path : null;
