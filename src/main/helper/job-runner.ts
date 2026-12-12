@@ -2237,6 +2237,14 @@ export async function runRestoreJob(
       closeImageFds();
       if (native.lockAndDismountVolume && native.getVolumePath) {
         for (const target of job.targets) {
+          // A file target (restore into a disk-image file) has no volume to lock.
+          if (target.diskDevicePath) {
+            try {
+              if (fs.statSync(target.diskDevicePath).isFile()) continue;
+            } catch {
+              // Not statable: treat it as a device path.
+            }
+          }
           const volumePath = native.getVolumePath(target.diskIndex, target.offset);
           if (!volumePath) continue;
           const taken = native.lockAndDismountVolume(volumePath);
@@ -3021,6 +3029,14 @@ async function runMacriumRestoreJob(
       closeImageFds();
       if (native.lockAndDismountVolume && native.getVolumePath) {
         for (const target of job.targets) {
+          // A file target (restore into a disk-image file) has no volume to lock.
+          if (target.diskDevicePath) {
+            try {
+              if (fs.statSync(target.diskDevicePath).isFile()) continue;
+            } catch {
+              // Not statable: treat it as a device path.
+            }
+          }
           const volumePath = native.getVolumePath(target.diskIndex, target.offset);
           if (!volumePath) continue;
           const taken = native.lockAndDismountVolume(volumePath);

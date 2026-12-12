@@ -914,6 +914,55 @@ describe('runRestoreJob', () => {
     expect(firstWrite).toEqual(blockPattern(3, BLOCK));
   });
 
+  it('restores into a regular file when the target carries a file device path', async () => {
+    await writeAndBackup(createMockNative());
+
+    const targetFile = path.join(dir, 'target.img');
+    fs.writeFileSync(targetFile, Buffer.alloc(64 * 1024));
+    const targetOffset = 4096;
+    fs.writeFileSync(
+      jobPath,
+      JSON.stringify({
+        type: 'restore',
+        imagePath,
+        verifyBeforeWrite: true,
+        targets: [
+          {
+            partitionIndex: 2,
+            diskIndex: 3,
+            diskDevicePath: targetFile,
+            offset: targetOffset,
+            label: 'Partition 2'
+          }
+        ]
+      } as RestoreJob)
+    );
+
+    const native = createMockNative();
+    // No Win32 disk path may be needed, and the writes land in the file.
+    (native.getPhysicalDrivePath as ReturnType<typeof vi.fn>).mockImplementation(() => {
+      throw new Error('no disk path');
+    });
+    (native.writeBlocks as ReturnType<typeof vi.fn>).mockImplementation(
+      (_device: string, offset: bigint, buffer: Buffer) => {
+        const fd = fs.openSync(targetFile, 'r+');
+        try {
+          fs.writeSync(fd, buffer, 0, buffer.length, Number(offset));
+        } finally {
+          fs.closeSync(fd);
+        }
+        return buffer.length;
+      }
+    );
+
+    await runRestoreJob(jobPath, resultPath, progressPath, cancelPath, native);
+
+    const result = JSON.parse(fs.readFileSync(resultPath, 'utf-8')) as RestoreJobResult;
+    expect(result.ok).toBe(true);
+    const restored = fs.readFileSync(targetFile);
+    expect(restored.subarray(targetOffset, targetOffset + BLOCK)).toEqual(blockPattern(3, BLOCK));
+  });
+
   it('zero-fills target blocks absent from a used-blocks image so free space cannot survive', async () => {
     // Sparse image: only block 0 of a 3-block partition is present.
     const partSize = BLOCK * 3;
