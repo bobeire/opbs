@@ -1,3 +1,5 @@
+import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { loadNative } from '../utils/native-loader';
 import { openAnyBrowse, BrowseSession } from './fs/file-browse';
@@ -21,6 +23,8 @@ export interface MountConfig {
   partitionIndex: number;
   /** Optional drive letter (`X:`). When omitted WinFsp assigns a letter. */
   driveLetter?: string;
+  /** Linux: directory to mount on (created when missing; defaults to a temp dir). */
+  mountPoint?: string;
   /** Volume label shown in Explorer. */
   label?: string;
   passphrase?: string;
@@ -37,14 +41,20 @@ export interface MountHandle {
   unmount(): boolean;
 }
 
-interface NativeWinFsp {
-  winfspAvailable(): boolean;
+interface NativeMount {
+  winfspAvailable?(): boolean;
   winfspLoadNote?(): string;
-  winfspMount(
+  winfspMount?(
     config: { label: string; totalSize: number; driveLetter?: string },
     handler: (req: BridgeRequest) => BridgeReply
   ): { id: number; mountPoint: string };
-  winfspUnmount(id: number): boolean;
+  winfspUnmount?(id: number): boolean;
+  /** Linux: read-only FUSE filesystem served by the same bridge. */
+  fuseMount?(
+    options: { mountPoint: string },
+    handler: (req: BridgeRequest) => BridgeReply
+  ): { id: number; mountPoint: string };
+  fuseUnmount?(id: number): boolean;
   /** Diagnostic: validate all process heaps (no-op unless OPBS_HEAPCHECK is set). */
   heapCheck?(): void;
 }
@@ -54,19 +64,21 @@ interface ActiveMount {
   unmount: () => boolean;
 }
 
-let nativeCache: NativeWinFsp | null = null;
+let nativeCache: NativeMount | null = null;
 
-function nativeApi(): NativeWinFsp {
+function nativeApi(): NativeMount {
   if (nativeCache === null) {
-    nativeCache = loadNative<NativeWinFsp>();
+    nativeCache = loadNative<NativeMount>();
   }
   return nativeCache;
 }
 
-/** True when the WinFsp runtime is installed and loadable. */
+/** True when a mount backend is available (WinFsp on Windows, FUSE on Linux). */
 export function winfspAvailable(): boolean {
   try {
-    return nativeApi().winfspAvailable();
+    const native = nativeApi();
+    if (process.platform !== 'win32') return typeof native.fuseMount === 'function';
+    return native.winfspAvailable?.() === true;
   } catch {
     return false;
   }
@@ -84,10 +96,10 @@ export function winfspLoadNote(): string {
 
 const mounts = new Map<number, ActiveMount>();
 
-/** Open an image partition as a read-only WinFsp volume. Returns synchronously. */
+/** Open an image partition as a read-only volume. Returns synchronously. */
 export function mountImage(config: MountConfig): MountHandle {
   const native = nativeApi();
-  if (!native.winfspAvailable()) {
+  if (process.platform === 'win32' && !native.winfspAvailable?.()) {
     const note = winfspLoadNote();
     const detail = note && note !== 'not attempted' ? ` (${note})` : '';
     throw new Error(
@@ -98,12 +110,24 @@ export function mountImage(config: MountConfig): MountHandle {
   const session = openAnyBrowse(config.imagePath, config.partitionIndex, config.macriumKey ?? config.passphrase);
   const handler = (req: BridgeRequest): BridgeReply => handleBridgeRequest(session, req);
   const label = config.label ?? `OPBS ${path.basename(config.imagePath)}`;
-  const res = native.winfspMount(
-    { label, totalSize: session.reader.size, driveLetter: config.driveLetter },
-    handler
-  );
+
+  if (process.platform === 'win32') {
+    const res = native.winfspMount!(
+      { label, totalSize: session.reader.size, driveLetter: config.driveLetter },
+      handler
+    );
+    logger.info(`mountImage: mounted ${res.mountPoint} (id ${res.id}, fs=${session.filesystem})`);
+    mounts.set(res.id, { session, unmount: () => native.winfspUnmount!(res.id) });
+    return { id: res.id, mountPoint: res.mountPoint, unmount: () => unmountImage(res.id) };
+  }
+
+  // Linux: a read-only FUSE mount on a directory. No elevation is involved.
+  if (!native.fuseMount) throw new Error('FUSE is not available in this build.');
+  const mountPoint = config.mountPoint ?? fs.mkdtempSync(path.join(os.tmpdir(), 'opbs-mount-'));
+  fs.mkdirSync(mountPoint, { recursive: true });
+  const res = native.fuseMount({ mountPoint }, handler);
   logger.info(`mountImage: mounted ${res.mountPoint} (id ${res.id}, fs=${session.filesystem})`);
-  mounts.set(res.id, { session, unmount: () => native.winfspUnmount(res.id) });
+  mounts.set(res.id, { session, unmount: () => native.fuseUnmount!(res.id) });
   return { id: res.id, mountPoint: res.mountPoint, unmount: () => unmountImage(res.id) };
 }
 

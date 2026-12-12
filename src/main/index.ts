@@ -2254,6 +2254,38 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
   });
 
   ipcMain.handle('mount-image', async (_, config) => {
+    if (process.platform !== 'win32') {
+      // FUSE needs no elevation, so there is no helper to launch: mount in
+      // this process and remember how to unmount it.
+      try {
+        const { mountImage } = await import('./imaging/mount-manager');
+        const handle = mountImage({
+          imagePath: config.imagePath,
+          partitionIndex: config.partitionIndex,
+          label: config.label,
+          passphrase: config.passphrase,
+          mountPoint: config.mountPoint
+        });
+        const id = `mount-${crypto.randomUUID()}`;
+        mountLaunchers.set(id, {
+          cancel: () => {
+            mountLaunchers.delete(id);
+            handle.unmount();
+          },
+          mountPoint: handle.mountPoint
+        });
+        if (mainWindow) {
+          mainWindow.webContents.send('mount-status', {
+            id,
+            state: 'mounted',
+            mountPoint: handle.mountPoint
+          });
+        }
+        return { ok: true, id, mountPoint: handle.mountPoint };
+      } catch (error) {
+        return { ok: false, error: error instanceof Error ? error.message : String(error) };
+      }
+    }
     if (!winfspAvailable()) {
       const note = winfspLoadNote();
       const detail = note && note !== 'not attempted' ? ` (${note})` : '';
