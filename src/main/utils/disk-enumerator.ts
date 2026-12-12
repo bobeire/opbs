@@ -126,6 +126,84 @@ export interface NativeDiskApi {
   getVolumePath(diskIndex: number, partitionOffset: number): string;
 }
 
+/** One node of `lsblk -J` output (fields optional: JSON is untrusted). */
+export interface LsblkNode {
+  name?: string;
+  type?: string;
+  size?: number;
+  model?: string;
+  serial?: string;
+  mountpoint?: string | null;
+  fstype?: string | null;
+  label?: string | null;
+  /** Partition start in 512-byte sectors (the START column). */
+  start?: number;
+  children?: LsblkNode[];
+}
+
+/**
+ * Map `lsblk -J -b -o NAME,TYPE,SIZE,MODEL,SERIAL,MOUNTPOINT,FSTYPE,LABEL,START`
+ * output to the DiskInfo shape the Windows enumerator returns. Disk and
+ * partition indexes are 0-based ordinals, matching the Windows convention
+ * (partitionIndex is not the kernel device name).
+ *
+ * Exported for tests: this is the portable half of Linux disk enumeration.
+ */
+export function parseLsblk(json: unknown): DiskInfo[] {
+  const devices = (json as { blockdevices?: LsblkNode[] } | null)?.blockdevices ?? [];
+  const disks: DiskInfo[] = [];
+  for (const node of devices) {
+    if (node.type !== 'disk') continue;
+    const diskIndex = disks.length;
+    const partitions: PartitionInfo[] = [];
+    const walk = (children: LsblkNode[] | undefined): void => {
+      for (const child of children ?? []) {
+        if (child.type === 'part') {
+          const mount = child.mountpoint ?? undefined;
+          partitions.push({
+            diskIndex,
+            partitionIndex: partitions.length,
+            offset: (child.start ?? 0) * 512,
+            size: child.size ?? 0,
+            type: 0,
+            driveLetter: null,
+            label: child.label ?? '',
+            fsType: child.fstype ?? 'Unknown',
+            usedSpace: 0,
+            isSystem: mount === '/',
+            isBoot: mount === '/boot' || mount === '/boot/efi' || mount === '/efi'
+          });
+        }
+        walk(child.children);
+      }
+    };
+    walk(node.children);
+    disks.push({
+      index: diskIndex,
+      model: (node.model ?? '').trim() || node.name || 'Linux disk',
+      size: node.size ?? 0,
+      serial: (node.serial ?? '').trim(),
+      partitions
+    });
+  }
+  return disks;
+}
+
+/** Run lsblk and return its JSON. Linux only. */
+function runLsblk(): Promise<string> {
+  return new Promise((resolve, reject) => {
+    execFile(
+      'lsblk',
+      ['-J', '-b', '-p', '-o', 'NAME,TYPE,SIZE,MODEL,SERIAL,MOUNTPOINT,FSTYPE,LABEL,START'],
+      { encoding: 'utf-8', timeout: 15_000, maxBuffer: 16 * 1024 * 1024 },
+      (error, stdout) => {
+        if (error) reject(error);
+        else resolve(String(stdout ?? ''));
+      }
+    );
+  });
+}
+
 export interface DiskInfo {
   index: number;
   model: string;
@@ -155,6 +233,8 @@ export interface PartitionInfo {
  */
 export class DiskEnumerator {
   private native: NativeDiskApi;
+  /** Last `lsblk` snapshot (Linux only): partitions come from the same read. */
+  private linuxSnapshot: DiskInfo[] | null = null;
 
   constructor(native?: NativeDiskApi) {
     if (native) {
@@ -167,6 +247,16 @@ export class DiskEnumerator {
   }
 
   async getDisks(): Promise<DiskInfo[]> {
+    if (process.platform !== 'win32') {
+      // No Win32 addon bindings here: ask the kernel through lsblk instead.
+      try {
+        this.linuxSnapshot = parseLsblk(JSON.parse(await runLsblk()));
+        return this.linuxSnapshot;
+      } catch (error) {
+        console.error('Failed to enumerate disks:', error);
+        return [];
+      }
+    }
     try {
       const disks = this.native.getDisks();
 
@@ -198,6 +288,10 @@ export class DiskEnumerator {
   }
 
   async getPartitions(diskIndex: number): Promise<PartitionInfo[]> {
+    if (process.platform !== 'win32') {
+      if (!this.linuxSnapshot) await this.getDisks();
+      return this.linuxSnapshot?.find((disk) => disk.index === diskIndex)?.partitions ?? [];
+    }
     try {
       const partitions = this.native.getPartitions(diskIndex);
       const volumes = await queryVolumes(diskIndex);
