@@ -376,6 +376,15 @@ test(
     // Generous budget: CI adds ELECTRON_ENABLE_LOGGING lines around the
     // [gcert] mirror, and the crash sequence must survive the trim.
     console.log(tail(`[gui-click] app stdout/stderr/exit:\n${bounded(procOut)}`, 24000));
+    // The app's own log says what it did before the window failed to appear.
+    try {
+      const logPath = path.join(guiUserDataDir ?? '', 'logs', 'main.log');
+      if (fs.existsSync(logPath)) {
+        console.log(tail(`[gui-click] app log (${logPath}):\n${fs.readFileSync(logPath, 'utf-8')}`, 12000));
+      }
+    } catch (error) {
+      console.log(`[gui-click] could not read the app log: ${String(error).split('\n')[0]}`);
+    }
     throw err;
   } finally {
     await app.close().catch(() => undefined);
