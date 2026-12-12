@@ -5,6 +5,7 @@
       "sources": [
         "src/addon.cpp",
         "src/zstd.cpp",
+        "src/partition_table.cpp",
         "vendor/zstd/common/entropy_common.c",
         "vendor/zstd/common/error_private.c",
         "vendor/zstd/common/fse_decompress.c",
@@ -65,7 +66,6 @@
           "OS=='win'",
           {
             "sources": [
-              "src/partition_table.cpp",
               "src/vss_manager.cpp",
               "src/disk_reader.cpp",
               "src/backup_format.cpp",

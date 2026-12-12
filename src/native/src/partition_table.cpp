@@ -1,7 +1,6 @@
 #include "partition_table.h"
 
 #include <napi.h>
-#include <windows.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -54,6 +53,53 @@ uint32_t ComputeCrc(const void* data, size_t size) {
         crc = (crc >> 8) ^ Crc32Table[(crc ^ bytes[i]) & 0xFFu];
     }
     return ~crc;
+}
+
+// UTF-8 -> UTF-16 code units for the GPT name field. Portable: no Win32 API.
+std::u16string Utf8ToUtf16(const std::string& utf8) {
+    std::u16string out;
+    size_t i = 0;
+    while (i < utf8.size()) {
+        const unsigned char c = static_cast<unsigned char>(utf8[i]);
+        uint32_t cp = 0;
+        size_t len = 0;
+        if (c < 0x80) {
+            cp = c;
+            len = 1;
+        } else if ((c & 0xE0) == 0xC0) {
+            cp = c & 0x1F;
+            len = 2;
+        } else if ((c & 0xF0) == 0xE0) {
+            cp = c & 0x0F;
+            len = 3;
+        } else if ((c & 0xF8) == 0xF0) {
+            cp = c & 0x07;
+            len = 4;
+        } else {
+            i++;
+            continue;  // invalid lead byte
+        }
+        if (i + len > utf8.size()) break;
+        bool valid = true;
+        for (size_t k = 1; k < len; k++) {
+            const unsigned char cc = static_cast<unsigned char>(utf8[i + k]);
+            if ((cc & 0xC0) != 0x80) {
+                valid = false;
+                break;
+            }
+            cp = (cp << 6) | (cc & 0x3F);
+        }
+        i += len;
+        if (!valid) continue;
+        if (cp <= 0xFFFF) {
+            out.push_back(static_cast<char16_t>(cp));
+        } else if (cp <= 0x10FFFF) {
+            cp -= 0x10000;
+            out.push_back(static_cast<char16_t>(0xD800 + (cp >> 10)));
+            out.push_back(static_cast<char16_t>(0xDC00 + (cp & 0x3FF)));
+        }
+    }
+    return out;
 }
 
 void PutU16(uint8_t* dst, uint16_t v) {
@@ -318,14 +364,7 @@ std::vector<TableEntry> ParseEntries(const Napi::Array& arr) {
             e.typeGuid[0] = 0;  // zero GUID: caller should supply one for GPT
         }
         if (obj.Has("name")) {
-            std::string utf8 = obj.Get("name").As<Napi::String>().Utf8Value();
-            // Convert UTF-8 to UTF-16LE for the GPT name field.
-            int size16 = MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), (int)utf8.size(), nullptr, 0);
-            if (size16 > 0) {
-                std::vector<wchar_t> wide(size16);
-                MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), (int)utf8.size(), wide.data(), size16);
-                e.name.assign(wide.begin(), wide.end());
-            }
+            e.name = Utf8ToUtf16(obj.Get("name").As<Napi::String>().Utf8Value());
         }
         e.bootable = obj.Has("bootable") ? obj.Get("bootable").As<Napi::Boolean>().Value() : false;
         if (obj.Has("mbrType") && obj.Get("mbrType").IsNumber()) {

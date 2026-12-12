@@ -1,13 +1,13 @@
 #include <napi.h>
 
-// The disk, VSS, WinFsp, EFS and virtual-disk bindings are Win32-only. The
-// portable codec bindings build everywhere: a Linux build currently exposes
-// zstd only (see the Linux support plan).
+// The partition-table builder is portable. The disk, VSS, WinFsp, EFS and
+// virtual-disk bindings are Win32-only.
+#include "partition_table.h"
+
 #ifdef _WIN32
 #include "disk_reader.h"
 #include "vss_manager.h"
 #include "backup_format.h"
-#include "partition_table.h"
 
 void RegisterWinFspMount(Napi::Env env, Napi::Object exports);
 void RegisterVirtualDisk(Napi::Env env, Napi::Object exports);
@@ -522,13 +522,13 @@ Napi::Value CloseAllHandlesPosix(const Napi::CallbackInfo& info) {
 
 Napi::Object Init(Napi::Env env, Napi::Object exports) {
     RegisterZstd(env, exports);
+    RegisterPartitionTable(env, exports);
 #ifndef _WIN32
     exports.Set("readBlocks", Napi::Function::New(env, ReadBlocksPosix));
     exports.Set("writeBlocks", Napi::Function::New(env, WriteBlocksPosix));
     exports.Set("closeAllHandles", Napi::Function::New(env, CloseAllHandlesPosix));
 #endif
 #ifdef _WIN32
-    RegisterPartitionTable(env, exports);
     RegisterWinFspMount(env, exports);
     RegisterVirtualDisk(env, exports);
     RegisterEfs(env, exports);
