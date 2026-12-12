@@ -8,8 +8,15 @@ Windows safety model has not been ported.
 ## What works
 
 - **Native addon**: builds on Linux with the Win32 bindings compiled out
-  (`#ifdef _WIN32`). It exposes zstd plus POSIX raw block I/O
-  (`readBlocks`/`writeBlocks`/`closeAllHandles`, using `pread`/`pwrite`).
+  (`#ifdef _WIN32`). It exposes zstd, POSIX raw block I/O
+  (`readBlocks`/`writeBlocks`/`closeAllHandles`, using `pread`/`pwrite`) and the
+  partition-table builder (GPT/MBR).
+- **Restore into a disk-image file**: a restore target whose device path is a
+  regular file is written straight into it (no volume lock, no Win32 disk
+  path), so an image can be restored without touching a disk.
+- **Linux restore guard**: before any write to a block device, OPBS refuses a
+  disk that hosts the running system, swap or a mounted filesystem (see
+  `linux-restore-guard.ts`).
 - **Headless CLI** (`dist/cli/index.js` - the same entry the WinPE payload
   uses): repository commands (`repo init/audit/list`) and versioned file
   backups (`files backup/list/verify/restore`).
@@ -28,9 +35,9 @@ example VSS, WinFsp mounts and BitLocker simply report unavailable.
   backend instead.
 - **BitLocker unlock / stored key viewing** - Linux would use `cryptsetup
   bitlk`.
-- **Restore to a real disk** with the existing safety guards (system-disk
-  refusal, volume lock/dismount, partition-table refresh). Linux needs its own
-  safety model before it may write to a device.
+- **Restore to a real disk** beyond the guard: there is no Linux equivalent
+  yet of the volume lock/dismount or the Explorer-safe refresh, and the GUI has
+  no file-target option.
 - **VSS snapshots**. Outside Windows a backup can only be captured live:
   the backup explicitly warns, marks the image inconsistent in its header,
   and is refused unless live capture is accepted.
