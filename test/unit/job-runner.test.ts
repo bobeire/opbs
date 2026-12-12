@@ -173,6 +173,36 @@ describe('runBackupJob', () => {
     ).toBe(true);
   });
 
+  it('reads through the disk device path carried by the job', async () => {
+    // Linux has no Win32 disk-path binding: the job carries /dev/... instead.
+    const native = createMockNative();
+    (native.getPhysicalDrivePath as ReturnType<typeof vi.fn>).mockImplementation(() => {
+      throw new Error('Win32 disk path is not available on this platform');
+    });
+    writeJob({
+      type: 'backup',
+      imagePath,
+      blockSize: BLOCK,
+      compressionLevel: 0,
+      verificationEnabled: false,
+      partitions: [
+        {
+          diskIndex: 0,
+          partitionIndex: 2,
+          diskDevicePath: '\\\\.\\PhysicalDrive0',
+          size: BLOCK * 2,
+          offset: 122683392,
+          label: 'Partition 2',
+          readSource: 'physical'
+        }
+      ]
+    });
+
+    await runBackupJob(jobPath, resultPath, progressPath, cancelPath, native);
+
+    expect(readResult().ok).toBe(true);
+  });
+
   it('rolls to a new volume at maxVolumeSize and the image still verifies', async () => {
     writeJob({
       type: 'backup',

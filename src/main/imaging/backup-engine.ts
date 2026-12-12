@@ -201,6 +201,7 @@ export class ImagingEngine implements BackupCoordinator {
           label,
           readSource: volumeDevicePath ? 'volume' : 'physical',
           volumeDevicePath: volumeDevicePath ?? undefined,
+          diskDevicePath: this.diskEnumerator.getPhysicalDrivePath(diskIndex) || undefined,
           driveLetter: part.driveLetter || undefined,
           // Only volume-backed partitions opt out of VSS. A non-NTFS partition
           // with no volume device (MSR, EFI, recovery) stays on the raw path.
@@ -235,6 +236,7 @@ export class ImagingEngine implements BackupCoordinator {
         label,
         readSource: volumeDevicePath ? 'volume' : 'physical',
         volumeDevicePath: volumeDevicePath ?? undefined,
+        diskDevicePath: this.diskEnumerator.getPhysicalDrivePath(diskIndex) || undefined,
         driveLetter: part.driveLetter || undefined
       });
     }

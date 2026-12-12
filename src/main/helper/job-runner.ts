@@ -324,6 +324,29 @@ export async function runBackupJob(
     }
     if (volumes.size === 0) return;
 
+    if (process.platform !== 'win32') {
+      // No VSS outside Windows. Capture live only when that has been accepted
+      // explicitly - the image then has no single point in time and the header
+      // says so.
+      if (!job2.allowInconsistentCapture) {
+        throw new Error(
+          'Snapshots are not available on this platform. Enable live capture ' +
+            '(allow inconsistent capture) to back up without a point in time, or run on Windows.'
+        );
+      }
+      for (const p of job2.partitions) {
+        if (p.readSource === 'volume' && p.volumeDevicePath) {
+          p.readSource = 'physical';
+          p.volumeDevicePath = undefined;
+        }
+      }
+      warnings.push(
+        'No snapshot provider on this platform: partitions were captured live, without a single point in time.'
+      );
+      logger.warn('No snapshot provider on this platform - capturing live (image is marked inconsistent).');
+      return;
+    }
+
     const snapshotStartedAt = performance.now();
     const vssConsistency = job2.vssConsistency ?? 'application';
     const applicationConsistent = vssConsistency !== 'crash';
@@ -752,7 +775,7 @@ export async function runBackupJob(
       const device =
         p.readSource === 'volume' && p.volumeDevicePath
           ? p.volumeDevicePath
-          : native.getPhysicalDrivePath(p.diskIndex);
+          : p.diskDevicePath || native.getPhysicalDrivePath(p.diskIndex);
       const baseOffset = p.readSource === 'volume' ? 0n : BigInt(p.offset);
       const reader = {
         size: p.size,
@@ -817,7 +840,7 @@ export async function runBackupJob(
         device = snap ? snap.devicePath : part.volumeDevicePath;
         baseOffset = 0n;
       } else {
-        device = native.getPhysicalDrivePath(part.diskIndex);
+        device = part.diskDevicePath || native.getPhysicalDrivePath(part.diskIndex);
         baseOffset = BigInt(part.offset);
       }
 
@@ -888,7 +911,7 @@ export async function runBackupJob(
         // cannot be read there, capture the whole volume instead.
         if (!usedBlocks && part.readSource === 'volume' && !part.skipSnapshot) {
           try {
-            const phys = native.getPhysicalDrivePath(part.diskIndex);
+            const phys = part.diskDevicePath || native.getPhysicalDrivePath(part.diskIndex);
             logger.info(`${part.label}: retrying used-blocks scan on physical device ${phys}`);
             usedBlocks = readUsedBlockIndexes(readerFor(phys, BigInt(part.offset)), part.size, blockSize);
           } catch (e) {
