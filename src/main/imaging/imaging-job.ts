@@ -204,6 +204,8 @@ export interface RestoreTarget {
    * the partition data (NTFS grow-on-restore).
    */
   size?: number;
+  /** Disk device path (Linux: /dev/sda), resolved by the restore engine. */
+  diskDevicePath?: string;
   label: string;
 }
 

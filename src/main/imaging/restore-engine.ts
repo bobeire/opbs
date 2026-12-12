@@ -419,6 +419,9 @@ export class RestoreEngine implements RestoreCoordinator {
         diskIndex: config.targetDiskIndex ?? -1,
         offset,
         size,
+        ...(config.targetDiskIndex !== undefined && config.targetDiskIndex >= 0
+          ? { diskDevicePath: this.diskEnumerator.getPhysicalDrivePath(config.targetDiskIndex) || undefined }
+          : {}),
         label: `Partition ${partitionIndex}`
       });
     }

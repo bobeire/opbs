@@ -46,6 +46,7 @@ import {
 } from '../imaging/image-format';
 import { CompressionPool } from '../imaging/compression-pool';
 import { ParityWriter } from '../imaging/parity';
+import { checkLinuxRestoreTarget } from '../imaging/linux-restore-guard';
 import { validateRestoredFilesystem, FsValidation } from '../imaging/drill-validation';
 import { computeChangedBlockIndices } from '../imaging/usn-tracking';
 import { planNtfsGrow, MAX_METADATA_BYTES } from '../imaging/fs/ntfs-resize';
@@ -2290,6 +2291,26 @@ export async function runRestoreJob(
       }
     }
 
+    // Linux has no volume lock to fall back on: refuse to write a disk that
+    // hosts the running system, swap or anything mounted.
+    if (process.platform !== 'win32') {
+      const devices = new Set<string>();
+      for (const target of job.targets) {
+        if (target.diskDevicePath) devices.add(target.diskDevicePath);
+      }
+      if (devices.size === 0) {
+        throw new Error(
+          'Refusing to restore on this platform: the target device path is unknown, so it cannot be checked for safety.'
+        );
+      }
+      for (const device of devices) {
+        const assessment = await checkLinuxRestoreTarget(device);
+        if (!assessment.safe) {
+          throw new Error(`Refusing to restore to ${device}: ${assessment.problems.join('; ')}`);
+        }
+      }
+    }
+
     dismountTargets('before restore');
 
     // Dissimilar-hardware restore: lay down the new partition table (GPT with
@@ -2299,7 +2320,7 @@ export async function runRestoreJob(
       if (isCancelled()) {
         throw new CancelledError();
       }
-      const tableDevicePath = native.getPhysicalDrivePath(job.targets[0].diskIndex);
+      const tableDevicePath = job.targets[0].diskDevicePath || native.getPhysicalDrivePath(job.targets[0].diskIndex);
       progress.currentPartition = 'Writing partition table';
       writeProgress('writing');
 
@@ -2345,7 +2366,7 @@ export async function runRestoreJob(
         continue;
       }
 
-      const devicePath = native.getPhysicalDrivePath(target.diskIndex);
+      const devicePath = target.diskDevicePath || native.getPhysicalDrivePath(target.diskIndex);
       progress.currentPartition = target.label;
       writeProgress('writing');
 
@@ -2805,7 +2826,7 @@ export async function runRestoreJob(
     }
     try {
       if (native.updateDiskProperties && job.targets.length > 0) {
-        const devicePath = native.getPhysicalDrivePath(job.targets[0].diskIndex);
+        const devicePath = job.targets[0].diskDevicePath || native.getPhysicalDrivePath(job.targets[0].diskIndex);
         native.updateDiskProperties(devicePath);
       }
     } catch {
@@ -3024,6 +3045,26 @@ async function runMacriumRestoreJob(
         }
       }
     };
+    // Linux has no volume lock to fall back on: refuse to write a disk that
+    // hosts the running system, swap or anything mounted.
+    if (process.platform !== 'win32') {
+      const devices = new Set<string>();
+      for (const target of job.targets) {
+        if (target.diskDevicePath) devices.add(target.diskDevicePath);
+      }
+      if (devices.size === 0) {
+        throw new Error(
+          'Refusing to restore on this platform: the target device path is unknown, so it cannot be checked for safety.'
+        );
+      }
+      for (const device of devices) {
+        const assessment = await checkLinuxRestoreTarget(device);
+        if (!assessment.safe) {
+          throw new Error(`Refusing to restore to ${device}: ${assessment.problems.join('; ')}`);
+        }
+      }
+    }
+
     dismountTargets('before restore');
 
     // Dissimilar-hardware restore: lay down the new partition table before
@@ -3032,7 +3073,7 @@ async function runMacriumRestoreJob(
       if (isCancelled()) {
         throw new CancelledError();
       }
-      const tableDevicePath = native.getPhysicalDrivePath(job.targets[0].diskIndex);
+      const tableDevicePath = job.targets[0].diskDevicePath || native.getPhysicalDrivePath(job.targets[0].diskIndex);
       progress.currentPartition = 'Writing partition table';
       writeProgress('writing');
 
@@ -3067,7 +3108,7 @@ async function runMacriumRestoreJob(
         throw new CancelledError();
       }
 
-      const devicePath = native.getPhysicalDrivePath(target.diskIndex);
+      const devicePath = target.diskDevicePath || native.getPhysicalDrivePath(target.diskIndex);
       progress.currentPartition = target.label;
       writeProgress('writing');
 
@@ -3252,7 +3293,7 @@ async function runMacriumRestoreJob(
     }
     try {
       if (native.updateDiskProperties && job.targets.length > 0) {
-        const devicePath = native.getPhysicalDrivePath(job.targets[0].diskIndex);
+        const devicePath = job.targets[0].diskDevicePath || native.getPhysicalDrivePath(job.targets[0].diskIndex);
         native.updateDiskProperties(devicePath);
       }
     } catch {
@@ -3470,7 +3511,7 @@ export async function runCloneJob(
       if (isCancelled()) {
         throw new CancelledError();
       }
-      const tableDevicePath = native.getPhysicalDrivePath(job.targets[0].diskIndex);
+      const tableDevicePath = job.targets[0].diskDevicePath || native.getPhysicalDrivePath(job.targets[0].diskIndex);
       progress.currentPartition = 'Writing partition table';
       writeProgress('writing');
       const lbaCount = BigInt(Math.floor(job.writeTable.diskSize / SECTOR_SIZE));
@@ -3512,7 +3553,7 @@ export async function runCloneJob(
       }
 
       const source = resolveSource(part);
-      const targetDevice = native.getPhysicalDrivePath(target.diskIndex);
+      const targetDevice = target.diskDevicePath || native.getPhysicalDrivePath(target.diskIndex);
       progress.currentPartition = target.label;
       writeProgress('reading');
 
@@ -3821,7 +3862,7 @@ export async function runCloneJob(
     deleteSnapshots();
     try {
       if (native.updateDiskProperties && job.targets.length > 0) {
-        const devicePath = native.getPhysicalDrivePath(job.targets[0].diskIndex);
+        const devicePath = job.targets[0].diskDevicePath || native.getPhysicalDrivePath(job.targets[0].diskIndex);
         native.updateDiskProperties(devicePath);
       }
     } catch {
