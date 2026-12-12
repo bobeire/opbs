@@ -82,6 +82,9 @@ jobs:
           OPBS_PASSPHRASE=test-pass node -e "$CLI" files backup "$RUNNER_TEMP/files.json"
           OPBS_PASSPHRASE=test-pass node -e "$CLI" files list --repo "$REPO"
           OPBS_PASSPHRASE=test-pass node -e "$CLI" files verify --repo "$REPO"
+          ID=$(OPBS_PASSPHRASE=test-pass node -e "$CLI" files list --repo "$REPO" | head -1 | cut -f1)
+          OPBS_PASSPHRASE=test-pass node -e "$CLI" files restore --repo "$REPO" --id "$ID" --target "$RUNNER_TEMP/opbs-restore"
+          grep -q "hello from linux" "$RUNNER_TEMP/opbs-restore/opbs-src/hello.txt"
       - name: Image-file unit tests (no Win32 needed)
         run: npx vitest run test/unit/image-format.test.ts test/unit/parity.test.ts test/unit/ntfs.test.ts test/unit/repo-audit.test.ts test/unit/mrimg-browse.test.ts test/unit/file-browse.test.ts test/unit/browse-session-cache.test.ts test/unit/extract-hooks.test.ts test/unit/extract-robustness.test.ts test/unit/disk-enumerator-linux.test.ts test/unit/native-posix-io.test.ts
       - run: npx tsc --noEmit -p tsconfig.main.json
