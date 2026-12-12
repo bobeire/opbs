@@ -40,6 +40,7 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - run: npm run build:native
       - run: npm run build
       - name: Electron startup output
         run: timeout 25 xvfb-run -a npx electron . --no-sandbox 2>&1 | tail -60 || true
