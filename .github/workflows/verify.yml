@@ -39,6 +39,7 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y libfuse3-dev
       - run: npm run build:native
       - run: npm run build
       - name: Electron startup output
@@ -61,6 +62,7 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y libfuse3-dev
       - run: npm run build:native
       - run: npm run build:main
       - name: CLI smoke test (headless, no Win32 needed)

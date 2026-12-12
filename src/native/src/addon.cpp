@@ -20,6 +20,10 @@ Napi::Object RegisterZstd(Napi::Env env, Napi::Object exports);
 #include "posix_io.h"
 #endif
 
+#if defined(__linux__)
+#include "fuse_mount.h"
+#endif
+
 #ifdef _WIN32
 
 // Disk enumeration wrapper
@@ -527,6 +531,9 @@ Napi::Object Init(Napi::Env env, Napi::Object exports) {
     exports.Set("readBlocks", Napi::Function::New(env, ReadBlocksPosix));
     exports.Set("writeBlocks", Napi::Function::New(env, WriteBlocksPosix));
     exports.Set("closeAllHandles", Napi::Function::New(env, CloseAllHandlesPosix));
+#endif
+#if defined(__linux__)
+    RegisterFuseMount(env, exports);
 #endif
 #ifdef _WIN32
     RegisterWinFspMount(env, exports);

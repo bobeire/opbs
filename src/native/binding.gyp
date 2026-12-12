@@ -52,13 +52,21 @@
           "OS!='win'",
           {
             "sources": [
-              "src/posix_io.cpp"
+              "src/posix_io.cpp",
+              "src/fuse_mount.cpp"
             ],
             "cflags_cc": [
               "-fexceptions"
             ],
             "defines": [
-              "ZSTD_DISABLE_ASM"
+              "ZSTD_DISABLE_ASM",
+              "_FILE_OFFSET_BITS=64"
+            ],
+            "include_dirs": [
+              "<!@(pkg-config --cflags-only-I fuse3 2>/dev/null | sed 's/-I//g')"
+            ],
+            "libraries": [
+              "<!@(pkg-config --libs fuse3 2>/dev/null || echo -lfuse3)"
             ]
           }
         ],
