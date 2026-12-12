@@ -27,6 +27,23 @@ jobs:
       - run: npx vitest run test/unit/i18n.test.ts test/unit/i18n-main.test.ts test/unit/i18n-german.test.ts test/unit/i18n-spanish.test.ts test/unit/i18n-chinese.test.ts test/unit/i18n-french.test.ts test/unit/i18n-portuguese.test.ts test/unit/i18n-japanese.test.ts test/unit/i18n-polish.test.ts test/unit/i18n-irish.test.ts test/unit/i18n-russian.test.ts test/unit/i18n-italian.test.ts
       - run: node scripts/check-i18n-keys.mjs
 
+  linux-gui:
+    # The GUI itself on Linux: Electron under a virtual display, clicking
+    # through every view. Most IPC backends are still Win32-only, so this
+    # proves the shell starts and pages degrade instead of crashing.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: xvfb-run -a npx vitest run test/integration/gui-click.test.ts
+        env:
+          CI: true
+
   linux-native:
     # Proves the portable part of the native addon and the TypeScript gates
     # build off Windows. The Win32 bindings (disk, VSS, WinFsp, EFS, VHD) are
