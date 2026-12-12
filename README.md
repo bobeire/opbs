@@ -1366,6 +1366,14 @@ The addon uses the Windows SDK's volume and storage APIs (no admin required for
 enumeration). Raw disk imaging/restore and VSS operations require elevation,
 which the app acquires by relaunching itself elevated through the UAC prompt.
 
+## Linux
+
+An experimental Linux port is in progress: the GUI runs (and packages as an
+AppImage), images can be browsed and extracted, repositories and file/folder
+backups work from the CLI, and disks are enumerated through `lsblk`. Mounting,
+BitLocker and restore-to-disk are still Windows-only. See
+[docs/linux.md](docs/linux.md) for what works, what does not and how to build it.
+
 ## Current Status
 
 - **Working**: UI shell, disk/partition enumeration (native, no-admin), UAC
