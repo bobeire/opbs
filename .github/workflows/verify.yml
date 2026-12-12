@@ -48,6 +48,18 @@ jobs:
           OPBS_PASSPHRASE=test-pass node -e "require('./dist/cli/index.js').runCli(process.argv.slice(1)).then((c) => { process.exitCode = c })" repo init "$REPO"
           OPBS_PASSPHRASE=test-pass node -e "require('./dist/cli/index.js').runCli(process.argv.slice(1)).then((c) => { process.exitCode = c })" repo audit "$REPO"
           node -e "require('./dist/cli/index.js').runCli(process.argv.slice(1)).then((c) => { process.exitCode = c })" repo list "$REPO"
+      - name: File-backup CLI smoke test (headless, no Win32 needed)
+        shell: bash
+        run: |
+          REPO="$RUNNER_TEMP/opbs-repo"
+          SRC="$RUNNER_TEMP/opbs-src"
+          mkdir -p "$SRC"
+          echo "hello from linux" > "$SRC/hello.txt"
+          printf '{ "type": "backup-files", "sources": ["%s"], "repo": "%s" }\n' "$SRC" "$REPO" > "$RUNNER_TEMP/files.json"
+          CLI="require('./dist/cli/index.js').runCli(process.argv.slice(1)).then((c) => { process.exitCode = c })"
+          OPBS_PASSPHRASE=test-pass node -e "$CLI" files backup "$RUNNER_TEMP/files.json"
+          OPBS_PASSPHRASE=test-pass node -e "$CLI" files list --repo "$REPO"
+          OPBS_PASSPHRASE=test-pass node -e "$CLI" files verify --repo "$REPO"
       - name: Image-file unit tests (no Win32 needed)
         run: npx vitest run test/unit/image-format.test.ts test/unit/parity.test.ts test/unit/ntfs.test.ts test/unit/repo-audit.test.ts
       - run: npx tsc --noEmit -p tsconfig.main.json
