@@ -40,6 +40,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build:native
+      - run: npm run build:main
+      - name: CLI smoke test (headless, no Win32 needed)
+        shell: bash
+        run: |
+          REPO="$RUNNER_TEMP/opbs-repo"
+          OPBS_PASSPHRASE=test-pass node -e "require('./dist/cli/index.js').runCli(process.argv.slice(1)).then((c) => { process.exitCode = c })" repo init "$REPO"
+          OPBS_PASSPHRASE=test-pass node -e "require('./dist/cli/index.js').runCli(process.argv.slice(1)).then((c) => { process.exitCode = c })" repo audit "$REPO"
+          node -e "require('./dist/cli/index.js').runCli(process.argv.slice(1)).then((c) => { process.exitCode = c })" repo list "$REPO"
       - run: npx tsc --noEmit -p tsconfig.main.json
       - run: npx tsc --noEmit
       - run: npm run lint
