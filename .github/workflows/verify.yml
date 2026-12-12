@@ -46,6 +46,8 @@ jobs:
       - run: xvfb-run -a npx vitest run test/integration/gui-click.test.ts
         env:
           CI: true
+      - name: Package AppImage
+        run: npx electron-builder --linux AppImage --publish never
 
   linux-native:
     # Proves the portable part of the native addon and the TypeScript gates

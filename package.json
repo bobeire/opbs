@@ -102,6 +102,14 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true
     },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Utility",
+      "icon": "resources/icon-512.png",
+      "artifactName": "${productName}-${version}.${ext}"
+    },
     "publish": {
       "provider": "github",
       "owner": "bobeire",
