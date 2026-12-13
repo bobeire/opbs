@@ -274,6 +274,17 @@ describe('filesystem detection on a partition that has no filesystem', () => {
     writeImageFromBytes(imagePath, raw, CLUSTER);
     expect(detectPartitionFilesystem(imagePath, 0).fsType).toBe('NTFS');
   });
+
+  it('names a BitLocker volume instead of showing its raw header', () => {
+    const raw = Buffer.alloc(CLUSTER * 4);
+    raw.write('-FVE-FS-', 3, 'ascii');
+    writeImageFromBytes(imagePath, raw, CLUSTER);
+
+    const result = detectPartitionFilesystem(imagePath, 0);
+    expect(result.fsType).toBe('BitLocker');
+    expect(result.browsable).toBe(false);
+    expect(result.reason).toMatch(/BitLocker-encrypted/);
+  });
 });
 
 describe('sanitizeOemId', () => {

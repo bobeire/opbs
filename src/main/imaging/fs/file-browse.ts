@@ -109,6 +109,12 @@ export function openBrowseFromReader(
   // throwing. detectPartitionFilesystem() already checks NTFS first for
   // exactly this reason.
   const oem = bpb.toString('ascii', 3, 11);
+  if (oem === '-FVE-FS-') {
+    throw new Error(
+      `Cannot browse partition ${partitionIndex}: it is BitLocker-encrypted. Unlock it first ` +
+        `(Windows: Disk Tools; Linux: cryptsetup open --type bitlk).`
+    );
+  }
   if (oem === 'NTFS    ') {
     return openNtfsBrowse(imagePath, partitionIndex, reader);
   }
@@ -223,6 +229,15 @@ export function detectPartitionFilesystem(
     const bpb = reader.read(0, 512);
     const oem = bpb.toString('ascii', 3, 11);
     logger.info(`detectPartitionFilesystem: partition ${partitionIndex} size=${reader.size} OEM="${oem}"`);
+    if (oem === '-FVE-FS-') {
+      // BitLocker: the boot sector is Microsoft's FVE header, not a filesystem.
+      return {
+        fsType: 'BitLocker',
+        browsable: false,
+        reason:
+          'The partition is BitLocker-encrypted. Unlock it first (Windows: Disk Tools; Linux: cryptsetup open --type bitlk).'
+      };
+    }
     if (oem === 'NTFS    ') return { fsType: 'NTFS', browsable: true };
     const fatType = detectFatType(bpb);
     if (fatType === 'FAT32') return { fsType: 'FAT32', browsable: true };
