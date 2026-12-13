@@ -6,6 +6,8 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <cstring>
 #include <fcntl.h>
@@ -57,6 +59,9 @@ struct Mount {
     Napi::ThreadSafeFunction tsfn;
     struct fuse* fuse = nullptr;
     std::thread loopThread;
+    std::atomic<bool> loopDone{false};
+    std::mutex doneMutex;
+    std::condition_variable doneCv;
 };
 
 std::map<int, Mount*> g_mounts;
@@ -295,7 +300,14 @@ Napi::Value FuseMount(const Napi::CallbackInfo& info) {
         }
 
         Mount* raw = mount.release();
-        raw->loopThread = std::thread([raw]() { fuse_loop(raw->fuse); });
+        raw->loopThread = std::thread([raw]() {
+            fuse_loop(raw->fuse);
+            {
+                std::lock_guard<std::mutex> lock(raw->doneMutex);
+                raw->loopDone = true;
+            }
+            raw->doneCv.notify_all();
+        });
 
         Napi::Object result = Napi::Object::New(env);
         {
@@ -327,7 +339,23 @@ Napi::Value FuseUnmount(const Napi::CallbackInfo& info) {
     if (mount == nullptr) return Napi::Boolean::New(env, false);
 
     fuse_exit(mount->fuse);
-    if (mount->loopThread.joinable()) mount->loopThread.join();
+    bool stopped = false;
+    if (mount->loopThread.joinable()) {
+        std::unique_lock<std::mutex> lock(mount->doneMutex);
+        stopped = mount->doneCv.wait_for(lock, std::chrono::seconds(10), [mount] {
+            return mount->loopDone.load();
+        });
+        lock.unlock();
+        if (stopped) {
+            mount->loopThread.join();
+        } else {
+            // A request stuck in the loop must never wedge the whole process
+            // (the CI job hung twice on exactly that). Leak this mount and
+            // let process exit clean it up.
+            mount->loopThread.detach();
+            return Napi::Boolean::New(env, false);
+        }
+    }
     fuse_unmount(mount->fuse);
     fuse_destroy(mount->fuse);
     mount->tsfn.Release();
