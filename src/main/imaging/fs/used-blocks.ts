@@ -38,8 +38,104 @@ export function readUsedBlockIndexes(
   if (detectExfat(bpb)) {
     return readExfatUsedBlocks(reader, partitionSize, blockSize);
   }
+  const ext = readExtUsedBlocks(reader, partitionSize, blockSize);
+  if (ext) return ext;
   logger.warn(`used-blocks: unrecognised filesystem (OEM="${oem}")`);
   return null;
+}
+
+/**
+ * ext2/3/4: blocks touching an allocated filesystem block, from the per-group
+ * block bitmaps. Returns null when the volume is not ext or a bitmap cannot be
+ * read - the caller then captures everything, never less.
+ */
+function readExtUsedBlocks(
+  reader: PartitionReader,
+  partitionSize: number,
+  blockSize: number
+): Set<number> | null {
+  let sb: Buffer;
+  try {
+    sb = reader.read(1024, 1024);
+  } catch {
+    return null;
+  }
+  // s_magic at 0x38 inside the superblock (which starts at byte 1024).
+  if (sb.length < 0x140 || sb.readUInt16LE(0x38) !== 0xef53) return null;
+
+  const fsBlockSize = 1024 << sb.readUInt32LE(0x18); // s_log_block_size
+  const blocksPerGroup = sb.readUInt32LE(0x20);
+  const incompat = sb.readUInt32LE(0x60);
+  const is64Bit = (incompat & 0x80) !== 0;
+  let blocksCount = sb.readUInt32LE(0x04); // s_blocks_count_lo
+  let descSize = 32;
+  if (is64Bit) {
+    blocksCount += sb.readUInt32LE(0x104) * 0x100000000; // s_blocks_count_hi
+    const declared = sb.readUInt16LE(0x100); // s_desc_size
+    if (declared >= 64) descSize = declared;
+  }
+  if (fsBlockSize <= 0 || blocksPerGroup === 0) return null;
+
+  const groupCount = Math.ceil(blocksCount / blocksPerGroup);
+  // The descriptor table starts right after the superblock's block:
+  // block 2 with 1 KiB blocks, block 1 otherwise.
+  const firstDataBlock = fsBlockSize === 1024 ? 1 : 0;
+  const gdtOffset = (firstDataBlock + 1) * fsBlockSize;
+
+  const imageBlockCount = Math.ceil(partitionSize / blockSize);
+  const used = new Set<number>();
+  const markBytes = (start: number, end: number): void => {
+    if (end <= start) return;
+    const first = Math.floor(start / blockSize);
+    const last = Math.min(imageBlockCount - 1, Math.ceil(end / blockSize) - 1);
+    for (let b = first; b <= last; b++) used.add(b);
+  };
+
+  for (let group = 0; group < groupCount; group++) {
+    let desc: Buffer;
+    try {
+      desc = reader.read(gdtOffset + group * descSize, descSize);
+    } catch {
+      return null;
+    }
+    if (desc.length < 32) return null;
+    const flags = desc.readUInt16LE(0x12); // bg_flags
+    let bitmapBlock = desc.readUInt32LE(0x00); // bg_block_bitmap_lo
+    if (descSize >= 64 && desc.length >= 0x28) {
+      bitmapBlock += desc.readUInt32LE(0x20) * 0x100000000; // bg_block_bitmap_hi
+    }
+    const groupFirstBlock = group * blocksPerGroup;
+    // EXT4_BG_BLOCK_UNINIT: the bitmap was never written, so it cannot be
+    // trusted - treat the whole group as allocated (captures more, never less).
+    if ((flags & 0x0004) !== 0 || bitmapBlock === 0) {
+      markBytes(groupFirstBlock * fsBlockSize, (groupFirstBlock + blocksPerGroup) * fsBlockSize);
+      continue;
+    }
+    let bitmap: Buffer;
+    try {
+      bitmap = reader.read(bitmapBlock * fsBlockSize, fsBlockSize);
+    } catch {
+      return null;
+    }
+    for (let byteIndex = 0; byteIndex * 8 < blocksPerGroup; byteIndex++) {
+      const byte = bitmap[byteIndex];
+      if (byte === undefined) {
+        // Truncated bitmap: the rest of the group is unknown - capture it.
+        markBytes(
+          (groupFirstBlock + byteIndex * 8) * fsBlockSize,
+          (groupFirstBlock + blocksPerGroup) * fsBlockSize
+        );
+        break;
+      }
+      if (byte === 0) continue;
+      for (let bit = 0; bit < 8; bit++) {
+        if ((byte & (1 << bit)) === 0) continue;
+        const block = groupFirstBlock + byteIndex * 8 + bit;
+        markBytes(block * fsBlockSize, (block + 1) * fsBlockSize);
+      }
+    }
+  }
+  return used;
 }
 
 /** NTFS: blocks touching an allocated cluster per the $Bitmap. */

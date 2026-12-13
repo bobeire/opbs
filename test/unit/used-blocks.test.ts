@@ -12,6 +12,31 @@ function readerOf(buf: Buffer): PartitionReader {
   } as PartitionReader;
 }
 
+/**
+ * Minimal ext2/3/4 volume: 1 KiB filesystem blocks, one block group whose
+ * block bitmap sits at filesystem block 5, with `allocated` blocks marked.
+ */
+function buildExt4VolumeData(allocated: number[]): Buffer {
+  const FS_BLOCK = 1024;
+  const BLOCKS = 8192; // 8 MiB
+  const buf = Buffer.alloc(BLOCKS * FS_BLOCK);
+  const sb = 1024;
+  buf.writeUInt32LE(128, sb + 0x00); // s_inodes_count
+  buf.writeUInt32LE(BLOCKS, sb + 0x04); // s_blocks_count_lo
+  buf.writeUInt32LE(0, sb + 0x18); // s_log_block_size => 1 KiB
+  buf.writeUInt32LE(BLOCKS, sb + 0x20); // s_blocks_per_group
+  buf.writeUInt32LE(128, sb + 0x28); // s_inodes_per_group
+  buf.writeUInt16LE(0xef53, sb + 0x38); // s_magic
+  buf.writeUInt16LE(256, sb + 0x58); // s_inode_size
+  const gd = 2 * FS_BLOCK; // descriptor table at filesystem block 2
+  buf.writeUInt32LE(5, gd + 0x00); // bg_block_bitmap_lo
+  const bitmap = 5 * FS_BLOCK;
+  for (const block of allocated) {
+    buf[bitmap + (block >> 3)] |= 1 << (block & 7);
+  }
+  return buf;
+}
+
 const TOTAL_CLUSTERS = 64;
 
 describe('readUsedBlockIndexes', () => {
@@ -54,6 +79,25 @@ describe('readUsedBlockIndexes', () => {
     nonNtfs.write('FAT32   ', 3, 'ascii');
     const reader = readerOf(nonNtfs);
     expect(readUsedBlockIndexes(reader, GR_CLUSTER, GR_CLUSTER)).toBeNull();
+  });
+
+  it('reads ext4 allocation from the group block bitmap', () => {
+    const MiB = 1024 * 1024;
+    const reader = readerOf(buildExt4VolumeData([0, 1, 2, 100, 2047, 2048]));
+    const used = readUsedBlockIndexes(reader, 8 * MiB, MiB);
+    expect(used).not.toBeNull();
+    // Allocated 1 KiB blocks run to 2048, which starts at 2 MiB: image blocks
+    // 0, 1 and 2 are touched, nothing above.
+    expect(Array.from(used!).sort((a, b) => a - b)).toEqual([0, 1, 2]);
+  });
+
+  it('treats an ext4 group with an uninitialized bitmap as fully used', () => {
+    const MiB = 1024 * 1024;
+    const volume = buildExt4VolumeData([0]);
+    volume.writeUInt16LE(0x0004, 2 * 1024 + 0x12); // EXT4_BG_BLOCK_UNINIT
+    const used = readUsedBlockIndexes(readerOf(volume), 8 * MiB, MiB);
+    expect(used).not.toBeNull();
+    expect(used!.size).toBe(8); // the whole 8 MiB partition
   });
 
   it('returns null when the $Bitmap cannot be resolved', () => {
