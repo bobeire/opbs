@@ -49,6 +49,11 @@ jobs:
           CI: true
       - name: Package AppImage
         run: npx electron-builder --linux AppImage --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OPBS-AppImage
+          path: release/*.AppImage
+          if-no-files-found: error
 
   linux-native:
     # Proves the portable part of the native addon and the TypeScript gates
