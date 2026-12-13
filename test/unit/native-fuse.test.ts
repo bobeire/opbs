@@ -86,18 +86,22 @@ describe.skipIf(!native?.fuseMount)('FUSE mount through the native addon', () =>
     fs.rmSync(mountPoint, { recursive: true, force: true });
   });
 
-  it('lists the root directory', (ctx) => {
+  it('lists the root directory', async (ctx) => {
     if (mountError) return ctx.skip();
-    expect(fs.readdirSync(mountPoint).sort()).toEqual(['hello.txt', 'sub']);
+    // Async on purpose: a synchronous fs call would block the JS thread that
+    // has to answer the FUSE request, deadlocking the mount.
+    expect((await fs.promises.readdir(mountPoint)).sort()).toEqual(['hello.txt', 'sub']);
   });
 
-  it('reads a file', (ctx) => {
+  it('reads a file', async (ctx) => {
     if (mountError) return ctx.skip();
-    expect(fs.readFileSync(path.join(mountPoint, 'hello.txt'), 'utf-8')).toBe('hello from fuse');
+    expect(await fs.promises.readFile(path.join(mountPoint, 'hello.txt'), 'utf-8')).toBe(
+      'hello from fuse'
+    );
   });
 
-  it('lists a subdirectory', (ctx) => {
+  it('lists a subdirectory', async (ctx) => {
     if (mountError) return ctx.skip();
-    expect(fs.readdirSync(path.join(mountPoint, 'sub'))).toEqual(['inner.txt']);
+    expect(await fs.promises.readdir(path.join(mountPoint, 'sub'))).toEqual(['inner.txt']);
   });
 });
