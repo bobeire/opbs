@@ -24,15 +24,16 @@ Windows safety model has not been ported.
   reader, repository code, browsing and extracting files from images.
 - **GUI**: Electron starts under a virtual display, every view renders, and
   disks are enumerated through `lsblk` (`DiskEnumerator` on non-Windows).
+- **Mounting partitions** through a read-only FUSE filesystem (`fuse_mount.cpp`)
+  on a directory mountpoint - the Linux counterpart of the WinFsp mount, served
+  by the same `stat`/`read`/`readDir` bridge. No elevation is needed.
 - **Packaging**: an AppImage is built by `electron-builder --linux AppImage`.
 
 Windows-only IPC backends degrade to empty results instead of crashing - for
-example VSS, WinFsp mounts and BitLocker simply report unavailable.
+example VSS and BitLocker simply report unavailable.
 
 ## What is still Windows-only
 
-- **Mounting image partitions as drives** (WinFsp). Linux needs a FUSE
-  backend instead.
 - **BitLocker unlock / stored key viewing** - Linux would use `cryptsetup
   bitlk`.
 - **Restore to a real disk** beyond the guard: there is no Linux equivalent
@@ -46,7 +47,8 @@ example VSS, WinFsp mounts and BitLocker simply report unavailable.
 
 ```bash
 npm ci
-npm run build:native   # Linux build: zstd + posix I/O only
+sudo apt-get install libfuse3-dev   # only for the FUSE mount binding
+npm run build:native   # Linux build: zstd + posix I/O + partition tables + FUSE
 npm run build
 npx electron-builder --linux AppImage   # optional package
 ```
@@ -71,3 +73,7 @@ so no kernel driver is involved - the same no-kernel-driver rule as Windows.
 `npm run verify` is the gate. CI additionally runs a Linux job that builds the
 addon on Ubuntu, runs the CLI smoke tests (repository + file backup/restore),
 and executes the portable image, browse, extract and repository suites there.
+
+The FUSE mount test (`test/unit/native-fuse.test.ts`) is opt-in: it hangs on
+the CI runner, so it only runs with `OPBS_FUSE_TEST=1` on a machine with
+`/dev/fuse`. The rest of the FUSE binding is compile-checked in CI.
