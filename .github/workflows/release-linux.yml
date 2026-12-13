@@ -1,0 +1,30 @@
+name: release-linux
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  appimage:
+    # The Windows release run cannot build Linux targets, so the AppImage is
+    # built here and attached to the release for the same tag (created by the
+    # Windows publish or by this action, whichever gets there first).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y libfuse3-dev
+      - run: npm run build:native
+      - run: npm run build
+      - run: npx electron-builder --linux AppImage --publish never
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: release/*.AppImage
+          fail_on_unmatched_files: true
