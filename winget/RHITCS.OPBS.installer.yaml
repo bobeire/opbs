@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.json
 
 PackageIdentifier: RHITCS.OPBS
-PackageVersion: 1.7.0
+PackageVersion: 1.12.1
 Platform:
   - Windows.Desktop
 InstallerType: nullsoft
@@ -16,11 +16,11 @@ InstallerSwitches:
 UpgradeBehavior: install
 FileExtensions:
   - opbs
-ReleaseDate: 2026-12-09
+ReleaseDate: 2026-12-16
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/bobeire/opbs/releases/download/v1.7.0/OPBS-Setup-1.7.0.exe
-    InstallerSha256: D3E287CBF041DD090A3DFCC78DF606BB4FBEEC3D21938E3668F86FCC7A7A8DA2
+    InstallerUrl: https://github.com/bobeire/opbs/releases/download/v1.12.1/OPBS-Setup-1.12.1.exe
+    InstallerSha256: 1F9435A16C2F51C27925E52FCFD3ADC93952494B6597D6512A3A2FFE9D462E12
     ProductCode: 2d70076e-cd4a-5624-b1d4-320635e98a7c
     AppsAndFeaturesEntries:
       - DisplayName: OPBS*
