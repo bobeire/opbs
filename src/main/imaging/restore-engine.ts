@@ -427,7 +427,17 @@ export class RestoreEngine implements RestoreCoordinator {
         offset,
         size,
         ...(config.targetDiskIndex !== undefined && config.targetDiskIndex >= 0
-          ? { diskDevicePath: this.diskEnumerator.getPhysicalDrivePath(config.targetDiskIndex) || undefined }
+          ? {
+              diskDevicePath: (() => {
+                try {
+                  return this.diskEnumerator.getPhysicalDrivePath(config.targetDiskIndex!) || undefined;
+                } catch {
+                  // A partial enumerator (or no device path on this platform):
+                  // the helper falls back to the native disk path.
+                  return undefined;
+                }
+              })()
+            }
           : {}),
         label: `Partition ${partitionIndex}`
       });
