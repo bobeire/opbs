@@ -40,6 +40,13 @@ export interface RestoreJobConfig {
    *  elevated helper fills it in with the attached virtual disk's index). */
   targetDiskIndex?: number;
   /**
+   * Restore into a regular file (a disk image) instead of a disk. The file is
+   * created or grown to fit every placement, and the helper writes into it
+   * directly - no volume lock, no Win32 disk path. Useful on Linux and to
+   * prepare an image without touching a disk.
+   */
+  targetFile?: string;
+  /**
    * Restore into a .vhd/.vhdx file instead of a physical disk. When set, the
    * elevated helper creates the file if missing, attaches it, discovers the
    * resulting disk index and then runs the ordinary restore against it.
@@ -430,9 +437,28 @@ export class RestoreEngine implements RestoreCoordinator {
     // A virtual-disk target before the helper attaches it has no disk entry —
     // size checks use the backing file's (or the configured) virtual capacity.
     const vhd = config.targetVirtualDisk;
+    const targetFile = config.targetFile;
     const disks = await this.diskEnumerator.getDisks();
     let targetDisk: (typeof disks)[number] | undefined;
-    if (config.targetDiskIndex != null) {
+    let fileTargetSize: number | undefined;
+    if (targetFile) {
+      // Restore into a regular file (a disk image), not a disk. Size it for
+      // every placement first, so a too-small file fails before any write.
+      const required = targets.reduce((max, target) => {
+        const partition = source.partitions.find((p) => p.partitionIndex === target.partitionIndex)!;
+        return Math.max(max, target.offset + (target.size ?? partition.size));
+      }, 0);
+      const aligned = Math.ceil(required / 1048576) * 1048576;
+      const existed = fs.existsSync(targetFile);
+      const fd = fs.openSync(targetFile, existed ? 'r+' : 'w+');
+      try {
+        if (fs.fstatSync(fd).size < aligned) fs.ftruncateSync(fd, aligned);
+        fileTargetSize = fs.fstatSync(fd).size;
+      } finally {
+        fs.closeSync(fd);
+      }
+      for (const target of targets) target.diskDevicePath = targetFile;
+    } else if (config.targetDiskIndex != null) {
       targetDisk = disks.find((d) => d.index === config.targetDiskIndex);
       if (!targetDisk) {
         throw new Error(`Target disk ${config.targetDiskIndex} not found`);
@@ -465,8 +491,16 @@ export class RestoreEngine implements RestoreCoordinator {
           `recovery media and run the restore from there.`
       );
     }
-    const targetDiskSize = targetDisk ? targetDisk.size : resolveVirtualDiskSize(vhd!);
-    const targetLabel = targetDisk ? `target disk ${config.targetDiskIndex}` : `virtual disk ${vhd!.path}`;
+    const targetDiskSize = targetFile
+      ? fileTargetSize!
+      : targetDisk
+        ? targetDisk.size
+        : resolveVirtualDiskSize(vhd!);
+    const targetLabel = targetFile
+      ? `file ${targetFile}`
+      : targetDisk
+        ? `target disk ${config.targetDiskIndex}`
+        : `virtual disk ${vhd!.path}`;
     for (const target of targets) {
       const partition = source.partitions.find((p) => p.partitionIndex === target.partitionIndex)!;
       const size = target.size ?? partition.size;
@@ -607,13 +641,17 @@ export class RestoreEngine implements RestoreCoordinator {
         const plan = buildFreshTablePlan();
         writeTable = { scheme: plan.scheme, diskSize: plan.diskSize, entries: plan.entries, diskGuid: plan.diskGuid };
       }
-    } else if ((vhd != null || blankTarget) && config.writePartitionTable !== false) {
+    } else if ((vhd != null || targetFile != null || blankTarget) && config.writePartitionTable !== false) {
       // A blank target starts without a partition table: without one the
       // restored volumes would be invisible in Explorer. Always lay it down
       // (nothing to destroy, so no acknowledgement gate is needed).
       const plan = buildFreshTablePlan();
       writeTable = { scheme: plan.scheme, diskSize: plan.diskSize, entries: plan.entries, diskGuid: plan.diskGuid };
-      if (vhd != null) {
+      if (targetFile != null) {
+        warnings.push(
+          `A fresh ${plan.scheme.toUpperCase()} partition table will be written into ${targetFile}.`
+        );
+      } else if (vhd != null) {
         warnings.push(
           `A fresh ${plan.scheme.toUpperCase()} partition table will be written — the virtual disk is a blank target.`
         );

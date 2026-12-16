@@ -200,6 +200,23 @@ describe('RestoreEngine dissimilar layout', () => {
     expect(job.clearFreeSpace).toBe(true);
   });
 
+  it('restores into a disk-image file without a target disk', async () => {
+    const engine = new RestoreEngine(createFakeEnumerator());
+    const targetFile = path.join(dir, 'target.img');
+    const job = await engine.buildJob({
+      imagePath,
+      targetFile,
+      targetPartitions: [0]
+    });
+
+    expect(job.targets[0].diskDevicePath).toBe(targetFile);
+    expect(job.targets[0].offset).toBe(1048576);
+    expect(job.writeTable).toBeDefined();
+    expect(fs.existsSync(targetFile)).toBe(true);
+    // The file was sized for the restored partition, 1 MiB aligned.
+    expect(fs.statSync(targetFile).size).toBeGreaterThanOrEqual(1048576);
+  });
+
   it('forwards clearFreeSpace:false onto the job (skip free-space zero-fill)', async () => {
     const engine = new RestoreEngine(createFakeEnumerator());
     const job = await engine.buildJob({
