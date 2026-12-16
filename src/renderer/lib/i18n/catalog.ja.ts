@@ -748,6 +748,8 @@ export const ja: PartialMessageCatalog = {
   'restore.target.size': 'サイズ: {size}',
   'restore.target.partitions': 'パーティション: {count}',
   'restore.target.vhdFileLabel': '仮想ディスク ファイル（.vhd / .vhdx）:',
+  'restore.target.imageFile': 'ディスク イメージ ファイル',
+  'restore.target.fileHint': '復元したパーティションはこのファイルに書き込まれます。必要に応じて作成または拡張されます。',
   'restore.target.sizeLabel': 'サイズ（GB）:',
   'restore.target.typeLabel': '種類:',
   'restore.target.dynamic': '動的（データの書き込みに応じて拡大）',

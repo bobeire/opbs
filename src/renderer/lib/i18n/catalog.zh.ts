@@ -713,6 +713,8 @@ export const zh: PartialMessageCatalog = {
   'restore.target.size': '大小：{size}',
   'restore.target.partitions': '分区：{count}',
   'restore.target.vhdFileLabel': '虚拟磁盘文件（.vhd / .vhdx）：',
+  'restore.target.imageFile': '磁盘镜像文件',
+  'restore.target.fileHint': '还原的分区会写入此文件；需要时会创建或扩展该文件。',
   'restore.target.sizeLabel': '大小（GB）：',
   'restore.target.typeLabel': '类型：',
   'restore.target.dynamic': '动态（随写入增长）',

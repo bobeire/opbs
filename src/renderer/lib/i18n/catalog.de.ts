@@ -789,6 +789,8 @@ export const de: PartialMessageCatalog = {
   'restore.target.size': 'Größe: {size}',
   'restore.target.partitions': 'Partitionen: {count}',
   'restore.target.vhdFileLabel': 'Virtuelle Datenträgerdatei (.vhd / .vhdx):',
+  'restore.target.imageFile': 'Datenträger-Image-Datei',
+  'restore.target.fileHint': 'Die wiederherzustellenden Partitionen werden in diese Datei geschrieben; sie wird bei Bedarf erstellt oder vergrößert.',
   'restore.target.sizeLabel': 'Größe (GB):',
   'restore.target.typeLabel': 'Typ:',
   'restore.target.dynamic': 'Dynamisch (wächst beim Schreiben)',

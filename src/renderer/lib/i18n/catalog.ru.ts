@@ -749,6 +749,8 @@ export const ru: PartialMessageCatalog = {
   'restore.target.size': 'Размер: {size}',
   'restore.target.partitions': 'Разделы: {count}',
   'restore.target.vhdFileLabel': 'Файл виртуального диска (.vhd / .vhdx):',
+  'restore.target.imageFile': 'Файл образа диска',
+  'restore.target.fileHint': 'Восстановленные разделы записываются в этот файл; при необходимости он создаётся или расширяется.',
   'restore.target.sizeLabel': 'Размер (ГБ):',
   'restore.target.typeLabel': 'Тип:',
   'restore.target.dynamic': 'Динамический (растёт по мере записи данных)',

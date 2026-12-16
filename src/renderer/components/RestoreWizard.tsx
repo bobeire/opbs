@@ -156,8 +156,9 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
   const [disks, setDisks] = useState<DiskInfo[]>([]);
   const [disksLoading, setDisksLoading] = useState(true);
   const [targetDiskIndex, setTargetDiskIndex] = useState<number | null>(null);
-  const [targetKind, setTargetKind] = useState<'disk' | 'vhd'>('disk');
+  const [targetKind, setTargetKind] = useState<'disk' | 'vhd' | 'file'>('disk');
   const [vhdPath, setVhdPath] = useState('');
+  const [targetFilePath, setTargetFilePath] = useState('');
   const [vhdSizeGb, setVhdSizeGb] = useState(16);
   const [vhdType, setVhdType] = useState<'dynamic' | 'fixed'>('dynamic');
   const vhdSizeEdited = useRef(false);
@@ -357,7 +358,12 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
   useEffect(() => {
     let alive = true;
     const run = () => {
-      const ready = targetKind === 'disk' ? targetDiskIndex !== null : vhdPath.trim() !== '';
+      const ready =
+        targetKind === 'disk'
+          ? targetDiskIndex !== null
+          : targetKind === 'vhd'
+            ? vhdPath.trim() !== ''
+            : targetFilePath.trim() !== '';
       if (imagePath && ready && targetPartitions.length > 0) {
         setPreflightLoading(true);
         setAcknowledge(false);
@@ -388,7 +394,9 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                     type: vhdType
                   }
                 }
-              : { targetDiskIndex })
+              : targetKind === 'file'
+                ? { targetFile: targetFilePath.trim() }
+                : { targetDiskIndex })
           })
           .then((res) => {
             if (alive) setPreflight(res);
@@ -507,7 +515,20 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
     if (p) setVhdPath(p);
   };
 
-  const targetReady = targetKind === 'disk' ? targetDiskIndex !== null : vhdPath.trim() !== '';
+  const handleSelectTargetFile = async () => {
+    const p = await window.electronAPI.selectSaveFile({
+      name: targetFilePath || 'restore-target.img',
+      filters: [{ name: t('restore.filter.allFiles'), extensions: ['img', 'raw', 'dd'] }]
+    });
+    if (p) setTargetFilePath(p);
+  };
+
+  const targetReady =
+    targetKind === 'disk'
+      ? targetDiskIndex !== null
+      : targetKind === 'vhd'
+        ? vhdPath.trim() !== ''
+        : targetFilePath.trim() !== '';
 
   // Enter (or the Check button) skips the debounce for users who have already
   // finished typing and want the preflight to run now.
@@ -538,7 +559,9 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                 type: vhdType
               }
             }
-          : { targetDiskIndex: targetDiskIndex! }),
+          : targetKind === 'file'
+            ? { targetFile: targetFilePath.trim() }
+            : { targetDiskIndex: targetDiskIndex! }),
         ...restorePassphraseOption(appliedPassphrase)
       })) as RestoreResultSummary | undefined;
       if (stagedRef.current) {
@@ -816,6 +839,15 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                     />
                     {t('restore.target.virtualDisk')}
                   </label>
+                  <label className={`target-kind-option ${targetKind === 'file' ? 'selected' : ''}`}>
+                    <input
+                      type="radio"
+                      name="target-kind"
+                      checked={targetKind === 'file'}
+                      onChange={() => setTargetKind('file')}
+                    />
+                    {t('restore.target.imageFile')}
+                  </label>
                 </div>
               )}
               <p className="warning-text">
@@ -888,6 +920,26 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                   <p className="field-hint">
                     {t('restore.target.vhdHint')}
                   </p>
+                </div>
+              )}
+
+              {targetKind === 'file' && (
+                <div className="vhd-target">
+                  <div className="current-path">
+                    <label>{t('restore.target.imageFile')}</label>
+                    <div className="path-input">
+                      <input
+                        type="text"
+                        value={targetFilePath}
+                        placeholder="D:\Restored\disk.img"
+                        onChange={(e) => setTargetFilePath(e.target.value)}
+                      />
+                      <button onClick={() => void handleSelectTargetFile()}>
+                        {t('restore.action.browse')}
+                      </button>
+                    </div>
+                  </div>
+                  <p className="field-hint">{t('restore.target.fileHint')}</p>
                 </div>
               )}
 
@@ -1386,12 +1438,16 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                     label:
                       targetKind === 'vhd'
                         ? t('restore.summary.targetVirtualDisk')
-                        : t('restore.summary.targetDisk'),
+                        : targetKind === 'file'
+                          ? t('restore.target.imageFile')
+                          : t('restore.summary.targetDisk'),
                     target:
                       targetKind === 'vhd'
                         ? vhdPath
-                        : preflight?.targetDiskModel ??
-                          t('restore.preflight.diskFallback', { index: String(targetDiskIndex) }),
+                        : targetKind === 'file'
+                          ? targetFilePath
+                          : preflight?.targetDiskModel ??
+                            t('restore.preflight.diskFallback', { index: String(targetDiskIndex) }),
                     size: formatSize(preflight?.targetDiskBytes ?? 0)
                   })}
                 </li>

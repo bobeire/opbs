@@ -747,6 +747,8 @@ export const pl: PartialMessageCatalog = {
   'restore.target.size': 'Rozmiar: {size}',
   'restore.target.partitions': 'Partycje: {count}',
   'restore.target.vhdFileLabel': 'Plik dysku wirtualnego (.vhd / .vhdx):',
+  'restore.target.imageFile': 'Plik obrazu dysku',
+  'restore.target.fileHint': 'Przywracane partycje są zapisywane w tym pliku; jest on tworzony lub powiększany w razie potrzeby.',
   'restore.target.sizeLabel': 'Rozmiar (GB):',
   'restore.target.typeLabel': 'Typ:',
   'restore.target.dynamic': 'Dynamiczny (rośnie w miarę zapisywania danych)',

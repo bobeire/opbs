@@ -870,6 +870,8 @@ export const en = {
   'restore.target.size': 'Size: {size}',
   'restore.target.partitions': 'Partitions: {count}',
   'restore.target.vhdFileLabel': 'Virtual Disk File (.vhd / .vhdx):',
+  'restore.target.imageFile': 'Disk image file',
+  'restore.target.fileHint': 'The restored partitions are written into this file; it is created or grown as needed.',
   'restore.target.sizeLabel': 'Size (GB):',
   'restore.target.typeLabel': 'Type:',
   'restore.target.dynamic': 'Dynamic (grows as data is written)',

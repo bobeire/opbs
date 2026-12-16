@@ -751,6 +751,8 @@ export const ga: PartialMessageCatalog = {
   'restore.target.size': 'Méid: {size}',
   'restore.target.partitions': 'Deighleoga: {count}',
   'restore.target.vhdFileLabel': 'Comhad diosca fíorúil (.vhd / .vhdx):',
+  'restore.target.imageFile': 'Comhad íomhá diosca',
+  'restore.target.fileHint': 'Scríobhtar na deighleoga athchóirithe isteach sa chomhad seo; cruthaítear nó méadaítear de réir mar is gá é.',
   'restore.target.sizeLabel': 'Méid (GB):',
   'restore.target.typeLabel': 'Cineál:',
   'restore.target.dynamic': 'Dinimiciúil (fásann sé de réir mar a scríobhtar sonraí)',
