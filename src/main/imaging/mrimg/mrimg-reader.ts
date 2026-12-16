@@ -397,9 +397,10 @@ export class MacriumPartitionReader implements PartitionReader {
             expected,
             `block is unallocated in the image index (element ${
               el
-                ? `storedLength=${el.storedLength} filePosition=${el.filePosition} carry=${el.carry ? 1 : 0} md5=${el.md5 ? 1 : 0}`
+                ? `storedLength=${el.storedLength} filePosition=${el.filePosition} carry=${el.carry ? 1 : 0} ` +
+                  `md5Zero=${el.md5.every((byte) => byte === 0) ? 1 : 0}`
                 : 'missing'
-            }, blocks=${this.part.blocks.length}, blockSize=${this.part.blockSize})`
+            }, chain=${chain?.role ?? 'full'}, blocks=${this.part.blocks.length}, blockSize=${this.part.blockSize})`
           );
         }
       } else {
