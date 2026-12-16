@@ -774,7 +774,7 @@ function main(): void {
     // `reg.exe` per entry, and even with a timeout that is work which has
     // nothing to do with getting the UI on screen — a stall here used to mean
     // the app looked dead. (Field report 2026-11-04.)
-    if (app.isPackaged && settingsManager.getSettings().fileAssociations) {
+    if (process.platform === 'win32' && app.isPackaged && settingsManager.getSettings().fileAssociations) {
       const result = registerFileAssociations();
       if (!result.ok) {
         logger.warn(`File association registration failed: ${result.failures.join('; ')}`);
@@ -1403,7 +1403,7 @@ function setupIpcHandlers(): void {
     if (result.errorReporting) {
       setErrorReporting(result.errorReporting);
     }
-    if (typeof updates.fileAssociations === 'boolean') {
+    if (process.platform === 'win32' && typeof updates.fileAssociations === 'boolean') {
       const outcome = updates.fileAssociations
         ? registerFileAssociations()
         : unregisterFileAssociations();

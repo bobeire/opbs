@@ -426,6 +426,9 @@ export interface SmartDiskInfo {
 }
 
 export async function getSmartAllDisks(): Promise<SmartDiskInfo[]> {
+  // SMART counters come from Windows storage APIs; elsewhere there is nothing
+  // to query (and spawning PowerShell would just fail noisily).
+  if (process.platform !== 'win32') return [];
   try {
     const enumerator = new DiskEnumerator();
     const disks = await enumerator.getDisks();

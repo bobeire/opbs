@@ -104,10 +104,12 @@
     },
     "linux": {
       "target": [
-        "AppImage"
+        "AppImage",
+        "deb"
       ],
       "category": "Utility",
       "icon": "resources/icon-512.png",
+      "maintainer": "RHITCS <info@sentto.me>",
       "artifactName": "${productName}-${version}.${ext}"
     },
     "publish": {
