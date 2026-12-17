@@ -24,7 +24,7 @@ import type { RestoreJobProgress, RestoreJob, RestoreTarget } from '../imaging/i
 import { locateAdk, peArchForProcess } from '../utils/adk';
 import { createRecoveryMedia, resolveNodeExe, smokeMediaPayload } from '../utils/winpe-media';
 import { openAnyBrowse, listDirectory, extractPath, formatTimestamp, resolvePath, ExtractProblem } from '../imaging/fs/file-browse';
-import { detectMacriumFormat, readMacriumImage, macriumJobKey, macriumUnsupportedReason } from '../imaging/mrimg';
+import { detectMacriumFormat, readMacriumImageSummary, macriumJobKey, macriumUnsupportedReason } from '../imaging/mrimg';
 import { SftpStore } from '../utils/sftp';
 import { FtpStore } from '../utils/ftp';
 import { cloudStoreFromLocation } from '../utils/cloud-store';
@@ -3012,7 +3012,9 @@ async function cmdMrimg(ctx: CommandContext): Promise<number> {
     // Password-protected Reflect X images need the passphrase to read their
     // index; without it the container's geometry is still reported.
     const passphrase = resolvePassphrase(ctx.argv).value;
-    const info = readMacriumImage(file, passphrase);
+    // Summary only: the full block index is millions of records on a large
+    // image and none of the printed fields need it.
+    const info = readMacriumImageSummary(file, passphrase);
     if (ctx.opts.json) {
       console.log(JSON.stringify(info, null, 2));
     } else {

@@ -1401,6 +1401,15 @@ export function readMacriumImage(imagePath: string, unlock?: MacriumUnlock): Mac
 }
 
 /**
+ * Geometry, partitions and chain metadata only - skips the block index, which
+ * can be millions of records on a large image and is not needed to describe
+ * the image. `mrimg info` uses this; the cached full parse is left untouched.
+ */
+export function readMacriumImageSummary(imagePath: string, unlock?: MacriumUnlock): MacriumImageInfo {
+  return readMacriumImageUncached(imagePath, { index: false }, unlock);
+}
+
+/**
  * Key material to carry in a job file for the elevated helper: derived (and
  * HMAC-verified) here so the job holds the derived key instead of the
  * passphrase. Returns undefined for images that are not password-protected;

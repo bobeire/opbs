@@ -1,6 +1,7 @@
 export {
   detectMacriumFormat,
   readMacriumImage,
+  readMacriumImageSummary,
   readMacriumV7Image,
   parseIndexPayload,
   macriumJobKey,
