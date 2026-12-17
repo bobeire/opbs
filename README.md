@@ -1,4 +1,8 @@
-# OPBS — Open Pickle Backup System
+<p align="center">
+  <img src="resources/icon.png" alt="OPBS logo" width="120" />
+</p>
+
+# OPBS - Open Pickle Backup System
 
 The ultimate FOSS imaging solution
 
