@@ -24,7 +24,7 @@ import type { RestoreJobProgress, RestoreJob, RestoreTarget } from '../imaging/i
 import { locateAdk, peArchForProcess } from '../utils/adk';
 import { createRecoveryMedia, resolveNodeExe, smokeMediaPayload } from '../utils/winpe-media';
 import { openAnyBrowse, listDirectory, extractPath, formatTimestamp, resolvePath, ExtractProblem } from '../imaging/fs/file-browse';
-import { detectMacriumFormat, readMacriumImageSummary, macriumJobKey, macriumUnsupportedReason } from '../imaging/mrimg';
+import { detectMacriumFormat, readMacriumImage, readMacriumImageSummary, macriumJobKey, macriumUnsupportedReason } from '../imaging/mrimg';
 import { SftpStore } from '../utils/sftp';
 import { FtpStore } from '../utils/ftp';
 import { cloudStoreFromLocation } from '../utils/cloud-store';
@@ -3015,10 +3015,32 @@ async function cmdMrimg(ctx: CommandContext): Promise<number> {
     // Summary only: the full block index is millions of records on a large
     // image and none of the printed fields need it.
     const info = readMacriumImageSummary(file, passphrase);
-    if (ctx.opts.json) {
+    if (ctx.opts.json && !ctx.argv.includes('--blocks')) {
       console.log(JSON.stringify(info, null, 2));
     } else {
       printMrimgInfo(info);
+    }
+    if (ctx.argv.includes('--blocks')) {
+      // Deep diagnostic: parse the full index but print only per-partition
+      // statistics and the first unallocated element (a whole index is far too
+      // large to print, and these are the numbers a field report needs).
+      const full = readMacriumImage(file, passphrase);
+      for (const p of full.partitions) {
+        const zeroMd5 = p.blocks.filter((b) => b.md5.every((x) => x === 0)).length;
+        const unallocated = p.blocks.filter((b) => b.storedLength === 0 || b.filePosition < 0).length;
+        console.log(
+          `  partition ${p.partitionNumber}: parsed ${p.blocks.length}/${p.blockCount} block(s), ` +
+            `zero-md5 ${zeroMd5}, unallocated ${unallocated}`
+        );
+        const first = p.blocks.findIndex((b) => b.storedLength === 0 || b.filePosition < 0);
+        if (first >= 0) {
+          const b = p.blocks[first];
+          console.log(
+            `    first unallocated at ${first}: storedLength=${b.storedLength} filePosition=${b.filePosition} ` +
+              `carry=${b.carry ? 1 : 0} md5zero=${b.md5.every((x) => x === 0) ? 1 : 0}`
+          );
+        }
+      }
     }
     return 0;
   } catch (error) {
