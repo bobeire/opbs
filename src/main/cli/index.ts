@@ -422,7 +422,7 @@ Commands:
                                          Accepts .opbs, .mrimgx, and .mrimg (Reflect 7/8).
   extract <image> --partition N --path DIR --out DEST [--passphrase p]
                                          Extract a file/folder from an image (no elevation).
-   mrimg info <image.mrimgx|image.mrimg>
+   mrimg info <image.mrimgx|image.mrimg> [--blocks]
                                           Show the structure of a Macrium Reflect image
                                           (.mrimgx = Reflect X; .mrimg = Reflect 7/8).
    migrate inventory [--live|image] [--partition N] [--passphrase p] [--apps-db file] [--json] [--json-out FILE]
@@ -3000,7 +3000,7 @@ async function cmdMrimg(ctx: CommandContext): Promise<number> {
   const action = ctx.argv[0];
   const file = ctx.argv[1];
   if (action !== 'info' || !file) {
-    console.error('Usage: mrimg info <image.mrimgx|image.mrimg> [--passphrase-file <path|->]');
+    console.error('Usage: mrimg info <image.mrimgx|image.mrimg> [--blocks] [--passphrase-file <path|->]');
     return 1;
   }
   try {
