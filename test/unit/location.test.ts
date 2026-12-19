@@ -23,6 +23,12 @@ describe('backup location URIs', () => {
     expect(normalizeBackupLocation('//nas/share/OPBS')).toBe('\\\\nas\\share\\OPBS');
   });
 
+  it('keeps POSIX paths intact', () => {
+    expect(normalizeBackupLocation('/home/bob/backups')).toBe('/home/bob/backups');
+    expect(normalizeBackupLocation('/mnt/data/OPBS/')).toBe('/mnt/data/OPBS/');
+    expect(normalizeBackupLocation('file:///home/bob/backups')).toBe('/home/bob/backups');
+  });
+
   it('classifies non-filesystem and network locations', () => {
     expect(isNonFilesystemLocation('s3://bucket/OPBS')).toBe(true);
     expect(isNonFilesystemLocation('sftp://host/path')).toBe(true);

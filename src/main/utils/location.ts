@@ -20,9 +20,9 @@ export function normalizeBackupLocation(location: string): string {
       // file://server/share/path -> UNC \\server\share\path
       return `\\\\${url.hostname}${p.replace(/\//g, '\\')}`;
     }
-    // file:///C:/path -> C:\path
-    const pathPart = /^\/[A-Za-z]:/.test(p) ? p.slice(1) : p;
-    return pathPart.replace(/\//g, '\\');
+    // file:///C:/path -> C:\path (Windows); a POSIX path like
+    // file:///home/x stays /home/x.
+    return /^\/[A-Za-z]:/.test(p) ? p.slice(1).replace(/\//g, '\\') : p;
   }
 
   if (trimmed.startsWith('smb://') || trimmed.startsWith('smb3://')) {
@@ -31,7 +31,11 @@ export function normalizeBackupLocation(location: string): string {
     return `\\\\${url.hostname}${p.replace(/\//g, '\\')}`;
   }
 
-  // Already a UNC path or plain local path: normalise separators.
+  // Already a UNC path or plain local path.
+  if (trimmed.startsWith('\\\\')) return trimmed;
+  // A POSIX path keeps its forward slashes: turning /home/x into \home\x made
+  // every Linux destination "not exist" and the backup refuse to start.
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed;
   return trimmed.replace(/\//g, '\\');
 }
 
