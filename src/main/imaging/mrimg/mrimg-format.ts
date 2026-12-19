@@ -1196,11 +1196,30 @@ export function readMacriumV7Image(imagePath: string): MacriumImageInfo {
       blockSize = size;
     }
   }
-  // Reflect 7/8 images handled here are unencrypted, so the boot sector is readable.
-  blockSize = preferBootSectorBlockSize(imagePath, partitions, blockSize, false);
   for (const p of partitions) {
     p.blockSize = blockSize;
     p.geometry.length = p.blockCount * blockSize;
+    // Macrium can use a different block size PER partition (a small recovery
+    // partition uses 64 KiB while a huge one uses more to keep its block count
+    // bounded), so one vote for the whole image is wrong. The partition's NTFS
+    // boot sector records the true volume size, and volume size / block count
+    // is exact when it divides - that is authoritative for this partition.
+    const first = p.blocks[0];
+    if (!first || first.storedLength === 0 || first.filePosition < 0) continue;
+    try {
+      const head = readFileRange(imagePath, first.filePosition, 512);
+      if (head.length < 512 || head.toString('ascii', 3, 11) !== 'NTFS    ') continue;
+      const volumeSize = head.readUInt16LE(0x0b) * Number(head.readBigUInt64LE(0x28));
+      if (volumeSize > 0 && p.blockCount > 0 && volumeSize % p.blockCount === 0) {
+        const exact = volumeSize / p.blockCount;
+        if (exact !== p.blockSize) {
+          p.blockSize = exact;
+          p.geometry.length = volumeSize;
+        }
+      }
+    } catch {
+      // Unreadable first block: keep the detected size.
+    }
   }
 
   // Pair each imaged partition with its source-disk table entry by extent so
@@ -1393,46 +1412,6 @@ function resolveKeyMaterial(
  * material. Without it the container is still parsed for its geometry, but
  * its block index is not read and `macriumUnsupportedReason` refuses it.
  */
-/**
- * Cross-check a detected Macrium block size against the NTFS boot sectors:
- * volume size / block count is the real block size when it divides exactly.
- * The frame-size vote alone can be wrong, and a wrong block size shifts every
- * index lookup (issue #15: 69632 instead of 65536).
- */
-function preferBootSectorBlockSize(
-  imagePath: string,
-  partitions: MacriumPartitionInfo[],
-  detected: number,
-  encrypted: boolean
-): number {
-  if (encrypted) return detected;
-  const votes = new Map<number, number>();
-  for (const p of partitions) {
-    const first = p.blocks[0];
-    if (!first || first.storedLength === 0 || first.filePosition < 0) continue;
-    try {
-      const head = readFileRange(imagePath, first.filePosition, 512);
-      if (head.length < 512 || head.toString('ascii', 3, 11) !== 'NTFS    ') continue;
-      const volumeSize = head.readUInt16LE(0x0b) * Number(head.readBigUInt64LE(0x28));
-      if (volumeSize > 0 && p.blockCount > 0 && volumeSize % p.blockCount === 0) {
-        const candidate = volumeSize / p.blockCount;
-        votes.set(candidate, (votes.get(candidate) ?? 0) + 1);
-      }
-    } catch {
-      // Unreadable first block: keep the detected size.
-    }
-  }
-  let best = 0;
-  let bestCount = 0;
-  for (const [size, count] of votes) {
-    if (count > bestCount || (count === bestCount && size > best)) {
-      best = size;
-      bestCount = count;
-    }
-  }
-  return best > 0 ? best : detected;
-}
-
 export function readMacriumImage(imagePath: string, unlock?: MacriumUnlock): MacriumImageInfo {
   const key = cacheKey(imagePath, unlock);
   const cached = macriumInfoCache.get(key);
