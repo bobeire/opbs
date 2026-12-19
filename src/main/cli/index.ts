@@ -3016,7 +3016,9 @@ async function cmdMrimg(ctx: CommandContext): Promise<number> {
     // image and none of the printed fields need it.
     const info = readMacriumImageSummary(file, passphrase);
     if (ctx.opts.json && !ctx.argv.includes('--blocks')) {
-      console.log(JSON.stringify(info, null, 2));
+      // Never serialize the block index: millions of records overflow V8's
+      // maximum string length ("Invalid string length", issue #15).
+      console.log(JSON.stringify(info, (key, value) => (key === 'blocks' ? undefined : value), 2));
     } else {
       printMrimgInfo(info);
     }

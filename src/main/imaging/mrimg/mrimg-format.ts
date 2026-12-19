@@ -717,7 +717,11 @@ function detectV7DeltaSection(
  * file offset of a block; the block's own header carries its compressed and
  * decompressed sizes.
  */
-export function readMacriumV7Image(imagePath: string): MacriumImageInfo {
+export function readMacriumV7Image(
+  imagePath: string,
+  options: { index?: boolean } = {}
+): MacriumImageInfo {
+  const withIndex = options.index !== false;
   const fileSize = fs.statSync(imagePath).size;
   const trailer = readFileRange(imagePath, fileSize - MRIMG_V7_TRAILER_SIZE, MRIMG_V7_TRAILER_SIZE);
   const metaOff = Number(trailer.readBigUInt64LE(6));
@@ -1098,6 +1102,8 @@ export function readMacriumV7Image(imagePath: string): MacriumImageInfo {
           // storedLength -1 means "resolve from the block's QuickLZ header".
           blocks.push({ filePosition, md5, storedLength: -1, fileNumber: 0 });
         }
+        // Summary mode needs only block 0: enough to probe the filesystem.
+        if (!withIndex) break;
       }
     }
     partitions.push({
@@ -1150,6 +1156,22 @@ export function readMacriumV7Image(imagePath: string): MacriumImageInfo {
       if (candidateBlocks.length >= 8) break;
     }
     if (candidateBlocks.length >= 8) break;
+  }
+  // Summary-only parses skip the block arrays, so sample the section records
+  // directly for compression/block-size detection.
+  if (candidateBlocks.length === 0) {
+    for (const section of sections) {
+      if (section.delta) continue;
+      for (let i = 0; i < section.count && candidateBlocks.length < 8; i++) {
+        const rec = section.rec0 + i * MR_V7_RECORD_SIZE;
+        const filePosition = Number(footer.readBigUInt64LE(rec + 6));
+        const md5 = Buffer.from(footer.subarray(rec + 14, rec + 30));
+        if (filePosition >= 0) {
+          candidateBlocks.push({ filePosition, md5, storedLength: -1, fileNumber: 0 });
+        }
+      }
+      if (candidateBlocks.length >= 8) break;
+    }
   }
   // An incremental has no full-extent index: its only stored frames are the
   // delta records, which still carry real QuickLZ blocks of the base's size.
@@ -1504,7 +1526,7 @@ function readMacriumImageUncached(
   const withChain = opts.chain !== false;
   const format = detectMacriumFormat(imagePath);
   if (format === 'mrimg-v7') {
-    const info = readMacriumV7Image(imagePath);
+    const info = readMacriumV7Image(imagePath, { index: opts.index !== false });
     const material = resolveKeyMaterial(imagePath, info, unlock);
     if (material) {
       info.unlocked = true;
