@@ -535,7 +535,7 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
         </div>
       )}
 
-      {!helperTaskRegistered && (
+      {window.electronAPI.platform === 'win32' && !helperTaskRegistered && (
         <div className="dashboard-banner">
           <div className="dashboard-banner-text">
             <strong>{t('dashboard.helper.title')}</strong>

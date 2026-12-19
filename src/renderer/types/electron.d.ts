@@ -547,6 +547,7 @@ declare global {
       checkForUpdates: () => Promise<{ ok: boolean }>;
       installUpdate: () => Promise<{ ok: boolean }>;
       getVersion: () => Promise<string>;
+      platform: string;
       takeStartupNav: () => Promise<'browse' | 'backup' | 'restore' | 'schedules' | 'vss' | 'copy' | 'disks' | 'repositories' | null>;
       networkDiscover: () => Promise<{ machines: { name: string; addresses: string[]; services: string[] }[] }>;
       networkShares: (host: string) => Promise<{ shares: { unc: string; name: string; kind: 'share' | 'admin'; reachable: boolean; writable: boolean; remark?: string }[] }>;

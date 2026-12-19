@@ -563,6 +563,7 @@ function App() {
               {t('nav.recoveryMedia')}
             </button>
             </li>
+            {window.electronAPI.platform === 'win32' && (
             <li>
             <button
               className={`nav-item ${currentPage === 'vss' ? 'active' : ''}`}
@@ -572,6 +573,7 @@ function App() {
               {t('nav.volumeShadowCopy')}
             </button>
             </li>
+            )}
             <li>
             <button
               className={`nav-item ${currentPage === 'network' ? 'active' : ''}`}

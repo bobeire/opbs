@@ -500,7 +500,7 @@ function createWindow(): void {
     minWidth: WINDOW_MIN_WIDTH,
     minHeight: WINDOW_MIN_HEIGHT,
     title: 'OPBS — Open Pickle Backup System',
-    icon: path.join(__dirname, '../resources/icon.ico'),
+    icon: path.join(__dirname, process.platform === 'win32' ? '../resources/icon.ico' : '../resources/icon.png'),
     show: false,
     webPreferences: {
       nodeIntegration: false,

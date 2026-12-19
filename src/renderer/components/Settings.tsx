@@ -832,6 +832,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         </p>
       </div>
       
+      {window.electronAPI.platform === 'win32' && (
       <div className="settings-section">
         <h2>{t('settings.elevation.title')}</h2>
         <p className="field-hint">
@@ -862,6 +863,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
           )}
         </div>
       </div>
+      )}
       
       <div className="settings-section">
         <h2>{t('settings.verification.title')}</h2>

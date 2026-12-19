@@ -211,6 +211,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),
   installUpdate: () => ipcRenderer.invoke('install-update'),
   getVersion: () => ipcRenderer.invoke('get-version'),
+  /** The platform the app runs on ('win32', 'linux', 'darwin'). */
+  platform: process.platform,
 
   // `--open-page` startup navigation (consumed once)
   takeStartupNav: () => ipcRenderer.invoke('take-startup-nav'),
