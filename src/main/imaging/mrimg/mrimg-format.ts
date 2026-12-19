@@ -1173,53 +1173,65 @@ export function readMacriumV7Image(imagePath: string): MacriumImageInfo {
     throw new Error(`No stored data block in ${imagePath}.`);
   }
 
-  const sizeCounts = new Map<number, number>();
+  // Macrium can use a different block size PER partition (a 465 MB recovery
+  // partition is 64 KiB while multi-hundred-GB ones are larger, to keep the
+  // block count bounded), so each partition votes with its own frames - a
+  // global vote is dominated by the biggest partition (issue #15).
   let compressed = false;
-  for (const b of candidateBlocks) {
-    try {
-      const qh = readFileRange(imagePath, b.filePosition, MR_V7_HEADER_LEN);
-      const flag = qh.readUInt8(0);
-      if ((flag & 0x01) !== 0) compressed = true;
-      const dsize = (flag & 0x02) !== 0 ? qh.readUInt32LE(5) : qh.readUInt8(2);
-      if (dsize >= 4096 && dsize <= 256 << 20 && (dsize & 511) === 0) {
-        sizeCounts.set(dsize, (sizeCounts.get(dsize) ?? 0) + 1);
-      }
-    } catch {
-      // Skip unreadable frames.
-    }
-  }
-  let blockSize = 1 << 16;
-  let bestCount = 0;
-  for (const [size, cnt] of sizeCounts) {
-    if (cnt > bestCount || (cnt === bestCount && size > blockSize)) {
-      bestCount = cnt;
-      blockSize = size;
-    }
-  }
-  for (const p of partitions) {
-    p.blockSize = blockSize;
-    p.geometry.length = p.blockCount * blockSize;
-    // Macrium can use a different block size PER partition (a small recovery
-    // partition uses 64 KiB while a huge one uses more to keep its block count
-    // bounded), so one vote for the whole image is wrong. The partition's NTFS
-    // boot sector records the true volume size, and volume size / block count
-    // is exact when it divides - that is authoritative for this partition.
-    const first = p.blocks[0];
-    if (!first || first.storedLength === 0 || first.filePosition < 0) continue;
-    try {
-      const head = readFileRange(imagePath, first.filePosition, 512);
-      if (head.length < 512 || head.toString('ascii', 3, 11) !== 'NTFS    ') continue;
-      const volumeSize = head.readUInt16LE(0x0b) * Number(head.readBigUInt64LE(0x28));
-      if (volumeSize > 0 && p.blockCount > 0 && volumeSize % p.blockCount === 0) {
-        const exact = volumeSize / p.blockCount;
-        if (exact !== p.blockSize) {
-          p.blockSize = exact;
-          p.geometry.length = volumeSize;
+  const sampleSizes = (blocks: MacriumIndexElement[]): Map<number, number> => {
+    const counts = new Map<number, number>();
+    let sampled = 0;
+    for (const b of blocks) {
+      if (b.filePosition < 0) continue;
+      try {
+        const qh = readFileRange(imagePath, b.filePosition, MR_V7_HEADER_LEN);
+        const flag = qh.readUInt8(0);
+        if ((flag & 0x01) !== 0) compressed = true;
+        const dsize = (flag & 0x02) !== 0 ? qh.readUInt32LE(5) : qh.readUInt8(2);
+        if (dsize >= 4096 && dsize <= 256 << 20 && (dsize & 511) === 0) {
+          counts.set(dsize, (counts.get(dsize) ?? 0) + 1);
         }
+      } catch {
+        // Skip unreadable frames.
       }
-    } catch {
-      // Unreadable first block: keep the detected size.
+      if (++sampled >= 8) break;
     }
+    return counts;
+  };
+  const sizeCountsByPartition = partitions.map((p) => sampleSizes(p.blocks));
+  const globalCounts = new Map<number, number>();
+  for (const counts of sizeCountsByPartition) {
+    for (const [size, cnt] of counts) globalCounts.set(size, (globalCounts.get(size) ?? 0) + cnt);
+  }
+  // An incremental has no full-extent index: its delta records still carry
+  // real QuickLZ blocks of the base size.
+  if (globalCounts.size === 0) {
+    const deltas = (chain?.delta ?? []).map((d) => ({
+      filePosition: d.filePosition,
+      md5: d.md5,
+      storedLength: -1,
+      fileNumber: 0
+    })) as MacriumIndexElement[];
+    for (const [size, cnt] of sampleSizes(deltas)) {
+      globalCounts.set(size, (globalCounts.get(size) ?? 0) + cnt);
+    }
+  }
+  const pickBlockSize = (counts: Map<number, number>, fallback: number): number => {
+    let best = fallback;
+    let bestCount = 0;
+    for (const [size, cnt] of counts) {
+      if (cnt > bestCount || (cnt === bestCount && size > best)) {
+        best = size;
+        bestCount = cnt;
+      }
+    }
+    return best;
+  };
+  const blockSize = pickBlockSize(globalCounts, 1 << 16);
+  for (let pi = 0; pi < partitions.length; pi++) {
+    const p = partitions[pi];
+    p.blockSize = pickBlockSize(sizeCountsByPartition[pi], blockSize);
+    p.geometry.length = p.blockCount * p.blockSize;
   }
 
   // Pair each imaged partition with its source-disk table entry by extent so
