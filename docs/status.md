@@ -8,9 +8,9 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `b93cadf` plus the 1.13.3 release commit
-- Version: `1.13.3` in `package.json`; preparing `v1.13.3` (latest release
-  `v1.13.2`)
+- HEAD: `f20637f` plus the 1.13.4 release commit
+- Version: `1.13.4` in `package.json`; preparing `v1.13.4` (latest release
+  `v1.13.3`)
 - Working tree: the 1.12.0 release prep; otherwise only the pre-existing
   untracked `release-1.0/`
 
