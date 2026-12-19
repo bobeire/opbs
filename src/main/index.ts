@@ -1044,12 +1044,16 @@ function setupIpcHandlers(): void {
   });
 
   ipcMain.handle('is-helper-task-registered', async () => {
+    // The helper task is a Windows elevation shortcut. Elsewhere jobs run
+    // in-process, so there is nothing to register.
+    if (process.platform !== 'win32') return true;
     const { isHelperTaskRegistered, isRunAsAdmin } = await import('./utils/task-scheduler');
     const exe = process.execPath;
     return (await isHelperTaskRegistered()) || isRunAsAdmin(exe);
   });
 
   ipcMain.handle('register-helper-task', async () => {
+    if (process.platform !== 'win32') return true;
     const { ensureHelperTaskRegistered, ensureRunAsAdmin } = await import('./utils/task-scheduler');
     const exe = process.execPath;
     const appPath = app.isPackaged ? undefined : app.getAppPath();
