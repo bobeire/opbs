@@ -19,7 +19,10 @@ function AdkPrompt() {
       .then((s) => (cancelled || s?.adkPromptDisabled ? null : window.electronAPI.mediaCheck()))
       .then((report) => {
         // null = suppressed by settings; keep the prompt hidden either way.
-        if (!cancelled && report) setPhase(report?.ok ?? false ? 'installed' : 'missing');
+        if (cancelled || !report) return;
+        // Recovery media is a Windows/WinPE feature - nothing to install here.
+        if ((report as { supported?: boolean }).supported === false) return;
+        setPhase(report.ok ? 'installed' : 'missing');
       })
       .catch(() => {
         // Same as before: a failed check leaves the prompt hidden.

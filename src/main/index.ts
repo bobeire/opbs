@@ -2446,6 +2446,7 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
     const node = resolveNodeExe();
     return {
       ok: !!adk,
+      supported: process.platform === 'win32',
       arch,
       adkRoot: adk?.root ?? null,
       copype: adk?.copype ?? null,
