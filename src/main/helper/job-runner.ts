@@ -1362,13 +1362,18 @@ export async function runBackupJob(
           // in this area. Windows deletes a shadow copy when its storage
           // fills, so this is the ordinary way a mid-backup read fails, and
           // an image missing a tail is worse than no image at all.
+          const platformHint =
+            process.platform === 'win32'
+              ? ` If this was a shadow copy, the likely cause is Windows discarding it mid-run ` +
+                `(shadow storage full): free some space or grow it with 'vssadmin resize shadowstorage', ` +
+                `then run the backup again.`
+              : ` Reading a disk needs elevated rights on this platform (the device is root-only): ` +
+                `run OPBS elevated, then start the backup again.`;
           throw new Error(
             `Backup aborted: could not read ${part.label} at offset ` +
               `${baseOffset + BigInt(partitionBytes)} (${errorMessage(error)}). The image is ` +
               `incomplete and has been left on disk for inspection, but it must NOT be used — ` +
-              `restoring it would write a truncated partition. If this was a shadow copy, the ` +
-              `likely cause is Windows discarding it mid-run (shadow storage full): free some ` +
-              `space or grow it with 'vssadmin resize shadowstorage', then run the backup again.`,
+              `restoring it would write a truncated partition.${platformHint}`,
             { cause: error }
           );
         } finally {

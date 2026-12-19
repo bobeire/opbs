@@ -68,6 +68,10 @@ On Linux disks and partitions come from `lsblk`, with their kernel paths
 (`/dev/nvme0n1`, `/dev/nvme0n1p2`). Raw I/O opens those paths like any file,
 so no kernel driver is involved - the same no-kernel-driver rule as Windows.
 
+Block devices are root-only by default, so a backup that reads a disk needs
+OPBS to run elevated (for example `sudo -E` or via `pkexec`). Working with
+images (files), repositories and file/folder backups needs no elevation.
+
 ## Tests
 
 `npm run verify` is the gate. CI additionally runs a Linux job that builds the
