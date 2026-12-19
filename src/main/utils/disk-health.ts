@@ -127,6 +127,11 @@ export function assessDiskHealth(diskIndex: number, data: DiskReliability | null
  * app process) and produce a summary suitable for a pre-backup warning.
  */
 export async function checkDiskHealth(diskIndex: number): Promise<DiskHealth> {
+  if (process.platform !== 'win32') {
+    // Reliability counters come from Windows storage APIs; elsewhere there is
+    // nothing to measure (and spawning PowerShell would just fail).
+    return { diskIndex, reliable: true, data: {}, ok: true, warnings: [] };
+  }
   const data = queryReliability(diskIndex);
   return assessDiskHealth(diskIndex, data);
 }

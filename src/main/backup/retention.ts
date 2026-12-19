@@ -45,7 +45,10 @@ export function scanBackupDirectory(dir: string): BackupImageEntry[] {
   if (!fs.existsSync(dir)) {
     throw new Error(`Backup directory does not exist: ${dir}`);
   }
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.opbs'));
+  const files = fs
+    .readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.opbs'))
+    .map((entry) => entry.name);
   const entries: BackupImageEntry[] = [];
   for (const name of files) {
     const filePath = path.join(dir, name);
