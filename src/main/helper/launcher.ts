@@ -297,6 +297,21 @@ export function launchElevatedJob<J, P, R>(
 
   (async (): Promise<void> => {
     if (cancelled) return;
+    if (process.platform !== 'win32') {
+      // No elevation helper exists outside Windows (no UAC, no scheduled
+      // task, no named pipes). Run the job in this process: progress and the
+      // result still flow through the same files, and the cancel file stops
+      // it exactly as it would stop the helper.
+      logger.info('Running helper job in-process (non-Windows).');
+      launchAttempted = true;
+      try {
+        const { dispatchHelperJob } = await import('./job-runner');
+        await dispatchHelperJob(jobPath, resultPath, progressPath, cancelPath);
+      } catch (error) {
+        fail(error instanceof Error ? error : new Error(String(error)));
+      }
+      return;
+    }
     // Try to start the pipe server.
     try {
       await pipe.start();
