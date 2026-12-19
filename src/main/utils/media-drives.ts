@@ -323,6 +323,11 @@ export function usbTargetGuard(output: string, protectedLetters: string[]): stri
 
 /** Enumerate picker candidates (non-elevated, one PowerShell call). */
 export function listMediaDrives(): MediaDriveGroups {
+  if (process.platform !== 'win32') {
+    // Recovery media is a Windows/WinPE feature: there are no Windows drive
+    // letters to enumerate elsewhere.
+    return { primary: [], others: [], error: 'Recovery media is only available on Windows.' };
+  }
   try {
     const raw = execFileSync(resolvePowershell(), ['-NoProfile', '-NonInteractive', '-Command', LIST_SCRIPT], {
       encoding: 'utf-8',

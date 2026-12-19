@@ -128,6 +128,10 @@ export function findNodeExe(root: string, maxDepth = 3): string | null {
  * `node -v`. Returns the final node.exe path so callers can re-check media.
  */
 export async function installNodeRuntime(options: NodeInstallOptions = {}): Promise<NodeInstallResult> {
+  if (process.platform !== 'win32') {
+    // The portable runtime is only staged for the WinPE recovery media.
+    return { ok: false, nodeExe: null, error: 'Recovery media is only available on Windows.' };
+  }
   const installDir = options.installDir ?? nodeRuntimeDir();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opbs-node-'));
   try {

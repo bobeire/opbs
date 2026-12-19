@@ -111,6 +111,10 @@ async function downloadToFile(url: string, dest: string): Promise<void> {
  * component is now present.
  */
 export async function installAdkExe(options: AdkInstallOptions = {}): Promise<AdkInstallResult> {
+  if (process.platform !== 'win32') {
+    // The Windows ADK and WinPE only exist on Windows.
+    return { ok: false, adkRoot: null, steps: [], error: 'The Windows ADK is only available on Windows.' };
+  }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opbs-adk-'));
   const resultPath = path.join(dir, 'result.json');
   const adkSetupLog = path.join(dir, 'adksetup.log');
