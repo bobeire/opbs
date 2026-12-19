@@ -69,8 +69,10 @@ On Linux disks and partitions come from `lsblk`, with their kernel paths
 so no kernel driver is involved - the same no-kernel-driver rule as Windows.
 
 Block devices are root-only by default, so a backup that reads a disk needs
-OPBS to run elevated (for example `sudo -E` or via `pkexec`). Working with
-images (files), repositories and file/folder backups needs no elevation.
+elevated rights. For those jobs OPBS launches its helper through `pkexec`
+(a polkit prompt - the Linux counterpart of the UAC prompt); everything else
+runs unprivileged, including mounts (FUSE) and all work on images,
+repositories and file/folder backups.
 
 ## Tests
 

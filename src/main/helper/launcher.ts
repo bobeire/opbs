@@ -36,6 +36,22 @@ const JOB_DIR_PREFIX = 'opbs-job-';
 // registration that did not actually create the task). Until the app restarts,
 // further jobs go straight to the UAC launch the user approves instead of
 // prompting for the helper task again on every backup.
+/**
+ * True when the job touches raw disks and therefore needs elevated rights on
+ * POSIX (block devices are root-only there). Mounts go through FUSE and are
+ * unprivileged; file-only work never needs elevation.
+ */
+export function jobNeedsElevation(job: unknown): boolean {
+  const type = (job as { type?: string } | null)?.type;
+  return (
+    type === 'backup' ||
+    type === 'backup-vhd' ||
+    type === 'restore' ||
+    type === 'restore-vhd' ||
+    type === 'clone'
+  );
+}
+
 let helperTaskUnavailable = false;
 
 export interface JobLaunchOptions<P> {
@@ -298,18 +314,47 @@ export function launchElevatedJob<J, P, R>(
   (async (): Promise<void> => {
     if (cancelled) return;
     if (process.platform !== 'win32') {
-      // No elevation helper exists outside Windows (no UAC, no scheduled
-      // task, no named pipes). Run the job in this process: progress and the
-      // result still flow through the same files, and the cancel file stops
-      // it exactly as it would stop the helper.
-      logger.info('Running helper job in-process (non-Windows).');
-      launchAttempted = true;
-      try {
-        const { dispatchHelperJob } = await import('./job-runner');
-        await dispatchHelperJob(jobPath, resultPath, progressPath, cancelPath);
-      } catch (error) {
-        fail(error instanceof Error ? error : new Error(String(error)));
+      if (!jobNeedsElevation(job)) {
+        // File-only work needs no privileges: run it in this process. Progress
+        // and the result still flow through the same files, and the cancel
+        // file stops it exactly as it would stop the helper.
+        logger.info('Running helper job in-process (non-Windows, no device access).');
+        launchAttempted = true;
+        try {
+          const { dispatchHelperJob } = await import('./job-runner');
+          await dispatchHelperJob(jobPath, resultPath, progressPath, cancelPath);
+        } catch (error) {
+          fail(error instanceof Error ? error : new Error(String(error)));
+        }
+        return;
       }
+      // Raw disks are root-only on POSIX, so the helper must run elevated:
+      // pkexec is the Linux counterpart of the UAC prompt.
+      logger.info('Launching helper via pkexec (needs raw device access).');
+      launchAttempted = true;
+      const helperArgs = [...(appPath ? [appPath] : []), HELPER_FLAG, jobPath];
+      // Electron's Chromium sandbox cannot run as root; the helper is headless.
+      const child = spawn('pkexec', [exe, '--no-sandbox', ...helperArgs], { stdio: 'ignore' });
+      child.on('error', (error) => {
+        fail(
+          (error as NodeJS.ErrnoException).code === 'ENOENT'
+            ? new Error('pkexec was not found. Install polkit or run OPBS elevated.')
+            : error
+        );
+      });
+      child.on('exit', (code) => {
+        if (code === 0 || settled) return;
+        // A helper that already wrote its result settles through the file.
+        if (fs.existsSync(resultPath)) {
+          settle();
+          return;
+        }
+        fail(
+          code === 126 || code === 127
+            ? new Error('Elevation was not confirmed. The job did not start.')
+            : new Error(`The elevated helper exited with code ${code}.`)
+        );
+      });
       return;
     }
     // Try to start the pipe server.
