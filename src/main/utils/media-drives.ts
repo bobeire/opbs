@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from 'child_process';
+import { execFile, spawnSync } from 'child_process';
 import * as fs from 'fs';
 import { resolvePowershell } from './elevated';
 import { windowsPowerShellEnv } from './powershell-env';
@@ -321,19 +321,27 @@ export function usbTargetGuard(output: string, protectedLetters: string[]): stri
   return null;
 }
 
-/** Enumerate picker candidates (non-elevated, one PowerShell call). */
-export function listMediaDrives(): MediaDriveGroups {
+/**
+ * Enumerate picker candidates (non-elevated, one PowerShell call).
+ *
+ * Asynchronous on purpose: PowerShell can hang for many seconds (antivirus,
+ * a broken profile), and a synchronous call would freeze the whole app -
+ * menu, windows and every IPC handler - until its timeout.
+ */
+export async function listMediaDrives(): Promise<MediaDriveGroups> {
   if (process.platform !== 'win32') {
     // Recovery media is a Windows/WinPE feature: there are no Windows drive
     // letters to enumerate elsewhere.
     return { primary: [], others: [], error: 'Recovery media is only available on Windows.' };
   }
   try {
-    const raw = execFileSync(resolvePowershell(), ['-NoProfile', '-NonInteractive', '-Command', LIST_SCRIPT], {
-      encoding: 'utf-8',
-      windowsHide: true,
-      timeout: 20_000,
-      env: windowsPowerShellEnv()
+    const raw = await new Promise<string>((resolve, reject) => {
+      execFile(
+        resolvePowershell(),
+        ['-NoProfile', '-NonInteractive', '-Command', LIST_SCRIPT],
+        { encoding: 'utf-8', windowsHide: true, timeout: 20_000, env: windowsPowerShellEnv() },
+        (error, stdout) => (error ? reject(error) : resolve(String(stdout ?? '')))
+      );
     });
     return groupMediaDrives(parseMediaDrivesJson(raw), protectedDriveLetters());
   } catch (err) {

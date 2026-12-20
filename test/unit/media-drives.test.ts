@@ -315,8 +315,8 @@ describe('dualPartitionGuard', () => {
 });
 
 describe('listMediaDrives (live query)', () => {
-  it('returns grouped drives with valid letters and never a protected one', () => {
-    const groups = listMediaDrives();
+  it('returns grouped drives with valid letters and never a protected one', async () => {
+    const groups = await listMediaDrives();
     expect(Array.isArray(groups.primary)).toBe(true);
     expect(Array.isArray(groups.others)).toBe(true);
     if (groups.error) {

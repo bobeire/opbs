@@ -820,7 +820,7 @@ export async function createRecoveryMedia(options: MediaCreateOptions): Promise<
     // is FAT32 only on its (small) boot partition, so the cap does not apply
     // there; it still needs to hold boot + a usable data area.
     const letterMatch = /^([A-Za-z]):?/.exec(String(options.output ?? '').trim());
-    const groups = listMediaDrives();
+    const groups = await listMediaDrives();
     const drive = [...groups.primary, ...groups.others].find(
       (d) => d.letter.toUpperCase() === (letterMatch?.[1] ?? '').toUpperCase()
     );

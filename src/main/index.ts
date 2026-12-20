@@ -2479,7 +2479,7 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
   // Drives offered by the USB target picker (label/size/bus, system drives excluded)
   ipcMain.handle('media-drives', async () => {
     const { listMediaDrives } = await import('./utils/media-drives');
-    return listMediaDrives();
+    return await listMediaDrives();
   });
 
   // Restore after reboot into WinRE: stage/cancel a one-shot recovery restore
