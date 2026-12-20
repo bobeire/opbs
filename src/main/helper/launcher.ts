@@ -334,7 +334,15 @@ export function launchElevatedJob<J, P, R>(
       launchAttempted = true;
       const helperArgs = [...(appPath ? [appPath] : []), HELPER_FLAG, jobPath];
       // Electron's Chromium sandbox cannot run as root; the helper is headless.
-      const child = spawn('pkexec', [exe, '--no-sandbox', ...helperArgs], { stdio: 'ignore' });
+      const child = spawn('pkexec', [exe, '--no-sandbox', ...helperArgs], {
+        stdio: ['ignore', 'ignore', 'pipe']
+      });
+      // pkexec's own reason (no polkit agent, dismissed prompt, cannot open
+      // display) must reach the log - stdio 'ignore' threw it away.
+      child.stderr?.on('data', (chunk) => {
+        const text = String(chunk).trim();
+        if (text) logger.warn(`pkexec: ${text}`);
+      });
       child.on('error', (error) => {
         fail(
           (error as NodeJS.ErrnoException).code === 'ENOENT'
