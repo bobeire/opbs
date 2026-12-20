@@ -32,6 +32,11 @@ Windows safety model has not been ported.
 Windows-only IPC backends degrade to empty results instead of crashing - for
 example VSS and BitLocker simply report unavailable.
 
+One known packaging limitation: the native addon links `libfuse3` at load time,
+so the AppImage needs the FUSE 3 runtime installed (e.g. `libfuse3-3` /
+`libfuse3t64`) or the app cannot start. Loading it at runtime so that a missing
+FUSE only disables mounting is planned.
+
 ## What is still Windows-only
 
 - **BitLocker unlock / stored key viewing** - Linux would use `cryptsetup
