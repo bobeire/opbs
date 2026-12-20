@@ -14,6 +14,7 @@ export const en = {
   'main.menu.file': 'File',
   'main.menu.newBackup': 'New Backup',
   'main.menu.restore': 'Restore',
+  'main.menu.browseFiles': 'Browse Files',
   'main.menu.help': 'Help',
   'main.menu.about': 'About OPBS',
   'main.menu.website': 'Website',

@@ -10,6 +10,7 @@ export const fr: Partial<Record<MessageKey, string>> = {
   'main.menu.file': 'Fichier',
   'main.menu.newBackup': 'Nouvelle sauvegarde',
   'main.menu.restore': 'Restaurer',
+  'main.menu.browseFiles': 'Parcourir les fichiers',
   'main.menu.help': 'Aide',
   'main.menu.about': 'À propos d’OPBS',
   'main.menu.website': 'Site web',

@@ -623,6 +623,7 @@ function buildAppMenu(): void {
       submenu: [
         { label: t('main.menu.newBackup'), click: () => mainWindow?.webContents.send('nav', 'backup') },
         { label: t('main.menu.restore'), click: () => mainWindow?.webContents.send('nav', 'restore') },
+        { label: t('main.menu.browseFiles'), click: () => mainWindow?.webContents.send('nav', 'browse') },
         { type: 'separator' },
         isMac ? { role: 'close' as const } : { role: 'quit' as const }
       ]

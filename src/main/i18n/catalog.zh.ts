@@ -10,6 +10,7 @@ export const zh: Partial<Record<MessageKey, string>> = {
   'main.menu.file': '文件',
   'main.menu.newBackup': '新建备份',
   'main.menu.restore': '还原',
+  'main.menu.browseFiles': '浏览文件',
   'main.menu.help': '帮助',
   'main.menu.about': '关于 OPBS',
   'main.menu.website': '网站',

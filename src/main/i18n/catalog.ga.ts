@@ -12,6 +12,7 @@ export const ga: Partial<Record<MessageKey, string>> = {
   'main.menu.file': 'Comhad',
   'main.menu.newBackup': 'Cúltaca nua',
   'main.menu.restore': 'Athchóirigh',
+  'main.menu.browseFiles': 'Brabhsáil comhaid',
   'main.menu.help': 'Cabhair',
   'main.menu.about': 'Maidir le OPBS',
   'main.menu.website': 'Suíomh gréasáin',

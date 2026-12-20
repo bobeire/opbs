@@ -10,6 +10,7 @@ export const ja: Partial<Record<MessageKey, string>> = {
   'main.menu.file': 'ファイル',
   'main.menu.newBackup': '新規バックアップ',
   'main.menu.restore': '復元',
+  'main.menu.browseFiles': 'ファイルを参照',
   'main.menu.help': 'ヘルプ',
   'main.menu.about': 'OPBS について',
   'main.menu.website': 'ウェブサイト',

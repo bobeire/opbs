@@ -10,6 +10,7 @@ export const ru: Partial<Record<MessageKey, string>> = {
   'main.menu.file': 'Файл',
   'main.menu.newBackup': 'Новая резервная копия',
   'main.menu.restore': 'Восстановить',
+  'main.menu.browseFiles': 'Просмотр файлов',
   'main.menu.help': 'Справка',
   'main.menu.about': 'О программе OPBS',
   'main.menu.website': 'Веб-сайт',
