@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { createHash } from 'crypto';
+import { logger } from '../../utils/logger';
 import { decompressBlock, COMPRESSION_ZSTD } from '../image-format';
 import { decompressQuickLz, parseQuickLzFrame } from './quicklz';
 import {
@@ -754,6 +755,10 @@ export function readMacriumV7Image(
   // Source-disk partition-table entries from the footer's MBR/GPT copy, used
   // to pair each imaged partition with its on-disk offset for restores.
   const tableEntries: Array<{ offset: number; size: number }> = [];
+  // The definition XML lists every imaged partition as <image_entry> with its
+  // 1-based source disk and partition - the only place v7 metadata says which
+  // disk a partition came from.
+  const sourceEntries: Array<{ disk: number; partition: number }> = [];
   let backupTime: number | undefined;
   let aesValue = 0;
   let methodValue = -1;
@@ -770,6 +775,11 @@ export function readMacriumV7Image(
       }
       if (xmlLen > 0 && xmlStart + xmlLen <= footer.length) {
         const xmlText = footer.subarray(xmlStart, xmlStart + xmlLen).toString('latin1');
+        for (const entry of xmlText.matchAll(/<image_entry[^>]*>([\s\S]*?)<\/image_entry>/g)) {
+          const disk = /<disk[^>]*>(\d+)<\/disk>/.exec(entry[1]);
+          const part = /<partition>(\d+)<\/partition>/.exec(entry[1]);
+          if (disk && part) sourceEntries.push({ disk: Number(disk[1]), partition: Number(part[1]) });
+        }
         const netbios = /<netbios>([^<]*)<\/netbios>/.exec(xmlText);
         if (netbios) netbiosName = netbios[1];
         const bt = /<backup_type>(\d+)<\/backup_type>/.exec(xmlText);
@@ -1069,6 +1079,13 @@ export function readMacriumV7Image(
       ? undefined
       : { role: chainRole, incrementNo, basePath, delta: chainDelta };
 
+  if (sourceEntries.length > 0 && sourceEntries.length !== sections.length) {
+    logger.warn(
+      `Macrium v7: ${sections.length} index section(s) for ${sourceEntries.length} imaged partition(s) ` +
+        `(${sourceEntries.map((e) => `disk ${e.disk} partition ${e.partition}`).join(', ')}) - ` +
+        `some partitions are missing from the index`
+    );
+  }
   const partitions: MacriumPartitionInfo[] = [];
   for (let k = 0; k < sections.length; k++) {
     const { rec0, count, delta } = sections[k];
@@ -1107,9 +1124,10 @@ export function readMacriumV7Image(
       }
     }
     partitions.push({
-      diskIndex: 0,
+      // 1-based disk/partition in the definition -> 0-based diskIndex.
+      diskIndex: sourceEntries[k] ? sourceEntries[k].disk - 1 : 0,
       partitionIndex: k,
-      partitionNumber: k + 1,
+      partitionNumber: sourceEntries[k]?.partition ?? k + 1,
       blockSize: 1 << 16,
       // An incremental has no full-extent index of its own: its extent is the
       // base's, resolved below from the base image on disk.
