@@ -635,10 +635,70 @@ function loadChainBaseBlocks(
 }
 
 /** A detected v7 index section: full-extent records or an incremental delta. */
-interface V7Section {
+export interface V7Section {
   rec0: number;
   count: number;
   delta: boolean;
+}
+
+/**
+ * Structural sanity check for a v7 full-extent index section whose record
+ * array ends well before the next marker. Real images can carry extra metadata
+ * between the two (issue #15: 33,127 bytes after the first index section), so
+ * instead of a tight gap bound require the first records to hold plausible
+ * stored-block offsets: nonzero-MD5 records must point inside the data region
+ * and be non-decreasing.
+ */
+function looksLikeV7IndexRecords(footer: Buffer, rec0: number, count: number, metaOff: number): boolean {
+  const limit = Math.min(count, 32);
+  let seen = 0;
+  let previous = -1;
+  for (let i = 0; i < limit; i++) {
+    const rec = rec0 + i * MR_V7_RECORD_SIZE;
+    if (rec + MR_V7_RECORD_SIZE > footer.length) return false;
+    const md5 = footer.subarray(rec + 14, rec + 30);
+    if (md5.equals(ZERO_HASH)) continue;
+    const offset = Number(footer.readBigUInt64LE(rec + 6));
+    if (!(offset >= 0 && offset < metaOff)) return false;
+    if (offset < previous) return false;
+    previous = offset;
+    seen++;
+  }
+  return seen > 0;
+}
+
+/**
+ * Find full-extent index sections after the stored path markers in a v7
+ * footer. One section follows each length-prefixed occurrence of the image
+ * path: `{path, 36-byte tail, u32 count at rec0+2, count * 30-byte records}`.
+ */
+export function scanV7MarkerSections(
+  footer: Buffer,
+  pathLen: number,
+  metaOff: number,
+  pathText: string
+): V7Section[] {
+  const bound = footer.length - MRIMG_V7_TRAILER_SIZE;
+  const markers: number[] = [];
+  let pos = 0;
+  for (;;) {
+    pos = footer.indexOf(pathText, pos);
+    if (pos === -1 || pos >= bound) break;
+    if (pos !== 13 && pos >= 1 && footer[pos - 1] === pathLen) markers.push(pos);
+    pos += 1;
+  }
+  const sections: V7Section[] = [];
+  for (let k = 0; k < markers.length; k++) {
+    const rec0 = markers[k] + pathLen + MR_V7_PART_REC_TAIL;
+    const sectionEnd = k + 1 < markers.length ? markers[k + 1] - 1 : bound;
+    if (rec0 + MR_V7_RECORD_SIZE > sectionEnd) continue;
+    const count = footer.readUInt32LE(rec0 + 2);
+    const need = rec0 + count * MR_V7_RECORD_SIZE;
+    if (count === 0 || need > sectionEnd) continue;
+    if (sectionEnd - need > 4096 && !looksLikeV7IndexRecords(footer, rec0, count, metaOff)) continue;
+    sections.push({ rec0, count, delta: false });
+  }
+  return sections;
 }
 
 /**
@@ -892,27 +952,7 @@ export function readMacriumV7Image(
   const deltaVariant =
     isChainMember || incrementNo > 0 || methodValue === 1 || methodValue === 2;
 
-  const markers: number[] = [];
-  {
-    let pos = 0;
-    for (;;) {
-      pos = footer.indexOf(pathText, pos);
-      if (pos === -1 || pos >= bound) break;
-      if (pos !== 13 && pos >= 1 && footer[pos - 1] === pathLen) markers.push(pos);
-      pos += 1;
-    }
-  }
-
-  const sections: V7Section[] = [];
-  for (let k = 0; k < markers.length; k++) {
-    const rec0 = markers[k] + pathLen + MR_V7_PART_REC_TAIL;
-    const sectionEnd = k + 1 < markers.length ? markers[k + 1] - 1 : bound;
-    if (rec0 + MR_V7_RECORD_SIZE > sectionEnd) continue;
-    const count = footer.readUInt32LE(rec0 + 2);
-    const need = rec0 + count * MR_V7_RECORD_SIZE;
-    if (count === 0 || need > sectionEnd || sectionEnd - need > 4096) continue;
-    sections.push({ rec0, count, delta: false });
-  }
+  const sections = scanV7MarkerSections(footer, pathLen, metaOff, pathText);
 
   // Fallback for chain segments and differential/incremental images: if the
   // length-prefixed path-text marker scan found nothing, try a broader search.
