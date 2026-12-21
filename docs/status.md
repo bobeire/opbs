@@ -8,9 +8,9 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `ed0232a` plus the 1.16.3 release commit
-- Version: `1.16.3` in `package.json`; preparing `v1.16.3` (latest release
-  `v1.16.2`)
+- HEAD: `5f8929f` plus the 1.16.4 release commit
+- Version: `1.16.4` in `package.json`; preparing `v1.16.4` (latest release
+  `v1.16.3`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
@@ -121,6 +121,12 @@ the chat. Update it after each approved commit.
   (QEMU/SeaBIOS exposed a 4 KiB fd0 as disk 0). CI green 2026-12-21
   (50824847197): UEFI, UEFI Secure Boot, BIOS restore smokes and menu smoke
   all pass. Real-hardware Secure Boot/BIOS boot check still pending.
+- Issue #15 Macrium v7 large-gap sections (`5f8929f`): the reporter's
+  diagnostic showed 4 markers/sections with section 1 having 33,127 bytes of
+  slack after its records; the parser's 4,096-byte slack limit dropped it (the
+  missing E: partition). `scanV7MarkerSections()` now accepts larger gaps when
+  the first records look real (stored offsets < metaOff, non-decreasing), with
+  regression tests in `mrimg-v7-sections.test.ts`. Released in v1.16.4.
 
 ## Verification (current)
 
