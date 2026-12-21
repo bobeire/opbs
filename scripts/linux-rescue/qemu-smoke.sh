@@ -45,7 +45,9 @@ pick_kernel() {
   while read -r k; do
     [ -n "$k" ] || continue
     v="${k##*/vmlinuz-}"
-    if [ -d "/lib/modules/$v" ]; then
+    # Skip unreadable host kernels (e.g. a runner's own 0600 /boot/vmlinuz
+    # image) and kernels without a modules tree.
+    if [ -r "$k" ] && [ -d "/lib/modules/$v" ]; then
       echo "$k"
       return 0
     fi
