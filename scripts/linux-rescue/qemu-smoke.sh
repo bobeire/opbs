@@ -42,16 +42,17 @@ fail() { echo "[linux-rescue-smoke] FAIL: $*" >&2; exit 1; }
 # --- 1. Kernel and modules --------------------------------------------------
 pick_kernel() {
   local k v
-  while read -r k; do
-    [ -n "$k" ] || continue
-    v="${k##*/vmlinuz-}"
-    # Skip unreadable host kernels (e.g. a runner's own 0600 /boot/vmlinuz
-    # image) and kernels without a modules tree.
-    if [ -r "$k" ] && [ -d "/lib/modules/$v" ]; then
-      echo "$k"
-      return 0
-    fi
-  done < <(ls -1 /boot/vmlinuz-* 2>/dev/null | sort -Vr || true)
+  # Prefer the installed -generic kernel (the runner's own kernels may have no
+  # matching modules tree), newest first; fall back to any kernel image.
+  for list in "/boot/vmlinuz-*-generic" "/boot/vmlinuz-*"; do
+    for k in $(ls -1 $list 2>/dev/null | sort -Vr || true); do
+      v="${k##*/vmlinuz-}"
+      if [ -d "/lib/modules/$v" ]; then
+        echo "$k"
+        return 0
+      fi
+    done
+  done
   return 1
 }
 
@@ -62,7 +63,19 @@ fi
 [ -n "$KERNEL" ] && [ -f "$KERNEL" ] || fail "no kernel with modules found under /boot (install linux-image-virtual)"
 KVER="${KERNEL##*/vmlinuz-}"
 [ -d "/lib/modules/$KVER" ] || fail "no modules for $KVER under /lib/modules"
-log "kernel: $KERNEL ($KVER)"
+KERNEL_SRC="$KERNEL"
+# Debian/Ubuntu 7.0+ kernels install /boot/vmlinuz-* as root-only (0600):
+# stage a readable copy inside the scratch dir for QEMU.
+KERNEL="$WORK/vmlinuz"
+if ! cp "$KERNEL_SRC" "$KERNEL" 2>/dev/null; then
+  if command -v sudo >/dev/null 2>&1 && sudo -n cp "$KERNEL_SRC" "$KERNEL" 2>/dev/null; then
+    sudo -n chown "$(id -u):$(id -g)" "$KERNEL" 2>/dev/null || true
+    chmod 0644 "$KERNEL" 2>/dev/null || true
+  else
+    fail "cannot read kernel $KERNEL_SRC (copy it to a readable path or pass OPBS_SMOKE_KERNEL)"
+  fi
+fi
+log "kernel: $KERNEL_SRC ($KVER)"
 
 # --- 2. Stage the payload and the synthetic fixture -------------------------
 ROOTFS="$WORK/rootfs"
