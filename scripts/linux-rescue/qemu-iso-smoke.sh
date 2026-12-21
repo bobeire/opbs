@@ -144,7 +144,8 @@ if [ "$FIRMWARE_MODE" = "uefi" ]; then
   OVMF_VARS="${OPBS_OVMF_VARS:-}"
   if [ "$SECURE_BOOT" = "1" ]; then
     if [ -z "$OVMF_CODE" ]; then
-      for c in /usr/share/OVMF/OVMF_CODE_4M.ms.fd /usr/share/OVMF/OVMF_CODE_4M.secboot.fd; do
+      # Documented Ubuntu Core pair: secure-boot code + Microsoft-key vars.
+      for c in /usr/share/OVMF/OVMF_CODE_4M.secboot.fd /usr/share/OVMF/OVMF_CODE_4M.ms.fd; do
         if [ -f "$c" ]; then
           OVMF_CODE="$c"
           break
@@ -189,9 +190,13 @@ if [ "$FIRMWARE_MODE" = "uefi" ]; then
     [ -n "$OVMF_VARS" ] && [ -f "$OVMF_VARS" ] || fail "OVMF vars template not found next to $OVMF_CODE"
   fi
   cp "$OVMF_VARS" "$WORK/OVMF_VARS.fd"
-  # The MS-key OVMF pair enforces Secure Boot without SMM; skipping SMM avoids
-  # occasional QEMU segfaults seen on nested-virt CI runners.
+  # The secure-boot OVMF code + MS-key vars pair enforces Secure Boot without
+  # SMM; skipping SMM avoids occasional QEMU segfaults seen on nested-virt CI
+  # runners, and disable_s3 is the pairing's documented q35 workaround.
   MACHINE_ARGS=(-machine q35)
+  if [ "$SECURE_BOOT" = "1" ]; then
+    MACHINE_ARGS=(-machine q35 -global ICH9-LPC.disable_s3=1)
+  fi
   PFLASH_ARGS=(
     -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE"
     -drive "if=pflash,format=raw,file=$WORK/OVMF_VARS.fd"
