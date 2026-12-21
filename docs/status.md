@@ -8,9 +8,9 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `5f8929f` plus the 1.16.4 release commit
-- Version: `1.16.4` in `package.json`; preparing `v1.16.4` (latest release
-  `v1.16.3`)
+- HEAD: `aa4cd3d` plus the 1.16.5 release commit
+- Version: `1.16.5` in `package.json`; preparing `v1.16.5` (latest release
+  `v1.16.4`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
@@ -127,6 +127,23 @@ the chat. Update it after each approved commit.
   missing E: partition). `scanV7MarkerSections()` now accepts larger gaps when
   the first records look real (stored offsets < metaOff, non-decreasing), with
   regression tests in `mrimg-v7-sections.test.ts`. Released in v1.16.4.
+- Hardware validation of the rescue media (2026-12-21, HP Z4 G4 + USB):
+  BitLocker unlock via `cryptsetup bitlk` with the recovery password, the
+  decrypted volume mounted read-only, and the restore wizard found the image
+  on it. A restore from a corrupted image copy failed correctly with a
+  compressed-data CRC mismatch at 97%; the `verify` probe then showed a
+  garbage index count, confirming the copy is damaged, not the parser.
+- Damaged-image reporting (`aa4cd3d`): `readImageInfo` bounds the block-index
+  count by the file size (descriptive "block index is corrupt ... damaged or
+  incomplete" instead of `RangeError: Invalid array length`); `verifyImage`
+  returns it as a FAILED result; `verify` prints `FAILED: <reason>`. The
+  restore marker no longer writes to a Windows `C:` path on Linux. Released
+  in v1.16.5.
+- Rescue console selection (`c41ab75`): GRUB/isolinux offer "serial /
+  headless" (default) and "screen + keyboard" entries - the last `console=`
+  parameter owns `/dev/console` - and the serial entry mirrors output to
+  tty0. Boots with `quiet nouveau.modeset=0`; every mount in `opbs-rescue`
+  is bounded by `timeout`. Released in v1.16.5.
 
 ## Verification (current)
 
