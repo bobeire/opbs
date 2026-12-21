@@ -105,10 +105,17 @@ restore test live in `scripts/linux-rescue/`:
 bash scripts/linux-rescue/qemu-smoke.sh
 # build the rescue ISO in a Debian trixie container (Phase 1)
 bash scripts/linux-rescue/docker-build-iso.sh /tmp/OPBS-Rescue-dev-amd64.iso
-# boot-test the ISO under QEMU/OVMF: staged restore, then the interactive menu
+# boot-test the ISO under QEMU/OVMF: staged restore, Secure Boot, BIOS, menu
 bash scripts/linux-rescue/qemu-iso-smoke.sh /tmp/OPBS-Rescue-dev-amd64.iso
+bash scripts/linux-rescue/qemu-iso-smoke.sh --secure-boot /tmp/OPBS-Rescue-dev-amd64.iso
+bash scripts/linux-rescue/qemu-iso-smoke.sh --bios /tmp/OPBS-Rescue-dev-amd64.iso
 bash scripts/linux-rescue/qemu-iso-smoke.sh --menu /tmp/OPBS-Rescue-dev-amd64.iso
 ```
+
+The UEFI boot chain is Secure Boot signed with Debian's shim + signed GRUB
+(`shim-signed`, `grub-efi-amd64-signed`) and the Debian-signed kernel; legacy
+BIOS boots through isolinux. The rescue console reports `firmware=` and
+`secureboot=` at startup.
 
 The ISO boots into `opbs-rescue` on `/dev/console`. It mounts attached
 filesystems read-only under `/run/opbs-media`. If an `OPBS-restore.json` is

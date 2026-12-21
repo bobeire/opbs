@@ -23,8 +23,14 @@ menu entry, backup path mapping) is shipped and CI-green: the ISO now carries
 loaded at boot), the Linux CLI smoke runs `opbs bitlocker status`, and the
 qemu menu smoke covers the BitLocker menu entry (no volumes attached). A real
 BitLocker volume unlock (recovery password, NTFS mount, backup mapping) still
-needs a hardware/VHD test. Next: Secure Boot signing, real-hardware checks,
-Phase 3 convenience.
+needs a hardware/VHD test. Secure Boot signing is shipped and CI-green: the ISO
+boots UEFI through Debian's signed shim (`shimx64.efi.signed`) and signed
+removable-media GRUB (`gcdx64.efi.signed`) to the Debian-signed kernel, and
+legacy BIOS through isolinux; the QEMU smoke matrix passes UEFI (282 MB ISO),
+UEFI Secure Boot under OVMF with Microsoft keys (`OPBS-RESCUE:
+secureboot=1`, staged restore verified), legacy BIOS (`firmware=bios`, restore
+verified) and the interactive menu. Next: real-hardware checks, Phase 3
+convenience.
 
 ## Goal
 
@@ -40,28 +46,34 @@ can:
 - power off / reboot reliably.
 
 Explicit non-goals for v1: Electron/GUI inside the rescue image, a custom
-kernel/initramfs, BitLocker unlock (needs `cryptsetup bitlk` wiring first).
+kernel/initramfs. (BitLocker unlock was added later via `cryptsetup bitlk`.)
 
 ## Decision: Debian live + the headless payload
 
 **Base: a console-only Debian live image assembled in a `debian:trixie`
 container in CI** (`scripts/linux-rescue/build-iso.sh`): debootstrap rootfs,
-`live-boot` initramfs, squashfs root and a hybrid BIOS/UEFI ISO assembled by
-`grub-mkrescue`. Reasons:
+`live-boot` initramfs, squashfs root and a hybrid BIOS/UEFI ISO assembled with
+`xorriso` (BIOS via isolinux/SeaBIOS, UEFI via an EFI system partition image
+carrying the signed Secure Boot chain). Reasons:
 
 - glibc, so the prebuilt native addon (and the existing `.deb`) work as-is;
 - firmware and storage drivers come from the distro, not from us;
 - the assembly is a short, explicit script (debootstrap + live-boot +
-  mksquashfs + grub-mkrescue) that runs unchanged in a Debian trixie
-  container on the Ubuntu CI runner, instead of depending on live-build's
-  version-specific flags;
+  mksquashfs + xorriso) that runs unchanged in a Debian trixie container on
+  the Ubuntu CI runner, instead of depending on live-build's version-specific
+  flags;
 - the ISO can be built and published next to the AppImage/.deb and booted in
-  QEMU/OVMF in CI.
+  QEMU/OVMF (including Secure Boot and legacy BIOS) in CI.
 
-Secure Boot: the Phase 1 ISO boots under UEFI/OVMF without Secure Boot
-(unsigned GRUB from `grub-mkrescue`). Replacing the boot chain with Debian's
-signed shim/GRUB (`shim-signed`, `grub-efi-amd64-signed`) is tracked in the
-Phase 1 risks below.
+Secure Boot chain: firmware -> Debian `shimx64.efi.signed` (signed by the
+Microsoft UEFI CA, installed as `EFI/BOOT/BOOTX64.EFI`) -> Debian signed
+removable-media GRUB (`gcdx64.efi.signed`, installed as
+`EFI/BOOT/grubx64.efi`, with `mmx64.efi` alongside) -> the Debian-signed
+kernel from `linux-image-amd64`. The signed GRUB's embedded config finds the
+live medium via `/.disk/info` and loads `/boot/grub/grub.cfg`; an
+`/EFI/debian/grub.cfg` redirect covers a GRUB starting with its prefix on the
+EFI partition. BIOS boot uses isolinux (`isolinux.bin` + `ldlinux.c32`) from
+the same `xorriso -isohybrid-mbr` layout.
 
 **Payload: the same shape as the WinPE payload, without Electron.**
 
@@ -201,7 +213,8 @@ with the CLI running on bundled Node inside a QEMU guest kernel.
 
 - `scripts/linux-rescue/build-iso.sh` builds the console-only Debian trixie
   rootfs in a `debian:trixie` container (debootstrap + live-boot + payload +
-  autostart service + squashfs + `grub-mkrescue` hybrid BIOS/UEFI ISO);
+  autostart service + squashfs + signed-secure-boot hybrid BIOS/UEFI ISO via
+  `shim-signed`, `grub-efi-amd64-signed`, isolinux and `xorriso`);
   `docker-build-iso.sh` stages the payload and runs it.
 - `scripts/linux-rescue/live/`: `opbs-rescue` autostart script,
   `opbs-rescue.service`, getty autologin drop-ins.
@@ -213,9 +226,16 @@ with the CLI running on bundled Node inside a QEMU guest kernel.
   boots the ISO on every push; the `rescue-iso` job in
   `.github/workflows/release-linux.yml` publishes
   `OPBS-Rescue-<version>-amd64.iso` + `OPBS-Rescue-SHA256SUMS` on tags.
-- Still needed for real hardware: Secure Boot signing (the Phase 1 ISO boots
-  unsigned GRUB; Secure Boot must be off), once-per-release boot check on
-  real UEFI/BIOS hardware.
+- Secure Boot signing: UEFI boots through Debian's signed shim + signed GRUB
+  (`shimx64.efi.signed`, `gcdx64.efi.signed`) to the Debian-signed kernel;
+  BIOS uses isolinux. CI runs the restore smoke under UEFI, UEFI Secure Boot
+  (OVMF `OVMF_CODE_4M.ms.fd` + `OVMF_VARS_4M.ms.fd`, q35 + SMM, asserting
+  `secureboot=1`) and legacy BIOS (SeaBIOS, asserting `firmware=bios`). The
+  rescue script reports `OPBS-RESCUE: secureboot=1/0/unknown` from efivars.
+- Floppy devices (`/dev/fdN`, which SeaBIOS/QEMU exposes as a 4 KiB "disk")
+  are ignored by Linux disk enumeration so they cannot take disk index 0.
+- Still needed for real hardware: once-per-release boot check on real
+  UEFI/BIOS hardware with Secure Boot on and off.
 
 ### Phase 2 - rescue UX (shipped)
 
@@ -257,18 +277,20 @@ with the CLI running on bundled Node inside a QEMU guest kernel.
 - Unit: Linux `lsblk` snapshot blank-disk test; `bin/opbs` launcher test.
 - CI Linux: `node bin/opbs` smoke tests in the `linux-native` job; QEMU boot
   and restore in `linux-rescue-payload` (Phase 0) and `linux-rescue-iso`
-  (Phase 1 staged restore + Phase 2 interactive menu smoke, QEMU/OVMF UEFI,
-  KVM when the runner exposes writable `/dev/kvm`, TCG otherwise).
+  (UEFI staged restore, UEFI Secure Boot staged restore with `secureboot=1`,
+  legacy BIOS staged restore with `firmware=bios`, and the interactive menu
+  smoke; QEMU/OVMF, KVM when the runner exposes writable `/dev/kvm`, TCG
+  otherwise).
 - Later hardware checks: Secure Boot on/off, firmware coverage (NVMe/SATA/USB),
   power off/reboot.
 
 ## Risks and limits
 
-- **Secure Boot**: the Phase 1 ISO signs nothing - `grub-mkrescue` produces
-  an unsigned GRUB EFI image, so Secure Boot must be disabled in firmware.
-  Swapping in Debian's signed shim/GRUB (`shim-signed`,
-  `grub-efi-amd64-signed`) is the next boot-chain step and needs a real
-  Secure Boot test machine.
+- **Secure Boot**: the chain relies on Debian's `shim-signed` +
+  `grub-efi-amd64-signed` + signed kernel; CI proves it under OVMF with
+  Microsoft keys enrolled, but a real firmware/Secure Boot machine is still
+  needed (some firmware rejects shim/GRUB versions via SBAT or dbx updates,
+  and the ISO itself is not reproducibly signed beyond the distro binaries).
 - **Firmware**: `firmware-linux-free` plus non-free firmware when the
   distribution has it; rare Wi-Fi/storage firmware may still be missing.
 - **BitLocker**: unlock is recovery-password only (`cryptsetup bitlk` cannot

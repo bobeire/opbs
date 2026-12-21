@@ -1204,12 +1204,14 @@ to date has shipped; **Investigate** items need spike work first.
     `isDiskBlank` via the `lsblk` snapshot so a blank target gets a fresh
     partition table; payload staging; synthetic restore fixture; QEMU guest
     boot + bare-disk restore smoke test; CI job `linux-rescue-payload`.
-  - [x] **Phase 1 - Debian live ISO in CI** (unsigned GRUB; Secure Boot still
-    to do): Debian trixie live rootfs + `opbs-rescue` autostart (staged
-    `OPBS-restore.json` on attached media, auto power-off on success), squashfs
-    + hybrid BIOS/UEFI ISO, QEMU/OVMF boot restore test (`linux-rescue-iso`),
-    release job attaching `OPBS-Rescue-<version>-amd64.iso` +
-    `OPBS-Rescue-SHA256SUMS`.
+  - [x] **Phase 1 - Debian live ISO in CI**: Debian trixie live rootfs +
+    `opbs-rescue` autostart (staged `OPBS-restore.json` on attached media, auto
+    power-off on success), squashfs + hybrid BIOS/UEFI ISO, QEMU/OVMF boot
+    restore test (`linux-rescue-iso`), release job attaching
+    `OPBS-Rescue-<version>-amd64.iso` + `OPBS-Rescue-SHA256SUMS`. Secure Boot
+    signing: Debian signed shim + GRUB + signed kernel on the UEFI path,
+    isolinux for BIOS; CI smokes under UEFI Secure Boot (`secureboot=1`) and
+    legacy BIOS (`firmware=bios`).
   - [x] **Phase 2 - rescue UX** (shipped, CI-green): interactive console
     menu on `/dev/console` (guided restore wizard via `opbs wizard --restore`
     + Linux mounted-media scan, staged restore, read-only check, shell, save
@@ -1226,8 +1228,9 @@ to date has shipped; **Investigate** items need spike work first.
     optional data partition, arm64.
 - **Status (2026-12-21)**: Phases 0, 1 and 2 shipped and CI-green
   (`linux-rescue-payload`, `linux-rescue-iso`); Linux BitLocker unlock port
-  shipped and CI-green (real BitLocker volume test pending hardware/VHD). The
-  ISO uses unsigned GRUB (Secure Boot off).
+  shipped and CI-green (real BitLocker volume test pending hardware/VHD);
+  Secure Boot signing shipped and CI-green (UEFI Secure Boot + legacy BIOS
+  smokes; real-hardware boot check still pending).
 
 ## Investigate
 

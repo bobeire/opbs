@@ -8,7 +8,7 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `f4b6119` plus the BitLocker docs follow-up
+- HEAD: `419a7d9` plus the Secure Boot docs follow-up
 - Version: `1.16.2` in `package.json`; latest release `v1.16.2`
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
@@ -109,6 +109,17 @@ the chat. Update it after each approved commit.
   (all 5 jobs): ISO installs cryptsetup-bin 2:2.7.5 + dmsetup, Linux CLI smoke
   runs `opbs bitlocker status`, menu smoke drives the BitLocker entry (no
   volumes attached). Real BitLocker volume/VHD unlock still to test.
+- Linux rescue media Secure Boot signing: ISO assembled with xorriso; UEFI
+  chain = Debian signed shim (`shimx64.efi.signed` as BOOTX64.EFI) + signed
+  removable GRUB (`gcdx64.efi.signed` as grubx64.efi) + Debian signed kernel,
+  locating the medium via `/.disk/info` -> `/boot/grub/grub.cfg`; BIOS boot =
+  isolinux; rescue script reports `secureboot=1/0/unknown` from efivars.
+  `qemu-iso-smoke.sh` gains `--secure-boot` (OVMF CODE/VARS 4M.ms, q35+smm,
+  pflash secure; asserts `secureboot=1`) and `--bios` (SeaBIOS; asserts
+  `firmware=bios`). Linux disk enumeration now skips `/dev/fdN` floppy devices
+  (QEMU/SeaBIOS exposed a 4 KiB fd0 as disk 0). CI green 2026-12-21
+  (50824847197): UEFI, UEFI Secure Boot, BIOS restore smokes and menu smoke
+  all pass. Real-hardware Secure Boot/BIOS boot check still pending.
 
 ## Verification (current)
 
