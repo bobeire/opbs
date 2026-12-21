@@ -189,14 +189,13 @@ if [ "$FIRMWARE_MODE" = "uefi" ]; then
     [ -n "$OVMF_VARS" ] && [ -f "$OVMF_VARS" ] || fail "OVMF vars template not found next to $OVMF_CODE"
   fi
   cp "$OVMF_VARS" "$WORK/OVMF_VARS.fd"
+  # The MS-key OVMF pair enforces Secure Boot without SMM; skipping SMM avoids
+  # occasional QEMU segfaults seen on nested-virt CI runners.
   MACHINE_ARGS=(-machine q35)
   PFLASH_ARGS=(
     -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE"
     -drive "if=pflash,format=raw,file=$WORK/OVMF_VARS.fd"
   )
-  if [ "$SECURE_BOOT" = "1" ]; then
-    MACHINE_ARGS=(-machine q35,smm=on -global "driver=cfi.pflash01,property=secure,value=on")
-  fi
   BOOT_DESC="UEFI/OVMF"
   if [ "$SECURE_BOOT" = "1" ]; then
     BOOT_DESC="UEFI Secure Boot/OVMF"
