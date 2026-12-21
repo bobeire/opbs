@@ -12,9 +12,12 @@ ISO in a container and boots it under QEMU/OVMF (UEFI) to run a staged restore
 verification); the `rescue-iso` release job attaches
 `OPBS-Rescue-<version>-amd64.iso` + `OPBS-Rescue-SHA256SUMS` on tags. Phase 2
 (interactive console menu, Linux `system-power`, logs on tmpfs with save-to-
-drive, wizard `--restore` + Linux mounted-media scan) is implemented; CI
-validation in progress. Next: Secure Boot signing, real-hardware checks,
-Phase 3 convenience.
+drive, wizard `--restore` + Linux mounted-media scan) is shipped and
+CI-green: the QEMU serial menu smoke drives the real console through the
+wizard restore (MBR + 32768 bytes verified at offset 122683392), read-only
+check, interactive shell round-trip, Save logs (rescue.log verified on the
+ext4 media disk with `debugfs`) and Shut down. Next: Secure Boot signing,
+real-hardware checks, Phase 3 convenience.
 
 ## Goal
 
@@ -146,8 +149,8 @@ same POSIX native addon; no kernel driver is involved.
       `/media`, `/mnt` on Linux.
 - [x] Logs on tmpfs (`/run/opbs-rescue/rescue.log`, `/root/.config/opbs/logs`)
       with a menu entry to copy them (plus `last-result.json`) to a drive.
-- [ ] `wizard` prompts verified on a real console TTY / real hardware (the
-      QEMU serial menu smoke covers the `--restore` flow).
+- [x] `wizard --restore` prompts exercised on the QEMU serial console by the
+      rescue menu smoke test (real hardware still to check).
 - [ ] `libfuse3` loaded at runtime (`dlopen`) so a missing FUSE library only
       disables mounting instead of failing addon load.
 - [ ] optional: Linux "write ISO to USB" (`media create` equivalent).
@@ -197,7 +200,7 @@ with the CLI running on bundled Node inside a QEMU guest kernel.
   unsigned GRUB; Secure Boot must be off), once-per-release boot check on
   real UEFI/BIOS hardware.
 
-### Phase 2 - rescue UX (implemented; CI validation in progress)
+### Phase 2 - rescue UX (shipped)
 
 - `scripts/linux-rescue/live/opbs-rescue` is now the interactive console UI:
   media mounting, staged auto-restore, then the rescue menu (wizard, staged

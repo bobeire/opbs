@@ -1210,16 +1210,17 @@ to date has shipped; **Investigate** items need spike work first.
     + hybrid BIOS/UEFI ISO, QEMU/OVMF boot restore test (`linux-rescue-iso`),
     release job attaching `OPBS-Rescue-<version>-amd64.iso` +
     `OPBS-Rescue-SHA256SUMS`.
-  - [x] **Phase 2 - rescue UX** (CI validation in progress): interactive
-    console menu on `/dev/console` (guided restore wizard via
-    `opbs wizard --restore` + Linux mounted-media scan, staged restore,
-    read-only check, shell, save logs to a drive, reboot/shutdown); Linux
-    `system-power` commands; getty masked; QEMU serial menu smoke test.
+  - [x] **Phase 2 - rescue UX** (shipped, CI-green): interactive console
+    menu on `/dev/console` (guided restore wizard via `opbs wizard --restore`
+    + Linux mounted-media scan, staged restore, read-only check, shell, save
+    logs to a drive, reboot/shutdown); Linux `system-power` commands; getty
+    masked; QEMU serial menu smoke test (wizard restore, check, shell, save
+    logs verified with debugfs, shutdown).
   - [ ] **Phase 3 - convenience**: write ISO to USB from the Linux GUI,
     optional data partition, arm64.
-- **Status (2026-12-21)**: Phases 0 and 1 shipped and CI-green
-  (`linux-rescue-payload`, `linux-rescue-iso`); Phase 2 implemented, CI
-  validation in progress. Phase 1 ISO is unsigned GRUB (Secure Boot off).
+- **Status (2026-12-21)**: Phases 0, 1 and 2 shipped and CI-green
+  (`linux-rescue-payload`, `linux-rescue-iso`). The ISO uses unsigned GRUB
+  (Secure Boot off).
 
 ## Investigate
 

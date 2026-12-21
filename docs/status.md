@@ -8,10 +8,9 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `a3ff3d7` plus the Phase 2 rescue UX commit
+- HEAD: `fe22766` plus the Phase 2 docs follow-up
 - Version: `1.16.2` in `package.json`; latest release `v1.16.2`
-- Working tree: Linux rescue media Phase 2 ready to commit; apart from the
-  pre-existing untracked `release-1.0/`
+- Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
@@ -93,7 +92,11 @@ the chat. Update it after each approved commit.
   read-only check, shell, save logs to a drive, reboot/shutdown; Linux
   `system-power` commands (`systemctl --no-block`, `poweroff/reboot -f`
   fallback); QEMU serial menu smoke (`qemu-iso-smoke.sh --menu`,
-  `qemu-menu-driver.py`) in CI.
+  `qemu-menu-driver.py`) in CI. CI green 2026-12-21: the menu smoke restored
+  the fixture through `wizard --restore` (MBR + 32768 bytes at offset
+  122683392), ran check + shell round-trip, saved logs to `/dev/vdb` (host
+  read `/OPBS-logs/<ts>/rescue.log` with debugfs) and shut down; staged
+  auto-restore smoke still green.
 
 ## Verification (current)
 
