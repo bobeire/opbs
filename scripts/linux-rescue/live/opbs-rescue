@@ -9,6 +9,13 @@
 # manual work. The interactive menu is Phase 2.
 set -u
 
+# A systemd service's stdout is not the console; open /dev/console directly so
+# the messages appear on the kernel's preferred console (ttyS0 for a serial /
+# headless boot, tty0 on a local monitor).
+if [ -c /dev/console ]; then
+  exec > /dev/console 2>&1
+fi
+
 export PATH=/opt/opbs/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export HOME=/root
 export TERM=linux

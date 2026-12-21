@@ -8,8 +8,6 @@ ConditionPathExists=/opt/opbs/bin/opbs
 Type=oneshot
 ExecStart=/usr/local/bin/opbs-rescue
 StandardInput=null
-StandardOutput=console
-StandardError=console
 TimeoutStartSec=infinity
 
 [Install]
