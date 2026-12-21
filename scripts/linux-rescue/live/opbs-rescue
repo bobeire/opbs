@@ -20,6 +20,20 @@ if [ ! -t 1 ] && [ -c /dev/console ]; then
   exec > /dev/console 2>&1
 fi
 
+# /dev/console is the LAST console= parameter. The default GRUB entry keeps it
+# on the serial port (headless/CI), so mirror all output to the local screen
+# when one is present: kernel messages already go to every console, but
+# systemd and this script only write to /dev/console. Keyboard input stays on
+# the serial console in that mode; the screen entry moves /dev/console to tty0.
+ACTIVE_CONSOLES="$(cat /sys/class/tty/console/active 2>/dev/null || true)"
+LAST_CONSOLE="${ACTIVE_CONSOLES##* }"
+if [ "$LAST_CONSOLE" != "tty0" ] && [ -c /dev/tty0 ] && [ -w /dev/tty0 ]; then
+  # Unbuffered tee: prompts without a trailing newline must reach both ttys
+  # immediately (the menu waits for input after printing "Choice > ").
+  exec > >(stdbuf -o0 tee /dev/tty0) 2>&1
+  printf '\nOPBS-RESCUE: this screen mirrors the serial console.\nReboot and choose "OPBS Rescue (screen + keyboard)" to type here.\n' > /dev/tty0
+fi
+
 export PATH=/opt/opbs/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export HOME=/root
 export TERM="${TERM:-linux}"

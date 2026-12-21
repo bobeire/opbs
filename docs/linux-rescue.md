@@ -159,6 +159,14 @@ same POSIX native addon; no kernel driver is involved.
   on real hardware (an NVIDIA card with no monitor on some outputs floods the
   screen with DDC/EDID errors; the OPBS-RESCUE messages are written to
   /dev/console by our own script, so they stay visible).
+- Console selection: the LAST `console=` parameter becomes `/dev/console` -
+  where systemd and the rescue menu read and write. GRUB offers
+  "OPBS Rescue (serial / headless console)" (default, `console=tty0
+  console=ttyS0,115200`) and "OPBS Rescue (screen + keyboard)"
+  (`console=ttyS0,115200 console=tty0`); the same two entries exist in
+  isolinux. On the serial entry the script mirrors its output to tty0 (with an
+  on-screen hint), so a local monitor shows the menu even though keyboard
+  input stays on the serial console.
 - Every `mount` (and the `lsblk`/`find` probes) in `opbs-rescue` is bounded
   with `timeout` so a failing drive reports "skipped" instead of hanging the
   rescue console.

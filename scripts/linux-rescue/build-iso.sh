@@ -168,12 +168,27 @@ mksquashfs "$ROOTFS" "$ISO_DIR/live/filesystem.squashfs" -comp gzip -noappend -w
 # NVIDIA card and no attached monitor on every output.
 LIVE_APPEND="boot=live components console=tty0 console=ttyS0,115200 loglevel=4 quiet nouveau.modeset=0"
 
-cat > "$ISO_DIR/boot/grub/grub.cfg" <<EOF
-set default=0
-set timeout=1
+# The LAST console= parameter becomes /dev/console, which is where systemd and
+# the rescue menu read and write. The serial entry keeps the headless/CI path
+# (and is the default); the screen entry puts /dev/console on tty0 so a local
+# keyboard and monitor drive the menu.
+LIVE_APPEND_SERIAL="$LIVE_APPEND"
+LIVE_APPEND_SCREEN="boot=live components console=ttyS0,115200 console=tty0 loglevel=4 quiet nouveau.modeset=0"
 
-menuentry "OPBS Rescue" {
-  linux /live/vmlinuz-$KVER $LIVE_APPEND
+cat > "$ISO_DIR/boot/grub/grub.cfg" <<EOF
+serial --unit=0 --speed=115200
+terminal_input console serial
+terminal_output console serial
+set default=0
+set timeout=5
+
+menuentry "OPBS Rescue (serial / headless console)" {
+  linux /live/vmlinuz-$KVER $LIVE_APPEND_SERIAL
+  initrd /live/initrd.img-$KVER
+}
+
+menuentry "OPBS Rescue (screen + keyboard)" {
+  linux /live/vmlinuz-$KVER $LIVE_APPEND_SCREEN
   initrd /live/initrd.img-$KVER
 }
 EOF
@@ -181,11 +196,16 @@ EOF
 cat > "$ISO_DIR/isolinux/isolinux.cfg" <<EOF
 DEFAULT opbs
 PROMPT 0
-TIMEOUT 10
+TIMEOUT 50
 LABEL opbs
   KERNEL /live/vmlinuz-$KVER
   INITRD /live/initrd.img-$KVER
-  APPEND $LIVE_APPEND
+  APPEND $LIVE_APPEND_SERIAL
+LABEL opbs-screen
+  MENU LABEL OPBS Rescue (screen + keyboard)
+  KERNEL /live/vmlinuz-$KVER
+  INITRD /live/initrd.img-$KVER
+  APPEND $LIVE_APPEND_SCREEN
 EOF
 for f in /usr/lib/ISOLINUX/isolinux.bin /usr/lib/syslinux/modules/bios/ldlinux.c32; do
   if [ ! -r "$f" ]; then
