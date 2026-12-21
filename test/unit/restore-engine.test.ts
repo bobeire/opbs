@@ -200,6 +200,29 @@ describe('RestoreEngine dissimilar layout', () => {
     expect(job.clearFreeSpace).toBe(true);
   });
 
+  it('resolves the Linux device path from the enumerated disk when no snapshot existed yet', async () => {
+    // Linux mimic: during the targets loop getPhysicalDrivePath() returns ''
+    // (no lsblk snapshot yet), while getDisks() carries the kernel devicePath.
+    let enumerated = false;
+    const enumerator = {
+      getDisks: vi.fn(async () => {
+        enumerated = true;
+        return [
+          { index: 1, model: 'TEST', size: 1_000_000_000, serial: 'TEST', devicePath: '/dev/vda', partitions: [] }
+        ];
+      }),
+      getPartitions: vi.fn(async () => []),
+      isDiskBlank: vi.fn(() => true),
+      getPhysicalDrivePath: vi.fn(() => (enumerated ? '/dev/vda' : '')),
+      getVolumePath: vi.fn(async () => null)
+    } as unknown as DiskEnumerator;
+
+    const engine = new RestoreEngine(enumerator);
+    const job = await engine.buildJob({ imagePath, targetDiskIndex: 1, targetPartitions: [0] });
+
+    expect(job.targets[0].diskDevicePath).toBe('/dev/vda');
+  });
+
   it('restores into a disk-image file without a target disk', async () => {
     const engine = new RestoreEngine(createFakeEnumerator());
     const targetFile = path.join(dir, 'target.img');

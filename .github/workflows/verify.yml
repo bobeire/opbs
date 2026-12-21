@@ -74,9 +74,9 @@ jobs:
         shell: bash
         run: |
           REPO="$RUNNER_TEMP/opbs-repo"
-          OPBS_PASSPHRASE=test-pass node -e "require('./dist/cli/index.js').runCli(process.argv.slice(1)).then((c) => { process.exitCode = c })" repo init "$REPO"
-          OPBS_PASSPHRASE=test-pass node -e "require('./dist/cli/index.js').runCli(process.argv.slice(1)).then((c) => { process.exitCode = c })" repo audit "$REPO"
-          node -e "require('./dist/cli/index.js').runCli(process.argv.slice(1)).then((c) => { process.exitCode = c })" repo list "$REPO"
+          OPBS_PASSPHRASE=test-pass node bin/opbs repo init "$REPO"
+          OPBS_PASSPHRASE=test-pass node bin/opbs repo audit "$REPO"
+          node bin/opbs repo list "$REPO"
       - name: File-backup CLI smoke test (headless, no Win32 needed)
         shell: bash
         run: |
@@ -85,17 +85,44 @@ jobs:
           mkdir -p "$SRC"
           echo "hello from linux" > "$SRC/hello.txt"
           printf '{ "type": "backup-files", "sources": ["%s"], "repo": "%s" }\n' "$SRC" "$REPO" > "$RUNNER_TEMP/files.json"
-          CLI="require('./dist/cli/index.js').runCli(process.argv.slice(1)).then((c) => { process.exitCode = c })"
-          OPBS_PASSPHRASE=test-pass node -e "$CLI" files backup "$RUNNER_TEMP/files.json"
-          OPBS_PASSPHRASE=test-pass node -e "$CLI" files list --repo "$REPO"
-          OPBS_PASSPHRASE=test-pass node -e "$CLI" files verify --repo "$REPO"
-          ID=$(OPBS_PASSPHRASE=test-pass node -e "$CLI" files list --repo "$REPO" | head -1 | cut -f1)
-          OPBS_PASSPHRASE=test-pass node -e "$CLI" files restore --repo "$REPO" --id "$ID" --target "$RUNNER_TEMP/opbs-restore"
+          OPBS_PASSPHRASE=test-pass node bin/opbs files backup "$RUNNER_TEMP/files.json"
+          OPBS_PASSPHRASE=test-pass node bin/opbs files list --repo "$REPO"
+          OPBS_PASSPHRASE=test-pass node bin/opbs files verify --repo "$REPO"
+          ID=$(OPBS_PASSPHRASE=test-pass node bin/opbs files list --repo "$REPO" | head -1 | cut -f1)
+          OPBS_PASSPHRASE=test-pass node bin/opbs files restore --repo "$REPO" --id "$ID" --target "$RUNNER_TEMP/opbs-restore"
           grep -q "hello from linux" "$RUNNER_TEMP/opbs-restore/opbs-src/hello.txt"
       - name: Image-file unit tests (no Win32 needed)
         timeout-minutes: 15
-        run: npx vitest run test/unit/image-format.test.ts test/unit/parity.test.ts test/unit/ntfs.test.ts test/unit/repo-audit.test.ts test/unit/mrimg-browse.test.ts test/unit/file-browse.test.ts test/unit/browse-session-cache.test.ts test/unit/extract-hooks.test.ts test/unit/extract-robustness.test.ts test/unit/disk-enumerator-linux.test.ts test/unit/native-posix-io.test.ts test/unit/native-partition-table.test.ts test/unit/native-fuse.test.ts test/unit/linux-restore-guard.test.ts test/integration/restore-to-file.test.ts
+        run: npx vitest run test/unit/image-format.test.ts test/unit/parity.test.ts test/unit/ntfs.test.ts test/unit/repo-audit.test.ts test/unit/mrimg-browse.test.ts test/unit/file-browse.test.ts test/unit/browse-session-cache.test.ts test/unit/extract-hooks.test.ts test/unit/extract-robustness.test.ts test/unit/disk-enumerator-linux.test.ts test/unit/linux-cli-launcher.test.ts test/unit/native-posix-io.test.ts test/unit/native-partition-table.test.ts test/unit/native-fuse.test.ts test/unit/linux-restore-guard.test.ts test/integration/restore-to-file.test.ts
       - run: npx tsc --noEmit -p tsconfig.main.json
       - run: npx tsc --noEmit
       - run: npm run lint
       - run: node scripts/check-i18n-keys.mjs
+
+  linux-rescue-payload:
+    # Phase 0 of the Linux rescue media (docs/linux-rescue.md): boot the
+    # headless CLI payload in a QEMU guest and restore a synthetic image to a
+    # blank virtio disk through the real Linux raw-I/O addon and restore guard.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y libfuse3-dev qemu-system-x86 busybox-static cpio linux-image-virtual zstd xz-utils kmod
+      - run: npm run build:native
+      - run: npm run build:codec && npm run build:main
+      - name: QEMU rescue payload smoke test
+        env:
+          OPBS_SMOKE_WORK: ${{ runner.temp }}/opbs-rescue-smoke
+        run: bash scripts/linux-rescue/qemu-smoke.sh
+      - name: Upload rescue smoke logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-rescue-smoke-logs
+          path: ${{ runner.temp }}/opbs-rescue-smoke/opbs-rescue-smoke-*/serial.log
+          if-no-files-found: ignore

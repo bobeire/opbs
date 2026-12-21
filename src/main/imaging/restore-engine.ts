@@ -473,6 +473,17 @@ export class RestoreEngine implements RestoreCoordinator {
       if (!targetDisk) {
         throw new Error(`Target disk ${config.targetDiskIndex} not found`);
       }
+      // On Linux the targets above were built before the lsblk snapshot
+      // existed, so getPhysicalDrivePath() returned '' and left
+      // diskDevicePath unset. Fill it from the enumerated disk: the restore
+      // guard and the raw-I/O writer both need the kernel device path.
+      if (!targets.some((t) => t.diskDevicePath)) {
+        const devicePath =
+          targetDisk.devicePath || this.diskEnumerator.getPhysicalDrivePath(config.targetDiskIndex);
+        if (devicePath) {
+          for (const target of targets) target.diskDevicePath = devicePath;
+        }
+      }
     } else if (!vhd) {
       throw new Error('No target disk selected');
     }

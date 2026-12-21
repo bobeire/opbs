@@ -8,11 +8,10 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `bf1bde1` plus the 1.16.2 release commit
-- Version: `1.16.2` in `package.json`; preparing `v1.16.2` (latest release
-  `v1.16.1`)
-- Working tree: the 1.12.0 release prep; otherwise only the pre-existing
-  untracked `release-1.0/`
+- HEAD: `9545a61` plus the rescue payload-proof commit
+- Version: `1.16.2` in `package.json`; latest release `v1.16.2`
+- Working tree: Linux rescue media Phase 0 (design + payload proof) ready to
+  commit; otherwise only the pre-existing untracked `release-1.0/`
 
 ## Done
 
@@ -71,6 +70,12 @@ the chat. Update it after each approved commit.
   longer aborts it.
 - MFT diagnostics (`479716e`): a browse failure now logs the first parse
   failure with magic bytes and an all-zero flag (issue #15).
+- Linux rescue media design (`docs/linux-rescue.md`, ROADMAP "Planned") and
+  Phase 0 payload proof: `bin/opbs` Linux CLI launcher; Linux
+  `DiskEnumerator.isDiskBlank` (lsblk snapshot) and `RestoreEngine` target
+  `diskDevicePath` resolution so a blank disk gets a fresh partition table;
+  `scripts/linux-rescue/` (payload staging, synthetic `.opbs` fixture, QEMU
+  guest bare-disk restore smoke test); CI job `linux-rescue-payload`.
 
 ## Verification (current)
 

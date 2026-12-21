@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseLsblk } from '../../src/main/utils/disk-enumerator';
+import { parseLsblk, isDiskBlankInSnapshot } from '../../src/main/utils/disk-enumerator';
 
 // Shape of `lsblk -J -b -p -o NAME,TYPE,SIZE,MODEL,SERIAL,MOUNTPOINT,FSTYPE,LABEL,START`
 const sample = {
@@ -101,5 +101,17 @@ describe('parseLsblk', () => {
     expect(parseLsblk(null)).toEqual([]);
     expect(parseLsblk({})).toEqual([]);
     expect(parseLsblk({ blockdevices: [{ type: 'loop' }] })).toEqual([]);
+  });
+
+  it('detects a blank disk from the lsblk snapshot', () => {
+    const disks = parseLsblk(sample);
+    expect(isDiskBlankInSnapshot(disks, 2)).toBe(true);
+    expect(isDiskBlankInSnapshot(disks, 0)).toBe(false);
+    expect(isDiskBlankInSnapshot(disks, 1)).toBe(false);
+  });
+
+  it('treats a missing snapshot or disk as not blank', () => {
+    expect(isDiskBlankInSnapshot(null, 0)).toBe(false);
+    expect(isDiskBlankInSnapshot(parseLsblk(sample), 99)).toBe(false);
   });
 });

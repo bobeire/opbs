@@ -191,6 +191,16 @@ export function parseLsblk(json: unknown): DiskInfo[] {
   return disks;
 }
 
+/**
+ * True when a disk has no partitions in the Linux `lsblk` snapshot. A missing
+ * snapshot or unknown disk is "not blank" (false) so callers never overwrite a
+ * layout they could not inspect.
+ */
+export function isDiskBlankInSnapshot(disks: DiskInfo[] | null, diskIndex: number): boolean {
+  const disk = disks?.find((entry) => entry.index === diskIndex);
+  return disk !== undefined && disk.partitions.length === 0;
+}
+
 /** Run lsblk and return its JSON. Linux only. */
 function runLsblk(): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -334,6 +344,11 @@ export class DiskEnumerator {
    * an empty array, which would be indistinguishable from a blank disk.
    */
   isDiskBlank(diskIndex: number): boolean {
+    if (process.platform !== 'win32') {
+      // Posix builds have no native getPartitions: use the lsblk snapshot
+      // populated by getDisks() (the restore engine always reads disks first).
+      return isDiskBlankInSnapshot(this.linuxSnapshot, diskIndex);
+    }
     return this.native.getPartitions(diskIndex).length === 0;
   }
 
