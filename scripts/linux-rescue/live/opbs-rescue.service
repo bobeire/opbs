@@ -1,5 +1,5 @@
 [Unit]
-Description=OPBS rescue staged restore
+Description=OPBS Rescue console
 After=local-fs.target systemd-udev-settle.service
 Wants=systemd-udev-settle.service
 ConditionPathExists=/opt/opbs/bin/opbs
@@ -7,7 +7,12 @@ ConditionPathExists=/opt/opbs/bin/opbs
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/opbs-rescue
-StandardInput=null
+StandardInput=tty
+StandardOutput=inherit
+StandardError=inherit
+TTYPath=/dev/console
+TTYReset=no
+TTYVHangup=no
 TimeoutStartSec=infinity
 
 [Install]

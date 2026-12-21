@@ -10,8 +10,11 @@ virtio disk. Phase 1 (`linux-rescue-iso`) builds the 289 MB Debian trixie live
 ISO in a container and boots it under QEMU/OVMF (UEFI) to run a staged restore
 (serial markers `OPBS-RESCUE: firmware=efi`, `OPBS-RESCUE-OK`, MBR + byte
 verification); the `rescue-iso` release job attaches
-`OPBS-Rescue-<version>-amd64.iso` + `OPBS-Rescue-SHA256SUMS` on tags. Next:
-Phase 2 menu, Secure Boot signing, real-hardware boot checks.
+`OPBS-Rescue-<version>-amd64.iso` + `OPBS-Rescue-SHA256SUMS` on tags. Phase 2
+(interactive console menu, Linux `system-power`, logs on tmpfs with save-to-
+drive, wizard `--restore` + Linux mounted-media scan) is implemented; CI
+validation in progress. Next: Secure Boot signing, real-hardware checks,
+Phase 3 convenience.
 
 ## Goal
 
@@ -108,13 +111,23 @@ same POSIX native addon; no kernel driver is involved.
 - bundled Node LTS and the payload above under `/opt/opbs`;
 - `libfuse3` runtime (mounting is optional; needed only if the addon still
   links it at load time);
-- `opbs-rescue.service` on the console: scans attached filesystems for a
-  staged `OPBS-restore.json`, resolves relative / `OPBS-Images/<name>` image
-  paths on the same medium, runs `opbs restore --elevated`, prints
-  `OPBS-RESCUE-OK` / `OPBS-RESCUE-FAIL`, and powers off on success; with no
-  staged config (or after a failed restore) it exits and leaves root shells
-  on tty1 / ttyS0 (autologin);
-- the interactive rescue menu (*wizard*, scan, shell, power) is Phase 2.
+- `opbs-rescue.service` owns `/dev/console` (`StandardInput=tty`,
+  `TTYPath=/dev/console`); `getty.target` is masked so no login prompt or
+  second console consumer races the rescue UI on the serial line or the active
+  VT. The `opbs-rescue` script runs there:
+  - mounts every readable attached filesystem read-only under
+    `/run/opbs-media/<dev>`;
+  - auto-runs a staged `OPBS-restore.json` on attached media (resolving
+    relative / `OPBS-Images/<name>` image paths on the same medium), prints
+    `OPBS-RESCUE-OK` / `OPBS-RESCUE-FAIL` and powers off on success; a failed
+    staged restore falls through to the menu;
+  - otherwise shows the interactive rescue menu:
+    `[1]` restore from a backup image (the guided `opbs wizard --restore`,
+    which scans the mounted media via the Linux roots in
+    `scanDrivesForImages`), `[2]` run a staged restore, `[3]` read-only
+    machine check, `[4]` interactive shell (returns to the menu on `exit`),
+    `[5]` save logs (rescue console log + `/root/.config/opbs/logs` +
+    `last-result.json`) to a writable drive, `[6]` reboot, `[7]` shut down.
 
 ## Code prerequisites
 
@@ -123,11 +136,18 @@ same POSIX native addon; no kernel driver is involved.
       `lsblk` snapshot instead of the Win32-only native call, so restoring to
       an empty disk on Linux writes a fresh partition table (Phase 0).
 - [x] Staged-restore autostart service (`scripts/linux-rescue/live/`) with the
-      same `OPBS-restore.json` / `OPBS-Images/` conventions as WinPE
-      (Phase 1, basic version; the menu arrives in Phase 2).
-- [ ] `system-power.ts` Linux branch: `systemctl poweroff`/`reboot` with
-      syscall fallback (`wpeutil` is Windows-only).
-- [ ] `wizard` prompts verified on a plain console TTY running as root.
+      same `OPBS-restore.json` / `OPBS-Images/` conventions as WinPE.
+- [x] Interactive console menu (restore wizard, staged restore, check, shell,
+      save logs, reboot/shutdown) on `/dev/console`; getty masked.
+- [x] `system-power.ts` Linux branch: `systemctl --no-block poweroff/reboot`
+      with `poweroff -f` / `reboot -f` fallback (`wpeutil` stays Windows-only).
+- [x] `wizard --restore` skips the recovery menu for the Linux rescue menu;
+      `scanDrivesForImages` takes explicit roots / scans `/run/opbs-media`,
+      `/media`, `/mnt` on Linux.
+- [x] Logs on tmpfs (`/run/opbs-rescue/rescue.log`, `/root/.config/opbs/logs`)
+      with a menu entry to copy them (plus `last-result.json`) to a drive.
+- [ ] `wizard` prompts verified on a real console TTY / real hardware (the
+      QEMU serial menu smoke covers the `--restore` flow).
 - [ ] `libfuse3` loaded at runtime (`dlopen`) so a missing FUSE library only
       disables mounting instead of failing addon load.
 - [ ] optional: Linux "write ISO to USB" (`media create` equivalent).
@@ -177,12 +197,26 @@ with the CLI running on bundled Node inside a QEMU guest kernel.
   unsigned GRUB; Secure Boot must be off), once-per-release boot check on
   real UEFI/BIOS hardware.
 
-### Phase 2 - rescue UX
+### Phase 2 - rescue UX (implemented; CI validation in progress)
 
-- Autostart console menu on tty1/ttyS0 (wizard, staged config, scan images,
-  shell, power off/reboot), Linux `system-power` support, logs on tmpfs with
-  an option to copy them to the USB stick. The Phase 1 autostart service
-  already resolves and runs staged configs.
+- `scripts/linux-rescue/live/opbs-rescue` is now the interactive console UI:
+  media mounting, staged auto-restore, then the rescue menu (wizard, staged
+  restore, read-only check, shell, save logs, reboot, shut down).
+- `opbs-rescue.service` attaches to `/dev/console` (`TTYPath=/dev/console`,
+  `StandardInput=tty`); `getty.target` is masked so nothing else owns the
+  console.
+- `scripts/linux-rescue/live/autologin*.conf` were removed with the getty
+  autologin (the menu's Command prompt covers the shell).
+- `system-power.ts`: Linux command list (`systemctl --no-block`, then
+  `poweroff -f`/`reboot -f`), selectable by platform for tests.
+- CLI: `wizard --restore` goes straight to the guided restore wizard;
+  `scanDrivesForImages` accepts explicit roots and on Linux scans
+  `/run/opbs-media`, `/media`, `/mnt`.
+- CI: `qemu-iso-smoke.sh --menu <iso>` uses `qemu-menu-driver.py` over a QEMU
+  serial pipe to drive the real console: wizard restore of the fixture image
+  from the media disk to the blank target, read-only check, interactive shell
+  round-trip, save logs to the ext4 media disk (verified with `debugfs`),
+  shutdown; the host also re-verifies the wizard-restored target.
 
 ### Phase 3 - convenience
 
@@ -197,8 +231,8 @@ with the CLI running on bundled Node inside a QEMU guest kernel.
 - Unit: Linux `lsblk` snapshot blank-disk test; `bin/opbs` launcher test.
 - CI Linux: `node bin/opbs` smoke tests in the `linux-native` job; QEMU boot
   and restore in `linux-rescue-payload` (Phase 0) and `linux-rescue-iso`
-  (Phase 1, QEMU/OVMF UEFI, KVM when the runner exposes writable `/dev/kvm`,
-  TCG otherwise).
+  (Phase 1 staged restore + Phase 2 interactive menu smoke, QEMU/OVMF UEFI,
+  KVM when the runner exposes writable `/dev/kvm`, TCG otherwise).
 - Later hardware checks: Secure Boot on/off, firmware coverage (NVMe/SATA/USB),
   power off/reboot.
 

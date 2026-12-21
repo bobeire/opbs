@@ -15,7 +15,7 @@ import { decryptSecret, isSecretEncrypted } from '../utils/secret-store';
 import { isJobPriority, type JobPriority } from '../utils/process-priority';
 import { dispatchHelperJob } from '../helper/job-runner';
 import { createStyle } from './console-style';
-import type { RecoveryMenuDeps } from './restore-wizard';
+import type { RecoveryMenuDeps, WizardDeps } from './restore-wizard';
 import { launchElevatedJob } from '../helper/launcher';
 import type { PipeClient } from '../utils/pipe-ipc';
 import { winfspAvailable } from '../imaging/mount-manager';
@@ -198,11 +198,12 @@ Commands:
                             from boot media in decrypted form without VSS (no USN); expect no
                             point-in-time guarantee.
   restore <config.json> [--elevated] [--threads N] [--priority normal|below-normal|idle] [--layout P:OFF[:SIZE],...] [--table-scheme gpt|mbr|auto] [--confirm-layout] [--no-write-table] [--acknowledge-same-disk] Run a restore job (config as JSON file; imagePath accepts .opbs, .mrimgx, and .mrimg).
-  wizard                             Interactive restore wizard: scans the drives for backup
-                                     images (.opbs/.mrimgx/.mrimg), picks a target disk and partitions, preflights,
-                                     asks for confirmation, then restores with live progress.
-                                     The recovery media runs this automatically when no
-                                     restore config is staged (run as administrator).
+  wizard [--restore]                 Interactive recovery menu (restore wizard, read-only check,
+                                     shell, reboot/shutdown). --restore goes straight to the guided
+                                     restore wizard (used by the Linux rescue media). Scans drives and
+                                     mounted media for .opbs/.mrimgx/.mrimg images, picks a target disk
+                                     and partitions, preflights, asks for confirmation, then restores
+                                     with live progress. Run as administrator/root for disk writes.
   drill <config.json> [--elevated] [--priority normal|below-normal|idle] [--json-out FILE]  Restore the newest image in a directory
   drill --dir <dir> --disk <targetDiskIndex> [--verify] [--elevated] [--priority normal|below-normal|idle] [--json-out FILE]
                            Restore drill: writes an image to a scratch disk, reads it
@@ -1174,7 +1175,75 @@ async function cmdWizard(ctx: CommandContext): Promise<number> {
       })),
     scanImages: () => scanDrivesForImages()
   };
+  const restoreOnly = ctx.argv.includes('--restore');
+  const restoreWizardDeps: WizardDeps = {
+    scanDrives: async () => scanDrivesForImages(),
+    scanDir: async (dir) => {
+      const entries = scanBackupDirectory(dir).map((entry) => ({
+        path: entry.path,
+        name: entry.name,
+        size: entry.size,
+        timestamp: entry.timestamp,
+        incremental: entry.incremental,
+        encrypted: entry.encrypted
+      }));
+      // Macrium containers are not prune/chain entries, so
+      // scanBackupDirectory skips them; list them for restore selection.
+      for (const name of fs.readdirSync(dir)) {
+        const lower = name.toLowerCase();
+        if (!lower.endsWith('.mrimgx') && !lower.endsWith('.mrimg')) continue;
+        try {
+          const filePath = path.join(dir, name);
+          const stat = fs.statSync(filePath);
+          entries.push({
+            path: filePath,
+            name,
+            size: stat.size,
+            timestamp: stat.mtimeMs,
+            incremental: false,
+            encrypted: false
+          });
+        } catch {
+          /* unreadable - skip */
+        }
+      }
+      return entries.sort((a, b) => b.timestamp - a.timestamp);
+    },
+    describeImage: async (imagePath) => {
+      const summary = summarizeImage(imagePath);
+      return {
+        encrypted: summary.encrypted,
+        incremental: summary.incremental,
+        totalSize: summary.totalSize,
+        partitions: summary.partitions.map((p) => ({ index: p.index, size: p.size, fsType: p.fsType })),
+        sourceDisk: summary.sourceDisk
+      };
+    },
+    getDisks: async () =>
+      (await diskEnumerator.getDisks()).map((disk) => ({
+        index: disk.index,
+        size: disk.size,
+        model: disk.model ?? '',
+        serial: disk.serial ?? ''
+      })),
+    getPartitions: async (diskIndex) =>
+      (await diskEnumerator.getPartitions(diskIndex)).map((part) => ({
+        partitionIndex: part.partitionIndex,
+        size: part.size,
+        fsType: part.fsType ?? '',
+        label: part.label ?? ''
+      })),
+    preflight: (config) => restoreEngine.buildJob(config),
+    renderPlan: (plan) => renderRestorePlan(plan),
+    execute: (config, onProgress) => executeWizardRestore(config, onProgress)
+  };
   try {
+    // `wizard --restore`: the Linux rescue menu calls the guided wizard
+    // directly (it provides its own menu); WinPE-style flows keep the
+    // recovery menu below.
+    if (restoreOnly) {
+      return await runRestoreWizard(io, restoreWizardDeps, style);
+    }
     // The recovery media used to open the restore wizard directly, so a user
     // who wanted to SAVE a machine that would not boot had no path. Offer the
     // choice first - and keep offering it: every action comes back here, so
@@ -1301,67 +1370,7 @@ async function cmdWizard(ctx: CommandContext): Promise<number> {
         continue;
       }
 
-      await runRestoreWizard(io, {
-        scanDrives: async () => scanDrivesForImages(),
-        scanDir: async (dir) => {
-          const entries = scanBackupDirectory(dir).map((entry) => ({
-            path: entry.path,
-            name: entry.name,
-            size: entry.size,
-            timestamp: entry.timestamp,
-            incremental: entry.incremental,
-            encrypted: entry.encrypted
-          }));
-          // Macrium containers are not prune/chain entries, so
-          // scanBackupDirectory skips them; list them for restore selection.
-          for (const name of fs.readdirSync(dir)) {
-            const lower = name.toLowerCase();
-            if (!lower.endsWith('.mrimgx') && !lower.endsWith('.mrimg')) continue;
-            try {
-              const filePath = path.join(dir, name);
-              const stat = fs.statSync(filePath);
-              entries.push({
-                path: filePath,
-                name,
-                size: stat.size,
-                timestamp: stat.mtimeMs,
-                incremental: false,
-                encrypted: false
-              });
-            } catch {
-              /* unreadable - skip */
-            }
-          }
-          return entries.sort((a, b) => b.timestamp - a.timestamp);
-        },
-        describeImage: async (imagePath) => {
-          const summary = summarizeImage(imagePath);
-          return {
-            encrypted: summary.encrypted,
-            incremental: summary.incremental,
-            totalSize: summary.totalSize,
-            partitions: summary.partitions.map((p) => ({ index: p.index, size: p.size, fsType: p.fsType })),
-            sourceDisk: summary.sourceDisk
-          };
-        },
-        getDisks: async () =>
-          (await diskEnumerator.getDisks()).map((disk) => ({
-            index: disk.index,
-            size: disk.size,
-            model: disk.model ?? '',
-            serial: disk.serial ?? ''
-          })),
-        getPartitions: async (diskIndex) =>
-          (await diskEnumerator.getPartitions(diskIndex)).map((part) => ({
-            partitionIndex: part.partitionIndex,
-            size: part.size,
-            fsType: part.fsType ?? '',
-            label: part.label ?? ''
-          })),
-        preflight: (config) => restoreEngine.buildJob(config),
-        renderPlan: (plan) => renderRestorePlan(plan),
-        execute: (config, onProgress) => executeWizardRestore(config, onProgress)
-      }, style);
+      await runRestoreWizard(io, restoreWizardDeps, style);
     }
   } finally {
     io.close();

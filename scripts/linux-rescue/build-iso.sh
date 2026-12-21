@@ -99,19 +99,15 @@ cp -a "$PAYLOAD_DIR/." "$ROOTFS/opt/opbs/"
 chmod +x "$ROOTFS/opt/opbs/node" "$ROOTFS/opt/opbs/bin/opbs"
 install -m 0755 "$LIVE_DIR/opbs-rescue" "$ROOTFS/usr/local/bin/opbs-rescue"
 install -m 0644 "$LIVE_DIR/opbs-rescue.service" "$ROOTFS/etc/systemd/system/opbs-rescue.service"
-install -d "$ROOTFS/etc/systemd/system/getty@tty1.service.d"
-install -m 0644 "$LIVE_DIR/autologin.conf" \
-  "$ROOTFS/etc/systemd/system/getty@tty1.service.d/autologin.conf"
-install -d "$ROOTFS/etc/systemd/system/serial-getty@ttyS0.service.d"
-install -m 0644 "$LIVE_DIR/autologin-serial.conf" \
-  "$ROOTFS/etc/systemd/system/serial-getty@ttyS0.service.d/autologin.conf"
-install -d "$ROOTFS/etc/systemd/system/multi-user.target.wants" "$ROOTFS/etc/systemd/system/getty.target.wants"
+install -d "$ROOTFS/etc/systemd/system/multi-user.target.wants"
 ln -sf /etc/systemd/system/opbs-rescue.service \
   "$ROOTFS/etc/systemd/system/multi-user.target.wants/opbs-rescue.service"
-ln -sf /lib/systemd/system/getty@.service \
-  "$ROOTFS/etc/systemd/system/getty.target.wants/getty@tty1.service"
-ln -sf /lib/systemd/system/serial-getty@.service \
-  "$ROOTFS/etc/systemd/system/getty.target.wants/serial-getty@ttyS0.service"
+# The rescue menu owns /dev/console. Keep gettys off it (and off the active
+# VT when /dev/console is tty0) so no login prompt or second console consumer
+# races the menu; the menu's Command prompt option is the shell.
+ln -sf /dev/null "$ROOTFS/etc/systemd/system/getty.target"
+rm -f "$ROOTFS/etc/systemd/system/getty.target.wants/getty@tty1.service" \
+  "$ROOTFS/etc/systemd/system/getty.target.wants/serial-getty@ttyS0.service" 2>/dev/null || true
 
 # live-boot needs the live-media and storage modules in the initramfs; the
 # default MODULES=dep would build an initrd for the container's kernel context.

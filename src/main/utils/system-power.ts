@@ -9,12 +9,12 @@ export interface PowerCommand {
 
 export interface PowerResult {
   ok: boolean;
-  via?: 'wpeutil' | 'shutdown';
+  via?: 'wpeutil' | 'shutdown' | 'systemctl' | 'poweroff' | 'reboot';
   error?: string;
 }
 
 /**
- * The ways to power a machine off, in the order they are tried.
+ * Windows power commands, in the order they are tried.
  *
  * Windows PE ships `wpeutil` and may not ship `shutdown.exe`; full Windows is
  * the other way round. Trying `wpeutil` first means the recovery media needs
@@ -25,6 +25,23 @@ export function powerCommands(action: PowerAction): PowerCommand[] {
     { file: 'wpeutil', args: [action] },
     { file: 'shutdown', args: action === 'reboot' ? ['/r', '/t', '0'] : ['/s', '/t', '0'] }
   ];
+}
+
+/**
+ * Linux power commands: systemd first (a live rescue image runs systemd), then
+ * the direct/sysvinit tools with `-f` for a kernel that is wedged or a system
+ * without a running init. `--no-block` keeps the call from waiting on the
+ * shutdown job it just queued (the caller is usually a service being stopped).
+ */
+export function linuxPowerCommands(action: PowerAction): PowerCommand[] {
+  return [
+    { file: 'systemctl', args: ['--no-block', action === 'reboot' ? 'reboot' : 'poweroff'] },
+    { file: action === 'reboot' ? 'reboot' : 'poweroff', args: ['-f'] }
+  ];
+}
+
+export function powerCommandsFor(action: PowerAction, platform: NodeJS.Platform = process.platform): PowerCommand[] {
+  return platform === 'win32' ? powerCommands(action) : linuxPowerCommands(action);
 }
 
 type Runner = (file: string, args: string[]) => Promise<number>;
@@ -42,12 +59,16 @@ const spawnAndWait: Runner = (file, args) =>
  * rather than leave the console dead (field report 2026-11-01 — the only
  * documented way out was `wpeutil shutdown`, which is not obvious).
  */
-export async function systemPower(action: PowerAction, run: Runner = spawnAndWait): Promise<PowerResult> {
+export async function systemPower(
+  action: PowerAction,
+  run: Runner = spawnAndWait,
+  platform: NodeJS.Platform = process.platform
+): Promise<PowerResult> {
   const failures: string[] = [];
-  for (const cmd of powerCommands(action)) {
+  for (const cmd of powerCommandsFor(action, platform)) {
     try {
       const code = await run(cmd.file, cmd.args);
-      if (code === 0) return { ok: true, via: cmd.file as 'wpeutil' | 'shutdown' };
+      if (code === 0) return { ok: true, via: cmd.file as PowerResult['via'] };
       failures.push(`${cmd.file} exited ${code}`);
     } catch (err) {
       failures.push(err instanceof Error ? err.message : String(err));

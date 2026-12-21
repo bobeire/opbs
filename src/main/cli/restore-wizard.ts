@@ -534,6 +534,8 @@ const SCAN_SKIP_DIRS = new Set([
 export interface DriveScanOptions {
   /** Drive letters to scan (default: C-Z; X is always skipped — WinPE ramdisk). */
   drives?: string[];
+  /** Explicit scan roots (Linux rescue media mounts; overrides drives/platform default). */
+  roots?: string[];
   /** Directory depth to descend into (default 4). */
   maxDepth?: number;
   /** Per-drive time budget (default 10s) so a huge disk cannot hang the wizard. */
@@ -543,21 +545,34 @@ export interface DriveScanOptions {
 }
 
 /**
- * Bounded recursive scan of local drives for backup images (.opbs and
- * Macrium .mrimgx/.mrimg). Used by the wizard's first step; the
+ * Bounded recursive scan of local drives / mounted media for backup images
+ * (.opbs and Macrium .mrimgx/.mrimg). Used by the wizard's first step; the
  * budget/depth/result caps keep it responsive even on multi-terabyte data
  * disks. Returns entries sorted newest-first.
+ *
+ * On Linux the rescue script mounts every readable attached filesystem under
+ * `/run/opbs-media`; `/media` and `/mnt` are scanned too for desktop use.
  */
 export function scanDrivesForImages(options: DriveScanOptions = {}): WizardImage[] {
-  const letters = options.drives ?? 'CDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
   const maxDepth = options.maxDepth ?? 4;
   const deadlineMs = options.deadlineMs ?? 10_000;
   const maxResults = options.maxResults ?? 200;
   const found: WizardImage[] = [];
-  for (const letter of letters) {
-    if (letter.toUpperCase() === 'X') continue;
-    const root = `${letter.toUpperCase()}:\\`;
-    if (!fs.existsSync(root)) continue;
+  const roots: string[] = [];
+  if (options.roots) {
+    roots.push(...options.roots);
+  } else if (process.platform !== 'win32') {
+    for (const root of ['/run/opbs-media', '/media', '/mnt']) {
+      if (fs.existsSync(root)) roots.push(root);
+    }
+  } else {
+    for (const letter of options.drives ?? 'CDEFGHIJKLMNOPQRSTUVWXYZ'.split('')) {
+      if (letter.toUpperCase() === 'X') continue;
+      const root = `${letter.toUpperCase()}:\\`;
+      if (fs.existsSync(root)) roots.push(root);
+    }
+  }
+  for (const root of roots) {
     const deadline = Date.now() + deadlineMs;
     const stack: Array<{ dir: string; depth: number }> = [{ dir: root, depth: 0 }];
     while (stack.length > 0 && Date.now() < deadline && found.length < maxResults) {

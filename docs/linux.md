@@ -83,15 +83,20 @@ restore test live in `scripts/linux-rescue/`:
 bash scripts/linux-rescue/qemu-smoke.sh
 # build the rescue ISO in a Debian trixie container (Phase 1)
 bash scripts/linux-rescue/docker-build-iso.sh /tmp/OPBS-Rescue-dev-amd64.iso
-# boot-test the ISO under QEMU/OVMF and restore the synthetic fixture
+# boot-test the ISO under QEMU/OVMF: staged restore, then the interactive menu
 bash scripts/linux-rescue/qemu-iso-smoke.sh /tmp/OPBS-Rescue-dev-amd64.iso
+bash scripts/linux-rescue/qemu-iso-smoke.sh --menu /tmp/OPBS-Rescue-dev-amd64.iso
 ```
 
-The ISO boots into `opbs-rescue`, which looks for `OPBS-restore.json` on
-attached filesystems, restores its image (relative paths and
-`OPBS-Images/<name>` are resolved on the same medium) and powers off on
-success, printing `OPBS-RESCUE-OK` / `OPBS-RESCUE-FAIL` on the console. With
-no staged config it drops to root shells on tty1 / ttyS0.
+The ISO boots into `opbs-rescue` on `/dev/console`. It mounts attached
+filesystems read-only under `/run/opbs-media`. If an `OPBS-restore.json` is
+staged on attached media, it restores that image (relative paths and
+`OPBS-Images/<name>` are resolved on the same medium), prints
+`OPBS-RESCUE-OK` / `OPBS-RESCUE-FAIL` and powers off on success. Otherwise it
+shows the rescue menu: guided restore wizard (`opbs wizard --restore` on the
+mounted media), staged restore, read-only machine check, command prompt, save
+logs to a drive, reboot, shut down. `scripts/linux-rescue/qemu-menu-driver.py`
+drives that menu over the QEMU serial line in the `--menu` test.
 
 ## Disk devices
 

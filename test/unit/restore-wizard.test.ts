@@ -1,4 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import {
   runRestoreWizard,
   runBackupWizard,
@@ -395,6 +398,24 @@ describe('runRestoreWizard', () => {
 describe('scanDrivesForImages', () => {
   it('returns an empty list for drives that do not exist', () => {
     expect(scanDrivesForImages({ drives: ['?'] })).toEqual([]);
+  });
+
+  it('finds images under explicit roots (Linux mounted media)', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opbs-scan-roots-'));
+    try {
+      fs.mkdirSync(path.join(root, 'OPBS-Images', 'nested'), { recursive: true });
+      fs.writeFileSync(path.join(root, 'OPBS-Images', 'sys.opbs'), 'x');
+      fs.writeFileSync(path.join(root, 'OPBS-Images', 'nested', 'data.mrimgx'), 'xx');
+      fs.writeFileSync(path.join(root, 'OPBS-Images', 'old.mrimg'), 'xxx');
+      fs.writeFileSync(path.join(root, 'notes.txt'), 'not an image');
+      const found = scanDrivesForImages({ roots: [root] });
+      expect(found.map((image) => image.name).sort()).toEqual(['data.mrimgx', 'old.mrimg', 'sys.opbs']);
+      expect(found.find((image) => image.name === 'sys.opbs')?.path).toBe(
+        path.join(root, 'OPBS-Images', 'sys.opbs')
+      );
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 

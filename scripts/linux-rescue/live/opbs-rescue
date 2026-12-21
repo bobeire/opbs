@@ -1,69 +1,88 @@
 #!/bin/bash
-# OPBS Rescue autostart (Phase 1).
+# OPBS Rescue (Linux) console UI (Phase 2).
 #
-# Scans attached filesystems for a staged OPBS-restore.json, resolves its
-# image (relative paths and OPBS-Images/<name> are looked up on the same
-# medium), runs the headless restore against the target disk and reports the
-# outcome on the console. On success it powers off; with no staged config (or
-# after a failed restore) it exits, leaving the tty1/ttyS0 root shells for
-# manual work. The interactive menu is Phase 2.
+# Runs as the console owner (systemd opbs-rescue.service, stdin/stdout on
+# /dev/console). Mounts every readable attached filesystem read-only under
+# /run/opbs-media, auto-runs a staged OPBS-restore.json (WinPE convention),
+# and otherwise offers the interactive rescue menu:
+#   1 restore wizard (opbs wizard --restore, scans the mounted media)
+#   2 staged restore (OPBS-restore.json on attached media)
+#   3 read-only machine check
+#   4 command prompt (returns to the menu on exit)
+#   5 copy the rescue + CLI logs to a writable drive
+#   6 reboot / 7 shut down
 set -u
 
-# A systemd service's stdout is not the console; open /dev/console directly so
-# the messages appear on the kernel's preferred console (ttyS0 for a serial /
-# headless boot, tty0 on a local monitor).
-if [ -c /dev/console ]; then
+# When started from systemd the standard streams already are /dev/console;
+# keep a fallback when run by hand without a terminal.
+if [ ! -t 1 ] && [ -c /dev/console ]; then
   exec > /dev/console 2>&1
 fi
 
 export PATH=/opt/opbs/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export HOME=/root
-export TERM=linux
+export TERM="${TERM:-linux}"
 export LC_ALL=C
 export OPENSSL_CONF=/dev/null
 
-echo "OPBS-RESCUE: starting"
-if [ -d /sys/firmware/efi ]; then
-  echo "OPBS-RESCUE: firmware=efi"
-else
-  echo "OPBS-RESCUE: firmware=bios"
-fi
-udevadm settle --timeout=30 2>/dev/null || true
-
 MEDIA_ROOT=/run/opbs-media
-WORK_DIR=/run/opbs-restore
-mkdir -p "$MEDIA_ROOT" "$WORK_DIR"
+RW_ROOT=/run/opbs-media-rw
+LOG_DIR=/run/opbs-rescue
+LOG_FILE="$LOG_DIR/rescue.log"
+STAGED_MOUNT=""
+mkdir -p "$MEDIA_ROOT" "$RW_ROOT" "$LOG_DIR"
+: > "$LOG_FILE"
 
-MOUNT_POINT=""
-while read -r dev fstype; do
-  [ -n "${dev:-}" ] || continue
-  case "$fstype" in
-    ""|squashfs|iso9660|udf|swap) continue ;;
-  esac
-  mp="$MEDIA_ROOT/$(basename "$dev")"
-  mkdir -p "$mp"
-  if mount -o ro "$dev" "$mp" 2>/dev/null; then
-    if [ -f "$mp/OPBS-restore.json" ]; then
-      MOUNT_POINT="$mp"
-      echo "OPBS-RESCUE: found staged config on $dev"
-      break
-    fi
-    umount "$mp" 2>/dev/null || true
-    rmdir "$mp" 2>/dev/null || true
-  fi
-done < <(lsblk -rpno NAME,FSTYPE 2>/dev/null || true)
-
-if [ -z "$MOUNT_POINT" ]; then
-  for mp in "$MEDIA_ROOT"/*; do
-    [ -d "$mp" ] || continue
-    umount "$mp" 2>/dev/null || true
-  done
-  echo "OPBS-RESCUE: no OPBS-restore.json found on attached media"
-  echo "OPBS-RESCUE: manual mode - stage a restore config or use /opt/opbs/bin/opbs"
-  exit 0
+if [ -d /sys/firmware/efi ]; then
+  FIRMWARE=efi
+else
+  FIRMWARE=bios
 fi
 
-if ! /opt/opbs/node - "$MOUNT_POINT" > "$WORK_DIR/restore.json" <<'NODE'
+say() {
+  printf '%s\n' "$*"
+  printf '%s\n' "$*" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+opbs() {
+  /opt/opbs/node /opt/opbs/bin/opbs "$@"
+}
+
+mount_media() {
+  local dev fstype mp
+  STAGED_MOUNT=""
+  while read -r dev fstype; do
+    [ -n "${dev:-}" ] || continue
+    case "$fstype" in
+      ""|squashfs|iso9660|udf|swap) continue ;;
+    esac
+    mp="$MEDIA_ROOT/$(basename "$dev")"
+    if mountpoint -q "$mp" 2>/dev/null; then
+      if [ -f "$mp/OPBS-restore.json" ]; then
+        STAGED_MOUNT="$mp"
+      fi
+      continue
+    fi
+    mkdir -p "$mp"
+    if mount -o ro "$dev" "$mp" 2>/dev/null; then
+      say "OPBS-RESCUE: mounted $dev at $mp"
+      if [ -f "$mp/OPBS-restore.json" ]; then
+        STAGED_MOUNT="$mp"
+      fi
+    else
+      rmdir "$mp" 2>/dev/null || true
+    fi
+  done < <(lsblk -rpno NAME,FSTYPE 2>/dev/null || true)
+}
+
+find_images() {
+  find "$MEDIA_ROOT" -maxdepth 5 -type f \
+    \( -iname '*.opbs' -o -iname '*.mrimg' -o -iname '*.mrimgx' \) 2>/dev/null | sort
+}
+
+resolve_staged_config() {
+  local mp="$1"
+  /opt/opbs/node - "$mp" > "$LOG_DIR/restore.json" <<'NODE'
 const fs = require('fs');
 const path = require('path');
 const root = process.argv[2];
@@ -93,22 +112,244 @@ if (!found) {
 cfg.imagePath = path.resolve(found);
 process.stdout.write(JSON.stringify(cfg, null, 2));
 NODE
-then
-  echo "OPBS-RESCUE-FAIL: could not resolve the staged restore config"
-  exit 1
-fi
+}
 
-echo "OPBS-RESCUE: restoring from staged config"
-/opt/opbs/node /opt/opbs/bin/opbs restore "$WORK_DIR/restore.json" --elevated --result "$WORK_DIR/result.json"
-rc=$?
-if [ "$rc" -eq 0 ]; then
-  echo "OPBS-RESCUE-OK"
+run_staged_restore() {
+  local mp="$1"
+  if [ -z "$mp" ] || [ ! -f "$mp/OPBS-restore.json" ]; then
+    say "OPBS-RESCUE: no OPBS-restore.json found on attached media"
+    return 1
+  fi
+  say "OPBS-RESCUE: found staged config on /dev/$(basename "$mp")"
+  if ! resolve_staged_config "$mp"; then
+    say "OPBS-RESCUE-FAIL: could not resolve the staged restore config"
+    return 1
+  fi
+  say "OPBS-RESCUE: restoring from staged config"
+  opbs restore "$LOG_DIR/restore.json" --elevated --result "$LOG_DIR/last-result.json"
+  local rc=$?
+  if [ "$rc" -eq 0 ]; then
+    say "OPBS-RESCUE-OK"
+    sync
+    return 0
+  fi
+  say "OPBS-RESCUE-FAIL: restore exited $rc"
   sync
-  umount "$MOUNT_POINT" 2>/dev/null || true
-  poweroff -f 2>/dev/null || systemctl poweroff -f 2>/dev/null || reboot -f 2>/dev/null || true
+  return 1
+}
+
+wait_enter() {
+  printf 'Press Enter to return to the menu... '
+  IFS= read -r _ || true
+  echo
+}
+
+confirm() {
+  local answer
+  printf '%s? [y/N] ' "$1"
+  IFS= read -r answer || answer=""
+  case "$answer" in
+    y|Y|yes|YES) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+do_shutdown() {
+  say "OPBS-RESCUE: shutting down"
+  sync
+  poweroff -f 2>/dev/null || systemctl poweroff -f 2>/dev/null || poweroff 2>/dev/null || true
+  sleep 5
   exit 0
+}
+
+do_reboot() {
+  say "OPBS-RESCUE: rebooting"
+  sync
+  reboot -f 2>/dev/null || systemctl reboot -f 2>/dev/null || reboot 2>/dev/null || true
+  sleep 5
+  exit 0
+}
+
+show_header() {
+  local disks images staged
+  disks="$(lsblk -dpno NAME 2>/dev/null | wc -l | tr -d ' ')"
+  images="$(find_images | wc -l | tr -d ' ')"
+  if [ -n "$STAGED_MOUNT" ]; then
+    staged="staged restore available on /dev/$(basename "$STAGED_MOUNT")"
+  else
+    staged="no staged OPBS-restore.json found"
+  fi
+  say ""
+  say "=============================================================="
+  say "  OPBS Rescue (Linux)   firmware: $FIRMWARE"
+  say "  disks attached: $disks   backup images on media: $images"
+  say "  $staged"
+  say "=============================================================="
+}
+
+show_menu() {
+  say "What would you like to do?"
+  say "  [1] Restore from a backup image (guided wizard)"
+  say "  [2] Run a staged restore (OPBS-restore.json)"
+  say "  [3] Check this machine (read-only)"
+  say "  [4] Command prompt"
+  say "  [5] Save logs to a drive"
+  say "  [6] Reboot"
+  say "  [7] Shut down"
+}
+
+check_machine() {
+  say ""
+  say "OPBS-RESCUE: machine check (read-only)"
+  say "  firmware: $FIRMWARE"
+  say "  kernel  : $(uname -r)"
+  say ""
+  say "Disks:"
+  opbs disks || true
+  say ""
+  say "Partitions:"
+  lsblk -o NAME,SIZE,TYPE,FSTYPE,LABEL,MOUNTPOINT 2>/dev/null || true
+  say ""
+  local images
+  images="$(find_images)"
+  if [ -n "$images" ]; then
+    say "Backup images on attached media:"
+    while IFS= read -r img; do
+      say "  $img"
+    done <<< "$images"
+  else
+    say "No backup images (.opbs/.mrimg/.mrimgx) found on attached media."
+  fi
+  wait_enter
+}
+
+save_logs() {
+  local ts dev fstype mp target copied=0
+  ts="$(date +%Y%m%d-%H%M%S)"
+  say ""
+  say "OPBS-RESCUE: saving logs to attached media"
+  udevadm settle --timeout=10 2>/dev/null || true
+  mount_media >/dev/null 2>&1 || true
+  while read -r dev fstype; do
+    [ -n "${dev:-}" ] || continue
+    case "$fstype" in
+      ""|squashfs|iso9660|udf|swap) continue ;;
+    esac
+    local mount_here=0
+    mp="$MEDIA_ROOT/$(basename "$dev")"
+    if mountpoint -q "$mp" 2>/dev/null; then
+      if ! mount -o remount,rw "$mp" 2>/dev/null; then
+        continue
+      fi
+      mount_here=1
+      target="$mp/OPBS-logs/$ts"
+    else
+      mp="$RW_ROOT/$(basename "$dev")"
+      mkdir -p "$mp"
+      if ! mount -o rw "$dev" "$mp" 2>/dev/null; then
+        rmdir "$mp" 2>/dev/null || true
+        continue
+      fi
+      target="$mp/OPBS-logs/$ts"
+    fi
+    if mkdir -p "$target" 2>/dev/null; then
+      cp "$LOG_FILE" "$target/rescue.log" 2>/dev/null || true
+      if [ -f "$LOG_DIR/last-result.json" ]; then
+        cp "$LOG_DIR/last-result.json" "$target/last-result.json" 2>/dev/null || true
+      fi
+      if [ -d /root/.config/opbs/logs ]; then
+        mkdir -p "$target/opbs-cli-logs" 2>/dev/null || true
+        cp -a /root/.config/opbs/logs/. "$target/opbs-cli-logs/" 2>/dev/null || true
+      fi
+      if [ -s "$target/rescue.log" ]; then
+        say "  logs copied to $dev: OPBS-logs/$ts/"
+        copied=1
+      fi
+    fi
+    sync
+    if [ "$mount_here" = "1" ]; then
+      mount -o remount,ro "$mp" 2>/dev/null || true
+    fi
+    [ "$copied" = "1" ] && break
+  done < <(lsblk -rpno NAME,FSTYPE 2>/dev/null || true)
+  if [ "$copied" != "1" ]; then
+    say "  No writable drive found. Plug in a USB stick (vfat/exfat/ext4) and try again."
+  fi
+  wait_enter
+}
+
+say "OPBS-RESCUE: starting"
+say "OPBS-RESCUE: firmware=$FIRMWARE"
+udevadm settle --timeout=30 2>/dev/null || true
+mount_media
+
+# WinPE convention: a staged OPBS-restore.json on attached media runs
+# directly instead of the menu. On success power off; on failure stay in the
+# menu so the console remains usable.
+if [ -n "$STAGED_MOUNT" ]; then
+  if run_staged_restore "$STAGED_MOUNT"; then
+    do_shutdown
+  fi
+  say "OPBS-RESCUE: staged restore failed - opening the rescue menu"
 fi
 
-echo "OPBS-RESCUE-FAIL: restore exited $rc"
-sync
-exit 1
+while :; do
+  udevadm settle --timeout=10 2>/dev/null || true
+  mount_media
+  show_header
+  show_menu
+  printf 'Choice > '
+  if ! IFS= read -r choice; then
+    echo
+    say "OPBS-RESCUE: console input closed"
+    sleep 2
+    continue
+  fi
+  choice="$(printf '%s' "$choice" | tr -d '\r' | tr '[:upper:]' '[:lower:]')"
+  case "$choice" in
+    1|r|restore)
+      echo
+      if [ -z "$(find_images)" ]; then
+        say "OPBS-RESCUE: no backup images found on attached media yet."
+        say "  Plug in the backup drive and pick 1 again, or type an image path in the wizard."
+      fi
+      opbs wizard --restore || true
+      wait_enter
+      ;;
+    2|s|staged)
+      echo
+      mount_media
+      if [ -z "$STAGED_MOUNT" ]; then
+        say "OPBS-RESCUE: no OPBS-restore.json found on attached media"
+        say "  Put OPBS-restore.json (and its image) on a drive, then pick 2 again."
+      else
+        run_staged_restore "$STAGED_MOUNT" || true
+      fi
+      wait_enter
+      ;;
+    3|c|check)
+      check_machine
+      ;;
+    4|sh|shell|cmd)
+      echo
+      say "Type  exit  to return to the OPBS Rescue menu."
+      bash -i || true
+      ;;
+    5|l|logs|save)
+      save_logs
+      ;;
+    6|reboot|restart)
+      if confirm "Reboot"; then
+        do_reboot
+      fi
+      ;;
+    7|shutdown|shut|off|poweroff)
+      if confirm "Shut down"; then
+        do_shutdown
+      fi
+      ;;
+    *)
+      say "Enter 1-7."
+      ;;
+  esac
+done

@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
-# Phase 1 proof: boot the OPBS Rescue ISO under QEMU with UEFI (OVMF), let its
-# autostart service restore a staged image from an attached media disk to a
-# blank virtio target disk, and verify the result on the host afterwards.
+# Boot the OPBS Rescue ISO under QEMU with UEFI (OVMF) and test it:
+#
+#   qemu-iso-smoke.sh <iso>          Phase 1: staged OPBS-restore.json on an
+#                                    attached media disk auto-restores to a
+#                                    blank virtio target disk; host verifies
+#                                    the MBR + restored bytes.
+#   qemu-iso-smoke.sh --menu <iso>   Phase 2: drive the interactive console
+#                                    menu over the serial line (read-only
+#                                    check, shell, save logs, shut down) and
+#                                    verify rescue.log on the media disk.
 #
 # Host requirements (Ubuntu/Debian package names):
-#   qemu-system-x86 ovmf e2fsprogs util-linux
+#   qemu-system-x86 ovmf e2fsprogs util-linux python3
 #
 # Environment:
 #   OPBS_SMOKE_WORK=<dir>     base directory for the scratch dir (default /tmp)
@@ -14,8 +21,13 @@
 #   OPBS_SMOKE_TIMEOUT=<sec>  QEMU timeout (default 420)
 set -euo pipefail
 
+MODE=restore
+if [ "${1:-}" = "--menu" ]; then
+  MODE=menu
+  shift
+fi
 if [ "$#" -lt 1 ]; then
-  echo "usage: $0 <opbs-rescue.iso>" >&2
+  echo "usage: $0 [--menu] <opbs-rescue.iso>" >&2
   exit 2
 fi
 
@@ -44,16 +56,22 @@ log() { echo "[linux-rescue-iso-smoke] $*"; }
 fail() { echo "[linux-rescue-iso-smoke] FAIL: $*" >&2; exit 1; }
 
 # --- 1. Fixture media disk + blank target disk ------------------------------
+STAGING="$WORK/staging"
 FIXTURE="$WORK/fixture"
 if ! node "$SCRIPT_DIR/make-test-image.js" "$FIXTURE" "OPBS-Images/image.opbs" > "$WORK/fixture.log" 2>&1; then
   cat "$WORK/fixture.log" >&2 || true
   fail "synthetic fixture generation failed"
 fi
-
-STAGING="$WORK/staging"
 mkdir -p "$STAGING/OPBS-Images"
 cp "$FIXTURE/image.opbs" "$STAGING/OPBS-Images/image.opbs"
-cp "$FIXTURE/restore.json" "$STAGING/OPBS-restore.json"
+if [ "$MODE" = "restore" ]; then
+  cp "$FIXTURE/restore.json" "$STAGING/OPBS-restore.json"
+else
+  # Menu test: a writable ext4 media disk with the fixture image but no staged
+  # config, so the ISO opens the interactive menu; the wizard finds the image
+  # on the mounted media and "Save logs" has somewhere to write.
+  echo "OPBS Rescue menu smoke-test media (no staged restore config)" > "$STAGING/README.txt"
+fi
 
 command -v mkfs.ext4 >/dev/null 2>&1 || fail "mkfs.ext4 not found (install e2fsprogs)"
 STAGE_DISK="$WORK/staging.img"
@@ -107,16 +125,38 @@ SERIAL="$WORK/serial.log"
 TIMEOUT="${OPBS_SMOKE_TIMEOUT:-420}"
 : > "$SERIAL"
 
+QEMU_ARGS=(
+  -machine q35 -boot order=d -m 2048 -smp 2 "${ACCEL[@]}"
+  -display none -serial stdio -monitor none -no-reboot -net none
+  -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE"
+  -drive "if=pflash,format=raw,file=$WORK/OVMF_VARS.fd"
+  -cdrom "$ISO"
+  -drive "file=$TARGET,format=raw,if=virtio"
+  -drive "file=$STAGE_DISK,format=raw,if=virtio"
+)
+
+if [ "$MODE" = "menu" ]; then
+  command -v python3 >/dev/null 2>&1 || fail "python3 not found (needed for the menu driver)"
+  log "booting ISO for interactive menu test (UEFI/OVMF, ${ACCEL_NAME}) - timeout ${TIMEOUT}s"
+  if ! python3 "$SCRIPT_DIR/qemu-menu-driver.py" "$SERIAL" "$TIMEOUT" "$QEMU" "${QEMU_ARGS[@]}"; then
+    echo "----- serial log (last 160 lines) -----" >&2
+    tail -n 160 "$SERIAL" >&2 || true
+    fail "interactive menu smoke test failed"
+  fi
+  grep -a "OPBS-RESCUE" "$SERIAL" | tail -n 25 || true
+  command -v debugfs >/dev/null 2>&1 || fail "debugfs not found (install e2fsprogs)"
+  LOGDIR="$(debugfs -R "ls -p /OPBS-logs" "$STAGE_DISK" 2>/dev/null | awk -F/ '$5 != "." && $5 != ".." && $5 != "" { print $5; exit }')"
+  [ -n "$LOGDIR" ] || fail "OPBS-logs directory not present on the media disk after Save logs"
+  if ! debugfs -R "cat /OPBS-logs/$LOGDIR/rescue.log" "$STAGE_DISK" 2>/dev/null | grep -aq "OPBS-RESCUE: starting"; then
+    fail "saved rescue.log missing or empty on the media disk"
+  fi
+  log "verifying wizard-restored target: $(node "$SCRIPT_DIR/verify-target.js" "$TARGET" "$FIXTURE")"
+  log "PASS: interactive rescue menu (wizard restore, check, shell, save logs, shut down) works on the serial console; logs saved at /OPBS-logs/$LOGDIR"
+  exit 0
+fi
+
 log "booting ISO (UEFI/OVMF, ${ACCEL_NAME}) - timeout ${TIMEOUT}s"
-"$QEMU" \
-  -machine q35 -boot order=d -m 2048 -smp 2 "${ACCEL[@]}" \
-  -display none -serial stdio -monitor none -no-reboot -net none \
-  -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" \
-  -drive "if=pflash,format=raw,file=$WORK/OVMF_VARS.fd" \
-  -cdrom "$ISO" \
-  -drive "file=$TARGET,format=raw,if=virtio" \
-  -drive "file=$STAGE_DISK,format=raw,if=virtio" \
-  > "$SERIAL" 2>&1 &
+"$QEMU" "${QEMU_ARGS[@]}" > "$SERIAL" 2>&1 &
 qemu_pid=$!
 
 outcome=""
