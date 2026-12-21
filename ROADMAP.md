@@ -1214,8 +1214,9 @@ to date has shipped; **Investigate** items need spike work first.
     full staged-config conventions.
   - [ ] **Phase 3 - convenience**: write ISO to USB from the Linux GUI,
     optional data partition, arm64.
-- **Status (2026-12-21)**: Phases 0 and 1 implemented (Phase 1 CI validation
-  in progress).
+- **Status (2026-12-21)**: Phases 0 and 1 shipped and CI-green
+  (`linux-rescue-payload`, `linux-rescue-iso`); Phase 1 ISO is unsigned GRUB
+  (Secure Boot off).
 
 ## Investigate
 

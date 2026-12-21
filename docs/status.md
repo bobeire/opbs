@@ -8,10 +8,9 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `a8f8c19` (Linux rescue media Phase 0; CI green)
+- HEAD: `17111d6` plus the Phase 1 docs/mode follow-up
 - Version: `1.16.2` in `package.json`; latest release `v1.16.2`
-- Working tree: Linux rescue media Phase 1 (Debian live ISO in CI) ready to
-  commit; otherwise only the pre-existing untracked `release-1.0/`
+- Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
@@ -83,7 +82,9 @@ the chat. Update it after each approved commit.
   under QEMU/OVMF and verifies a staged restore from an ext4 media disk;
   CI job `linux-rescue-iso`, release job `rescue-iso` publishing
   `OPBS-Rescue-<version>-amd64.iso` + `OPBS-Rescue-SHA256SUMS`. Unsigned
-  GRUB (Secure Boot off).
+  GRUB (Secure Boot off). CI green 2026-12-21: ISO 289 MB, QEMU/OVMF UEFI
+  boot on KVM, `OPBS-RESCUE: firmware=efi`, staged config on `/dev/vdb`,
+  `OPBS-RESCUE-OK`, MBR + 32768 restored bytes verified at offset 122683392.
 
 ## Verification (current)
 

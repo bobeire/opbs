@@ -4,9 +4,14 @@ Design and delivery plan for the Linux recovery media - the counterpart of the
 WinPE media: a bootable USB/ISO that restores (and can take) OPBS backups on a
 machine with no working OS.
 
-Status (2026-12-21): Phase 0 (payload proof) shipped and CI-green
-(`linux-rescue-payload`); Phase 1 (Debian live ISO built in CI + QEMU/OVMF
-restore test) implemented (`linux-rescue-iso`, `rescue-iso` release job).
+Status (2026-12-21): Phases 0 and 1 shipped and CI-green. Phase 0
+(`linux-rescue-payload`) boots the headless payload and restores to a blank
+virtio disk. Phase 1 (`linux-rescue-iso`) builds the 289 MB Debian trixie live
+ISO in a container and boots it under QEMU/OVMF (UEFI) to run a staged restore
+(serial markers `OPBS-RESCUE: firmware=efi`, `OPBS-RESCUE-OK`, MBR + byte
+verification); the `rescue-iso` release job attaches
+`OPBS-Rescue-<version>-amd64.iso` + `OPBS-Rescue-SHA256SUMS` on tags. Next:
+Phase 2 menu, Secure Boot signing, real-hardware boot checks.
 
 ## Goal
 
@@ -152,7 +157,7 @@ Success: a blank virtual disk receives a fresh partition table and the exact
 captured bytes, written by the real Linux raw-I/O addon, through the guard,
 with the CLI running on bundled Node inside a QEMU guest kernel.
 
-### Phase 1 - Debian live ISO in CI (implemented)
+### Phase 1 - Debian live ISO in CI (shipped)
 
 - `scripts/linux-rescue/build-iso.sh` builds the console-only Debian trixie
   rootfs in a `debian:trixie` container (debootstrap + live-boot + payload +
