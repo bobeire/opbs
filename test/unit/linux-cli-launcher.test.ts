@@ -9,7 +9,9 @@ const launcher = path.join(repoRoot, 'bin', 'opbs');
 describe('Linux CLI launcher (bin/opbs)', () => {
   it('uses the Node shebang and is executable on POSIX', () => {
     const text = fs.readFileSync(launcher, 'utf8');
-    expect(text.startsWith('#!/usr/bin/env node\n')).toBe(true);
+    // A Windows checkout may have CRLF in the working tree; the repository
+    // blob (what Linux checks out) is LF.
+    expect(text.split(/\r?\n/, 1)[0]).toBe('#!/usr/bin/env node');
     if (process.platform !== 'win32') {
       expect(() => fs.accessSync(launcher, fs.constants.X_OK)).not.toThrow();
     }

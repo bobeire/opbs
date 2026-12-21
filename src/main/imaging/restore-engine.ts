@@ -478,8 +478,14 @@ export class RestoreEngine implements RestoreCoordinator {
       // diskDevicePath unset. Fill it from the enumerated disk: the restore
       // guard and the raw-I/O writer both need the kernel device path.
       if (!targets.some((t) => t.diskDevicePath)) {
-        const devicePath =
-          targetDisk.devicePath || this.diskEnumerator.getPhysicalDrivePath(config.targetDiskIndex);
+        let devicePath = targetDisk.devicePath;
+        if (!devicePath) {
+          try {
+            devicePath = this.diskEnumerator.getPhysicalDrivePath?.(config.targetDiskIndex) || '';
+          } catch {
+            devicePath = '';
+          }
+        }
         if (devicePath) {
           for (const target of targets) target.diskDevicePath = devicePath;
         }
