@@ -8,8 +8,9 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `419a7d9` plus the Secure Boot docs follow-up
-- Version: `1.16.2` in `package.json`; latest release `v1.16.2`
+- HEAD: `ed0232a` plus the 1.16.3 release commit
+- Version: `1.16.3` in `package.json`; preparing `v1.16.3` (latest release
+  `v1.16.2`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
