@@ -109,7 +109,7 @@ TIMEOUT="${OPBS_SMOKE_TIMEOUT:-420}"
 
 log "booting ISO (UEFI/OVMF, ${ACCEL_NAME}) - timeout ${TIMEOUT}s"
 "$QEMU" \
-  -machine pc -m 2048 -smp 2 "${ACCEL[@]}" \
+  -machine q35 -boot order=d -m 2048 -smp 2 "${ACCEL[@]}" \
   -display none -serial stdio -monitor none -no-reboot -net none \
   -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" \
   -drive "if=pflash,format=raw,file=$WORK/OVMF_VARS.fd" \

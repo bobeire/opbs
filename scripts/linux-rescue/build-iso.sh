@@ -156,6 +156,9 @@ mksquashfs "$ROOTFS" "$ISO_DIR/live/filesystem.squashfs" -comp gzip -noappend -w
   "usr/share/doc/*" "usr/share/man/*" >/dev/null
 
 cat > "$ISO_DIR/boot/grub/grub.cfg" <<EOF
+serial --unit=0 --speed=115200
+terminal_input console serial
+terminal_output console serial
 set default=0
 set timeout=1
 
@@ -169,4 +172,8 @@ mkdir -p "$(dirname "$OUT_ISO")"
 echo "[opbs-iso] assembling hybrid BIOS/UEFI ISO with grub-mkrescue"
 grub-mkrescue -o "$OUT_ISO" "$ISO_DIR"
 
+echo "[opbs-iso] ISO El Torito boot catalogue:"
+xorriso -indev "$OUT_ISO" -report_el_torito plain 2>/dev/null | grep -E 'El Torito|boot img|platform' | sed -n '1,12p' || true
+echo "[opbs-iso] ISO /EFI/BOOT:"
+xorriso -indev "$OUT_ISO" -ls /EFI/BOOT 2>/dev/null | sed -n '1,12p' || true
 echo "[opbs-iso] done: $OUT_ISO ($(du -h "$OUT_ISO" | cut -f1))"
