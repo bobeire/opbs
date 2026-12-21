@@ -4,8 +4,9 @@ Design and delivery plan for the Linux recovery media - the counterpart of the
 WinPE media: a bootable USB/ISO that restores (and can take) OPBS backups on a
 machine with no working OS.
 
-Status: design written 2026-12-21; Phase 0 (payload proof) implemented, CI
-validation pending.
+Status (2026-12-21): Phase 0 (payload proof) shipped and CI-green
+(`linux-rescue-payload`); Phase 1 (Debian live ISO built in CI + QEMU/OVMF
+restore test) implemented (`linux-rescue-iso`, `rescue-iso` release job).
 
 ## Goal
 
@@ -25,15 +26,24 @@ kernel/initramfs, BitLocker unlock (needs `cryptsetup bitlk` wiring first).
 
 ## Decision: Debian live + the headless payload
 
-**Base: a console-only Debian live image built with `live-build` in CI.**
-Reasons:
+**Base: a console-only Debian live image assembled in a `debian:trixie`
+container in CI** (`scripts/linux-rescue/build-iso.sh`): debootstrap rootfs,
+`live-boot` initramfs, squashfs root and a hybrid BIOS/UEFI ISO assembled by
+`grub-mkrescue`. Reasons:
 
 - glibc, so the prebuilt native addon (and the existing `.deb`) work as-is;
-- Debian's signed shim/GRUB keeps a UEFI Secure Boot path plus legacy BIOS;
 - firmware and storage drivers come from the distro, not from us;
-- `live-build` runs on the Ubuntu CI runner; the ISO can be built and
-  published next to the AppImage/.deb;
-- testable in QEMU/OVMF in CI.
+- the assembly is a short, explicit script (debootstrap + live-boot +
+  mksquashfs + grub-mkrescue) that runs unchanged in a Debian trixie
+  container on the Ubuntu CI runner, instead of depending on live-build's
+  version-specific flags;
+- the ISO can be built and published next to the AppImage/.deb and booted in
+  QEMU/OVMF in CI.
+
+Secure Boot: the Phase 1 ISO boots under UEFI/OVMF without Secure Boot
+(unsigned GRUB from `grub-mkrescue`). Replacing the boot chain with Debian's
+signed shim/GRUB (`shim-signed`, `grub-efi-amd64-signed`) is tracked in the
+Phase 1 risks below.
 
 **Payload: the same shape as the WinPE payload, without Electron.**
 
@@ -65,6 +75,10 @@ partition can come later).
 
 ### Rejected / deferred alternatives
 
+- **`live-build`** - the standard Debian live tool, but its config surface is
+  version-sensitive and it pulls in a heavier build dependency chain; the
+  debootstrap/live-boot/grub-mkrescue assembly is smaller and explicit. Can
+  still be revisited if the custom assembly grows too much.
 - **SystemRescue remaster** - fastest proof-of-concept (drivers and rescue
   tools are already there, glibc), but ties the build to an upstream distro's
   layout; useful for a demo, not the long-term home.
@@ -84,14 +98,18 @@ same POSIX native addon; no kernel driver is involved.
 
 ## Rescue environment contents (Phase 1)
 
-- console-only Debian live, amd64 (arm64 later), kernel + `firmware-linux` and
-  storage drivers;
-- bundled Node LTS and the payload above;
+- console-only Debian live (`trixie`), amd64 (arm64 later), kernel +
+  `firmware-linux-free` / non-free firmware where available, storage drivers;
+- bundled Node LTS and the payload above under `/opt/opbs`;
 - `libfuse3` runtime (mounting is optional; needed only if the addon still
   links it at load time);
-- `cryptsetup` (reserved for `bitlk`-based BitLocker unlock later);
-- tty autostart menu: *Restore (wizard)*, *Restore from staged config*,
-  *Scan `OPBS-Images/`*, *Shell*, *Power off / Reboot*.
+- `opbs-rescue.service` on the console: scans attached filesystems for a
+  staged `OPBS-restore.json`, resolves relative / `OPBS-Images/<name>` image
+  paths on the same medium, runs `opbs restore --elevated`, prints
+  `OPBS-RESCUE-OK` / `OPBS-RESCUE-FAIL`, and powers off on success; with no
+  staged config (or after a failed restore) it exits and leaves root shells
+  on tty1 / ttyS0 (autologin);
+- the interactive rescue menu (*wizard*, scan, shell, power) is Phase 2.
 
 ## Code prerequisites
 
@@ -99,6 +117,9 @@ same POSIX native addon; no kernel driver is involved.
 - [x] Linux blank-target detection: `DiskEnumerator.isDiskBlank` uses the
       `lsblk` snapshot instead of the Win32-only native call, so restoring to
       an empty disk on Linux writes a fresh partition table (Phase 0).
+- [x] Staged-restore autostart service (`scripts/linux-rescue/live/`) with the
+      same `OPBS-restore.json` / `OPBS-Images/` conventions as WinPE
+      (Phase 1, basic version; the menu arrives in Phase 2).
 - [ ] `system-power.ts` Linux branch: `systemctl poweroff`/`reboot` with
       syscall fallback (`wpeutil` is Windows-only).
 - [ ] `wizard` prompts verified on a plain console TTY running as root.
@@ -108,7 +129,7 @@ same POSIX native addon; no kernel driver is involved.
 
 ## Phases
 
-### Phase 0 - payload proof (current)
+### Phase 0 - payload proof (shipped)
 
 Prove the payload end to end **before** building a distribution ISO:
 
@@ -131,22 +152,32 @@ Success: a blank virtual disk receives a fresh partition table and the exact
 captured bytes, written by the real Linux raw-I/O addon, through the guard,
 with the CLI running on bundled Node inside a QEMU guest kernel.
 
-### Phase 1 - Debian live ISO in CI
+### Phase 1 - Debian live ISO in CI (implemented)
 
-- `live-build` config in the repo (console-only, amd64) that installs the
-  staged payload and the tty autostart entry.
-- CI builds `OPBS-Rescue-<version>-amd64.iso` and a SHA-256, attached to tag
-  releases alongside the AppImage/.deb.
-- CI boot test under QEMU + OVMF (UEFI), running the same restore check as
-  Phase 0; once-per-release boot check on real hardware (UEFI/BIOS, Secure
-  Boot on/off).
+- `scripts/linux-rescue/build-iso.sh` builds the console-only Debian trixie
+  rootfs in a `debian:trixie` container (debootstrap + live-boot + payload +
+  autostart service + squashfs + `grub-mkrescue` hybrid BIOS/UEFI ISO);
+  `docker-build-iso.sh` stages the payload and runs it.
+- `scripts/linux-rescue/live/`: `opbs-rescue` autostart script,
+  `opbs-rescue.service`, getty autologin drop-ins.
+- `scripts/linux-rescue/qemu-iso-smoke.sh` boots the ISO under QEMU + OVMF
+  (UEFI), with an ext4 "staged media" disk (`OPBS-restore.json` +
+  `OPBS-Images/image.opbs`) and a blank virtio target disk, and verifies the
+  `firmware=efi` + `OPBS-RESCUE-OK` markers plus the restored MBR/bytes.
+- CI job `linux-rescue-iso` (`.github/workflows/verify.yml`) builds and
+  boots the ISO on every push; the `rescue-iso` job in
+  `.github/workflows/release-linux.yml` publishes
+  `OPBS-Rescue-<version>-amd64.iso` + `OPBS-Rescue-SHA256SUMS` on tags.
+- Still needed for real hardware: Secure Boot signing (the Phase 1 ISO boots
+  unsigned GRUB; Secure Boot must be off), once-per-release boot check on
+  real UEFI/BIOS hardware.
 
 ### Phase 2 - rescue UX
 
-- Autostart console menu on tty1 (wizard, staged config, scan images, shell,
-  power off/reboot), Linux `system-power` support, logs on tmpfs with an
-  option to copy them to the USB stick.
-- Same staged-config conventions as WinPE (`OPBS-restore.json`).
+- Autostart console menu on tty1/ttyS0 (wizard, staged config, scan images,
+  shell, power off/reboot), Linux `system-power` support, logs on tmpfs with
+  an option to copy them to the USB stick. The Phase 1 autostart service
+  already resolves and runs staged configs.
 
 ### Phase 3 - convenience
 
@@ -160,18 +191,26 @@ with the CLI running on bundled Node inside a QEMU guest kernel.
 - Repo gate: `npm run verify`.
 - Unit: Linux `lsblk` snapshot blank-disk test; `bin/opbs` launcher test.
 - CI Linux: `node bin/opbs` smoke tests in the `linux-native` job; QEMU boot
-  and restore in `linux-rescue-payload`.
+  and restore in `linux-rescue-payload` (Phase 0) and `linux-rescue-iso`
+  (Phase 1, QEMU/OVMF UEFI, KVM when the runner exposes writable `/dev/kvm`,
+  TCG otherwise).
 - Later hardware checks: Secure Boot on/off, firmware coverage (NVMe/SATA/USB),
   power off/reboot.
 
 ## Risks and limits
 
-- **Secure Boot / firmware**: Debian's signed boot chain must be confirmed on
-  real UEFI hardware; firmware packages add size (`firmware-linux`).
+- **Secure Boot**: the Phase 1 ISO signs nothing - `grub-mkrescue` produces
+  an unsigned GRUB EFI image, so Secure Boot must be disabled in firmware.
+  Swapping in Debian's signed shim/GRUB (`shim-signed`,
+  `grub-efi-amd64-signed`) is the next boot-chain step and needs a real
+  Secure Boot test machine.
+- **Firmware**: `firmware-linux-free` plus non-free firmware when the
+  distribution has it; rare Wi-Fi/storage firmware may still be missing.
 - **BitLocker**: images of unlocked volumes restore at block level; locked
   BitLocker volumes need `cryptsetup bitlk` wiring, not done yet.
 - **Live backup** from the media is crash-consistent only (same warning and
   inconsistent-capture flag as the Linux desktop build).
-- **CI boot time**: QEMU without KVM uses TCG, so guest boot + Node cold start
-  is slower; the initramfs payload stays minimal and the job keeps a generous
-  timeout. A full distro ISO boot test may run as a separate/nightly job.
+- **CI boot time**: QEMU with TCG is slow (a full distro ISO takes minutes);
+  the jobs enable `/dev/kvm` where the runner allows it and keep generous
+  timeouts. KVM availability on hosted runners is not guaranteed, so TCG
+  must remain workable.

@@ -8,9 +8,9 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `9545a61` plus the rescue payload-proof commit
+- HEAD: `a8f8c19` (Linux rescue media Phase 0; CI green)
 - Version: `1.16.2` in `package.json`; latest release `v1.16.2`
-- Working tree: Linux rescue media Phase 0 (design + payload proof) ready to
+- Working tree: Linux rescue media Phase 1 (Debian live ISO in CI) ready to
   commit; otherwise only the pre-existing untracked `release-1.0/`
 
 ## Done
@@ -76,6 +76,14 @@ the chat. Update it after each approved commit.
   `diskDevicePath` resolution so a blank disk gets a fresh partition table;
   `scripts/linux-rescue/` (payload staging, synthetic `.opbs` fixture, QEMU
   guest bare-disk restore smoke test); CI job `linux-rescue-payload`.
+- Linux rescue media Phase 1: `scripts/linux-rescue/build-iso.sh` +
+  `docker-build-iso.sh` assemble a console-only Debian trixie live ISO
+  (debootstrap + live-boot + payload + `opbs-rescue` autostart service +
+  squashfs + grub-mkrescue hybrid BIOS/UEFI); `qemu-iso-smoke.sh` boots it
+  under QEMU/OVMF and verifies a staged restore from an ext4 media disk;
+  CI job `linux-rescue-iso`, release job `rescue-iso` publishing
+  `OPBS-Rescue-<version>-amd64.iso` + `OPBS-Rescue-SHA256SUMS`. Unsigned
+  GRUB (Secure Boot off).
 
 ## Verification (current)
 

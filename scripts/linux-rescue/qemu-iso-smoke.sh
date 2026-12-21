@@ -1,0 +1,173 @@
+#!/usr/bin/env bash
+# Phase 1 proof: boot the OPBS Rescue ISO under QEMU with UEFI (OVMF), let its
+# autostart service restore a staged image from an attached media disk to a
+# blank virtio target disk, and verify the result on the host afterwards.
+#
+# Host requirements (Ubuntu/Debian package names):
+#   qemu-system-x86 ovmf e2fsprogs util-linux
+#
+# Environment:
+#   OPBS_SMOKE_WORK=<dir>     base directory for the scratch dir (default /tmp)
+#   OPBS_SMOKE_KEEP=1         keep the scratch dir even on success
+#   OPBS_OVMF_CODE=<path>     override the OVMF firmware code image
+#   OPBS_SMOKE_TCG=1          force TCG (software emulation) even if KVM exists
+#   OPBS_SMOKE_TIMEOUT=<sec>  QEMU timeout (default 420)
+set -euo pipefail
+
+if [ "$#" -lt 1 ]; then
+  echo "usage: $0 <opbs-rescue.iso>" >&2
+  exit 2
+fi
+
+ISO="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+[ -f "$ISO" ] || { echo "error: ISO not found: $1" >&2; exit 1; }
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+BASE_DIR="${OPBS_SMOKE_WORK:-${TMPDIR:-/tmp}}"
+mkdir -p "$BASE_DIR"
+WORK="$(mktemp -d "$BASE_DIR/opbs-rescue-iso-smoke-XXXXXX")"
+KEEP_WORK="${OPBS_SMOKE_KEEP:-0}"
+
+cleanup() {
+  rc=$?
+  trap - EXIT
+  if [ "$KEEP_WORK" = "1" ] || [ "$rc" -ne 0 ]; then
+    echo "[linux-rescue-iso-smoke] scratch dir kept at $WORK" >&2
+  else
+    rm -rf "$WORK"
+  fi
+  exit "$rc"
+}
+trap cleanup EXIT
+
+log() { echo "[linux-rescue-iso-smoke] $*"; }
+fail() { echo "[linux-rescue-iso-smoke] FAIL: $*" >&2; exit 1; }
+
+# --- 1. Fixture media disk + blank target disk ------------------------------
+FIXTURE="$WORK/fixture"
+if ! node "$SCRIPT_DIR/make-test-image.js" "$FIXTURE" "OPBS-Images/image.opbs" > "$WORK/fixture.log" 2>&1; then
+  cat "$WORK/fixture.log" >&2 || true
+  fail "synthetic fixture generation failed"
+fi
+
+STAGING="$WORK/staging"
+mkdir -p "$STAGING/OPBS-Images"
+cp "$FIXTURE/image.opbs" "$STAGING/OPBS-Images/image.opbs"
+cp "$FIXTURE/restore.json" "$STAGING/OPBS-restore.json"
+
+command -v mkfs.ext4 >/dev/null 2>&1 || fail "mkfs.ext4 not found (install e2fsprogs)"
+STAGE_DISK="$WORK/staging.img"
+truncate -s 33554432 "$STAGE_DISK"
+mkfs.ext4 -q -F -L OPBSMEDIA -d "$STAGING" "$STAGE_DISK"
+
+TARGET="$WORK/target.img"
+truncate -s 134217728 "$TARGET"
+
+# --- 2. OVMF firmware + QEMU -------------------------------------------------
+OVMF_CODE="${OPBS_OVMF_CODE:-}"
+if [ -z "$OVMF_CODE" ]; then
+  for c in \
+    /usr/share/OVMF/OVMF_CODE_4M.fd \
+    /usr/share/OVMF/OVMF_CODE.fd \
+    /usr/share/ovmf/OVMF_CODE.fd \
+    /usr/share/edk2/ovmf/OVMF_CODE.fd \
+    /usr/share/edk2/x64/OVMF_CODE.fd; do
+    if [ -f "$c" ]; then
+      OVMF_CODE="$c"
+      break
+    fi
+  done
+fi
+[ -n "$OVMF_CODE" ] || fail "OVMF firmware not found (install ovmf)"
+OVMF_VARS="${OVMF_CODE/CODE/VARS}"
+if [ ! -f "$OVMF_VARS" ]; then
+  OVMF_VARS="$(ls "$(dirname "$OVMF_CODE")"/OVMF_VARS*.fd 2>/dev/null | head -1 || true)"
+fi
+[ -f "$OVMF_VARS" ] || fail "OVMF vars template not found next to $OVMF_CODE"
+cp "$OVMF_VARS" "$WORK/OVMF_VARS.fd"
+
+QEMU="${OPBS_SMOKE_QEMU:-qemu-system-x86_64}"
+command -v "$QEMU" >/dev/null 2>&1 || fail "$QEMU not found (install qemu-system-x86)"
+ACCEL=(-accel tcg -cpu max)
+ACCEL_NAME=tcg
+if [ "${OPBS_SMOKE_TCG:-0}" != "1" ] && [ -e /dev/kvm ] && [ -w /dev/kvm ]; then
+  # Probe KVM with a frozen, device-less VM: timeout exit 124 means it started.
+  probe_rc=0
+  timeout 5 "$QEMU" -accel kvm -cpu host -machine pc -m 64 -display none \
+    -monitor none -nodefaults -S >/dev/null 2>&1 || probe_rc=$?
+  if [ "$probe_rc" -eq 124 ]; then
+    ACCEL=(-enable-kvm -cpu host)
+    ACCEL_NAME=kvm
+  else
+    log "KVM probe failed (exit $probe_rc); falling back to TCG"
+  fi
+fi
+
+SERIAL="$WORK/serial.log"
+TIMEOUT="${OPBS_SMOKE_TIMEOUT:-420}"
+: > "$SERIAL"
+
+log "booting ISO (UEFI/OVMF, ${ACCEL_NAME}) - timeout ${TIMEOUT}s"
+"$QEMU" \
+  -machine pc -m 2048 -smp 2 "${ACCEL[@]}" \
+  -display none -serial stdio -monitor none -no-reboot -net none \
+  -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" \
+  -drive "if=pflash,format=raw,file=$WORK/OVMF_VARS.fd" \
+  -cdrom "$ISO" \
+  -drive "file=$TARGET,format=raw,if=virtio" \
+  -drive "file=$STAGE_DISK,format=raw,if=virtio" \
+  > "$SERIAL" 2>&1 &
+qemu_pid=$!
+
+outcome=""
+deadline=$((SECONDS + TIMEOUT))
+while [ "$SECONDS" -lt "$deadline" ]; do
+  if grep -aq "OPBS-RESCUE-OK" "$SERIAL" 2>/dev/null; then
+    outcome=ok
+    break
+  fi
+  if grep -aq "OPBS-RESCUE-FAIL" "$SERIAL" 2>/dev/null; then
+    outcome=fail
+    break
+  fi
+  if ! kill -0 "$qemu_pid" 2>/dev/null; then
+    outcome=exited
+    break
+  fi
+  sleep 2
+done
+
+if [ "$outcome" = "ok" ]; then
+  # The rescue service powers off after a successful restore; give QEMU time
+  # to exit cleanly (flushes the target disk).
+  for _ in $(seq 1 30); do
+    kill -0 "$qemu_pid" 2>/dev/null || break
+    sleep 1
+  done
+fi
+if kill -0 "$qemu_pid" 2>/dev/null; then
+  kill "$qemu_pid" 2>/dev/null || true
+fi
+qemu_rc=0
+wait "$qemu_pid" 2>/dev/null || qemu_rc=$?
+log "QEMU exit code: $qemu_rc (outcome: ${outcome:-timeout})"
+grep -a "OPBS-RESCUE" "$SERIAL" | tail -n 30 || true
+
+if [ "$outcome" != "ok" ]; then
+  echo "----- serial log (last 160 lines) -----" >&2
+  tail -n 160 "$SERIAL" >&2 || true
+  case "$outcome" in
+    fail) fail "guest reported OPBS-RESCUE-FAIL" ;;
+    timeout|"") fail "QEMU boot/restore timed out after ${TIMEOUT}s" ;;
+    *) fail "QEMU exited before reporting OPBS-RESCUE-OK" ;;
+  esac
+fi
+
+if ! grep -aq "OPBS-RESCUE: firmware=efi" "$SERIAL"; then
+  fail "ISO did not boot via UEFI (no firmware=efi marker in the serial log)"
+fi
+
+# --- 3. Verify the restored target disk on the host --------------------------
+log "UEFI boot confirmed; verifying target"
+log "verifying target: $(node "$SCRIPT_DIR/verify-target.js" "$TARGET" "$FIXTURE")"
+log "PASS: UEFI-booted OPBS Rescue ISO restored the staged image to /dev/vda"

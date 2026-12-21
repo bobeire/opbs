@@ -1,0 +1,16 @@
+[Unit]
+Description=OPBS rescue staged restore
+After=local-fs.target systemd-udev-settle.service
+Wants=systemd-udev-settle.service
+ConditionPathExists=/opt/opbs/bin/opbs
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/opbs-rescue
+StandardInput=null
+StandardOutput=console
+StandardError=console
+TimeoutStartSec=infinity
+
+[Install]
+WantedBy=multi-user.target

@@ -32,3 +32,49 @@ jobs:
             release/*.deb
             release/latest-linux.yml
           fail_on_unmatched_files: false
+
+  rescue-iso:
+    # Phase 1 Linux rescue media (docs/linux-rescue.md): console-only Debian
+    # live ISO with the headless payload and autostart staged restore, built
+    # and UEFI-boot-tested here, attached to the release with a SHA-256.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y libfuse3-dev qemu-system-x86 ovmf e2fsprogs
+      - run: npm run build:native
+      - run: npm run build:codec && npm run build:main
+      - name: Build Debian live rescue ISO
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          bash scripts/linux-rescue/docker-build-iso.sh "$RUNNER_TEMP/opbs-rescue-out/OPBS-Rescue-${VERSION}-amd64.iso"
+      - name: Enable KVM for QEMU (if available)
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+            sudo udevadm control --reload-rules || true
+            sudo udevadm trigger --name-match=kvm || true
+            sudo chmod 666 /dev/kvm || true
+            ls -l /dev/kvm || true
+          fi
+      - name: QEMU/OVMF ISO restore smoke test
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          OPBS_SMOKE_WORK="$RUNNER_TEMP/opbs-rescue-iso-smoke" \
+            bash scripts/linux-rescue/qemu-iso-smoke.sh "$RUNNER_TEMP/opbs-rescue-out/OPBS-Rescue-${VERSION}-amd64.iso"
+      - name: Checksums
+        run: |
+          cd "$RUNNER_TEMP/opbs-rescue-out"
+          sha256sum ./*.iso > OPBS-Rescue-SHA256SUMS
+          cat OPBS-Rescue-SHA256SUMS
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ${{ runner.temp }}/opbs-rescue-out/*.iso
+            ${{ runner.temp }}/opbs-rescue-out/OPBS-Rescue-SHA256SUMS
+          fail_on_unmatched_files: true

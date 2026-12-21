@@ -74,8 +74,24 @@ node bin/opbs repo list /path/to/repo
 
 The design and phased plan for a bootable Linux rescue medium ("OPBS Rescue" -
 a Debian live ISO carrying the headless CLI payload) is in
-[docs/linux-rescue.md](linux-rescue.md). Phase 0 (payload proof: the Linux CLI
-launcher plus a QEMU guest restore smoke test) lives in `scripts/linux-rescue/`.
+[docs/linux-rescue.md](linux-rescue.md). The payload proof (Linux CLI launcher
++ QEMU guest restore smoke test) and the Debian live ISO build / QEMU-OVMF
+restore test live in `scripts/linux-rescue/`:
+
+```bash
+# payload proof (Phase 0)
+bash scripts/linux-rescue/qemu-smoke.sh
+# build the rescue ISO in a Debian trixie container (Phase 1)
+bash scripts/linux-rescue/docker-build-iso.sh /tmp/OPBS-Rescue-dev-amd64.iso
+# boot-test the ISO under QEMU/OVMF and restore the synthetic fixture
+bash scripts/linux-rescue/qemu-iso-smoke.sh /tmp/OPBS-Rescue-dev-amd64.iso
+```
+
+The ISO boots into `opbs-rescue`, which looks for `OPBS-restore.json` on
+attached filesystems, restores its image (relative paths and
+`OPBS-Images/<name>` are resolved on the same medium) and powers off on
+success, printing `OPBS-RESCUE-OK` / `OPBS-RESCUE-FAIL` on the console. With
+no staged config it drops to root shells on tty1 / ttyS0.
 
 ## Disk devices
 

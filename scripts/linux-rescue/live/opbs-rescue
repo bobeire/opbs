@@ -1,0 +1,107 @@
+#!/bin/bash
+# OPBS Rescue autostart (Phase 1).
+#
+# Scans attached filesystems for a staged OPBS-restore.json, resolves its
+# image (relative paths and OPBS-Images/<name> are looked up on the same
+# medium), runs the headless restore against the target disk and reports the
+# outcome on the console. On success it powers off; with no staged config (or
+# after a failed restore) it exits, leaving the tty1/ttyS0 root shells for
+# manual work. The interactive menu is Phase 2.
+set -u
+
+export PATH=/opt/opbs/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export HOME=/root
+export TERM=linux
+export LC_ALL=C
+export OPENSSL_CONF=/dev/null
+
+echo "OPBS-RESCUE: starting"
+if [ -d /sys/firmware/efi ]; then
+  echo "OPBS-RESCUE: firmware=efi"
+else
+  echo "OPBS-RESCUE: firmware=bios"
+fi
+udevadm settle --timeout=30 2>/dev/null || true
+
+MEDIA_ROOT=/run/opbs-media
+WORK_DIR=/run/opbs-restore
+mkdir -p "$MEDIA_ROOT" "$WORK_DIR"
+
+MOUNT_POINT=""
+while read -r dev fstype; do
+  [ -n "${dev:-}" ] || continue
+  case "$fstype" in
+    ""|squashfs|iso9660|udf|swap) continue ;;
+  esac
+  mp="$MEDIA_ROOT/$(basename "$dev")"
+  mkdir -p "$mp"
+  if mount -o ro "$dev" "$mp" 2>/dev/null; then
+    if [ -f "$mp/OPBS-restore.json" ]; then
+      MOUNT_POINT="$mp"
+      echo "OPBS-RESCUE: found staged config on $dev"
+      break
+    fi
+    umount "$mp" 2>/dev/null || true
+    rmdir "$mp" 2>/dev/null || true
+  fi
+done < <(lsblk -rpno NAME,FSTYPE 2>/dev/null || true)
+
+if [ -z "$MOUNT_POINT" ]; then
+  for mp in "$MEDIA_ROOT"/*; do
+    [ -d "$mp" ] || continue
+    umount "$mp" 2>/dev/null || true
+  done
+  echo "OPBS-RESCUE: no OPBS-restore.json found on attached media"
+  echo "OPBS-RESCUE: manual mode - stage a restore config or use /opt/opbs/bin/opbs"
+  exit 0
+fi
+
+if ! /opt/opbs/node - "$MOUNT_POINT" > "$WORK_DIR/restore.json" <<'NODE'
+const fs = require('fs');
+const path = require('path');
+const root = process.argv[2];
+const cfg = JSON.parse(fs.readFileSync(path.join(root, 'OPBS-restore.json'), 'utf8'));
+const raw = typeof cfg.imagePath === 'string' ? cfg.imagePath : '';
+if (!raw) {
+  console.error('OPBS-restore.json has no imagePath');
+  process.exit(1);
+}
+const base = path.basename(raw.replace(/\\/g, '/'));
+const candidates = [];
+if (path.isAbsolute(raw)) candidates.push(raw);
+candidates.push(path.join(root, raw.replace(/^[/\\]+/, '')));
+candidates.push(path.join(root, 'OPBS-Images', base));
+candidates.push(path.join(root, base));
+const found = candidates.find((p) => {
+  try {
+    return fs.statSync(p).isFile();
+  } catch {
+    return false;
+  }
+});
+if (!found) {
+  console.error(`image not found (tried ${candidates.join(', ')})`);
+  process.exit(1);
+}
+cfg.imagePath = path.resolve(found);
+process.stdout.write(JSON.stringify(cfg, null, 2));
+NODE
+then
+  echo "OPBS-RESCUE-FAIL: could not resolve the staged restore config"
+  exit 1
+fi
+
+echo "OPBS-RESCUE: restoring from staged config"
+/opt/opbs/node /opt/opbs/bin/opbs restore "$WORK_DIR/restore.json" --elevated --result "$WORK_DIR/result.json"
+rc=$?
+if [ "$rc" -eq 0 ]; then
+  echo "OPBS-RESCUE-OK"
+  sync
+  umount "$MOUNT_POINT" 2>/dev/null || true
+  poweroff -f 2>/dev/null || systemctl poweroff -f 2>/dev/null || reboot -f 2>/dev/null || true
+  exit 0
+fi
+
+echo "OPBS-RESCUE-FAIL: restore exited $rc"
+sync
+exit 1
