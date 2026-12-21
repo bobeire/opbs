@@ -39,7 +39,8 @@ echo "[opbs-iso] installing build tools"
 apt-get update
 apt-get install -y --no-install-recommends \
   debootstrap debian-archive-keyring ca-certificates \
-  squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin mtools dosfstools kmod
+  squashfs-tools xorriso mtools dosfstools kmod \
+  isolinux syslinux-common shim-signed grub-efi-amd64-signed
 
 rm -rf "$WORK"
 mkdir -p "$WORK"
@@ -148,7 +149,8 @@ rm -f "$ROOTFS/etc/resolv.conf"
 rm -rf "$ROOTFS/var/cache/apt/archives"/* "$ROOTFS/var/lib/apt/lists"/* "$ROOTFS/tmp"/* "$ROOTFS/run"/* 2>/dev/null || true
 
 ISO_DIR="$WORK/iso"
-mkdir -p "$ISO_DIR/live" "$ISO_DIR/boot/grub"
+mkdir -p "$ISO_DIR/live" "$ISO_DIR/boot/grub" "$ISO_DIR/isolinux" \
+  "$ISO_DIR/EFI/BOOT" "$ISO_DIR/EFI/debian" "$ISO_DIR/.disk"
 cp "$KERNEL_FILE" "$ISO_DIR/live/vmlinuz-$KVER"
 cp "$INITRD_FILE" "$ISO_DIR/live/initrd.img-$KVER"
 rm -f "$ROOTFS"/boot/vmlinuz-* "$ROOTFS"/boot/initrd.img-* "$ROOTFS"/boot/System.map-* "$ROOTFS"/boot/config-* 2>/dev/null || true
@@ -159,22 +161,94 @@ mksquashfs "$ROOTFS" "$ISO_DIR/live/filesystem.squashfs" -comp gzip -noappend -w
   -e "proc/*" "sys/*" "dev/*" "run/*" "tmp/*" "var/cache/apt/*" "var/lib/apt/lists/*" \
   "usr/share/doc/*" "usr/share/man/*" >/dev/null
 
+# Shared kernel command line for the BIOS (isolinux) and UEFI (GRUB) menus.
+LIVE_APPEND="boot=live components console=tty0 console=ttyS0,115200 loglevel=4"
+
 cat > "$ISO_DIR/boot/grub/grub.cfg" <<EOF
-serial --unit=0 --speed=115200
-terminal_input console serial
-terminal_output console serial
 set default=0
 set timeout=1
 
 menuentry "OPBS Rescue" {
-  linux /live/vmlinuz-$KVER boot=live components console=tty0 console=ttyS0,115200 loglevel=4
+  linux /live/vmlinuz-$KVER $LIVE_APPEND
   initrd /live/initrd.img-$KVER
 }
 EOF
 
+cat > "$ISO_DIR/isolinux/isolinux.cfg" <<EOF
+DEFAULT opbs
+PROMPT 0
+TIMEOUT 10
+LABEL opbs
+  KERNEL /live/vmlinuz-$KVER
+  INITRD /live/initrd.img-$KVER
+  APPEND $LIVE_APPEND
+EOF
+for f in /usr/lib/ISOLINUX/isolinux.bin /usr/lib/syslinux/modules/bios/ldlinux.c32; do
+  if [ ! -r "$f" ]; then
+    echo "error: missing syslinux/isolinux file $f (install isolinux syslinux-common)" >&2
+    exit 1
+  fi
+done
+cp /usr/lib/ISOLINUX/isolinux.bin "$ISO_DIR/isolinux/isolinux.bin"
+cp /usr/lib/syslinux/modules/bios/ldlinux.c32 "$ISO_DIR/isolinux/ldlinux.c32"
+
+# Secure Boot chain: firmware -> Debian shim (signed by Microsoft UEFI CA) ->
+# Debian signed GRUB (removable-media image) -> Debian signed kernel.
+SHIM_EFI=/usr/lib/shim/shimx64.efi.signed
+GRUB_EFI=/usr/lib/grub/x86_64-efi-signed/gcdx64.efi.signed
+MM_EFI=/usr/lib/shim/mmx64.efi.signed
+for f in "$SHIM_EFI" "$GRUB_EFI"; do
+  if [ ! -r "$f" ]; then
+    echo "error: missing signed Secure Boot binary $f (install shim-signed grub-efi-amd64-signed)" >&2
+    exit 1
+  fi
+done
+cp -L "$SHIM_EFI" "$ISO_DIR/EFI/BOOT/BOOTX64.EFI"
+cp -L "$GRUB_EFI" "$ISO_DIR/EFI/BOOT/grubx64.efi"
+if [ -r "$MM_EFI" ]; then
+  cp -L "$MM_EFI" "$ISO_DIR/EFI/BOOT/mmx64.efi"
+fi
+
+# The signed GRUB's memdisk config locates the live medium by /.disk/info and
+# loads /boot/grub/grub.cfg from it. The redirect at EFI/debian/grub.cfg is
+# the fallback for GRUB starting with its prefix on the EFI system partition.
+cat > "$WORK/efi-redirect.cfg" <<'EOF'
+search --set=root --file /.disk/info
+set prefix=($root)/boot/grub
+configfile ($root)/boot/grub/grub.cfg
+EOF
+printf 'OPBS Rescue\n' > "$ISO_DIR/.disk/info"
+cp "$WORK/efi-redirect.cfg" "$ISO_DIR/EFI/debian/grub.cfg"
+
+echo "[opbs-iso] building EFI system partition image with signed shim/GRUB"
+EFI_IMG="$ISO_DIR/boot/grub/efi.img"
+rm -f "$EFI_IMG"
+mkfs.msdos -C "$EFI_IMG" 8192 >/dev/null
+for dir in ::EFI ::EFI/BOOT ::EFI/debian ::boot ::boot/grub; do
+  mmd -i "$EFI_IMG" "$dir"
+done
+mcopy -i "$EFI_IMG" "$ISO_DIR/EFI/BOOT/BOOTX64.EFI" ::EFI/BOOT/BOOTX64.EFI
+mcopy -i "$EFI_IMG" "$ISO_DIR/EFI/BOOT/grubx64.efi" ::EFI/BOOT/grubx64.efi
+if [ -r "$ISO_DIR/EFI/BOOT/mmx64.efi" ]; then
+  mcopy -i "$EFI_IMG" "$ISO_DIR/EFI/BOOT/mmx64.efi" ::EFI/BOOT/mmx64.efi
+fi
+mcopy -i "$EFI_IMG" "$WORK/efi-redirect.cfg" ::EFI/debian/grub.cfg
+mcopy -i "$EFI_IMG" "$WORK/efi-redirect.cfg" ::boot/grub/grub.cfg
+
 mkdir -p "$(dirname "$OUT_ISO")"
-echo "[opbs-iso] assembling hybrid BIOS/UEFI ISO with grub-mkrescue"
-grub-mkrescue -o "$OUT_ISO" "$ISO_DIR"
+rm -f "$OUT_ISO"
+echo "[opbs-iso] assembling hybrid BIOS (isolinux) / UEFI Secure Boot ISO"
+xorriso -as mkisofs \
+  -iso-level 3 -r -J -joliet-long -l -cache-inodes \
+  -V OPBS_RESCUE \
+  -isohybrid-mbr /usr/lib/ISOLINUX/isohdpfx.bin -partition_offset 16 \
+  -c isolinux/boot.cat \
+  -b isolinux/isolinux.bin \
+  -no-emul-boot -boot-load-size 4 -boot-info-table \
+  -eltorito-alt-boot \
+  -e boot/grub/efi.img -no-emul-boot \
+  -isohybrid-gpt-basdat \
+  -o "$OUT_ISO" "$ISO_DIR"
 
 echo "[opbs-iso] ISO El Torito boot catalogue:"
 xorriso -indev "$OUT_ISO" -report_el_torito plain 2>/dev/null | grep -E 'El Torito|boot img|platform' | sed -n '1,12p' || true

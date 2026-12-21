@@ -67,6 +67,16 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           OPBS_SMOKE_WORK="$RUNNER_TEMP/opbs-rescue-iso-smoke" \
             bash scripts/linux-rescue/qemu-iso-smoke.sh "$RUNNER_TEMP/opbs-rescue-out/OPBS-Rescue-${VERSION}-amd64.iso"
+      - name: QEMU/OVMF Secure Boot restore smoke test
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          OPBS_SMOKE_WORK="$RUNNER_TEMP/opbs-rescue-iso-smoke" \
+            bash scripts/linux-rescue/qemu-iso-smoke.sh --secure-boot "$RUNNER_TEMP/opbs-rescue-out/OPBS-Rescue-${VERSION}-amd64.iso"
+      - name: QEMU BIOS restore smoke test
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          OPBS_SMOKE_WORK="$RUNNER_TEMP/opbs-rescue-iso-smoke" \
+            bash scripts/linux-rescue/qemu-iso-smoke.sh --bios "$RUNNER_TEMP/opbs-rescue-out/OPBS-Rescue-${VERSION}-amd64.iso"
       - name: QEMU/OVMF interactive rescue menu smoke test
         run: |
           VERSION="${GITHUB_REF_NAME#v}"

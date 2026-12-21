@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
-# Boot the OPBS Rescue ISO under QEMU with UEFI (OVMF) and test it:
+# Boot the OPBS Rescue ISO under QEMU and test it:
 #
-#   qemu-iso-smoke.sh <iso>          Phase 1: staged OPBS-restore.json on an
-#                                    attached media disk auto-restores to a
-#                                    blank virtio target disk; host verifies
-#                                    the MBR + restored bytes.
-#   qemu-iso-smoke.sh --menu <iso>   Phase 2: drive the interactive console
-#                                    menu over the serial line (read-only
-#                                    check, shell, save logs, shut down) and
-#                                    verify rescue.log on the media disk.
+#   qemu-iso-smoke.sh <iso>                UEFI (OVMF): staged OPBS-restore.json
+#                                          on an attached media disk auto-restores
+#                                          to a blank virtio target disk; host
+#                                          verifies the MBR + restored bytes.
+#   qemu-iso-smoke.sh --secure-boot <iso>  Same restore test under OVMF Secure
+#                                          Boot (Microsoft keys enrolled); the
+#                                          guest must report secureboot=1.
+#   qemu-iso-smoke.sh --bios <iso>         Same restore test booted via legacy
+#                                          BIOS (isolinux/SeaBIOS).
+#   qemu-iso-smoke.sh --menu <iso>         Phase 2: drive the interactive console
+#                                          menu over the serial line (restore
+#                                          wizard, check, BitLocker scan, shell,
+#                                          save logs, shut down) and verify
+#                                          rescue.log on the media disk.
 #
 # Host requirements (Ubuntu/Debian package names):
 #   qemu-system-x86 ovmf e2fsprogs util-linux python3
@@ -17,17 +23,51 @@
 #   OPBS_SMOKE_WORK=<dir>     base directory for the scratch dir (default /tmp)
 #   OPBS_SMOKE_KEEP=1         keep the scratch dir even on success
 #   OPBS_OVMF_CODE=<path>     override the OVMF firmware code image
+#   OPBS_OVMF_VARS=<path>     override the OVMF variables template
 #   OPBS_SMOKE_TCG=1          force TCG (software emulation) even if KVM exists
 #   OPBS_SMOKE_TIMEOUT=<sec>  QEMU timeout (default 420)
 set -euo pipefail
 
 MODE=restore
-if [ "${1:-}" = "--menu" ]; then
-  MODE=menu
-  shift
-fi
+FIRMWARE_MODE=uefi
+SECURE_BOOT=0
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --menu)
+      MODE=menu
+      shift
+      ;;
+    --secure-boot)
+      SECURE_BOOT=1
+      shift
+      ;;
+    --bios)
+      FIRMWARE_MODE=bios
+      shift
+      ;;
+    --)
+      shift
+      break
+      ;;
+    -*)
+      echo "unknown option: $1" >&2
+      exit 2
+      ;;
+    *)
+      break
+      ;;
+  esac
+done
 if [ "$#" -lt 1 ]; then
-  echo "usage: $0 [--menu] <opbs-rescue.iso>" >&2
+  echo "usage: $0 [--menu] [--secure-boot] [--bios] <opbs-rescue.iso>" >&2
+  exit 2
+fi
+if [ "$SECURE_BOOT" = "1" ] && [ "$FIRMWARE_MODE" != "uefi" ]; then
+  echo "error: --secure-boot requires UEFI firmware" >&2
+  exit 2
+fi
+if [ "$MODE" = "menu" ] && [ "$FIRMWARE_MODE" = "bios" ]; then
+  echo "error: --menu is only supported with UEFI firmware" >&2
   exit 2
 fi
 
@@ -81,29 +121,7 @@ mkfs.ext4 -q -F -L OPBSMEDIA -d "$STAGING" "$STAGE_DISK"
 TARGET="$WORK/target.img"
 truncate -s 134217728 "$TARGET"
 
-# --- 2. OVMF firmware + QEMU -------------------------------------------------
-OVMF_CODE="${OPBS_OVMF_CODE:-}"
-if [ -z "$OVMF_CODE" ]; then
-  for c in \
-    /usr/share/OVMF/OVMF_CODE_4M.fd \
-    /usr/share/OVMF/OVMF_CODE.fd \
-    /usr/share/ovmf/OVMF_CODE.fd \
-    /usr/share/edk2/ovmf/OVMF_CODE.fd \
-    /usr/share/edk2/x64/OVMF_CODE.fd; do
-    if [ -f "$c" ]; then
-      OVMF_CODE="$c"
-      break
-    fi
-  done
-fi
-[ -n "$OVMF_CODE" ] || fail "OVMF firmware not found (install ovmf)"
-OVMF_VARS="${OVMF_CODE/CODE/VARS}"
-if [ ! -f "$OVMF_VARS" ]; then
-  OVMF_VARS="$(ls "$(dirname "$OVMF_CODE")"/OVMF_VARS*.fd 2>/dev/null | head -1 || true)"
-fi
-[ -f "$OVMF_VARS" ] || fail "OVMF vars template not found next to $OVMF_CODE"
-cp "$OVMF_VARS" "$WORK/OVMF_VARS.fd"
-
+# --- 2. Firmware + QEMU ------------------------------------------------------
 QEMU="${OPBS_SMOKE_QEMU:-qemu-system-x86_64}"
 command -v "$QEMU" >/dev/null 2>&1 || fail "$QEMU not found (install qemu-system-x86)"
 ACCEL=(-accel tcg -cpu max)
@@ -121,15 +139,82 @@ if [ "${OPBS_SMOKE_TCG:-0}" != "1" ] && [ -e /dev/kvm ] && [ -w /dev/kvm ]; then
   fi
 fi
 
+if [ "$FIRMWARE_MODE" = "uefi" ]; then
+  OVMF_CODE="${OPBS_OVMF_CODE:-}"
+  OVMF_VARS="${OPBS_OVMF_VARS:-}"
+  if [ "$SECURE_BOOT" = "1" ]; then
+    if [ -z "$OVMF_CODE" ]; then
+      for c in /usr/share/OVMF/OVMF_CODE_4M.ms.fd /usr/share/OVMF/OVMF_CODE_4M.secboot.fd; do
+        if [ -f "$c" ]; then
+          OVMF_CODE="$c"
+          break
+        fi
+      done
+    fi
+    if [ -z "$OVMF_VARS" ]; then
+      for v in /usr/share/OVMF/OVMF_VARS_4M.ms.fd "${OVMF_CODE/CODE/VARS}"; do
+        if [ -n "$v" ] && [ -f "$v" ]; then
+          OVMF_VARS="$v"
+          break
+        fi
+      done
+    fi
+  else
+    if [ -z "$OVMF_CODE" ]; then
+      for c in \
+        /usr/share/OVMF/OVMF_CODE_4M.fd \
+        /usr/share/OVMF/OVMF_CODE.fd \
+        /usr/share/ovmf/OVMF_CODE.fd \
+        /usr/share/edk2/ovmf/OVMF_CODE.fd \
+        /usr/share/edk2/x64/OVMF_CODE.fd; do
+        if [ -f "$c" ]; then
+          OVMF_CODE="$c"
+          break
+        fi
+      done
+    fi
+    if [ -z "$OVMF_VARS" ]; then
+      OVMF_VARS="${OVMF_CODE/CODE/VARS}"
+      if [ ! -f "$OVMF_VARS" ]; then
+        OVMF_VARS="$(ls "$(dirname "$OVMF_CODE")"/OVMF_VARS*.fd 2>/dev/null | head -1 || true)"
+      fi
+    fi
+  fi
+  if [ "$SECURE_BOOT" = "1" ]; then
+    [ -n "$OVMF_CODE" ] || fail "OVMF Secure Boot firmware not found (install ovmf)"
+    [ -n "$OVMF_VARS" ] && [ -f "$OVMF_VARS" ] || fail "OVMF MS-key vars template not found (install ovmf)"
+    log "firmware: $OVMF_CODE + $OVMF_VARS (Secure Boot, Microsoft keys)"
+  else
+    [ -n "$OVMF_CODE" ] || fail "OVMF firmware not found (install ovmf)"
+    [ -n "$OVMF_VARS" ] && [ -f "$OVMF_VARS" ] || fail "OVMF vars template not found next to $OVMF_CODE"
+  fi
+  cp "$OVMF_VARS" "$WORK/OVMF_VARS.fd"
+  MACHINE_ARGS=(-machine q35)
+  PFLASH_ARGS=(
+    -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE"
+    -drive "if=pflash,format=raw,file=$WORK/OVMF_VARS.fd"
+  )
+  if [ "$SECURE_BOOT" = "1" ]; then
+    MACHINE_ARGS=(-machine q35,smm=on -global "driver=cfi.pflash01,property=secure,value=on")
+  fi
+  BOOT_DESC="UEFI/OVMF"
+  if [ "$SECURE_BOOT" = "1" ]; then
+    BOOT_DESC="UEFI Secure Boot/OVMF"
+  fi
+else
+  MACHINE_ARGS=(-machine pc)
+  PFLASH_ARGS=()
+  BOOT_DESC="BIOS"
+fi
+
 SERIAL="$WORK/serial.log"
 TIMEOUT="${OPBS_SMOKE_TIMEOUT:-420}"
 : > "$SERIAL"
 
 QEMU_ARGS=(
-  -machine q35 -boot order=d -m 2048 -smp 2 "${ACCEL[@]}"
+  "${MACHINE_ARGS[@]}" -boot order=d -m 2048 -smp 2 "${ACCEL[@]}"
   -display none -serial stdio -monitor none -no-reboot -net none
-  -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE"
-  -drive "if=pflash,format=raw,file=$WORK/OVMF_VARS.fd"
+  "${PFLASH_ARGS[@]}"
   -cdrom "$ISO"
   -drive "file=$TARGET,format=raw,if=virtio"
   -drive "file=$STAGE_DISK,format=raw,if=virtio"
@@ -137,7 +222,7 @@ QEMU_ARGS=(
 
 if [ "$MODE" = "menu" ]; then
   command -v python3 >/dev/null 2>&1 || fail "python3 not found (needed for the menu driver)"
-  log "booting ISO for interactive menu test (UEFI/OVMF, ${ACCEL_NAME}) - timeout ${TIMEOUT}s"
+  log "booting ISO for interactive menu test (${BOOT_DESC}, ${ACCEL_NAME}) - timeout ${TIMEOUT}s"
   if ! python3 "$SCRIPT_DIR/qemu-menu-driver.py" "$SERIAL" "$TIMEOUT" "$QEMU" "${QEMU_ARGS[@]}"; then
     echo "----- serial log (last 160 lines) -----" >&2
     tail -n 160 "$SERIAL" >&2 || true
@@ -169,7 +254,7 @@ if [ "$MODE" = "menu" ]; then
   exit 0
 fi
 
-log "booting ISO (UEFI/OVMF, ${ACCEL_NAME}) - timeout ${TIMEOUT}s"
+log "booting ISO (${BOOT_DESC}, ${ACCEL_NAME}) - timeout ${TIMEOUT}s"
 "$QEMU" "${QEMU_ARGS[@]}" > "$SERIAL" 2>&1 &
 qemu_pid=$!
 
@@ -217,11 +302,28 @@ if [ "$outcome" != "ok" ]; then
   esac
 fi
 
-if ! grep -aq "OPBS-RESCUE: firmware=efi" "$SERIAL"; then
-  fail "ISO did not boot via UEFI (no firmware=efi marker in the serial log)"
+if [ "$FIRMWARE_MODE" = "bios" ]; then
+  if ! grep -aq "OPBS-RESCUE: firmware=bios" "$SERIAL"; then
+    fail "ISO did not boot via BIOS (no firmware=bios marker in the serial log)"
+  fi
+  BOOT_PROOF="BIOS"
+else
+  if ! grep -aq "OPBS-RESCUE: firmware=efi" "$SERIAL"; then
+    fail "ISO did not boot via UEFI (no firmware=efi marker in the serial log)"
+  fi
+  if [ "$SECURE_BOOT" = "1" ]; then
+    if ! grep -aq "OPBS-RESCUE: secureboot=1" "$SERIAL"; then
+      echo "----- serial log (last 160 lines) -----" >&2
+      tail -n 160 "$SERIAL" >&2 || true
+      fail "guest did not report secureboot=1 under OVMF Secure Boot"
+    fi
+    BOOT_PROOF="UEFI Secure Boot (secureboot=1)"
+  else
+    BOOT_PROOF="UEFI"
+  fi
 fi
 
 # --- 3. Verify the restored target disk on the host --------------------------
-log "UEFI boot confirmed; verifying target"
+log "$BOOT_PROOF boot confirmed; verifying target"
 log "verifying target: $(node "$SCRIPT_DIR/verify-target.js" "$TARGET" "$FIXTURE")"
-log "PASS: UEFI-booted OPBS Rescue ISO restored the staged image to /dev/vda"
+log "PASS: $BOOT_PROOF-booted OPBS Rescue ISO restored the staged image to /dev/vda"

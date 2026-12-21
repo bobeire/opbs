@@ -36,8 +36,24 @@ mkdir -p "$MEDIA_ROOT" "$RW_ROOT" "$LOG_DIR"
 
 if [ -d /sys/firmware/efi ]; then
   FIRMWARE=efi
+  SECURE_BOOT=unknown
+  SBVAR="$(ls /sys/firmware/efi/efivars/SecureBoot-* 2>/dev/null | head -n 1)"
+  if [ -z "$SBVAR" ]; then
+    mount -t efivarfs efivarfs /sys/firmware/efi/efivars 2>/dev/null || true
+    SBVAR="$(ls /sys/firmware/efi/efivars/SecureBoot-* 2>/dev/null | head -n 1)"
+  fi
+  if [ -n "$SBVAR" ]; then
+    # efivarfs files start with a 4-byte attributes word, then the value byte.
+    SBHEX="$(od -An -tx1 -j4 -N1 "$SBVAR" 2>/dev/null | tr -d ' \n')"
+    if [ "$SBHEX" = "01" ]; then
+      SECURE_BOOT=1
+    elif [ "$SBHEX" = "00" ]; then
+      SECURE_BOOT=0
+    fi
+  fi
 else
   FIRMWARE=bios
+  SECURE_BOOT=0
 fi
 
 say() {
@@ -209,7 +225,7 @@ show_header() {
   fi
   say ""
   say "=============================================================="
-  say "  OPBS Rescue (Linux)   firmware: $FIRMWARE"
+  say "  OPBS Rescue (Linux)   firmware: $FIRMWARE   secureboot: $SECURE_BOOT"
   say "  disks: $disks   images on media: $images   BitLocker volumes: $bitlocker"
   say "  $staged"
   say "=============================================================="
@@ -354,6 +370,7 @@ save_logs() {
 
 say "OPBS-RESCUE: starting"
 say "OPBS-RESCUE: firmware=$FIRMWARE"
+say "OPBS-RESCUE: secureboot=$SECURE_BOOT"
 udevadm settle --timeout=30 2>/dev/null || true
 mount_media
 
