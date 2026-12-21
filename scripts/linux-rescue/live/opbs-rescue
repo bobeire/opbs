@@ -177,6 +177,10 @@ run_staged_restore() {
     return 0
   fi
   say "OPBS-RESCUE-FAIL: restore exited $rc"
+  say "OPBS-RESCUE: visible block devices:"
+  lsblk -rpno NAME,TYPE,SIZE,FSTYPE 2>/dev/null | while IFS= read -r line; do
+    say "  $line"
+  done
   sync
   return 1
 }
