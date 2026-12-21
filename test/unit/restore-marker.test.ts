@@ -70,4 +70,23 @@ describe('restore interruption marker', () => {
     expect(restoreMarkerPath('C:')).toBe(path.join('C:', RESTORE_MARKER_FILENAME));
     expect(RESTORE_MARKER_FILENAME).toBe('OPBS-restore-in-progress.json');
   });
+
+  it('defaults to a writable location without a Windows system drive', () => {
+    // On Linux SystemDrive is unset: the old 'C:' default made every marker
+    // write fail with ENOENT (seen in the rescue media restore log).
+    const savedDrive = process.env.SystemDrive;
+    delete process.env.SystemDrive;
+    try {
+      const p = restoreMarkerPath();
+      expect(path.isAbsolute(p)).toBe(true);
+      if (process.platform === 'win32') {
+        expect(p).toBe(path.join('C:', RESTORE_MARKER_FILENAME));
+      } else {
+        expect(p).not.toMatch(/^[A-Za-z]:/);
+        expect(p).toBe(path.join(os.tmpdir(), RESTORE_MARKER_FILENAME));
+      }
+    } finally {
+      if (savedDrive !== undefined) process.env.SystemDrive = savedDrive;
+    }
+  });
 });

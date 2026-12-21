@@ -1822,7 +1822,15 @@ async function cmdVerify(ctx: CommandContext): Promise<number> {
     return 1;
   }
   let key: Buffer | undefined;
-  const info = readImageInfo(imagePath);
+  let info: ReturnType<typeof readImageInfo>;
+  try {
+    info = readImageInfo(imagePath);
+  } catch (error) {
+    // Report a damaged/truncated image as a FAILED verification instead of
+    // letting the raw parse error escape without context.
+    console.error(`FAILED: ${error instanceof Error ? error.message : error}`);
+    return 1;
+  }
   if (passphrase && info.header.cipherId !== 0) {
     key = deriveImageKey(passphrase, info.header.salt, info.header.kdfIterations);
   }

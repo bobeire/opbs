@@ -1,4 +1,5 @@
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { logger } from './logger';
 
@@ -30,8 +31,15 @@ export interface RestoreMarker {
   pid: number;
 }
 
-/** Where the marker lives: the system drive, beside the recovery result file. */
-export function restoreMarkerPath(root: string = process.env.SystemDrive ?? 'C:'): string {
+/**
+ * Where the marker lives: the system drive, beside the recovery result file.
+ * Outside Windows there is no `C:` - default to the temp directory (the
+ * rescue media's /run is under it as a tmpfs mount when available) so the
+ * marker write does not fail with ENOENT on every Linux restore.
+ */
+export function restoreMarkerPath(
+  root: string = process.env.SystemDrive ?? (process.platform === 'win32' ? 'C:' : os.tmpdir())
+): string {
   return path.join(root, RESTORE_MARKER_FILENAME);
 }
 

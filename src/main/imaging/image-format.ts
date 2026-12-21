@@ -820,6 +820,18 @@ function readImageInfoUncached(imagePath: string): ImageInfo {
         fs.readSync(metaFd, countBuf, 0, 8, metaHeader.blockIndexOffset);
         const count = Number(countBuf.readBigUInt64LE(0));
         const entrySize = metaHeader.version >= 2 ? BLOCK_INDEX_ENTRY_SIZE : BLOCK_INDEX_ENTRY_SIZE_V1;
+        // The count is untrusted file data: a damaged image can claim billions
+        // of entries, which used to surface as a bare RangeError ("Invalid
+        // array length") from `new Array(count)` or a multi-billion iteration
+        // loop reading past the end. Every entry must fit in the file.
+        const metaSize = fs.fstatSync(metaFd).size;
+        const indexBytes = metaHeader.blockIndexOffset + 8 + count * entrySize;
+        if (!Number.isSafeInteger(count) || indexBytes > metaSize) {
+          throw new Error(
+            `Image block index is corrupt: it claims ${count} block(s) at offset ${metaHeader.blockIndexOffset}, ` +
+              `but ${metaPath} is only ${metaSize} bytes. The image is damaged or incomplete.`
+          );
+        }
         blocks = new Array<BlockRecord>(count);
         for (let i = 0; i < count; i++) {
           const entryBuf = Buffer.alloc(entrySize);
@@ -1059,7 +1071,18 @@ export async function verifyImage(
   key?: Buffer,
   onProgress?: (done: number, total: number) => void
 ): Promise<VerifyResult> {
-  const info = readImageInfo(imagePath);
+  let info: ImageInfo;
+  try {
+    info = readImageInfo(imagePath);
+  } catch (error) {
+    // A truncated/damaged image is a verification result, not an exception:
+    // the caller asked "is this image intact?" and the answer is no, with why.
+    return {
+      ok: false,
+      blocksVerified: 0,
+      error: error instanceof Error ? error.message : String(error)
+    };
+  }
   const hasIndex = info.header.blockIndexOffset > 0;
   const cipherId = info.header.cipherId;
 

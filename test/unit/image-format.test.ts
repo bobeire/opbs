@@ -417,6 +417,35 @@ describe('image-format', () => {
     });
   });
 
+  describe('readImageInfo with a damaged block index', () => {
+    const patchBlockCount = (imagePath: string, count: bigint): void => {
+      const info = readImageInfo(imagePath);
+      const fd = fs.openSync(imagePath, 'r+');
+      try {
+        const buf = Buffer.alloc(8);
+        buf.writeBigUInt64LE(count);
+        fs.writeSync(fd, buf, 0, 8, info.header.blockIndexOffset);
+      } finally {
+        fs.closeSync(fd);
+      }
+      clearImageInfoCache();
+    };
+
+    it('reports an impossible block count instead of a bare RangeError', () => {
+      // A damaged count used to surface as "Invalid array length" from
+      // new Array(count) with no hint about which image or what was wrong.
+      const image = writeValidImage(dir);
+      patchBlockCount(image.path, 0xffffffffffffffffn);
+      expect(() => readImageInfo(image.path)).toThrow(/block index is corrupt[\s\S]*damaged or incomplete/);
+    });
+
+    it('rejects a large count whose entries cannot fit in the file', () => {
+      const image = writeValidImage(dir);
+      patchBlockCount(image.path, 1_000_000_000n);
+      expect(() => readImageInfo(image.path)).toThrow(/block index is corrupt/);
+    });
+  });
+
   describe('encryption', () => {
     it('derives a deterministic key from passphrase + salt', () => {
       const salt = Buffer.alloc(SALT_LENGTH, 7);
