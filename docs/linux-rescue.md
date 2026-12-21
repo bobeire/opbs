@@ -155,6 +155,13 @@ same POSIX native addon; no kernel driver is involved.
     `last-result.json`) to a writable drive, `[7]` reboot, `[8]` shut down.
 - BitLocker runtime: `cryptsetup-bin` in the rootfs, `dm_mod` + `dm_crypt`
   loaded at boot via `/etc/modules-load.d/opbs-bitlocker.conf`.
+- Kernel command line: `quiet nouveau.modeset=0` keeps the console readable
+  on real hardware (an NVIDIA card with no monitor on some outputs floods the
+  screen with DDC/EDID errors; the OPBS-RESCUE messages are written to
+  /dev/console by our own script, so they stay visible).
+- Every `mount` (and the `lsblk`/`find` probes) in `opbs-rescue` is bounded
+  with `timeout` so a failing drive reports "skipped" instead of hanging the
+  rescue console.
 
 ## Code prerequisites
 

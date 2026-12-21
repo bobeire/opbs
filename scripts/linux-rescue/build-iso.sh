@@ -162,7 +162,11 @@ mksquashfs "$ROOTFS" "$ISO_DIR/live/filesystem.squashfs" -comp gzip -noappend -w
   "usr/share/doc/*" "usr/share/man/*" >/dev/null
 
 # Shared kernel command line for the BIOS (isolinux) and UEFI (GRUB) menus.
-LIVE_APPEND="boot=live components console=tty0 console=ttyS0,115200 loglevel=4"
+# quiet keeps the console readable on real hardware (the OPBS-RESCUE messages
+# are written to /dev/console by our own script, not the kernel); the nouveau
+# modeset probe is disabled because its DDC/EDID errors flood machines with an
+# NVIDIA card and no attached monitor on every output.
+LIVE_APPEND="boot=live components console=tty0 console=ttyS0,115200 loglevel=4 quiet nouveau.modeset=0"
 
 cat > "$ISO_DIR/boot/grub/grub.cfg" <<EOF
 set default=0

@@ -86,15 +86,18 @@ mount_media() {
       continue
     fi
     mkdir -p "$mp"
-    if mount -o ro "$dev" "$mp" 2>/dev/null; then
+    # A failing drive must not hang the console: bound every mount (and the
+    # lsblk/find probes below) with a timeout.
+    if timeout -k 5 30 mount -o ro "$dev" "$mp" 2>/dev/null; then
       say "OPBS-RESCUE: mounted $dev at $mp"
       if [ -f "$mp/OPBS-restore.json" ]; then
         STAGED_MOUNT="$mp"
       fi
     else
+      say "OPBS-RESCUE: could not mount $dev (unreadable, busy, or timed out) - skipped"
       rmdir "$mp" 2>/dev/null || true
     fi
-  done < <(lsblk -rpno NAME,FSTYPE 2>/dev/null || true)
+  done < <(timeout 15 lsblk -rpno NAME,FSTYPE 2>/dev/null || true)
 
   for dm in /dev/mapper/opbs-blk-*; do
     [ -e "$dm" ] || continue
@@ -106,20 +109,21 @@ mount_media() {
       continue
     fi
     mkdir -p "$mp"
-    if mount -o ro "$dm" "$mp" 2>/dev/null ||
-      mount -t ntfs3 -o ro "$dm" "$mp" 2>/dev/null; then
+    if timeout -k 5 30 mount -o ro "$dm" "$mp" 2>/dev/null ||
+      timeout -k 5 30 mount -t ntfs3 -o ro "$dm" "$mp" 2>/dev/null; then
       say "OPBS-RESCUE: mounted decrypted $dm at $mp"
       if [ -f "$mp/OPBS-restore.json" ]; then
         STAGED_MOUNT="$mp"
       fi
     else
+      say "OPBS-RESCUE: could not mount decrypted $dm - skipped"
       rmdir "$mp" 2>/dev/null || true
     fi
   done
 }
 
 find_images() {
-  find "$MEDIA_ROOT" -maxdepth 5 -type f \
+  timeout 20 find "$MEDIA_ROOT" -maxdepth 5 -type f \
     \( -iname '*.opbs' -o -iname '*.mrimg' -o -iname '*.mrimgx' \) 2>/dev/null | sort
 }
 
@@ -178,7 +182,7 @@ run_staged_restore() {
   fi
   say "OPBS-RESCUE-FAIL: restore exited $rc"
   say "OPBS-RESCUE: visible block devices:"
-  lsblk -rpno NAME,TYPE,SIZE,FSTYPE 2>/dev/null | while IFS= read -r line; do
+  timeout 15 lsblk -rpno NAME,TYPE,SIZE,FSTYPE 2>/dev/null | while IFS= read -r line; do
     say "  $line"
   done
   sync
@@ -219,9 +223,9 @@ do_reboot() {
 
 show_header() {
   local disks images staged bitlocker
-  disks="$(lsblk -dpno NAME 2>/dev/null | wc -l | tr -d ' ')"
+  disks="$(timeout 15 lsblk -dpno NAME 2>/dev/null | wc -l | tr -d ' ')"
   images="$(find_images | wc -l | tr -d ' ')"
-  bitlocker="$(lsblk -rpno NAME,FSTYPE 2>/dev/null | awk 'tolower($2) == "bitlocker"' | wc -l | tr -d ' ')"
+  bitlocker="$(timeout 15 lsblk -rpno NAME,FSTYPE 2>/dev/null | awk 'tolower($2) == "bitlocker"' | wc -l | tr -d ' ')"
   if [ -n "$STAGED_MOUNT" ]; then
     staged="staged restore available on /dev/$(basename "$STAGED_MOUNT")"
   else
@@ -253,7 +257,7 @@ bitlocker_mapper_name() {
 
 unlock_bitlocker() {
   local devices=() dev n=0 choice state
-  mapfile -t devices < <(lsblk -rpno NAME,FSTYPE 2>/dev/null | awk 'tolower($2) == "bitlocker" { print $1 }')
+  mapfile -t devices < <(timeout 15 lsblk -rpno NAME,FSTYPE 2>/dev/null | awk 'tolower($2) == "bitlocker" { print $1 }')
   echo
   if [ "${#devices[@]}" -eq 0 ]; then
     say "OPBS-RESCUE: no BitLocker-protected volumes found."
@@ -302,7 +306,7 @@ check_machine() {
   opbs disks || true
   say ""
   say "Partitions:"
-  lsblk -o NAME,SIZE,TYPE,FSTYPE,LABEL,MOUNTPOINT 2>/dev/null || true
+  timeout 15 lsblk -o NAME,SIZE,TYPE,FSTYPE,LABEL,MOUNTPOINT 2>/dev/null || true
   say ""
   local images
   images="$(find_images)"
@@ -332,7 +336,7 @@ save_logs() {
     local mount_here=0
     mp="$MEDIA_ROOT/$(basename "$dev")"
     if mountpoint -q "$mp" 2>/dev/null; then
-      if ! mount -o remount,rw "$mp" 2>/dev/null; then
+      if ! timeout -k 5 30 mount -o remount,rw "$mp" 2>/dev/null; then
         continue
       fi
       mount_here=1
@@ -340,7 +344,7 @@ save_logs() {
     else
       mp="$RW_ROOT/$(basename "$dev")"
       mkdir -p "$mp"
-      if ! mount -o rw "$dev" "$mp" 2>/dev/null; then
+      if ! timeout -k 5 30 mount -o rw "$dev" "$mp" 2>/dev/null; then
         rmdir "$mp" 2>/dev/null || true
         continue
       fi
@@ -362,10 +366,10 @@ save_logs() {
     fi
     sync
     if [ "$mount_here" = "1" ]; then
-      mount -o remount,ro "$mp" 2>/dev/null || true
+      timeout -k 5 30 mount -o remount,ro "$mp" 2>/dev/null || true
     fi
     [ "$copied" = "1" ] && break
-  done < <(lsblk -rpno NAME,FSTYPE 2>/dev/null || true)
+  done < <(timeout 15 lsblk -rpno NAME,FSTYPE 2>/dev/null || true)
   if [ "$copied" != "1" ]; then
     say "  No writable drive found. Plug in a USB stick (vfat/exfat/ext4) and try again."
   fi
