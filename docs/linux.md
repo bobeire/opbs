@@ -61,11 +61,21 @@ npx electron-builder --linux AppImage   # optional package
 ## CLI on Linux
 
 The Electron main process cannot run as the CLI on Linux (it expects the
-Electron app object), so call the CLI entry directly:
+Electron app object), so run the CLI through the launcher with a stock Node
+runtime:
 
 ```bash
-node -e "require('./dist/cli/index.js').runCli(process.argv.slice(1)).then((c) => { process.exitCode = c })" repo list /path/to/repo
+node bin/opbs repo list /path/to/repo
 ```
+
+`bin/opbs` is also the headless entry point for the rescue media payload.
+
+## Rescue media
+
+The design and phased plan for a bootable Linux rescue medium ("OPBS Rescue" -
+a Debian live ISO carrying the headless CLI payload) is in
+[docs/linux-rescue.md](linux-rescue.md). Phase 0 (payload proof: the Linux CLI
+launcher plus a QEMU guest restore smoke test) lives in `scripts/linux-rescue/`.
 
 ## Disk devices
 

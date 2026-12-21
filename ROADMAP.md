@@ -1186,6 +1186,32 @@ to date has shipped; **Investigate** items need spike work first.
 - ✅ Partition-table builder + disk-identity guards + filesystem resize: see the
   "Native partition-table builder" section.
 
+## Planned
+
+### Linux rescue media ("OPBS Rescue")
+- **Goal**: bootable rescue media (the Linux counterpart of the WinPE media)
+  that boots the **headless OPBS CLI** to restore `.opbs`/`.mrimg` images on a
+  machine with no working OS, take a crash-consistent live backup, or run a
+  staged `OPBS-restore.json`. One ISO serves Windows and Linux backups.
+- **Design**: a console-only **Debian live** ISO built with `live-build` in CI
+  (glibc, signed UEFI shim, distro firmware/drivers), carrying the same
+  headless payload shape as WinPE (bundled Node LTS, `dist`, native addon,
+  codec packages, `bin/opbs`) - no Electron. Full design, alternatives and
+  risks: [docs/linux-rescue.md](docs/linux-rescue.md).
+- **Phases**:
+  - [ ] **Phase 0 - payload proof**: `bin/opbs` Linux launcher; Linux
+    `isDiskBlank` via the `lsblk` snapshot so a blank target gets a fresh
+    partition table; payload staging; synthetic restore fixture; QEMU guest
+    boot + bare-disk restore smoke test; CI job.
+  - [ ] **Phase 1 - Debian live ISO in CI**: `live-build` image published with
+    a SHA-256 on tag releases; QEMU/OVMF boot restore test.
+  - [ ] **Phase 2 - rescue UX**: tty autostart menu, Linux `system-power`,
+    staged-config conventions.
+  - [ ] **Phase 3 - convenience**: write ISO to USB from the Linux GUI,
+    optional data partition, arm64.
+- **Status (2026-12-21)**: design written; Phase 0 implemented (pending CI
+  validation).
+
 ## Investigate
 
 ### User-state migration (`migrate`)
