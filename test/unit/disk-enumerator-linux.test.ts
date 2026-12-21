@@ -114,4 +114,15 @@ describe('parseLsblk', () => {
     expect(isDiskBlankInSnapshot(null, 0)).toBe(false);
     expect(isDiskBlankInSnapshot(parseLsblk(sample), 99)).toBe(false);
   });
+
+  it('ignores legacy floppy devices that lsblk reports as disks', () => {
+    const disks = parseLsblk({
+      blockdevices: [
+        { name: '/dev/fd0', type: 'disk', size: 4096 },
+        { name: '/dev/vda', type: 'disk', size: 134217728, children: [] }
+      ]
+    });
+    expect(disks.map((d) => d.devicePath)).toEqual(['/dev/vda']);
+    expect(disks[0].index).toBe(0);
+  });
 });

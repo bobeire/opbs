@@ -155,6 +155,10 @@ export function parseLsblk(json: unknown): DiskInfo[] {
   const disks: DiskInfo[] = [];
   for (const node of devices) {
     if (node.type !== 'disk') continue;
+    // Legacy floppy drives (e.g. QEMU/SeaBIOS /dev/fd0 with no media reports
+    // a 4 KiB "disk") are never restore targets and would otherwise take disk
+    // index 0 ahead of the real disks in lsblk order.
+    if (/^(?:\/dev\/)?fd\d+$/.test(node.name ?? '')) continue;
     const diskIndex = disks.length;
     const partitions: PartitionInfo[] = [];
     const walk = (children: LsblkNode[] | undefined): void => {
