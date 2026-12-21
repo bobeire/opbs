@@ -1226,8 +1226,8 @@ to date has shipped; **Investigate** items need spike work first.
     optional data partition, arm64.
 - **Status (2026-12-21)**: Phases 0, 1 and 2 shipped and CI-green
   (`linux-rescue-payload`, `linux-rescue-iso`); Linux BitLocker unlock port
-  implemented (CI validation in progress). The ISO uses unsigned GRUB
-  (Secure Boot off).
+  shipped and CI-green (real BitLocker volume test pending hardware/VHD). The
+  ISO uses unsigned GRUB (Secure Boot off).
 
 ## Investigate
 

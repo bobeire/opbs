@@ -8,10 +8,9 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `fb195a0` plus the Linux BitLocker unlock commit
+- HEAD: `f4b6119` plus the BitLocker docs follow-up
 - Version: `1.16.2` in `package.json`; latest release `v1.16.2`
-- Working tree: Linux BitLocker unlock port ready to commit; apart from the
-  pre-existing untracked `release-1.0/`
+- Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
@@ -106,7 +105,10 @@ the chat. Update it after each approved commit.
   under `/run/opbs-media/opbs-blk-*`; backup path maps unlocked BitLocker
   partitions to `/dev/mapper/opbs-blk-*` and refuses unmapped ones; ISO
   installs `cryptsetup-bin` and loads `dm_mod`/`dm_crypt`. Desktop GUI Disk
-  Tools and `.bitlocker.json` capture stay Windows-only.
+  Tools and `.bitlocker.json` capture stay Windows-only. CI green 2026-12-21
+  (all 5 jobs): ISO installs cryptsetup-bin 2:2.7.5 + dmsetup, Linux CLI smoke
+  runs `opbs bitlocker status`, menu smoke drives the BitLocker entry (no
+  volumes attached). Real BitLocker volume/VHD unlock still to test.
 
 ## Verification (current)
 

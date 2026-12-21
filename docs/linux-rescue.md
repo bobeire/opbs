@@ -18,8 +18,13 @@ wizard restore (MBR + 32768 bytes verified at offset 122683392), read-only
 check, BitLocker menu scan, interactive shell round-trip, Save logs
 (rescue.log verified on the ext4 media disk with `debugfs`) and Shut down.
 Linux BitLocker unlock porting (`cryptsetup bitlk` status/unlock/lock, rescue
-menu entry, backup path mapping) is implemented; CI validation in progress.
-Next: Secure Boot signing, real-hardware checks, Phase 3 convenience.
+menu entry, backup path mapping) is shipped and CI-green: the ISO now carries
+`cryptsetup-bin` 2:2.7.5 (with `libcryptsetup12`, `dmsetup`, `dm_mod`/`dm_crypt`
+loaded at boot), the Linux CLI smoke runs `opbs bitlocker status`, and the
+qemu menu smoke covers the BitLocker menu entry (no volumes attached). A real
+BitLocker volume unlock (recovery password, NTFS mount, backup mapping) still
+needs a hardware/VHD test. Next: Secure Boot signing, real-hardware checks,
+Phase 3 convenience.
 
 ## Goal
 
