@@ -77,6 +77,7 @@ jobs:
           OPBS_PASSPHRASE=test-pass node bin/opbs repo init "$REPO"
           OPBS_PASSPHRASE=test-pass node bin/opbs repo audit "$REPO"
           node bin/opbs repo list "$REPO"
+          node bin/opbs bitlocker status
       - name: File-backup CLI smoke test (headless, no Win32 needed)
         shell: bash
         run: |

@@ -74,8 +74,9 @@ def main() -> int:
             b'firmware=efi',
             b'[1] Restore from a backup image',
             b'[2] Run a staged restore',
-            b'[5] Save logs to a drive',
-            b'[7] Shut down',
+            b'[4] Unlock a BitLocker volume',
+            b'[6] Save logs to a drive',
+            b'[8] Shut down',
         ):
             if marker not in buf:
                 failures.append(f'menu header/menu missing {marker!r}')
@@ -110,23 +111,30 @@ def main() -> int:
         send(b'\n')
         expect(b'Choice > ', 60, 'menu after machine check')
 
-        # 4: interactive shell; prove it ran a command and returns on exit.
+        # 4: BitLocker unlock entry with no BitLocker volumes attached.
         send(b'4\n')
+        expect(b'no BitLocker-protected volumes found', 60, 'bitlocker scan')
+        expect(b'Press Enter to return to the menu', 60, 'bitlocker pause')
+        send(b'\n')
+        expect(b'Choice > ', 60, 'menu after bitlocker')
+
+        # 5: interactive shell; prove it ran a command and returns on exit.
+        send(b'5\n')
         expect(b'Type  exit  to return to the OPBS Rescue menu.', 60, 'shell prompt')
         send(b"printf 'OPBS-%s-OK\\n' SHELL-INTERACTIVE\n")
         expect(b'OPBS-SHELL-INTERACTIVE-OK', 60, 'shell command output')
         send(b'exit\n')
         expect(b'Choice > ', 60, 'menu after shell')
 
-        # 5: copy logs to the attached ext4 media disk (/dev/vdb), then back.
-        send(b'5\n')
+        # 6: copy logs to the attached ext4 media disk (/dev/vdb), then back.
+        send(b'6\n')
         expect(b'logs copied to', 60, 'save logs')
         expect(b'Press Enter to return to the menu', 60, 'save logs pause')
         send(b'\n')
         expect(b'Choice > ', 60, 'menu after save logs')
 
-        # 7: shut down (with the confirmation prompt).
-        send(b'7\n')
+        # 8: shut down (with the confirmation prompt).
+        send(b'8\n')
         expect(b'Shut down? [y/N]', 30, 'shutdown confirmation')
         send(b'y\n')
         expect(b'OPBS-RESCUE: shutting down', 30, 'shutdown message')

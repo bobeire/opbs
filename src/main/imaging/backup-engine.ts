@@ -17,6 +17,7 @@ import {
 import { ImagingJob, JobProgress, JobResult, ImagingPartition, JobEncryption, ResumeCheckpoint } from './imaging-job';
 import { launchElevatedJob } from '../helper/launcher';
 import { canUseVssSnapshot } from '../utils/disk-tools';
+import { isBitlockerFsType } from '../utils/bitlocker-linux';
 import { normalizeBackupLocation, isNonFilesystemLocation, detectFilesystemType, getMaxVolumeSizeForFs } from '../utils/location';
 import { S3Store, resolveS3Config, buildObjectLock, S3Config } from '../utils/s3';
 import { SftpStore, resolveSftpConfig, SftpConfig } from '../utils/sftp';
@@ -181,15 +182,18 @@ export class ImagingEngine implements BackupCoordinator {
         // every partition here, including letterless ones.
         const volumeDevicePath = await this.diskEnumerator.getVolumePath(diskIndex, part.offset);
         // NTFS here means a BitLocker-protected OS/data volume (MBR 0x07 / GPT
-        // basic data). If we cannot map it, a physical read would silently
-        // capture ciphertext instead of the unlocked plaintext the user was
-        // promised, so stop before writing anything.
-        if (!volumeDevicePath && part.type === 0x07) {
+        // basic data); on Linux lsblk reports the partition's fstype as
+        // "BitLocker" instead. If we cannot map the plaintext volume device, a
+        // physical read would silently capture ciphertext instead of the
+        // unlocked plaintext the user was promised, so stop before writing
+        // anything.
+        if (!volumeDevicePath && (part.type === 0x07 || isBitlockerFsType(part.fsType))) {
           throw new Error(
             `Partition ${part.partitionIndex} (${label}): no volume device could be resolved for the ` +
               `unlocked-volume backup. Reading the raw disk would capture encrypted sectors, not the ` +
               `decrypted volume, so the backup has been stopped before writing anything. Unlock the ` +
-              `BitLocker volume with its recovery password (or check the disk/partition selection) and ` +
+              `BitLocker volume with its recovery password (` +
+              `\`opbs bitlocker unlock <device>\` on Linux; or check the disk/partition selection) and ` +
               `try again.`
           );
         }

@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { execFileSync } from 'child_process';
 import { DiskEnumerator } from '../utils/disk-enumerator';
 import { ImagingEngine } from '../imaging/backup-engine';
 import { RestoreEngine } from '../imaging/restore-engine';
@@ -151,6 +152,8 @@ export async function runCli(args: string[]): Promise<number> {
         return await cmdUsn(ctx);
       case 'mount':
         return await cmdMount(ctx);
+      case 'bitlocker':
+        return await cmdBitlocker(ctx);
       case 'new-config':
         return cmdNewConfig(ctx);
       case 'smoke-selfcheck':
@@ -464,6 +467,14 @@ store put <s3://bucket/prefix|sftp://user@host/path|ftp://user@host/path> <file>
                                          Stays mounted until you press Ctrl+C (unmount). The
                                          volume is virtual: no extra disk space is used.
                                          --check only reports whether WinFsp is installed.
+  bitlocker status [--json]              List BitLocker-protected volumes (Linux: lsblk +
+                                         cryptsetup bitlkDump: device, label, size, locked/unlocked,
+                                         mapper path, key protector types).
+  bitlocker unlock <device>              Unlock a BitLocker volume with its 48-digit recovery password
+                                         (Linux; prompted without echo, or one line on stdin; never on
+                                         argv or in logs). Maps the decrypted volume at
+                                         /dev/mapper/opbs-blk-<device>.
+  bitlocker lock <device|mapper-name>    Close an OPBS BitLocker mapping (cryptsetup close).
   files backup <config.json> [--dry-run] [--mirror <dir>] [--apply-mirror]
                             Create an encrypted, versioned file/folder snapshot in an OPBS repository.
   files list|restore|verify|prune|mirror  List, restore, verify, retain, or one-way mirror file snapshots.
@@ -3379,6 +3390,137 @@ async function cmdMount(ctx: CommandContext): Promise<number> {
     console.error(error instanceof Error ? error.message : String(error));
     return 1;
   }
+}
+
+/** Read one line from a piped stdin without waiting for EOF (for secrets). */
+function readLineFromPipe(timeoutMs = 30_000): Promise<string> {
+  return new Promise((resolve) => {
+    let buffer = '';
+    let done = false;
+    const finish = (value: string) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      process.stdin.off('data', onData);
+      process.stdin.off('end', onEnd);
+      process.stdin.pause();
+      resolve(value.trim());
+    };
+    const onData = (chunk: Buffer | string) => {
+      buffer += chunk.toString();
+      const newline = buffer.indexOf('\n');
+      if (newline >= 0) finish(buffer.slice(0, newline));
+    };
+    const onEnd = () => finish(buffer);
+    const timer = setTimeout(() => finish(buffer), timeoutMs);
+    process.stdin.on('data', onData);
+    process.stdin.on('end', onEnd);
+    process.stdin.resume();
+  });
+}
+
+/** Prompt for a recovery password with terminal echo disabled (or read one piped line). */
+async function readBitlockerRecoveryPassword(): Promise<string> {
+  if (!process.stdin.isTTY) {
+    return readLineFromPipe();
+  }
+  process.stdout.write('Recovery password (hidden): ');
+  try {
+    execFileSync('stty', ['-echo'], { stdio: ['inherit', 'ignore', 'ignore'] });
+  } catch {
+    /* no stty available: fall through */
+  }
+  try {
+    const { createInterface } = await import('readline/promises');
+    const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: false });
+    try {
+      return (await rl.question('')).trim();
+    } finally {
+      rl.close();
+    }
+  } finally {
+    try {
+      execFileSync('stty', ['echo'], { stdio: ['inherit', 'ignore', 'ignore'] });
+    } catch {
+      /* ignore */
+    }
+    process.stdout.write('\n');
+  }
+}
+
+async function cmdBitlocker(ctx: CommandContext): Promise<number> {
+  if (process.platform === 'win32') {
+    console.error('The bitlocker CLI command is Linux-only; on Windows use the Disk Tools BitLocker panel.');
+    return 1;
+  }
+  const { listLinuxBitlockerVolumes, unlockLinuxBitlockerVolume, lockLinuxBitlockerVolume } = await import(
+    '../utils/bitlocker-linux'
+  );
+  const sub = (ctx.argv[0] ?? '').toLowerCase();
+  if (sub === 'status' || sub === 'list') {
+    const result = await listLinuxBitlockerVolumes();
+    if (ctx.opts.json) {
+      console.log(JSON.stringify(result, null, 2));
+      return result.ok ? 0 : 1;
+    }
+    if (!result.ok) {
+      console.error(`BitLocker status failed: ${result.error ?? 'unknown error'}`);
+      return 1;
+    }
+    if (result.volumes.length === 0) {
+      console.log('No BitLocker-protected volumes found.');
+      return 0;
+    }
+    for (const volume of result.volumes) {
+      const protectors =
+        volume.protectors.length > 0
+          ? volume.protectors.map((p) => p.type).join(', ')
+          : 'none reported';
+      console.log(
+        `${volume.device}\t${volume.label || '(no label)'}\t${formatBytes(volume.size)}\t` +
+          `${volume.locked ? 'locked' : 'unlocked'} (${volume.mapperDevice})\tprotectors: ${protectors}`
+      );
+    }
+    return 0;
+  }
+  if (sub === 'unlock' || sub === 'open') {
+    const device = ctx.argv[1] ?? '';
+    if (!device || device.startsWith('--')) {
+      console.error('Usage: bitlocker unlock <device>');
+      return 1;
+    }
+    const password = await readBitlockerRecoveryPassword();
+    const result = await unlockLinuxBitlockerVolume(device, password);
+    if (ctx.opts.json) {
+      console.log(JSON.stringify(result, null, 2));
+    } else if (result.ok) {
+      console.log(`Unlocked ${result.device} at ${result.mapperDevice}`);
+      console.log(
+        'The decrypted volume is available at that mapper device (mount it read-only, or back it up with --read-unlocked-volume-no-vss).'
+      );
+    } else {
+      console.error(`BitLocker unlock failed for ${result.device}: ${result.error ?? 'unknown error'}`);
+    }
+    return result.ok ? 0 : 1;
+  }
+  if (sub === 'lock' || sub === 'close') {
+    const target = ctx.argv[1] ?? '';
+    if (!target) {
+      console.error('Usage: bitlocker lock <device|mapper-name>');
+      return 1;
+    }
+    const result = await lockLinuxBitlockerVolume(target);
+    if (ctx.opts.json) {
+      console.log(JSON.stringify(result, null, 2));
+    } else if (result.ok) {
+      console.log(`Closed mapper ${result.mapperName}`);
+    } else {
+      console.error(`Could not close BitLocker mapper: ${result.error ?? 'unknown error'}`);
+    }
+    return result.ok ? 0 : 1;
+  }
+  console.error('Usage: bitlocker status [--json] | bitlocker unlock <device> | bitlocker lock <device|mapper-name>');
+  return 1;
 }
 
 function cmdNewConfig(ctx: CommandContext): Promise<number> {

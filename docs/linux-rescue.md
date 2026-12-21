@@ -15,9 +15,11 @@ verification); the `rescue-iso` release job attaches
 drive, wizard `--restore` + Linux mounted-media scan) is shipped and
 CI-green: the QEMU serial menu smoke drives the real console through the
 wizard restore (MBR + 32768 bytes verified at offset 122683392), read-only
-check, interactive shell round-trip, Save logs (rescue.log verified on the
-ext4 media disk with `debugfs`) and Shut down. Next: Secure Boot signing,
-real-hardware checks, Phase 3 convenience.
+check, BitLocker menu scan, interactive shell round-trip, Save logs
+(rescue.log verified on the ext4 media disk with `debugfs`) and Shut down.
+Linux BitLocker unlock porting (`cryptsetup bitlk` status/unlock/lock, rescue
+menu entry, backup path mapping) is implemented; CI validation in progress.
+Next: Secure Boot signing, real-hardware checks, Phase 3 convenience.
 
 ## Goal
 
@@ -128,9 +130,14 @@ same POSIX native addon; no kernel driver is involved.
     `[1]` restore from a backup image (the guided `opbs wizard --restore`,
     which scans the mounted media via the Linux roots in
     `scanDrivesForImages`), `[2]` run a staged restore, `[3]` read-only
-    machine check, `[4]` interactive shell (returns to the menu on `exit`),
-    `[5]` save logs (rescue console log + `/root/.config/opbs/logs` +
-    `last-result.json`) to a writable drive, `[6]` reboot, `[7]` shut down.
+    machine check, `[4]` unlock a BitLocker volume (`cryptsetup bitlk` with
+    the 48-digit recovery password; the plaintext volume is then mounted
+    read-only under `/run/opbs-media/opbs-blk-*` so images on the drive become
+    visible), `[5]` interactive shell (returns to the menu on `exit`), `[6]`
+    save logs (rescue console log + `/root/.config/opbs/logs` +
+    `last-result.json`) to a writable drive, `[7]` reboot, `[8]` shut down.
+- BitLocker runtime: `cryptsetup-bin` in the rootfs, `dm_mod` + `dm_crypt`
+  loaded at boot via `/etc/modules-load.d/opbs-bitlocker.conf`.
 
 ## Code prerequisites
 
@@ -149,6 +156,11 @@ same POSIX native addon; no kernel driver is involved.
       `/media`, `/mnt` on Linux.
 - [x] Logs on tmpfs (`/run/opbs-rescue/rescue.log`, `/root/.config/opbs/logs`)
       with a menu entry to copy them (plus `last-result.json`) to a drive.
+- [x] Linux BitLocker unlock via `cryptsetup bitlk`: `opbs bitlocker
+      status/unlock/lock`, rescue menu entry, and backup path resolution
+      (`DiskEnumerator` maps unlocked BitLocker partitions to
+      `/dev/mapper/opbs-blk-*`, refuses unmapped ones instead of capturing
+      ciphertext). Recovery passwords go to cryptsetup on stdin only.
 - [x] `wizard --restore` prompts exercised on the QEMU serial console by the
       rescue menu smoke test (real hardware still to check).
 - [ ] `libfuse3` loaded at runtime (`dlopen`) so a missing FUSE library only
@@ -220,6 +232,12 @@ with the CLI running on bundled Node inside a QEMU guest kernel.
   from the media disk to the blank target, read-only check, interactive shell
   round-trip, save logs to the ext4 media disk (verified with `debugfs`),
   shutdown; the host also re-verifies the wizard-restored target.
+- Linux BitLocker backend (`utils/bitlocker-linux.ts`): `lsblk` detection,
+  `cryptsetup bitlkDump` protector parsing, `cryptsetup open --type bitlk
+  --key-file=-` with the password on stdin, `cryptsetup close`, pure mapper
+  path helpers shared with the disk enumerator; unit tests cover the no-secret
+  argv/log guarantees and the locked/unlocked backup mapping. The desktop GUI
+  Disk Tools panel and `.bitlocker.json` capture remain Windows-only.
 
 ### Phase 3 - convenience
 
@@ -248,8 +266,12 @@ with the CLI running on bundled Node inside a QEMU guest kernel.
   Secure Boot test machine.
 - **Firmware**: `firmware-linux-free` plus non-free firmware when the
   distribution has it; rare Wi-Fi/storage firmware may still be missing.
-- **BitLocker**: images of unlocked volumes restore at block level; locked
-  BitLocker volumes need `cryptsetup bitlk` wiring, not done yet.
+- **BitLocker**: unlock is recovery-password only (`cryptsetup bitlk` cannot
+  use TPM/smart-card/certificate protectors). Block-level restore of an image
+  does not need the BitLocker key; unlock is for accessing plaintext volumes
+  (images stored on a BitLocker drive, or `--read-unlocked-volume-no-vss`
+  backups). Capturing recovery passwords into `.bitlocker.json` remains
+  Windows-only. A real BitLocker volume test on hardware is still needed.
 - **Live backup** from the media is crash-consistent only (same warning and
   inconsistent-capture flag as the Linux desktop build).
 - **CI boot time**: QEMU with TCG is slow (a full distro ISO takes minutes);

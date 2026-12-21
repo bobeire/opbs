@@ -8,9 +8,10 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `fe22766` plus the Phase 2 docs follow-up
+- HEAD: `fb195a0` plus the Linux BitLocker unlock commit
 - Version: `1.16.2` in `package.json`; latest release `v1.16.2`
-- Working tree: clean apart from the pre-existing untracked `release-1.0/`
+- Working tree: Linux BitLocker unlock port ready to commit; apart from the
+  pre-existing untracked `release-1.0/`
 
 ## Done
 
@@ -97,6 +98,15 @@ the chat. Update it after each approved commit.
   122683392), ran check + shell round-trip, saved logs to `/dev/vdb` (host
   read `/OPBS-logs/<ts>/rescue.log` with debugfs) and shut down; staged
   auto-restore smoke still green.
+- Linux BitLocker unlock port: `utils/bitlocker-linux.ts` (lsblk detection,
+  `cryptsetup bitlkDump` protector parsing, unlock via `cryptsetup open --type
+  bitlk --key-file=-` with the recovery password on stdin, `cryptsetup close`,
+  mapper path helpers); `opbs bitlocker status|unlock|lock` CLI command; rescue
+  menu `[4] Unlock a BitLocker volume` mounts the decrypted volume read-only
+  under `/run/opbs-media/opbs-blk-*`; backup path maps unlocked BitLocker
+  partitions to `/dev/mapper/opbs-blk-*` and refuses unmapped ones; ISO
+  installs `cryptsetup-bin` and loads `dm_mod`/`dm_crypt`. Desktop GUI Disk
+  Tools and `.bitlocker.json` capture stay Windows-only.
 
 ## Verification (current)
 

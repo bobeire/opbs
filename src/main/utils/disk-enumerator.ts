@@ -2,6 +2,7 @@ import { execFile } from 'child_process';
 import * as path from 'path';
 import { loadNative } from './native-loader';
 import { windowsPowerShellEnv } from './powershell-env';
+import { linuxVolumePathForPartition } from './bitlocker-linux';
 
 const powershellExe = process.env.SystemRoot
   ? path.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
@@ -376,7 +377,10 @@ export class DiskEnumerator {
     if (process.platform !== 'win32') {
       const disk = this.linuxSnapshot?.find((entry) => entry.index === diskIndex);
       const partition = disk?.partitions.find((part) => part.offset === partitionOffset);
-      return partition?.devicePath ?? null;
+      // A BitLocker partition resolves to its decrypted /dev/mapper device only
+      // while unlocked; null lets the backup path refuse instead of reading
+      // ciphertext.
+      return linuxVolumePathForPartition(partition);
     }
     try {
       const path = this.native.getVolumePath(diskIndex, partitionOffset) as string;

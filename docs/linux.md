@@ -37,10 +37,32 @@ so the AppImage needs the FUSE 3 runtime installed (e.g. `libfuse3-3` /
 `libfuse3t64`) or the app cannot start. Loading it at runtime so that a missing
 FUSE only disables mounting is planned.
 
+## BitLocker
+
+Linux status/unlock uses `cryptsetup` BITLK (as root or in the rescue console):
+`opbs bitlocker status [--json]` lists BitLocker volumes (`lsblk` detection +
+`cryptsetup bitlkDump` protector types), and `opbs bitlocker unlock <device>`
+takes the 48-digit recovery password (prompted without echo, or one line on
+stdin - never on argv or in logs) and maps the decrypted volume at
+`/dev/mapper/opbs-blk-<device>`. `opbs bitlocker lock <device>` closes the
+mapping. TPM / smart-card / certificate unlock is not supported by cryptsetup
+and not offered; capturing recovery passwords into `.bitlocker.json` sidecars
+is the Windows `Get-BitLockerVolume` path only.
+
+For backups, `backup --read-unlocked-volume-no-vss` resolves a BitLocker
+partition to its `/dev/mapper` plaintext device only while unlocked and
+refuses an unmapped one instead of silently capturing ciphertext. The rescue
+console's *Unlock a BitLocker volume* menu entry unlocks a volume and mounts
+the plaintext filesystem read-only, so images stored on a BitLocker drive
+become visible to the restore wizard.
+
 ## What is still Windows-only
 
-- **BitLocker unlock / stored key viewing** - Linux would use `cryptsetup
-  bitlk`.
+- **BitLocker in the desktop GUI / sidecar capture**: the Disk Tools BitLocker
+  panel is drive-letter based and Windows-only for now (Linux has the
+  `opbs bitlocker` CLI and the rescue menu); `.bitlocker.json` recovery-key
+  capture needs PowerShell/Windows. Viewing an existing sidecar is
+  platform-independent crypto and can be exposed on Linux later.
 - **Restore to a real disk** beyond the guard: there is no Linux equivalent
   yet of the volume lock/dismount or the Explorer-safe refresh, and the GUI has
   no file-target option.
@@ -94,9 +116,11 @@ staged on attached media, it restores that image (relative paths and
 `OPBS-Images/<name>` are resolved on the same medium), prints
 `OPBS-RESCUE-OK` / `OPBS-RESCUE-FAIL` and powers off on success. Otherwise it
 shows the rescue menu: guided restore wizard (`opbs wizard --restore` on the
-mounted media), staged restore, read-only machine check, command prompt, save
-logs to a drive, reboot, shut down. `scripts/linux-rescue/qemu-menu-driver.py`
-drives that menu over the QEMU serial line in the `--menu` test.
+mounted media), staged restore, read-only machine check, unlock a BitLocker
+volume (`cryptsetup bitlk`, then the decrypted filesystem is mounted
+read-only), command prompt, save logs to a drive, reboot, shut down.
+`scripts/linux-rescue/qemu-menu-driver.py` drives that menu over the QEMU
+serial line in the `--menu` test.
 
 ## Disk devices
 

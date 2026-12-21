@@ -315,6 +315,47 @@ describe('ImagingEngine', () => {
       ).rejects.toThrow(/no volume device.*encrypted sectors|encrypted sectors/i);
     });
 
+    it('handles Linux BitLocker partitions in no-VSS mode: locked refuses, unlocked maps the plaintext device', async () => {
+      const linuxEnumerator = (volumePath: string | null) =>
+        ({
+          getDisks: vi.fn(async () => [
+            { index: 0, size: 1_000_000_000, model: 'Disk', serial: 'LINUX', devicePath: '/dev/sda', partitions: [] }
+          ]),
+          getPartitions: vi.fn(async () => [
+            {
+              diskIndex: 0,
+              partitionIndex: 0,
+              offset: 1048576,
+              size: 104857600,
+              type: 0,
+              label: 'Windows',
+              fsType: 'BitLocker',
+              driveLetter: null,
+              devicePath: '/dev/sda1'
+            }
+          ]),
+          isDiskBlank: vi.fn(() => false),
+          getPhysicalDrivePath: vi.fn(() => '/dev/sda'),
+          getVolumePath: vi.fn(async () => volumePath)
+        }) as unknown as DiskEnumerator;
+      const config = {
+        sourceDiskIndex: 0,
+        sourcePartitions: [0],
+        destinationPath: dir,
+        compressionLevel: 0,
+        verificationEnabled: false,
+        readUnlockedVolumeNoVss: true
+      };
+      await expect(new ImagingEngine(linuxEnumerator(null)).buildJob(config)).rejects.toThrow(/encrypted sectors/i);
+      const job = await new ImagingEngine(linuxEnumerator('/dev/mapper/opbs-blk-sda1')).buildJob(config);
+      expect(job.partitions[0]).toMatchObject({
+        partitionIndex: 0,
+        readSource: 'volume',
+        volumeDevicePath: '/dev/mapper/opbs-blk-sda1',
+        skipSnapshot: true
+      });
+    });
+
     it('seeds per-partition USN cursors when the base image has no sidecar', async () => {
       const base = path.join(dir, 'base.opbs');
       writeBaseImage(base, 2);

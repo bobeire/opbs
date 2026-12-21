@@ -73,12 +73,16 @@ chroot "$ROOTFS" apt-get update
 # Package names move between Debian releases (firmware split, libfuse3 ABI
 # package); install whichever variants exist so the payload's NEEDED
 # libfuse3.so.4 and common firmware are present.
-for pkg in firmware-linux-free firmware-linux-nonfree; do
+for pkg in firmware-linux-free firmware-linux-nonfree cryptsetup-bin; do
   if chroot "$ROOTFS" apt-cache show "$pkg" >/dev/null 2>&1; then
     echo "[opbs-iso]   + $pkg"
     chroot "$ROOTFS" apt-get install -y --no-install-recommends "$pkg"
   fi
 done
+if [ ! -x "$ROOTFS/usr/sbin/cryptsetup" ] && [ ! -x "$ROOTFS/sbin/cryptsetup" ]; then
+  echo "error: cryptsetup is missing from the rootfs (BitLocker unlock needs it)" >&2
+  exit 1
+fi
 FUSE_PKG="$(chroot "$ROOTFS" apt-cache search --names-only '^libfuse3-[0-9]+$' 2>/dev/null | awk '{print $1}' | sort -V | tail -1)"
 if [ -n "$FUSE_PKG" ]; then
   echo "[opbs-iso]   + $FUSE_PKG"
@@ -93,6 +97,10 @@ echo "[opbs-iso] configuring live rootfs"
 echo "opbs-rescue" > "$ROOTFS/etc/hostname"
 printf '127.0.0.1 localhost\n127.0.1.1 opbs-rescue\n' > "$ROOTFS/etc/hosts"
 rm -f "$ROOTFS/usr/sbin/policy-rc.d"
+# cryptsetup bitlk maps the decrypted volume through device-mapper; load the
+# core + crypt modules at boot so /dev/mapper/control exists.
+install -d "$ROOTFS/etc/modules-load.d"
+printf 'dm_mod\ndm_crypt\n' > "$ROOTFS/etc/modules-load.d/opbs-bitlocker.conf"
 
 mkdir -p "$ROOTFS/opt/opbs"
 cp -a "$PAYLOAD_DIR/." "$ROOTFS/opt/opbs/"
