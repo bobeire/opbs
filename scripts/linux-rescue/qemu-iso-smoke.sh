@@ -145,9 +145,23 @@ if [ "$MODE" = "menu" ]; then
   fi
   grep -a "OPBS-RESCUE" "$SERIAL" | tail -n 25 || true
   command -v debugfs >/dev/null 2>&1 || fail "debugfs not found (install e2fsprogs)"
-  LOGDIR="$(debugfs -R "ls -p /OPBS-logs" "$STAGE_DISK" 2>/dev/null | awk -F/ '$5 != "." && $5 != ".." && $5 != "" { print $5; exit }')"
-  [ -n "$LOGDIR" ] || fail "OPBS-logs directory not present on the media disk after Save logs"
-  if ! debugfs -R "cat /OPBS-logs/$LOGDIR/rescue.log" "$STAGE_DISK" 2>/dev/null | grep -aq "OPBS-RESCUE: starting"; then
+  # debugfs `ls -p` lines are /inode/mode/uid/gid/name/size/ (directories end
+  # with an empty size field). Strip the optional leading slash, then the
+  # fifth field is the name.
+  LS_OUT="$(debugfs -R "ls -p /OPBS-logs" "$STAGE_DISK" 2>/dev/null || true)"
+  LOGDIR="$(printf '%s\n' "$LS_OUT" | awk '{ line = $0; sub(/^\//, "", line); n = split(line, f, "/"); if (n >= 5 && f[5] != "." && f[5] != ".." && f[5] != "") { print f[5]; exit } }')"
+  if [ -z "$LOGDIR" ]; then
+    echo "debugfs ls -p /OPBS-logs:" >&2
+    printf '%s\n' "$LS_OUT" >&2
+    fail "OPBS-logs directory not present on the media disk after Save logs"
+  fi
+  SAVED_LOG="$WORK/saved-rescue.log"
+  debugfs -R "cat /OPBS-logs/$LOGDIR/rescue.log" "$STAGE_DISK" > "$SAVED_LOG" 2> "$WORK/debugfs-cat.err" || true
+  if ! grep -aq "OPBS-RESCUE: starting" "$SAVED_LOG"; then
+    echo "debugfs ls -p /OPBS-logs:" >&2
+    printf '%s\n' "$LS_OUT" >&2
+    echo "debugfs cat stderr:" >&2
+    cat "$WORK/debugfs-cat.err" >&2 || true
     fail "saved rescue.log missing or empty on the media disk"
   fi
   log "verifying wizard-restored target: $(node "$SCRIPT_DIR/verify-target.js" "$TARGET" "$FIXTURE")"
