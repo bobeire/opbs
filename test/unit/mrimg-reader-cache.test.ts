@@ -45,6 +45,30 @@ function openReader() {
   return openMacriumPartitionReader(readMacriumImage(imagePath), 0);
 }
 
+describe('cached image file descriptors', () => {
+  afterAll(() => {
+    mrimgFormat.closeImageFds();
+  });
+
+  it('closes the descriptors of other images when the browse target changes', () => {
+    const otherPath = path.join(fixtureDir, 'other.mrimgx');
+    fs.copyFileSync(imagePath, otherPath);
+
+    // Populate the fd cache for both images.
+    mrimgFormat.readImageFileRange(imagePath, 0, 16);
+    mrimgFormat.readImageFileRange(otherPath, 0, 16);
+    expect(mrimgFormat.cachedImageFdPaths().sort()).toEqual([imagePath, otherPath].sort());
+
+    mrimgFormat.closeImageFdsExcept(otherPath);
+    // The other image's descriptor was really closed (on Windows an open
+    // handle keeps the USB drive from being ejected), the kept one survives.
+    expect(mrimgFormat.cachedImageFdPaths()).toEqual([otherPath]);
+
+    mrimgFormat.closeImageFds();
+    expect(mrimgFormat.cachedImageFdPaths()).toEqual([]);
+  });
+});
+
 describe('MacriumPartitionReader block cache', () => {
   it('reads across block boundaries correctly', () => {
     const reader = openReader();

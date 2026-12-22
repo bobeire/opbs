@@ -34,7 +34,7 @@ import { readMigrateDrillHistory } from './utils/migrate-drill-history';
 import { readImageInfo, verifyImage, CIPHER_NONE, clearImageInfoCache } from './imaging/image-format';
 import { openAnyBrowse as fsOpenBrowseAny, listDirectory, detectPartitionFilesystem, BrowseSession, ExtractProblem } from './imaging/fs/file-browse';
 import { runExtractionInWorker, RunningExtraction } from './imaging/fs/extract-runner';
-import { detectMacriumFormat, readMacriumImage, macriumJobKey, closeImageFds, clearMacriumInfoCache } from './imaging/mrimg';
+import { detectMacriumFormat, readMacriumImage, macriumJobKey, closeImageFds, closeImageFdsExcept, clearMacriumInfoCache } from './imaging/mrimg';
 import { locateAdk, peArchForProcess } from './utils/adk';
 import { createRecoveryMedia, resolveNodeExe, MediaCreateOptions } from './utils/winpe-media';
 import {
@@ -369,6 +369,9 @@ function openBrowseSession(imagePath: string, partitionIndex: number, passphrase
   if (cached && cached.signature === signature) {
     return cached.session;
   }
+  // One browse session is kept at a time; release the image handles of the
+  // previous one too, or its drive cannot be ejected while this view is open.
+  closeImageFdsExcept(imagePath);
   if (cached) {
     logger.info(
       `browse: image changed (${cached.signature} -> ${signature || 'missing'}), reopening ${imagePath}#${partitionIndex}`

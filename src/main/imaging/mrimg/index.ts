@@ -28,6 +28,7 @@ export {
   MR_V7_DELTA_RECORD_SIZE,
   MR_V7_DELTA_FLAGS,
   closeImageFds,
+  closeImageFdsExcept,
   clearMacriumInfoCache
 } from './mrimg-format';
 export {

@@ -49,6 +49,25 @@ export function closeImageFds(): void {
 }
 
 /**
+ * Close cached descriptors for every image except `keepPath`. The browse
+ * session cache holds one image at a time, but the fd cache kept every image
+ * ever opened - on Windows that open handle makes the drive impossible to
+ * eject ("safely remove hardware" fails) long after the user moved on.
+ */
+export function closeImageFdsExcept(keepPath: string): void {
+  for (const [imagePath, fd] of fdCache) {
+    if (imagePath === keepPath) continue;
+    try { fs.closeSync(fd); } catch { /* already closed */ }
+    fdCache.delete(imagePath);
+  }
+}
+
+/** Image paths with an open cached descriptor (diagnostics and tests). */
+export function cachedImageFdPaths(): string[] {
+  return [...fdCache.keys()];
+}
+
+/**
  * Macrium Reflect image container reader.
  *
  * Two on-disk formats exist:
