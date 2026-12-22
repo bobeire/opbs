@@ -79,6 +79,26 @@ opbs() {
   /opt/opbs/node /opt/opbs/bin/opbs "$@"
 }
 
+# Read one line into the named variable. When the console input hangs up (the
+# serial entry booted without a serial client, for example) fall back once to
+# the local keyboard on tty0 instead of reloading the menu forever.
+read_line() {
+  local __var="$1" __value
+  if IFS= read -r __value; then
+    printf -v "$__var" '%s' "$__value"
+    return 0
+  fi
+  if [ -c /dev/tty0 ]; then
+    exec < /dev/tty0
+    printf '\nOPBS-RESCUE: console input closed - reading from the local keyboard.\n'
+    if IFS= read -r __value; then
+      printf -v "$__var" '%s' "$__value"
+      return 0
+    fi
+  fi
+  return 1
+}
+
 mount_media() {
   local dev fstype mp dm
   STAGED_MOUNT=""
@@ -205,14 +225,14 @@ run_staged_restore() {
 
 wait_enter() {
   printf 'Press Enter to return to the menu... '
-  IFS= read -r _ || true
+  read_line _ || true
   echo
 }
 
 confirm() {
-  local answer
+  local answer=""
   printf '%s? [y/N] ' "$1"
-  IFS= read -r answer || answer=""
+  read_line answer || answer=""
   case "$answer" in
     y|Y|yes|YES) return 0 ;;
     *) return 1 ;;
@@ -289,7 +309,7 @@ unlock_bitlocker() {
     say "  [$n] $dev ($state)"
   done
   printf 'Volume number (or Enter to go back) > '
-  if ! IFS= read -r choice; then
+  if ! read_line choice; then
     echo
     return
   fi
@@ -412,7 +432,7 @@ while :; do
   show_header
   show_menu
   printf 'Choice > '
-  if ! IFS= read -r choice; then
+  if ! read_line choice; then
     echo
     say "OPBS-RESCUE: console input closed"
     sleep 2

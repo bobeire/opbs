@@ -173,7 +173,11 @@ LIVE_APPEND="boot=live components console=tty0 console=ttyS0,115200 loglevel=4 q
 # (and is the default); the screen entry puts /dev/console on tty0 so a local
 # keyboard and monitor drive the menu.
 LIVE_APPEND_SERIAL="$LIVE_APPEND"
-LIVE_APPEND_SCREEN="boot=live components console=ttyS0,115200 console=tty0 loglevel=4 quiet nouveau.modeset=0"
+# The screen entry hides KERN_ERR too (loglevel=3): machines with broken firmware
+# tables print pages of harmless ACPI errors at boot, and a rescue user needs
+# the OPBS menu, not the interpreter's complaints (dmesg still has them; the
+# serial entry keeps loglevel=4 for diagnostics).
+LIVE_APPEND_SCREEN="boot=live components console=ttyS0,115200 console=tty0 loglevel=3 quiet nouveau.modeset=0"
 
 cat > "$ISO_DIR/boot/grub/grub.cfg" <<EOF
 serial --unit=0 --speed=115200
