@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="OPBS — free, open-source disk imaging for Windows. Full, incremental and encrypted backups, disk cloning, scheduled restore drills and bit-rot scrubbing, plus restore of Macrium Reflect .mrimg and .mrimgx images, including encrypted Reflect X and sample-verified low-iteration Reflect 7 and verifier-gated Reflect 8 .mrimg." />
+  <meta name="description" content="OPBS — free, open-source disk imaging for Windows and Linux. Full, incremental and encrypted backups, disk cloning, scheduled restore drills and bit-rot scrubbing, bootable rescue media, plus restore of Macrium Reflect .mrimg and .mrimgx images, including encrypted Reflect X and sample-verified low-iteration Reflect 7 and verifier-gated Reflect 8 .mrimg." />
   <link rel="canonical" href="https://opbs.rhitcs.com/" />
   <title>OPBS — Open Pickle Backup System</title>
   <style>
@@ -169,12 +169,13 @@
 <section class="hero" id="home">
   <div class="wrapper" style="display:flex;align-items:center;gap:48px;flex-wrap:wrap">
     <div class="hero-text">
-      <span class="hero-badge">GPL-3.0 &middot; Windows &middot; <a href="macrium.html" style="color:#61d0ff">Restores Macrium images ↗</a></span>
+      <span class="hero-badge">GPL-3.0 &middot; Windows &amp; Linux &middot; <a href="macrium.html" style="color:#61d0ff">Restores Macrium images ↗</a></span>
       <h1>Disk imaging backup you can actually trust</h1>
       <p>
         Open Pickle Backup System brings block-level imaging, differential
-        chains, AES-256-GCM encryption and read-only WinFsp mounts to
-        Windows — with a headless CLI for scripted environments. It also
+        chains, AES-256-GCM encryption and read-only WinFsp/FUSE mounts to
+        Windows and Linux (experimental) — with a headless CLI for scripted
+        environments and a bootable rescue ISO. It also
         opens password-protected Macrium Reflect 7/8 <code>.mrimg</code> images
         on the sample-verified low-iteration v7 and verifier-gated Reflect 8
         (262,144-iteration) variants; unverified variants are refused up front.
@@ -429,7 +430,7 @@
     <div class="download-box">
       <div>
         <h2>Get OPBS</h2>
-        <p class="meta">Free &middot; GPL-3.0-only &middot; Windows 10 / 11</p>
+        <p class="meta">Free &middot; GPL-3.0-only &middot; Windows 10 / 11 &middot; Linux (experimental)</p>
       </div>
       <div class="btn-group">
         <a id="dl-installer"
