@@ -691,6 +691,25 @@ export class RestoreEngine implements RestoreCoordinator {
         );
       }
     }
+    // A kept partition table is right for a partial restore (the disk's other
+    // partitions must survive), but if it does not describe the restored
+    // placements the restored volume is invisible - Windows showed the target
+    // as a RAW drive (field report 2026-12-23) even though every block had
+    // verified. Warn before writing, not after.
+    if (targetDisk && !writeTable && config.writePartitionTable !== false) {
+      const existing = targetDisk.partitions ?? [];
+      const unmatched = targets.filter((t) => !existing.some((p) => p.offset === t.offset));
+      if (existing.length > 0 && unmatched.length > 0) {
+        warnings.push(
+          `The target disk's existing partition table does not describe the restored partition(s) ` +
+            `(${unmatched.map((t) => `${t.label} at offset ${t.offset}`).join(', ')}). The table is kept ` +
+            `as it is, so the restored data may not be visible - Windows can show it as a RAW drive. ` +
+            `Restore to a blank disk, or pass an explicit layout (--layout ... --confirm-layout) to ` +
+            `write a fresh partition table.`
+        );
+      }
+    }
+
     // NTFS's dirty flag travels with the image. A capture of a mounted volume
     // always has it set, so the restored volume is one Windows considers dirty
     // and the first boot schedules a repair — the user is told to "Restart to

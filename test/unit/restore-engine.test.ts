@@ -200,6 +200,55 @@ describe('RestoreEngine dissimilar layout', () => {
     expect(job.clearFreeSpace).toBe(true);
   });
 
+  it('warns when the kept partition table does not describe the restored partitions', async () => {
+    // Field report 2026-12-23: restoring onto a disk with an old exFAT entry
+    // kept that table, so Windows showed the restored NTFS data as a RAW
+    // drive even though every block verified.
+    const staleTable = {
+      getDisks: vi.fn(async () => [
+        {
+          index: 1,
+          model: 'TEST',
+          size: 1_000_000_000,
+          serial: 'TEST',
+          partitions: [{ diskIndex: 1, partitionIndex: 0, offset: 999_999, size: 500_000_000, type: 7 }]
+        }
+      ]),
+      getPartitions: vi.fn(async () => []),
+      isDiskBlank: vi.fn(() => false),
+      getPhysicalDrivePath: vi.fn(() => '\\\\.\\PhysicalDrive1'),
+      getVolumePath: vi.fn(async () => null)
+    } as unknown as DiskEnumerator;
+    const job = await new RestoreEngine(staleTable).buildJob({
+      imagePath,
+      targetDiskIndex: 1,
+      targetPartitions: [0]
+    });
+    expect(job.writeTable).toBeUndefined();
+    expect(job.warnings?.join(' ')).toMatch(/does not describe the restored partition/i);
+    expect(job.warnings?.join(' ')).toMatch(/RAW drive/);
+
+    // A table that already has the captured offset is left alone silently.
+    const matchingTable = {
+      ...staleTable,
+      getDisks: vi.fn(async () => [
+        {
+          index: 1,
+          model: 'TEST',
+          size: 1_000_000_000,
+          serial: 'TEST',
+          partitions: [{ diskIndex: 1, partitionIndex: 0, offset: 1_048_576, size: 4096, type: 7 }]
+        }
+      ])
+    } as unknown as DiskEnumerator;
+    const matching = await new RestoreEngine(matchingTable).buildJob({
+      imagePath,
+      targetDiskIndex: 1,
+      targetPartitions: [0]
+    });
+    expect(matching.warnings).toBeUndefined();
+  });
+
   it('resolves the Linux device path from the enumerated disk when no snapshot existed yet', async () => {
     // Linux mimic: during the targets loop getPhysicalDrivePath() returns ''
     // (no lsblk snapshot yet), while getDisks() carries the kernel devicePath.
