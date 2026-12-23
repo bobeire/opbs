@@ -46,7 +46,7 @@ import {
 } from '../imaging/image-format';
 import { CompressionPool } from '../imaging/compression-pool';
 import { ParityWriter } from '../imaging/parity';
-import { checkLinuxRestoreTarget } from '../imaging/linux-restore-guard';
+import { checkLinuxRestoreTarget, releaseOwnMediaMounts } from '../imaging/linux-restore-guard';
 import { validateRestoredFilesystem, FsValidation } from '../imaging/drill-validation';
 import { computeChangedBlockIndices } from '../imaging/usn-tracking';
 import { planNtfsGrow, MAX_METADATA_BYTES } from '../imaging/fs/ntfs-resize';
@@ -2317,6 +2317,20 @@ export async function runRestoreJob(
         );
       }
       for (const device of devices) {
+        // Release OPBS's own read-only media scan mounts on the target disk
+        // first (the rescue environment mounts everything it can read): they
+        // are not a real "in use", but they would refuse every disk with a
+        // readable filesystem. The image being restored stays mounted.
+        try {
+          const released = await releaseOwnMediaMounts(device, [job.imagePath, ...(job.applyDeltas ?? [])]);
+          if (released.length > 0) {
+            warnings.push(
+              `Unmounted rescue media scans on the target disk before restoring: ${released.join(', ')}`
+            );
+          }
+        } catch {
+          /* best effort - the guard below still refuses if the disk stays busy */
+        }
         const assessment = await checkLinuxRestoreTarget(device);
         if (!assessment.safe) {
           throw new Error(`Refusing to restore to ${device}: ${assessment.problems.join('; ')}`);
@@ -3079,6 +3093,20 @@ async function runMacriumRestoreJob(
         );
       }
       for (const device of devices) {
+        // Release OPBS's own read-only media scan mounts on the target disk
+        // first (the rescue environment mounts everything it can read): they
+        // are not a real "in use", but they would refuse every disk with a
+        // readable filesystem. The image being restored stays mounted.
+        try {
+          const released = await releaseOwnMediaMounts(device, [job.imagePath, ...(job.applyDeltas ?? [])]);
+          if (released.length > 0) {
+            warnings.push(
+              `Unmounted rescue media scans on the target disk before restoring: ${released.join(', ')}`
+            );
+          }
+        } catch {
+          /* best effort - the guard below still refuses if the disk stays busy */
+        }
         const assessment = await checkLinuxRestoreTarget(device);
         if (!assessment.safe) {
           throw new Error(`Refusing to restore to ${device}: ${assessment.problems.join('; ')}`);

@@ -106,6 +106,8 @@ mount_media() {
     [ -n "${dev:-}" ] || continue
     case "$fstype" in
       ""|squashfs|iso9660|udf|swap) continue ;;
+      # BitLocker ciphertext never mounts: the decrypted mapper below does.
+      BitLocker|bitlocker) continue ;;
     esac
     # Device-mapper plaintext volumes (e.g. an unlocked BitLocker volume) are
     # handled below via their stable /dev/mapper/opbs-blk-* name.

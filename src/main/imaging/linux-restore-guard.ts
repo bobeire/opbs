@@ -119,6 +119,123 @@ function resolveDevice(device: string): string {
   }
 }
 
+/** Where the rescue media mounts the attached filesystems it scans. */
+export const MEDIA_SCAN_ROOT = '/run/opbs-media';
+
+/**
+ * Mount points under the rescue media scan root that sit on the same disk as
+ * `target` and can be unmounted before writing to it.
+ *
+ * These mounts are OPBS's own read-only scan (made by opbs-rescue), so they are
+ * not "the disk is in use" in the dangerous sense - but they do make Windows-
+ * style restore targets look busy. Anything that still holds `keepPaths` (the
+ * image being restored, its chain) stays mounted: unmounting the source would
+ * break the restore.
+ */
+export function selectOwnMediaMountsToRelease(input: {
+  target: string;
+  lsblk: unknown;
+  /** Lines of /proc/mounts ("device mountpoint fstype options ..."), devices resolved. */
+  mounts: string[];
+  keepPaths: string[];
+  mediaRoot?: string;
+}): string[] {
+  const mediaRoot = (input.mediaRoot ?? MEDIA_SCAN_ROOT).replace(/\/+$/, '');
+  const target = input.target.trim();
+  if (!target.startsWith('/dev/')) return [];
+
+  const nodes = new Map<string, NodeEntry>();
+  collectNodes((input.lsblk as { blockdevices?: LsblkNode[] } | null)?.blockdevices, nodes);
+  if (!nodes.has(target)) return [];
+
+  let disk = target;
+  for (let current: string | undefined = target; current; current = nodes.get(current)?.parent) {
+    if (nodes.get(current)?.node.type === 'disk') {
+      disk = current;
+      break;
+    }
+  }
+  const family = new Set<string>([disk]);
+  const addDescendants = (name: string): void => {
+    for (const [child, entry] of nodes) {
+      if (entry.parent === name) {
+        family.add(child);
+        addDescendants(child);
+      }
+    }
+  };
+  addDescendants(disk);
+
+  const keep = input.keepPaths
+    .filter((p) => typeof p === 'string' && p.length > 0)
+    .map((p) => {
+      try {
+        return fs.realpathSync(p);
+      } catch {
+        return p;
+      }
+    });
+
+  const selected: string[] = [];
+  for (const line of input.mounts) {
+    const fields = line.trim().split(/\s+/);
+    if (fields.length < 2) continue;
+    const [device, mountpoint] = fields;
+    if (!family.has(device)) continue;
+    if (!(mountpoint === mediaRoot || mountpoint.startsWith(`${mediaRoot}/`))) continue;
+    if (keep.some((p) => p === mountpoint || p.startsWith(`${mountpoint}/`))) continue;
+    if (!selected.includes(mountpoint)) selected.push(mountpoint);
+  }
+  return selected;
+}
+
+/**
+ * Unmount OPBS's own read-only media scan mounts on the target disk (except
+ * the ones holding `keepPaths`). Returns the released mount points.
+ */
+export async function releaseOwnMediaMounts(target: string, keepPaths: string[]): Promise<string[]> {
+  if (!target.startsWith('/dev/')) return [];
+  const run = (cmd: string, args: string[]): Promise<string> =>
+    new Promise((resolve, reject) => {
+      execFile(cmd, args, { timeout: 15_000, maxBuffer: 16 * 1024 * 1024 }, (error, stdout) =>
+        error ? reject(error) : resolve(String(stdout ?? ''))
+      );
+    });
+  try {
+    const [lsblkOut, mountsText] = await Promise.all([
+      run('lsblk', ['-J', '-p', '-o', 'NAME,TYPE,MOUNTPOINT']),
+      fs.promises.readFile('/proc/mounts', 'utf-8')
+    ]);
+    const mounts = mountsText
+      .split(/\r?\n/)
+      .filter(Boolean)
+      .map((line) => {
+        const fields = line.trim().split(/\s+/);
+        if (fields.length < 2) return line;
+        fields[0] = resolveDevice(fields[0]);
+        return fields.join(' ');
+      });
+    const selected = selectOwnMediaMountsToRelease({
+      target,
+      lsblk: JSON.parse(lsblkOut),
+      mounts,
+      keepPaths
+    });
+    const released: string[] = [];
+    for (const mountpoint of selected) {
+      try {
+        await run('umount', [mountpoint]);
+        released.push(mountpoint);
+      } catch {
+        /* busy for another reason: the guard below reports it */
+      }
+    }
+    return released;
+  } catch {
+    return [];
+  }
+}
+
 /** Read the live system state and assess `target`. Linux only. */
 export async function checkLinuxRestoreTarget(target: string): Promise<LinuxRestoreAssessment> {
   if (!target.startsWith('/dev/')) {
