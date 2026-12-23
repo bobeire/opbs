@@ -112,7 +112,7 @@ mount_media() {
     # Device-mapper plaintext volumes (e.g. an unlocked BitLocker volume) are
     # handled below via their stable /dev/mapper/opbs-blk-* name.
     case "$(basename "$dev")" in
-      dm-*) continue ;;
+      dm-*|opbs-blk-*) continue ;;
     esac
     mp="$MEDIA_ROOT/$(basename "$dev")"
     if mountpoint -q "$mp" 2>/dev/null; then
@@ -123,8 +123,10 @@ mount_media() {
     fi
     mkdir -p "$mp"
     # A failing drive must not hang the console: bound every mount (and the
-    # lsblk/find probes below) with a timeout.
-    if timeout -k 5 30 mount -o ro "$dev" "$mp" 2>/dev/null; then
+    # lsblk/find probes below) with a timeout. NTFS partitions fall back to the
+    # in-kernel ntfs3 driver when the generic mount has no ntfs helper.
+    if timeout -k 5 30 mount -o ro "$dev" "$mp" 2>/dev/null ||
+      timeout -k 5 30 mount -t ntfs3 -o ro "$dev" "$mp" 2>/dev/null; then
       say "OPBS-RESCUE: mounted $dev at $mp"
       if [ -f "$mp/OPBS-restore.json" ]; then
         STAGED_MOUNT="$mp"
