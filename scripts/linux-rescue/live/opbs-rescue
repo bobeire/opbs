@@ -359,58 +359,78 @@ check_machine() {
   wait_enter
 }
 
+# Copy the logs onto one device; 0 when rescue.log landed there.
+save_logs_to() {
+  local dev="$1" fstype="$2" ts="$3" mp target mount_here=0
+  case "$fstype" in
+    ""|squashfs|iso9660|udf|swap|BitLocker|bitlocker) return 1 ;;
+  esac
+  mp="$MEDIA_ROOT/$(basename "$dev")"
+  if mountpoint -q "$mp" 2>/dev/null; then
+    timeout -k 5 30 mount -o remount,rw "$mp" 2>/dev/null || return 1
+    mount_here=1
+    target="$mp/OPBS-logs/$ts"
+  else
+    mp="$RW_ROOT/$(basename "$dev")"
+    mkdir -p "$mp"
+    if ! timeout -k 5 30 mount -o rw "$dev" "$mp" 2>/dev/null; then
+      rmdir "$mp" 2>/dev/null || true
+      return 1
+    fi
+    target="$mp/OPBS-logs/$ts"
+  fi
+  local ok=1
+  if mkdir -p "$target" 2>/dev/null; then
+    cp "$LOG_FILE" "$target/rescue.log" 2>/dev/null || true
+    if [ -f "$LOG_DIR/last-result.json" ]; then
+      cp "$LOG_DIR/last-result.json" "$target/last-result.json" 2>/dev/null || true
+    fi
+    if [ -d /root/.config/opbs/logs ]; then
+      mkdir -p "$target/opbs-cli-logs" 2>/dev/null || true
+      cp -a /root/.config/opbs/logs/. "$target/opbs-cli-logs/" 2>/dev/null || true
+    fi
+    if [ -s "$target/rescue.log" ]; then
+      say "  logs copied to $dev: OPBS-logs/$ts/"
+      ok=0
+    fi
+  fi
+  sync
+  if [ "$mount_here" = "1" ]; then
+    timeout -k 5 30 mount -o remount,ro "$mp" 2>/dev/null || true
+  fi
+  return "$ok"
+}
+
 save_logs() {
-  local ts dev fstype mp target copied=0
+  local ts line dev fstype devices=() preferred=() others=()
   ts="$(date +%Y%m%d-%H%M%S)"
   say ""
   say "OPBS-RESCUE: saving logs to attached media"
   udevadm settle --timeout=10 2>/dev/null || true
   mount_media >/dev/null 2>&1 || true
-  while read -r dev fstype; do
-    [ -n "${dev:-}" ] || continue
-    case "$fstype" in
-      ""|squashfs|iso9660|udf|swap) continue ;;
+  mapfile -t devices < <(timeout 15 lsblk -rpno NAME,FSTYPE 2>/dev/null || true)
+  # Filesystems Windows can read come first: the logs are usually carried to
+  # another machine, and an ext4 stick is invisible there (field report: the
+  # saved log could not be found on Windows).
+  for line in "${devices[@]}"; do
+    case " ${line##* } " in
+      " vfat "|" exfat "|" ntfs "|" ntfs3 "|" fat "|" fat32 "|" msdos ") preferred+=("$line") ;;
     esac
-    local mount_here=0
-    mp="$MEDIA_ROOT/$(basename "$dev")"
-    if mountpoint -q "$mp" 2>/dev/null; then
-      if ! timeout -k 5 30 mount -o remount,rw "$mp" 2>/dev/null; then
-        continue
-      fi
-      mount_here=1
-      target="$mp/OPBS-logs/$ts"
-    else
-      mp="$RW_ROOT/$(basename "$dev")"
-      mkdir -p "$mp"
-      if ! timeout -k 5 30 mount -o rw "$dev" "$mp" 2>/dev/null; then
-        rmdir "$mp" 2>/dev/null || true
-        continue
-      fi
-      target="$mp/OPBS-logs/$ts"
+  done
+  for line in "${devices[@]}"; do
+    case " ${line##* } " in
+      " vfat "|" exfat "|" ntfs "|" ntfs3 "|" fat "|" fat32 "|" msdos ") ;;
+      *) others+=("$line") ;;
+    esac
+  done
+  for line in "${preferred[@]}" "${others[@]}"; do
+    read -r dev fstype <<< "$line"
+    if save_logs_to "$dev" "$fstype" "$ts"; then
+      wait_enter
+      return
     fi
-    if mkdir -p "$target" 2>/dev/null; then
-      cp "$LOG_FILE" "$target/rescue.log" 2>/dev/null || true
-      if [ -f "$LOG_DIR/last-result.json" ]; then
-        cp "$LOG_DIR/last-result.json" "$target/last-result.json" 2>/dev/null || true
-      fi
-      if [ -d /root/.config/opbs/logs ]; then
-        mkdir -p "$target/opbs-cli-logs" 2>/dev/null || true
-        cp -a /root/.config/opbs/logs/. "$target/opbs-cli-logs/" 2>/dev/null || true
-      fi
-      if [ -s "$target/rescue.log" ]; then
-        say "  logs copied to $dev: OPBS-logs/$ts/"
-        copied=1
-      fi
-    fi
-    sync
-    if [ "$mount_here" = "1" ]; then
-      timeout -k 5 30 mount -o remount,ro "$mp" 2>/dev/null || true
-    fi
-    [ "$copied" = "1" ] && break
-  done < <(timeout 15 lsblk -rpno NAME,FSTYPE 2>/dev/null || true)
-  if [ "$copied" != "1" ]; then
-    say "  No writable drive found. Plug in a USB stick (vfat/exfat/ext4) and try again."
-  fi
+  done
+  say "  No writable drive found. Plug in a USB stick (vfat/exfat/ntfs/ext4) and try again."
   wait_enter
 }
 
