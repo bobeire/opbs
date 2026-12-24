@@ -395,6 +395,12 @@ Commands:
   media smoke [--node <node.exe>] [--dist <dir>] [--native <addon>]
                                          Stage the media payload headlessly and smoke-test it
                                          (boots the bundled Node + winpe-entry, no elevation).
+  media create --iso <OPBS-Rescue-amd64.iso> --usb <device> --yes   (Linux)
+                                         Write an existing ISO (the OPBS Rescue ISO) to a whole
+                                         USB disk device such as /dev/sdb. Destructive: erases the
+                                         device. Writes, flushes and verifies the data; needs root
+                                         (run in the rescue console or with sudo). The Linux GUI
+                                         Recovery Media page offers the same flow.
   media create --iso <out.iso> [--arch amd64|arm64] [--adk <root>] [--node <node.exe>]
                                          [--restore-config <restore.json>] [--driver <dir,...>] [--script-only]
                                          Build an OPBS WinPE recovery ISO (elevated; --script-only writes
@@ -2704,6 +2710,69 @@ async function cmdMedia(ctx: CommandContext): Promise<number> {
 
   if (action === 'smart') {
     return cmdMediaSmart(ctx);
+  }
+
+  if (action === 'check' && process.platform !== 'win32') {
+    if (process.platform !== 'linux') {
+      console.error('Recovery media is only available on Windows and Linux.');
+      return 1;
+    }
+    const report = {
+      ok: true,
+      supported: true,
+      platform: 'linux',
+      mode: 'iso-to-usb',
+      ready: true
+    };
+    if (ctx.opts.json) {
+      console.log(JSON.stringify(report, null, 2));
+    } else {
+      console.log('WinPE ADK check is Windows-only.');
+      console.log('On Linux, media create writes an existing OPBS Rescue ISO to a whole USB disk device:');
+      console.log('  media create --iso <OPBS-Rescue-amd64.iso> --usb <device> --yes');
+    }
+    return 0;
+  }
+
+  if (action === 'create' && process.platform !== 'win32') {
+    if (process.platform !== 'linux') {
+      console.error('Recovery media is only available on Windows and Linux.');
+      return 1;
+    }
+    const { parseLinuxMediaCreateArgs } = await import('../utils/linux-media-write');
+    const parsed = parseLinuxMediaCreateArgs(ctx.argv);
+    if (!parsed.ok) {
+      console.error(parsed.error);
+      return 1;
+    }
+    let printedProgress = false;
+    const result = await createRecoveryMedia({
+      arch: peArchForProcess(),
+      format: 'usb',
+      output: parsed.device,
+      sourceIso: parsed.isoPath,
+      yesForUsb: parsed.confirmed,
+      directWrite: true,
+      onProgress: ctx.opts.json
+        ? undefined
+        : (message) => {
+            printedProgress = true;
+            process.stdout.write(`\r${message}   `);
+          }
+    });
+    if (ctx.opts.json) {
+      console.log(JSON.stringify(result, null, 2));
+    } else {
+      if (printedProgress) process.stdout.write('\n');
+      if (result.ok) {
+        const size = result.sizeBytes ? ` (${formatBytes(result.sizeBytes)})` : '';
+        const verified = result.verified ? ' - verified' : '';
+        console.log(`Rescue ISO written: ${result.isoPath ?? parsed.isoPath} -> ${result.output}${size}${verified}`);
+      } else {
+        console.error(`Recovery media failed: ${result.error}`);
+      }
+    }
+    return result.ok ? 0 : 1;
   }
 
   if (action === 'check') {

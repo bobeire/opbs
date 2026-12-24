@@ -1341,6 +1341,11 @@ into the OPBS headless CLI on any amd64 machine with no working OS to rely on.
   BitLocker unlock (mounts the decrypted volume so its images become
   visible), command prompt, save logs to a drive, reboot and shut down.
 - Write the ISO to a USB stick with `dd`, balenaEtcher or Rufus, then boot it.
+  On Linux the desktop app's **Recovery Media** page does this after a
+  destructive-erase confirmation and a polkit prompt, or run
+  `sudo node bin/opbs media create --iso OPBS-Rescue-<version>-amd64.iso --usb /dev/sdX --yes`
+  (whole USB disk device; the writer guards against internal/system disks and
+  verifies the written data by reading it back).
 
 Design, build and CI details: [docs/linux-rescue.md](docs/linux-rescue.md).
 
@@ -1412,8 +1417,10 @@ supported behind a guard that refuses disks hosting the running system, swap
 or mounted filesystems, and BitLocker volumes unlock through `cryptsetup`
 (`opbs bitlocker status|unlock|lock`; an unlocked volume is mapped to
 `/dev/mapper/opbs-blk-*`). The `OPBS Rescue` live ISO (above) carries the same
-CLI for restores without a working OS. See [docs/linux.md](docs/linux.md) for
-what works, what does not and how to build it.
+CLI for restores without a working OS, and the Linux Recovery Media page /
+`media create` can write that ISO to a USB stick. Disk backup on Linux is on
+the work list. See [docs/linux.md](docs/linux.md) for what works, what does not
+and how to build it.
 
 ## Current Status
 

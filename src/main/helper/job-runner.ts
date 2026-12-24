@@ -4072,6 +4072,11 @@ export async function dispatchHelperJob(
     await runCloneJob(jobPath, resultPath, progressPath, cancelPath, nativeApi, pipeClient);
     return;
   }
+  if (raw.type === 'media-write') {
+    const { runMediaWriteJob } = await import('./media-write-job');
+    await runMediaWriteJob(jobPath, resultPath, progressPath, cancelPath, pipeClient);
+    return;
+  }
   if (raw.type === 'vss') {
     // runVssJob receives the already-parsed payload — this is the only read
     // of jobPath on this path, so consume it here to match every runner.

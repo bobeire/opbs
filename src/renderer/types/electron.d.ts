@@ -69,6 +69,8 @@ interface ApiMediaCreateOptions {
   dualPartition?: boolean;
   bootSizeMb?: number;
   copyToData?: string[];
+  /** Linux: existing rescue ISO to write to the USB disk device. */
+  sourceIso?: string;
 }
 
 interface ApiMediaCreateResult {
@@ -81,6 +83,9 @@ interface ApiMediaCreateResult {
   /** Dual-partition USB: letters of the FAT32 boot and NTFS data partitions. */
   bootLetter?: string;
   dataLetter?: string;
+  /** Linux ISO-to-USB: source ISO that was written and whether it verified. */
+  isoPath?: string;
+  verified?: boolean;
   error?: string;
 }
 

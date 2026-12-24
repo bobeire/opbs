@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useI18n } from '../lib/i18n/I18nProvider';
+import LinuxMediaView from './LinuxMediaView';
 
 interface MediaCheckReport {
   ok: boolean;
@@ -56,7 +57,7 @@ interface MediaViewProps {
   onComplete?: () => void;
 }
 
-function MediaView({ onComplete }: MediaViewProps) {
+function WindowsMediaView({ onComplete }: MediaViewProps) {
   const { t } = useI18n();
   const [report, setReport] = useState<MediaCheckReport | null>(null);
   const [checking, setChecking] = useState(true);
@@ -584,6 +585,16 @@ function formatBytes(bytes: number): string {
     unitIndex++;
   }
   return `${size.toFixed(1)} ${units[unitIndex]}`;
+}
+
+function MediaView(props: MediaViewProps) {
+  // The Windows build creates WinPE media; Linux writes the published rescue
+  // ISO to a USB disk through its own page and the shared media-create IPC.
+  return window.electronAPI.platform === 'linux' ? (
+    <LinuxMediaView onComplete={props.onComplete} />
+  ) : (
+    <WindowsMediaView onComplete={props.onComplete} />
+  );
 }
 
 export default MediaView;

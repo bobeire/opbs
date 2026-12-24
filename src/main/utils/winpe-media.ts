@@ -57,6 +57,11 @@ export interface MediaCreateOptions {
   bootSizeMb?: number;
   /** Files/directories copied onto the NTFS data partition after the build. */
   copyToData?: string[];
+  /** Linux: source rescue ISO to write to the USB device (`--iso`). */
+  sourceIso?: string;
+  /** Linux: run the write in this process (CLI already root) instead of
+   *  launching the elevated GUI helper. */
+  directWrite?: boolean;
   /** Stage the payload + build script only; do NOT spawn the elevated ADK
    *  step. Useful in CI or shells that cannot raise UAC: run the returned
    *  `scriptPath` from an already-elevated PowerShell. */
@@ -77,6 +82,10 @@ export interface MediaCreateResult {
   /** Dual-partition USB: the letters Windows assigned to the two partitions. */
   bootLetter?: string;
   dataLetter?: string;
+  /** Linux ISO-to-USB: the source ISO that was written. */
+  isoPath?: string;
+  /** Linux ISO-to-USB: the written bytes were read back and matched. */
+  verified?: boolean;
   error?: string;
 }
 
@@ -806,6 +815,12 @@ export function buildElevatedScript(options: {
 
 /** Create the recovery media. Requires a UAC confirmation for the ADK steps. */
 export async function createRecoveryMedia(options: MediaCreateOptions): Promise<MediaCreateResult> {
+  if (process.platform !== 'win32') {
+    // Linux writes the published rescue ISO to a USB disk; the WinPE build is
+    // Windows-only and handled below.
+    const { createLinuxRecoveryMedia } = await import('./linux-media-write');
+    return createLinuxRecoveryMedia(options);
+  }
   const arch = options.arch ?? PE_ARCH_DEFAULT;
   // Never allow USB creation to target the drive Windows or OPBS runs from,
   // no matter what the UI sent.

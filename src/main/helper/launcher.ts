@@ -48,7 +48,8 @@ export function jobNeedsElevation(job: unknown): boolean {
     type === 'backup-vhd' ||
     type === 'restore' ||
     type === 'restore-vhd' ||
-    type === 'clone'
+    type === 'clone' ||
+    type === 'media-write'
   );
 }
 

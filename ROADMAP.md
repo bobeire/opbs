@@ -1224,13 +1224,23 @@ to date has shipped; **Investigate** items need spike work first.
     mapping (`/dev/mapper/opbs-blk-*`) with locked-BitLocker refusal. TPM /
     smart-card unlock unsupported by cryptsetup; desktop GUI Disk Tools and
     `.bitlocker.json` capture remain Windows-only.
-  - [ ] **Phase 3 - convenience**: write ISO to USB from the Linux GUI,
-    optional data partition, arm64.
-- **Status (2026-12-21)**: Phases 0, 1 and 2 shipped and CI-green
+  - [x] **Write ISO to USB**: Linux GUI Recovery Media page (destructive
+    confirmation, `pkexec` elevated helper) and `media create --iso
+    <OPBS-Rescue-amd64.iso> --usb <device> --yes`; shared guard (whole
+    USB/removable disk only, protected paths/system mounts/swap/read-only/size),
+    auto-unmount, raw write and read-back verification.
+  - [ ] **Linux disk backup**: back up Linux disks/partitions to `.opbs` from
+    the desktop GUI and the rescue console (path-based destination picker,
+    crash-consistent live capture without VSS, unlocked BitLocker volumes).
+  - [ ] **Phase 3 - convenience remaining**: optional data partition on the
+    stick (exFAT), arm64 ISO, optional network/SSH.
+- **Status (2026-12-24)**: Phases 0, 1 and 2 shipped and CI-green
   (`linux-rescue-payload`, `linux-rescue-iso`); Linux BitLocker unlock port
   shipped and CI-green (real BitLocker volume test pending hardware/VHD);
   Secure Boot signing shipped and CI-green (UEFI Secure Boot + legacy BIOS
-  smokes; real-hardware boot check still pending).
+  smokes; real-hardware boot check still pending); Linux ISO-to-USB writer
+  implemented (GUI + CLI, unit-tested, in the Linux CI job). Next: Linux disk
+  backup.
 
 ## Investigate
 

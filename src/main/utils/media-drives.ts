@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import { resolvePowershell } from './elevated';
 import { windowsPowerShellEnv } from './powershell-env';
 import { logger } from './logger';
+import { listLinuxUsbDisks, type LinuxUsbDisk } from './linux-media-write';
 
 /**
  * USB target picker for the recovery-media wizard.
@@ -321,18 +322,54 @@ export function usbTargetGuard(output: string, protectedLetters: string[]): stri
   return null;
 }
 
+/** Picker text for one Linux USB disk: device path, model, size, traits. */
+export function formatLinuxUsbDriveOption(disk: LinuxUsbDisk): string {
+  const name = disk.model || 'USB drive';
+  const traits = ['USB'];
+  if (disk.removable) traits.push('removable');
+  return `${disk.device} - ${name} (${formatSize(disk.sizeBytes)}, ${traits.join(', ')})`;
+}
+
+function linuxDiskToOption(disk: LinuxUsbDisk): MediaDriveOption {
+  const part = disk.partitions.find((p) => p.label) ?? disk.partitions[0];
+  return {
+    letter: disk.device,
+    volumeLabel: part?.label ?? '',
+    fs: part?.fsType ?? '',
+    sizeBytes: disk.sizeBytes,
+    diskSizeBytes: disk.sizeBytes,
+    driveType: disk.removable ? 'Removable' : 'Fixed',
+    busType: disk.transport ? disk.transport.toUpperCase() : 'USB',
+    model: disk.model,
+    removable: disk.removable,
+    usb: true,
+    isSystem: false,
+    text: formatLinuxUsbDriveOption(disk)
+  };
+}
+
 /**
- * Enumerate picker candidates (non-elevated, one PowerShell call).
+ * Enumerate picker candidates (non-elevated, one PowerShell call on Windows;
+ * `lsblk` on Linux, where the picker lists whole USB/removable disks).
  *
  * Asynchronous on purpose: PowerShell can hang for many seconds (antivirus,
  * a broken profile), and a synchronous call would freeze the whole app -
  * menu, windows and every IPC handler - until its timeout.
  */
 export async function listMediaDrives(): Promise<MediaDriveGroups> {
+  if (process.platform === 'linux') {
+    const result = await listLinuxUsbDisks();
+    if (!result.ok) {
+      return {
+        primary: [],
+        others: [],
+        error: result.error ? `Could not list USB drives: ${result.error}` : 'Could not list USB drives.'
+      };
+    }
+    return { primary: result.disks.map(linuxDiskToOption), others: [] };
+  }
   if (process.platform !== 'win32') {
-    // Recovery media is a Windows/WinPE feature: there are no Windows drive
-    // letters to enumerate elsewhere.
-    return { primary: [], others: [], error: 'Recovery media is only available on Windows.' };
+    return { primary: [], others: [], error: 'Recovery media is only available on Windows and Linux.' };
   }
   try {
     const raw = await new Promise<string>((resolve, reject) => {

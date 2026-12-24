@@ -326,9 +326,15 @@ describe('listMediaDrives (live query)', () => {
     }
     const protectedLetters = protectedDriveLetters();
     for (const d of [...groups.primary, ...groups.others]) {
-      expect(d.letter).toMatch(/^[A-Z]$/);
-      expect(d.text).toContain(`${d.letter}:`);
-      expect(protectedLetters).not.toContain(d.letter);
+      if (process.platform === 'linux') {
+        // Linux lists whole USB disks by device path instead of drive letters.
+        expect(d.letter).toMatch(/^\/dev\//);
+        expect(d.text).toContain(d.letter);
+      } else {
+        expect(d.letter).toMatch(/^[A-Z]$/);
+        expect(d.text).toContain(`${d.letter}:`);
+        expect(protectedLetters).not.toContain(d.letter);
+      }
       expect(d.isSystem).toBe(false);
     }
   }, 30_000);

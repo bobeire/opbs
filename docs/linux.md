@@ -70,6 +70,27 @@ become visible to the restore wizard.
   the backup explicitly warns, marks the image inconsistent in its header,
   and is refused unless live capture is accepted.
 
+## Work list
+
+Linux port items still open, in rough priority order:
+
+- [x] **Write ISO to USB** - Linux GUI Recovery Media page and CLI
+  `sudo node bin/opbs media create --iso <OPBS-Rescue-amd64.iso> --usb /dev/sdX --yes`
+  (root is already available in the rescue console). Whole USB/removable disks
+  only; refuses internal system disks, mounted/protected paths, swap,
+  read-only and undersized drives; unmounts removable-media mounts (`/media`,
+  `/run/media`, `/mnt`, `/run/opbs-media`, `/tmp`); writes the ISO raw, flushes
+  and reads it back to verify every byte. The GUI confirms the erase and runs
+  the write through `pkexec`.
+- [ ] **Disk backup on Linux** - back up Linux disks/partitions to `.opbs` from
+  the desktop GUI and the rescue console: Linux path-based destination picker,
+  explicit crash-consistent live capture (no VSS) with the inconsistent-capture
+  flag, and unlocked BitLocker volume (`/dev/mapper/opbs-blk-*`) handling.
+- [ ] Real-disk restore from the desktop GUI (the CLI and rescue media already
+  restore through the Linux restore guard).
+- [ ] `libfuse3` loaded at runtime (`dlopen`) so a missing FUSE library only
+  disables mounting instead of failing addon load.
+
 ## Build
 
 ```bash
@@ -128,6 +149,18 @@ volume (`cryptsetup bitlk`, then the decrypted filesystem is mounted
 read-only), command prompt, save logs to a drive, reboot, shut down.
 `scripts/linux-rescue/qemu-menu-driver.py` drives that menu over the QEMU
 serial line in the `--menu` test.
+
+To write the published rescue ISO to a USB stick, open **Recovery Media** in
+the desktop app (choose the ISO, the USB disk, confirm, and approve the polkit
+password prompt), or from a terminal:
+
+```bash
+sudo node bin/opbs media create --iso /path/OPBS-Rescue-<version>-amd64.iso --usb /dev/sdX --yes
+```
+
+`--usb` is the whole disk device (`/dev/sdb`, not `/dev/sdb1`); `--yes` confirms
+that the stick is erased. The writer refuses internal disks and protected
+mounts, unmounts the stick first, then writes and verifies the data.
 
 ## Disk devices
 

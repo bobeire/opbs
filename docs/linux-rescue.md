@@ -29,8 +29,11 @@ removable-media GRUB (`gcdx64.efi.signed`) to the Debian-signed kernel, and
 legacy BIOS through isolinux; the QEMU smoke matrix passes UEFI (282 MB ISO),
 UEFI Secure Boot under OVMF with Microsoft keys (`OPBS-RESCUE:
 secureboot=1`, staged restore verified), legacy BIOS (`firmware=bios`, restore
-verified) and the interactive menu. Next: real-hardware checks, Phase 3
-convenience.
+verified) and the interactive menu. Next: real-hardware checks, and Phase 3
+convenience. The Linux ISO-to-USB writer is implemented (GUI Recovery Media
+page + `media create --iso <OPBS-Rescue-amd64.iso> --usb <device> --yes`,
+unit-tested in `test/unit/linux-media-write.test.ts`); Linux disk backup is the
+next work-list item in [docs/linux.md](linux.md#work-list).
 
 ## Goal
 
@@ -197,7 +200,17 @@ same POSIX native addon; no kernel driver is involved.
       rescue menu smoke test (real hardware still to check).
 - [ ] `libfuse3` loaded at runtime (`dlopen`) so a missing FUSE library only
       disables mounting instead of failing addon load.
-- [ ] optional: Linux "write ISO to USB" (`media create` equivalent).
+- [x] Linux "write ISO to USB": the Linux GUI Recovery Media page and
+      `media create --iso <OPBS-Rescue-amd64.iso> --usb <device> --yes`
+      (`utils/linux-media-write.ts`, elevated helper `media-write-job.ts`).
+      Guard refuses non-USB/internal disks, partitions, read-only and
+      undersized drives, swap, protected paths (system mounts, home, cwd, the
+      source ISO) and non-removable mount roots; removable-media mounts are
+      unmounted first. Writes the ISO raw, flushes, and reads the range back
+      to verify every byte.
+- [ ] Linux disk backup: disk/partition backup to `.opbs` from the desktop GUI
+      and the rescue console (path-based destination picker, explicit live
+      capture without VSS, unlocked BitLocker volume mapping).
 
 ## Phases
 
@@ -281,15 +294,27 @@ with the CLI running on bundled Node inside a QEMU guest kernel.
 
 ### Phase 3 - convenience
 
-- "Write ISO to USB" in the Linux GUI (with confirmation) and a `media create`
-  Linux variant.
-- Optional data partition on the stick (exFAT), arm64 ISO, optional
+- [x] "Write ISO to USB" in the Linux GUI (with confirmation) and a `media create`
+  Linux variant (`media create --iso <OPBS-Rescue-amd64.iso> --usb <device> --yes`).
+  Shared guard/write/verify module `utils/linux-media-write.ts`: whole
+  USB/removable disks only, protected-path/system-disk/swap/read-only/size
+  guards, auto-unmount of removable-media mounts, raw write + flush + read-back
+  verification. The GUI runs the write through the pkexec helper
+  (`media-write-job.ts`); the CLI requires root. Unit tests:
+  `test/unit/linux-media-write.test.ts`.
+- [ ] Linux disk backup: back up Linux disks/partitions to `.opbs` from the
+  desktop GUI and the rescue console (path-based destinations, crash-consistent
+  live capture without VSS, unlocked BitLocker volume handling). Tracked in the
+  work list in [docs/linux.md](linux.md#work-list).
+- [ ] Optional data partition on the stick (exFAT), arm64 ISO, optional
   network/SSH.
 
 ## Verification
 
 - Repo gate: `npm run verify`.
-- Unit: Linux `lsblk` snapshot blank-disk test; `bin/opbs` launcher test.
+- Unit: Linux `lsblk` snapshot blank-disk test; `bin/opbs` launcher test;
+  Linux ISO-to-USB guard/parse/write-verify tests
+  (`test/unit/linux-media-write.test.ts`, also in the `linux-native` CI job).
 - CI Linux: `node bin/opbs` smoke tests in the `linux-native` job; QEMU boot
   and restore in `linux-rescue-payload` (Phase 0) and `linux-rescue-iso`
   (UEFI staged restore, UEFI Secure Boot staged restore with `secureboot=1`,
