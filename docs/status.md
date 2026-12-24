@@ -8,9 +8,9 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `f7ffa29` plus the 1.16.7 release commit
-- Version: `1.16.7` in `package.json`; preparing `v1.16.7` (latest release
-  `v1.16.6`)
+- HEAD: `16ac603` plus the 1.16.8 release commit
+- Version: `1.16.8` in `package.json`; preparing `v1.16.8` (latest release
+  `v1.16.7`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
@@ -162,12 +162,25 @@ the chat. Update it after each approved commit.
 - v1.16.6 rescue hardware validation (HP Z4 G4): UEFI Secure Boot on and off
   (`secureboot=1/0`), BitLocker unlock + decrypted mount, encrypted restore
   OK (20.1 GB), menu and Save logs worked.
+- v1.16.8 Linux ISO-to-USB writer (`16ac603`): Linux Recovery Media GUI page
+  (`LinuxMediaView.tsx`) writes an existing OPBS Rescue ISO to a whole USB disk
+  after a destructive-erase confirmation through the pkexec helper
+  (`media-write-job.ts`, new `media-write` job type); CLI `media create --iso
+  <OPBS-Rescue-amd64.iso> --usb <device> --yes`. Shared `utils/linux-media-write.ts`
+  lists USB/removable disks via `lsblk` and guards against internal/non-USB
+  disks, partitions, read-only and undersized drives, swap, protected paths
+  (system mounts, home, cwd, source ISO) and non-removable mount roots;
+  auto-unmounts `/media`, `/run/media`, `/mnt`, `/run/opbs-media`, `/tmp`;
+  writes raw + fsync + reads every byte back to verify. 23 unit tests in
+  `test/unit/linux-media-write.test.ts` (added to Linux CI), 16 new renderer
+  keys in all 11 languages. Linux disk backup added to the `docs/linux.md`
+  work list.
 
 ## Verification (current)
 
-- `npm run verify` passes at `f7ffa29` (typechecks, lint, build, i18n unit
+- `npm run verify` passes at `16ac603` (typechecks, lint, build, i18n unit
   tests, GUI click-through, key coverage); CI verify + CI green at `f7ffa29`.
-- Key coverage: renderer 1873/1873, main 73/73 - zero missing, zero unused.
+- Key coverage: renderer 1889/1889, main 73/73 - zero missing, zero unused.
 - All six translation catalog tests assert full key coverage and
   `{placeholder}` parity against English.
 - Full unit suite: one environment-bound timeout in `preflight-health` (each
@@ -176,6 +189,14 @@ the chat. Update it after each approved commit.
 
 ## Next
 
+- Test the Linux ISO-to-USB writer on a real USB stick from the GUI and CLI.
+- Linux disk backup (desktop GUI + rescue console) is the next Linux port item.
+- Issue #17 split-image follow-up: the reporter's probe shows the last part's
+  index (3,618,420 records) references only parts 40-124 of a 125-part set;
+  all 125 parts share the same run timestamp, XML has 4 image entries, and
+  candidate footer offsets 43493/93939 are garbage. Need to locate what parts
+  0-39 contain / whether their records live in another section before
+  implementing split routing.
 - Releasing `v1.8.0` (Japanese and Polish UI, parity/ENOSPC fix, MFT
   diagnostics).
 - Winget manifests are at 1.7.0; update them to the new release and open the
