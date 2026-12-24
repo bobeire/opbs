@@ -12,6 +12,11 @@ declare module 'opbs-native' {
     offset: number;
     size: number;
     type: number;
+    /** GPT partition + disk GUIDs (empty when the disk is MBR or unavailable). */
+    guid?: string;
+    diskGuid?: string;
+    /** MBR disk signature (0 when unavailable). */
+    mbrDiskSignature?: number;
   }
 
   export interface SnapshotInfo {

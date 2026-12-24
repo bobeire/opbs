@@ -25,9 +25,17 @@ function loadZstdify(): typeof import('zstdify') {
 const zstdify = loadZstdify();
 
 export const IMAGE_MAGIC = 'OPBS';
-export const IMAGE_VERSION = 2;
+/** v3 adds source GPT disk/partition GUIDs in each partition entry's unused
+ *  bytes (v1/v2 remain readable). A restored UEFI Windows disk needs the
+ *  original GUIDs: its BCD locks its boot entry to the disk GUID and the
+ *  partition GUID. */
+export const IMAGE_VERSION = 3;
 export const HEADER_SIZE = 256;
 export const PARTITION_TABLE_ENTRY_SIZE = 64;
+/** Partition-entry bytes holding the optional 32-byte disk/partition identity
+ *  block in v3: GPT disk GUID (16) + unique partition GUID (16), or a 4-byte
+ *  MBR disk signature followed by zeroes. Earlier versions left them zero. */
+const ENTRY_IDENTITY_OFFSETS = [4, 5, 6, 7, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63];
 export const BLOCK_INDEX_ENTRY_SIZE = 32;
 export const BLOCK_INDEX_ENTRY_SIZE_V1 = 28;
 
@@ -109,6 +117,12 @@ export interface PartitionEntryMeta {
   offsetOnDisk: number;
   firstBlockFileOffset: number;
   blockCount: number;
+  /** Source GPT disk GUID (v3 images captured on GPT disks). */
+  gptDiskGuid?: string;
+  /** Source GPT unique partition GUID (v3 images captured on GPT disks). */
+  gptPartitionGuid?: string;
+  /** Source MBR disk signature (v3 images captured on MBR disks; 0 absent). */
+  mbrDiskSignature?: number;
 }
 
 export interface BlockRecord {
@@ -426,6 +440,25 @@ export function parseHeader(buf: Buffer): ImageHeader {
   };
 }
 
+const GUID_TEXT = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
+/** Parse "XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX" into the 16 raw GPT bytes
+ *  (first three fields little-endian, as the disk stores them). */
+export function parseGuidRaw(text: string): Buffer | null {
+  if (!GUID_TEXT.test(text)) return null;
+  const hex = text.replace(/-/g, '');
+  const b = Buffer.from(hex, 'hex');
+  return Buffer.from([b[3], b[2], b[1], b[0], b[5], b[4], b[7], b[6], ...b.subarray(8)]);
+}
+
+/** Inverse of parseGuidRaw: raw GPT bytes to the standard text form. */
+export function formatGuidRaw(raw: Buffer): string {
+  if (raw.length < 16) throw new Error('GUID needs 16 bytes');
+  const order = [3, 2, 1, 0, 5, 4, 7, 6, 8, 9, 10, 11, 12, 13, 14, 15];
+  const hex = order.map((i) => raw[i].toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`.toUpperCase();
+}
+
 export function encodePartitionEntry(entry: PartitionEntryMeta): Buffer {
   const buf = Buffer.alloc(PARTITION_TABLE_ENTRY_SIZE);
   buf.writeUInt32LE(Math.max(0, entry.partitionIndex), 0);
@@ -435,17 +468,47 @@ export function encodePartitionEntry(entry: PartitionEntryMeta): Buffer {
   buf.writeBigUInt64LE(BigInt(Math.max(0, entry.firstBlockFileOffset)), 24);
   buf.writeUInt32LE(Math.max(0, entry.blockCount), 32);
   buf.writeUInt32LE(0, 36);
+
+  const identity = Buffer.alloc(32);
+  if (entry.gptDiskGuid && entry.gptPartitionGuid) {
+    const disk = parseGuidRaw(entry.gptDiskGuid);
+    const part = parseGuidRaw(entry.gptPartitionGuid);
+    if (!disk || !part) {
+      throw new Error(`Invalid GPT disk/partition GUID in partition ${entry.partitionIndex} entry`);
+    }
+    disk.copy(identity, 0);
+    part.copy(identity, 16);
+  } else if (entry.mbrDiskSignature) {
+    identity.writeUInt32LE(entry.mbrDiskSignature >>> 0, 0);
+  }
+  for (let i = 0; i < ENTRY_IDENTITY_OFFSETS.length; i++) {
+    buf[ENTRY_IDENTITY_OFFSETS[i]] = identity[i];
+  }
   return buf;
 }
 
 export function parsePartitionEntry(buf: Buffer): PartitionEntryMeta {
-  return {
+  const out: PartitionEntryMeta = {
     partitionIndex: buf.readUInt32LE(0),
     size: Number(buf.readBigUInt64LE(8)),
     offsetOnDisk: Number(buf.readBigUInt64LE(16)),
     firstBlockFileOffset: Number(buf.readBigUInt64LE(24)),
     blockCount: buf.readUInt32LE(32)
   };
+  const identity = Buffer.alloc(32);
+  for (let i = 0; i < ENTRY_IDENTITY_OFFSETS.length; i++) {
+    identity[i] = buf[ENTRY_IDENTITY_OFFSETS[i]];
+  }
+  if (identity.every((b) => b === 0)) return out;
+  const partitionRaw = identity.subarray(16, 32);
+  const diskRaw = Buffer.from(identity.subarray(0, 16));
+  if (partitionRaw.every((b) => b === 0) && diskRaw.subarray(4).every((b) => b === 0) && diskRaw.readUInt32LE(0) !== 0) {
+    out.mbrDiskSignature = diskRaw.readUInt32LE(0);
+    return out;
+  }
+  out.gptDiskGuid = formatGuidRaw(diskRaw);
+  out.gptPartitionGuid = formatGuidRaw(partitionRaw);
+  return out;
 }
 
 export function encodeBlockIndexEntry(record: BlockRecord): Buffer {
@@ -759,7 +822,7 @@ function readImageInfoUncached(imagePath: string): ImageInfo {
     fs.readSync(fd, headerBuf, 0, HEADER_SIZE, 0);
     const header = parseHeader(headerBuf);
 
-    if (header.version !== IMAGE_VERSION && header.version !== 1) {
+    if (header.version !== IMAGE_VERSION && header.version !== 1 && header.version !== 2) {
       throw new Error(`Unsupported image version: ${header.version}`);
     }
     if (
@@ -897,7 +960,7 @@ export function scanPartialImage(
     const headerBuf = Buffer.alloc(HEADER_SIZE);
     fs.readSync(fd, headerBuf, 0, HEADER_SIZE, 0);
     const header = parseHeader(headerBuf);
-    if (header.version !== IMAGE_VERSION) {
+    if (header.version < 1 || header.version > IMAGE_VERSION) {
       throw new Error(`Unsupported image version: ${header.version}`);
     }
 

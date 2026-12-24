@@ -61,6 +61,9 @@ Napi::Value GetPartitions(const Napi::CallbackInfo& info) {
             obj.Set("offset", partitions[i].offset);
             obj.Set("size", partitions[i].size);
             obj.Set("type", partitions[i].type);
+            obj.Set("guid", partitions[i].guid);
+            obj.Set("diskGuid", partitions[i].diskGuid);
+            obj.Set("mbrDiskSignature", partitions[i].mbrDiskSignature);
             result.Set(i, obj);
         }
         

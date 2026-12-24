@@ -1344,7 +1344,7 @@ into the OPBS headless CLI on any amd64 machine with no working OS to rely on.
 
 Design, build and CI details: [docs/linux-rescue.md](docs/linux-rescue.md).
 
-## `.opbs` container v1
+## `.opbs` container (v3)
 
 - **Header** (256 B): magic `OPBS`, version, timestamp, total bytes, block size,
   compression id, partition count, flags (`HAS_BLOCK_INDEX`, `VERIFIED`,
@@ -1352,10 +1352,13 @@ Design, build and CI details: [docs/linux-rescue.md](docs/linux-rescue.md).
   base-image path (128 B ASCII, incremental only).
   Compression id: `0` = none, `1` = deflate, `2` = zstd.
 - **Partition table**: fixed 64 B entries (index, size, offset, first block
-  offset, block count).
+  offset, block count). In v3 the reserved bytes carry the source disk's boot
+  identity — GPT disk GUID + unique partition GUID, or the MBR disk signature —
+  so a fresh partition table on restore/clone keeps UEFI/BIOS BCD references
+  valid; v1/v2 (identity absent) remain readable.
 - **Frames**: `[frame header 16 B][IV 12 B (encrypted)][tag 16 B (encrypted)][compressed payload]`.
-- **Block index**: `[u64 count][28 B entries]` (partition, block index, file
-  offset, sizes, raw CRC-32).
+- **Block index**: `[u64 count][32 B entries]` (v2+; 28 B in v1): partition,
+  block index, file offset, sizes, raw CRC-32
 - Encryption: AES-256-GCM, one IV+tag per frame, key derived from the passphrase
   via PBKDF2-SHA256 (600,000 iterations), salt stored in the header.
 

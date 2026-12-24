@@ -129,6 +129,48 @@ describe('partition-table TS planning', () => {
     expect(explicit.entries[1].bootable).toBe(true);
   });
 
+  it('assigns distinct GPT unique GUIDs and honors captured ones', () => {
+    const diskGuid = '11111111-2222-3333-4444-555555555555';
+    const plan = buildRestoreTablePlan(
+      [
+        { partitionIndex: 1, offset: 1048576, size: 67108864 },
+        { partitionIndex: 2, offset: 68352471040, size: 8257536 }
+      ],
+      1_000_000_000_000,
+      {
+        scheme: 'gpt',
+        diskGuid,
+        uniqueGuids: { 1: 'AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE' }
+      }
+    );
+    expect(plan.entries[0].uniqueGuid).toBe('AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE');
+    expect(plan.entries[1].uniqueGuid).toMatch(/^[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}$/);
+    expect(plan.entries[1].uniqueGuid).not.toBe(plan.entries[0].uniqueGuid);
+    expect(plan.entries[1].uniqueGuid).not.toBe(diskGuid);
+  });
+
+  it('rejects duplicate GPT unique partition GUIDs', () => {
+    const same = 'AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE';
+    expect(() =>
+      buildRestoreTablePlan(
+        [
+          { partitionIndex: 0, offset: 1048576, size: 67108864 },
+          { partitionIndex: 1, offset: 68352471040, size: 8257536 }
+        ],
+        1_000_000_000_000,
+        { scheme: 'gpt', uniqueGuids: { 0: same, 1: same } }
+      )
+    ).toThrow(/Duplicate GPT unique partition GUID/);
+  });
+
+  it('passes an MBR disk signature into the plan', () => {
+    const plan = buildRestoreTablePlan([{ partitionIndex: 0, offset: 1048576, size: 67108864 }], 200_000_000_000, {
+      scheme: 'mbr',
+      diskSignature: 0x12345678
+    });
+    expect(plan.diskSignature).toBe(0x12345678);
+  });
+
   it('omits MBR-only fields from GPT plans and rejects out-of-range type bytes', () => {
     const gpt = buildRestoreTablePlan([{ partitionIndex: 0, offset: 1048576, size: 67108864 }], 200_000_000_000, {
       scheme: 'gpt',

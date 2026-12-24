@@ -23,6 +23,11 @@ struct PartitionInfo {
     uint64_t offset;
     uint64_t size;
     uint8_t type;
+    /** GPT: this partition's unique GUID and its disk's GUID (text form). */
+    std::string guid;
+    std::string diskGuid;
+    /** MBR: the source disk signature (0 when unavailable). */
+    uint32_t mbrDiskSignature = 0;
 };
 
 struct UsnRecord {

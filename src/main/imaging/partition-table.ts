@@ -5,6 +5,8 @@
  * partition contents.
  */
 
+import * as crypto from 'crypto';
+
 export const SECTOR_SIZE = 512;
 /** First usable GPT LBA (34: header + 32 sectors of entries). */
 export const GPT_FIRST_USABLE_LBA = 34;
@@ -29,6 +31,9 @@ export interface TableEntry {
   offset: number;
   size: number;
   typeGuid?: string;
+  /** GPT unique partition GUID. Restored from the image when captured;
+   *  otherwise derived uniquely so no two partitions share a GUID. */
+  uniqueGuid?: string;
   name?: string;
   bootable?: boolean;
   /** MBR-only: the partition type byte (e.g. 0x07 NTFS, 0x0C FAT32-LBA, 0xEF ESP). */
@@ -44,6 +49,8 @@ export interface RestoreTablePlan {
   /** Target disk size in bytes (drives the LBA count). */
   diskSize: number;
   diskGuid?: string;
+  /** MBR disk signature (the BIOS counterpart of the GPT disk GUID). */
+  diskSignature?: number;
   entries: TableEntry[];
 }
 
@@ -57,12 +64,38 @@ export interface RestoreTableOptions {
   /** Explicit scheme override; 'auto' selects MBR when representable. */
   scheme?: TableScheme | 'auto';
   diskGuid?: string;
+  /** MBR disk signature from the source (when captured). */
+  diskSignature?: number;
   /** Per-partition GPT type GUIDs keyed by image partition index. */
   typeGuids?: Record<number, string>;
+  /** Per-partition GPT unique GUIDs keyed by image partition index. */
+  uniqueGuids?: Record<number, string>;
   /** Per-partition MBR type bytes keyed by image partition index (MBR only). */
   mbrTypes?: Record<number, number>;
   /** Mark this image partition bootable (MBR only). Defaults to the first partition. */
   bootPartition?: number;
+}
+
+const GUID_TEXT_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Deterministic unique GUID for a partition whose source identity was not
+ *  captured (old images / Macrium containers). Distinct per partition and
+ *  disk layout; never the disk GUID. */
+export function derivePartitionGuid(
+  diskGuid: string | undefined,
+  partitionIndex: number,
+  offset: number,
+  size: number
+): string {
+  const digest = crypto
+    .createHash('sha256')
+    .update(`opbs:gpt-partition:${diskGuid ?? 'derived'}:${partitionIndex}:${offset}:${size}`)
+    .digest();
+  const b = Buffer.from(digest.subarray(0, 16));
+  b[6] = (b[6] & 0x0f) | 0x40; // UUID version 4
+  b[8] = (b[8] & 0x3f) | 0x80; // RFC 4122 variant
+  const hex = b.toString('hex').toUpperCase();
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 }
 
 export function mbrProblem(entries: TableEntry[], diskSize: number): string | null {
@@ -101,12 +134,23 @@ export function gptProblem(entries: TableEntry[], diskSize: number): string | nu
   if (diskSize < GPT_MIN_OFFSET * 2) {
     return 'Target disk is too small for a GPT layout';
   }
+  const uniqueSeen = new Set<string>();
   for (const e of entries) {
     if (e.offset % SECTOR_SIZE !== 0 || e.size % SECTOR_SIZE !== 0) {
       return `Partition at offset ${e.offset} is not sector-aligned (512 bytes)`;
     }
     if (e.offset < GPT_MIN_OFFSET) {
       return `GPT partitions must start at or after LBA 34 (byte ${GPT_MIN_OFFSET}); offset ${e.offset} cannot be represented`;
+    }
+    if (e.uniqueGuid !== undefined) {
+      if (!GUID_TEXT_RE.test(e.uniqueGuid)) {
+        return `Invalid GPT unique partition GUID "${e.uniqueGuid}" for partition at offset ${e.offset}`;
+      }
+      const key = e.uniqueGuid.toUpperCase();
+      if (uniqueSeen.has(key)) {
+        return `Duplicate GPT unique partition GUID "${e.uniqueGuid}" — every partition must have its own GUID`;
+      }
+      uniqueSeen.add(key);
     }
   }
   return null;
@@ -180,11 +224,17 @@ export function buildRestoreTablePlan(
       scheme === 'mbr' && opts.mbrTypes && opts.mbrTypes[p.partitionIndex] !== undefined
         ? opts.mbrTypes[p.partitionIndex]
         : undefined;
+    const uniqueGuid =
+      scheme === 'gpt'
+        ? (opts.uniqueGuids?.[p.partitionIndex] ??
+          derivePartitionGuid(opts.diskGuid, p.partitionIndex, p.offset, p.size))
+        : undefined;
     const bootTarget = opts.bootPartition ?? firstIndex;
     return {
       offset: p.offset,
       size: p.size,
       typeGuid,
+      ...(uniqueGuid !== undefined ? { uniqueGuid } : {}),
       name: `Partition ${p.partitionIndex}`,
       bootable: scheme === 'mbr' && p.partitionIndex === bootTarget,
       mbrType
@@ -196,5 +246,13 @@ export function buildRestoreTablePlan(
     throw new Error(`Cannot build a ${scheme.toUpperCase()} partition table: ${problem}`);
   }
 
-  return { scheme, diskSize, diskGuid: opts.diskGuid, entries };
+  return {
+    scheme,
+    diskSize,
+    diskGuid: opts.diskGuid,
+    ...(scheme === 'mbr' && opts.diskSignature !== undefined
+      ? { diskSignature: opts.diskSignature >>> 0 }
+      : {}),
+    entries
+  };
 }

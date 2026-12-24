@@ -292,6 +292,41 @@ describe('image-format', () => {
       expect(parsePartitionEntry(encodePartitionEntry(entry))).toEqual(entry);
     });
 
+    it('round-trips source GPT disk/partition GUIDs and MBR disk signatures (v3)', () => {
+      const gpt: PartitionEntryMeta = {
+        partitionIndex: 3,
+        size: 216218468352,
+        offsetOnDisk: 868220928,
+        firstBlockFileOffset: 4096,
+        blockCount: 42,
+        gptDiskGuid: '11111111-2222-3333-4444-555555555555',
+        gptPartitionGuid: 'AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE'
+      };
+      expect(parsePartitionEntry(encodePartitionEntry(gpt))).toEqual(gpt);
+
+      const mbr: PartitionEntryMeta = {
+        partitionIndex: 0,
+        size: 1048576,
+        offsetOnDisk: 1048576,
+        firstBlockFileOffset: 4096,
+        blockCount: 1,
+        mbrDiskSignature: 0x12345678
+      };
+      expect(parsePartitionEntry(encodePartitionEntry(mbr))).toEqual(mbr);
+
+      // A v2 entry (reserved identity bytes zero) gains no identity fields.
+      const plain: PartitionEntryMeta = {
+        partitionIndex: 0,
+        size: 1048576,
+        offsetOnDisk: 1048576,
+        firstBlockFileOffset: 4096,
+        blockCount: 1
+      };
+      const parsed = parsePartitionEntry(encodePartitionEntry(plain));
+      expect(parsed).toEqual(plain);
+      expect('gptDiskGuid' in parsed).toBe(false);
+    });
+
     it('encodes and parses block index entries', () => {
       const block: BlockRecord = {
         partitionIndex: 2,

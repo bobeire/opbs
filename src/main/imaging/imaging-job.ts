@@ -53,8 +53,16 @@ export interface NativeImagingApi {
   buildPartitionTable?(
     scheme: 'gpt' | 'mbr',
     lbaCount: bigint | number,
-    entries: Array<{ offset: number; size: number; typeGuid?: string; name?: string; bootable?: boolean; mbrType?: number }>,
-    opts?: { diskGuid?: string }
+    entries: Array<{
+      offset: number;
+      size: number;
+      typeGuid?: string;
+      uniqueGuid?: string;
+      name?: string;
+      bootable?: boolean;
+      mbrType?: number;
+    }>,
+    opts?: { diskGuid?: string; diskSignature?: number }
   ): { firstUsableLBA: number; lastUsableLBA: number; regions: Array<{ offset: number; data: Buffer }> };
 }
 
@@ -64,6 +72,11 @@ export interface ImagingPartition {
   size: number;
   offset: number;
   label: string;
+  /** GPT unique partition GUID + disk GUID of the source disk (Windows). */
+  gptPartitionGuid?: string;
+  gptDiskGuid?: string;
+  /** MBR disk signature of the source disk (Windows, MBR). */
+  mbrDiskSignature?: number;
   readSource: ReadSource;
   volumeDevicePath?: string;
   /** Kernel/device path of the whole disk (Linux: /dev/sda; Windows: \\\\.\\PhysicalDriveN). */
@@ -244,7 +257,16 @@ export interface RestoreJob {
     scheme: 'gpt' | 'mbr';
     diskSize: number;
     diskGuid?: string;
-    entries: Array<{ offset: number; size: number; typeGuid?: string; name?: string; bootable?: boolean; mbrType?: number }>;
+    diskSignature?: number;
+    entries: Array<{
+      offset: number;
+      size: number;
+      typeGuid?: string;
+      uniqueGuid?: string;
+      name?: string;
+      bootable?: boolean;
+      mbrType?: number;
+    }>;
   };
   /** Read back the written filesystem after every target and validate the
    *  boot sector / MFT. The CLI `drill` subcommand sets this flag. */

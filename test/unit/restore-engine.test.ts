@@ -67,7 +67,11 @@ function fat32Payload(hasEfiDir: boolean): Buffer {
 function writeImage(
   imagePath: string,
   identity?: { model: string; serial: string },
-  opts?: { partitionPayload?: Buffer; cipher?: ImageCipher }
+  opts?: {
+    partitionPayload?: Buffer;
+    cipher?: ImageCipher;
+    partitionIdentity?: Pick<PartitionEntryMeta, 'gptDiskGuid' | 'gptPartitionGuid' | 'mbrDiskSignature'>;
+  }
 ): void {
   // A payload larger than one block spans several: the NTFS fixtures used to
   // check what a restore *does* with filesystem metadata need the whole
@@ -80,7 +84,8 @@ function writeImage(
     size: blockCount * BLOCK,
     offsetOnDisk: 1048576,
     firstBlockFileOffset: 0,
-    blockCount
+    blockCount,
+    ...(opts?.partitionIdentity ?? {})
   };
   const header: ImageHeader = {
     version: IMAGE_VERSION,
@@ -487,7 +492,7 @@ describe('RestoreEngine same-disk identity guards', () => {
     const engine = new RestoreEngine(createTargetEnumerator({ model: 'ACME NVMe', serial: 'SRC123' }));
     const job = await engine.buildJob({ ...base, imagePath });
     expect(job.targets[0].offset).toBe(2097152);
-    expect(job.warnings).toBeUndefined();
+    expect(job.warnings?.join(' ')).toMatch(/does not record the source disk\/partition boot identity/i);
   });
 
   it('fires the same-disk guard when the serial is longer than the header field', async () => {
@@ -549,6 +554,37 @@ describe('RestoreEngine virtual-disk targets', () => {
     expect(job.writeTable!.diskSize).toBe(2 * 1024 ** 3);
     expect(job.warnings?.join(' ')).toMatch(/blank target/);
     expect(job.warnings?.join(' ')).toMatch(/after the virtual disk is attached/);
+  });
+
+  it('preserves captured GPT disk/partition GUIDs in a fresh table (BCD boot identity)', async () => {
+    writeImage(imagePath, undefined, {
+      partitionIdentity: {
+        gptDiskGuid: '11111111-2222-3333-4444-555555555555',
+        gptPartitionGuid: 'AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE'
+      }
+    });
+    const engine = new RestoreEngine(createFakeEnumerator());
+    const job = await engine.buildJob({
+      imagePath,
+      targetPartitions: [0],
+      targetVirtualDisk: { path: vhdPath, virtualSize: 2 * 1024 ** 3 }
+    });
+    expect(job.writeTable!.scheme).toBe('gpt');
+    expect(job.writeTable!.diskGuid).toBe('11111111-2222-3333-4444-555555555555');
+    expect(job.writeTable!.entries[0].uniqueGuid).toBe('AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE');
+  });
+
+  it('preserves a captured MBR disk signature in a fresh MBR table', async () => {
+    writeImage(imagePath, undefined, { partitionIdentity: { mbrDiskSignature: 0x12345678 } });
+    const engine = new RestoreEngine(createFakeEnumerator());
+    const job = await engine.buildJob({
+      imagePath,
+      targetPartitions: [0],
+      targetVirtualDisk: { path: vhdPath, virtualSize: 2 * 1024 ** 3 },
+      tableScheme: 'mbr'
+    });
+    expect(job.writeTable!.scheme).toBe('mbr');
+    expect(job.writeTable!.diskSignature).toBe(0x12345678);
   });
 
   it('rejects a virtual disk that is too small for the captured layout', async () => {
@@ -1162,7 +1198,7 @@ describe('RestoreEngine Macrium images', () => {
       acknowledgeLayout: true
     });
     expect(job.targets[0].offset).toBe(2097152);
-    expect(job.warnings).toBeUndefined();
+    expect(job.warnings?.join(' ')).toMatch(/does not record the source disk\/partition boot identity/i);
   });
 
   it('runs the full engine pipeline (build + launch) for a Macrium source', async () => {

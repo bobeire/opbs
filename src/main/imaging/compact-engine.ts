@@ -739,7 +739,11 @@ export async function compactChain(options: CompactOptions): Promise<CompactResu
           size: partition.size,
           offsetOnDisk: partition.offsetOnDisk,
           firstBlockFileOffset,
-          blockCount: list.length
+          blockCount: list.length,
+          ...(partition.gptDiskGuid && partition.gptPartitionGuid
+            ? { gptDiskGuid: partition.gptDiskGuid, gptPartitionGuid: partition.gptPartitionGuid }
+            : {}),
+          ...(partition.mbrDiskSignature ? { mbrDiskSignature: partition.mbrDiskSignature } : {})
         });
       }
 

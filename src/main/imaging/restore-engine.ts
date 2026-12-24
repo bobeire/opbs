@@ -227,7 +227,19 @@ type LaunchedRestoreJob = ReturnType<typeof launchElevatedJob<RestoreJob, Restor
  * plan a fresh table without caring which container it is reading.
  */
 interface RestoreSourceView {
-  partitions: Array<{ partitionIndex: number; size: number; offsetOnDisk: number; blockCount: number }>;
+  partitions: Array<{
+    partitionIndex: number;
+    size: number;
+    offsetOnDisk: number;
+    blockCount: number;
+    gptPartitionGuid?: string;
+    gptDiskGuid?: string;
+    mbrDiskSignature?: number;
+  }>;
+  /** Source GPT disk GUID (when the image recorded partition identity). */
+  gptDiskGuid?: string;
+  /** Source MBR disk signature (when the image recorded one). */
+  mbrDiskSignature?: number;
   sourceDiskModel: string;
   sourceDiskSerial: string;
   chain: string[];
@@ -243,8 +255,13 @@ function opbsRestoreSource(config: RestoreJobConfig, chain: string[]): RestoreSo
       partitionIndex: p.partitionIndex,
       size: p.size,
       offsetOnDisk: p.offsetOnDisk,
-      blockCount: p.blockCount
+      blockCount: p.blockCount,
+      gptPartitionGuid: p.gptPartitionGuid,
+      gptDiskGuid: p.gptDiskGuid,
+      mbrDiskSignature: p.mbrDiskSignature
     })),
+    gptDiskGuid: info.partitions.find((p) => p.gptDiskGuid)?.gptDiskGuid,
+    mbrDiskSignature: info.partitions.find((p) => p.mbrDiskSignature)?.mbrDiskSignature,
     sourceDiskModel: info.header.sourceDiskModel ?? '',
     sourceDiskSerial: info.header.sourceDiskSerial ?? '',
     chain,
@@ -641,10 +658,18 @@ export class RestoreEngine implements RestoreCoordinator {
         return { partitionIndex: t.partitionIndex, offset: t.offset, size: t.size ?? partition.size };
       });
       const requested = config.tableScheme || 'auto';
+      const uniqueGuids: Record<number, string> = {};
+      for (const p of source.partitions) {
+        if (p.gptPartitionGuid) {
+          uniqueGuids[p.partitionIndex] = p.gptPartitionGuid;
+        }
+      }
       const tableOptions: RestoreTableOptions = {
         scheme: requested,
-        diskGuid: config.tableDiskGuid,
+        diskGuid: config.tableDiskGuid ?? source.gptDiskGuid,
+        diskSignature: source.mbrDiskSignature,
         typeGuids: tableTypeGuids,
+        uniqueGuids,
         mbrTypes,
         bootPartition: config.tableBootPartition
       };
@@ -672,14 +697,26 @@ export class RestoreEngine implements RestoreCoordinator {
       }
       if (config.writePartitionTable !== false) {
         const plan = buildFreshTablePlan();
-        writeTable = { scheme: plan.scheme, diskSize: plan.diskSize, entries: plan.entries, diskGuid: plan.diskGuid };
+        writeTable = {
+          scheme: plan.scheme,
+          diskSize: plan.diskSize,
+          entries: plan.entries,
+          diskGuid: plan.diskGuid,
+          ...(plan.diskSignature !== undefined ? { diskSignature: plan.diskSignature } : {})
+        };
       }
     } else if ((vhd != null || targetFile != null || blankTarget) && config.writePartitionTable !== false) {
       // A blank target starts without a partition table: without one the
       // restored volumes would be invisible in Explorer. Always lay it down
       // (nothing to destroy, so no acknowledgement gate is needed).
       const plan = buildFreshTablePlan();
-      writeTable = { scheme: plan.scheme, diskSize: plan.diskSize, entries: plan.entries, diskGuid: plan.diskGuid };
+      writeTable = {
+        scheme: plan.scheme,
+        diskSize: plan.diskSize,
+        entries: plan.entries,
+        diskGuid: plan.diskGuid,
+        ...(plan.diskSignature !== undefined ? { diskSignature: plan.diskSignature } : {})
+      };
       if (targetFile != null) {
         warnings.push(
           `A fresh ${plan.scheme.toUpperCase()} partition table will be written into ${targetFile}.`
@@ -697,6 +734,18 @@ export class RestoreEngine implements RestoreCoordinator {
         );
       }
     }
+    // A fresh table replaces the disk's identity. Windows UEFI BCD entries
+    // address the OS partition by the source GPT disk + partition GUID, and
+    // BIOS BCD by the MBR disk signature - old images (v2) and Macrium
+    // containers do not carry those, so the new table gets fresh identities.
+    if (writeTable && !source.gptDiskGuid && source.mbrDiskSignature === undefined) {
+      warnings.push(
+        'This image does not record the source disk/partition boot identity (GPT GUIDs or MBR disk ' +
+          'signature). The fresh partition table uses new identities, so a restored Windows install ' +
+          'may not boot until its boot files are refreshed (for example with bcdboot).'
+      );
+    }
+
     // A kept partition table is right for a partial restore (the disk's other
     // partitions must survive), but if it does not describe the restored
     // placements the restored volume is invisible - Windows showed the target

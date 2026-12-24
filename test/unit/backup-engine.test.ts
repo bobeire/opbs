@@ -224,6 +224,38 @@ describe('ImagingEngine', () => {
       expect(job.compressionThreads).toBeGreaterThan(0);
     });
 
+    it('carries source GPT disk/partition GUIDs into the backup job', async () => {
+      const enumerator = createFakeEnumerator();
+      const parts = await enumerator.getPartitions(0);
+      vi.mocked(enumerator.getPartitions).mockResolvedValueOnce([
+        {
+          ...parts[0],
+          guid: 'AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE',
+          diskGuid: '11111111-2222-3333-4444-555555555555'
+        },
+        {
+          ...parts[1],
+          guid: '99999999-8888-7777-6666-555555555555',
+          diskGuid: '11111111-2222-3333-4444-555555555555'
+        }
+      ]);
+      const job = await new ImagingEngine(enumerator).buildJob({
+        sourceDiskIndex: 0,
+        sourcePartitions: [0, 2],
+        destinationPath: dir,
+        compressionLevel: 0,
+        verificationEnabled: false
+      });
+      expect(job.partitions[0]).toMatchObject({
+        gptDiskGuid: '11111111-2222-3333-4444-555555555555',
+        gptPartitionGuid: 'AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE'
+      });
+      expect(job.partitions[1]).toMatchObject({
+        gptDiskGuid: '11111111-2222-3333-4444-555555555555',
+        gptPartitionGuid: '99999999-8888-7777-6666-555555555555'
+      });
+    });
+
     it('records the source disk identity for same-disk restore guards', async () => {
       const job = await engine.buildJob({
         sourceDiskIndex: 0,

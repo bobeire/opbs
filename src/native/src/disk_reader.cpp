@@ -9,6 +9,20 @@
 #include <stdexcept>
 #include <sstream>
 #include <cstring>
+#include <iomanip>
+
+// Format a Windows GUID as the standard hyphenated text form.
+static std::string GuidToString(const GUID& g) {
+    std::ostringstream ss;
+    ss << std::hex << std::uppercase << std::setfill('0')
+       << std::setw(8) << g.Data1 << '-'
+       << std::setw(4) << g.Data2 << '-'
+       << std::setw(4) << g.Data3 << '-';
+    for (int i = 0; i < 2; i++) ss << std::setw(2) << static_cast<unsigned>(g.Data4[i]);
+    ss << '-';
+    for (int i = 2; i < 8; i++) ss << std::setw(2) << static_cast<unsigned>(g.Data4[i]);
+    return ss.str();
+}
 
 // Format a Windows error code into a human-readable string.
 static std::string FormatWinError(DWORD code) {
@@ -416,6 +430,7 @@ std::vector<PartitionInfo> DiskReader::EnumeratePartitions(int diskIndex) {
 
             if (layout->PartitionStyle == PARTITION_STYLE_GPT) {
                 // GPT layout
+                const std::string diskGuid = GuidToString(layout->Gpt.DiskId);
                 for (DWORD i = 0; i < layout->PartitionCount && i < kMaxPartitions; i++) {
                     PARTITION_INFORMATION_EX* part = &layout->PartitionEntry[i];
                     // PartitionNumber is 1-based. A zero here would underflow
@@ -428,6 +443,10 @@ std::vector<PartitionInfo> DiskReader::EnumeratePartitions(int diskIndex) {
                     partition.offset = part->StartingOffset.QuadPart;
                     partition.size = part->PartitionLength.QuadPart;
                     partition.type = GptTypeToMbr(part->Gpt.PartitionType);
+                    // UEFI BCD entries name the disk and partition by these
+                    // GUIDs; backup captures them and restore reproduces them.
+                    partition.guid = GuidToString(part->Gpt.PartitionId);
+                    partition.diskGuid = diskGuid;
                     partitions.push_back(partition);
                 }
             } else if (layout->PartitionStyle == PARTITION_STYLE_MBR) {
@@ -444,6 +463,7 @@ std::vector<PartitionInfo> DiskReader::EnumeratePartitions(int diskIndex) {
                     partition.offset = part->StartingOffset.QuadPart;
                     partition.size = part->PartitionLength.QuadPart;
                     partition.type = part->Mbr.PartitionType;
+                    partition.mbrDiskSignature = layout->Mbr.Signature;
                     partitions.push_back(partition);
                 }
             }

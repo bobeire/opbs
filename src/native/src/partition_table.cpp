@@ -26,6 +26,10 @@ struct TableEntry {
     uint64_t offset;
     uint64_t size;
     uint8_t typeGuid[16];
+    /** Optional per-partition unique GUID (GPT). When absent a deterministic
+     *  unique GUID is derived from diskGuid + entry geometry. */
+    uint8_t uniqueGuid[16];
+    bool hasUniqueGuid = false;
     std::u16string name;
     bool bootable;
     uint8_t mbrType = 0x07;  // MBR partition type byte (NTFS/generic default)
@@ -248,11 +252,43 @@ void BuildGptHeader(uint8_t* hdr, uint64_t currentLba, uint64_t backupLba, uint6
     PutU32(hdr + 16, crc);
 }
 
-void WriteGptEntry(uint8_t* entry, const TableEntry& e, const uint8_t diskGuid[16], uint32_t index) {
+void DeriveUniqueGuid(const TableEntry& e, const uint8_t diskGuid[16], uint32_t index, uint8_t out[16]) {
+    auto mix = [](uint64_t h, const uint8_t* data, size_t n) {
+        for (size_t i = 0; i < n; i++) {
+            h ^= data[i];
+            h *= 1099511628211ULL;
+        }
+        return h;
+    };
+    static const uint8_t kTag[8] = {'O', 'P', 'B', 'S', 'G', 'P', 'T', 'P'};
+    uint64_t h1 = 1469598103934665603ULL;
+    uint64_t h2 = 0x9E3779B97F4A7C15ULL;
+    h1 = mix(h1, kTag, 8);
+    h2 = mix(h2, kTag, 8);
+    h1 = mix(h1, diskGuid, 16);
+    h2 = mix(h2, diskGuid, 16);
+    uint8_t scalar[20];
+    PutU64(scalar, e.offset);
+    PutU64(scalar + 8, e.size);
+    PutU32(scalar + 16, index);
+    h1 = mix(h1, scalar, 20);
+    h2 = mix(h2, scalar, 20);
+    h2 ^= h1;
+    h2 = mix(h2, kTag, 8);
+    std::memcpy(out, &h1, 8);
+    std::memcpy(out + 8, &h2, 8);
+    // UUID version 4 / RFC 4122 variant bits in GPT raw byte order.
+    out[7] = static_cast<uint8_t>((out[7] & 0x0F) | 0x40);
+    out[8] = static_cast<uint8_t>((out[8] & 0x3F) | 0x80);
+}
+
+void WriteGptEntry(uint8_t* entry, const TableEntry& e, const uint8_t uniqueGuid[16]) {
     std::memset(entry, 0, kGptEntrySize);
     std::memcpy(entry, e.typeGuid, 16);
-    std::memcpy(entry + 16, diskGuid, 16);
-    PutU32(entry + 28, index + 1);
+    // Bytes 16-31 are the UNIQUE partition GUID (not the disk GUID). Giving
+    // every entry the disk GUID makes the GPT invalid and breaks Windows
+    // UEFI BCD, which addresses its OS partition by this GUID.
+    std::memcpy(entry + 16, uniqueGuid, 16);
     uint64_t firstLba = e.offset / kLbaSize;
     uint64_t sizeLba = e.size / kLbaSize;
     PutU64(entry + 32, firstLba);
@@ -278,7 +314,13 @@ void BuildGpt(const std::vector<TableEntry>& entries, uint64_t lbaCount, uint8_t
 
     std::vector<uint8_t> entriesRegion(kSectorsGptEntries * kLbaSize, 0);
     for (size_t i = 0; i < entries.size(); i++) {
-        WriteGptEntry(entriesRegion.data() + i * kGptEntrySize, entries[i], diskGuid, static_cast<uint32_t>(i));
+        uint8_t derived[16];
+        const uint8_t* unique = entries[i].uniqueGuid;
+        if (!entries[i].hasUniqueGuid) {
+            DeriveUniqueGuid(entries[i], diskGuid, static_cast<uint32_t>(i), derived);
+            unique = derived;
+        }
+        WriteGptEntry(entriesRegion.data() + i * kGptEntrySize, entries[i], unique);
     }
     uint32_t entriesCrc = ComputeCrc(entriesRegion.data(), entriesRegion.size());
 
@@ -303,11 +345,15 @@ void BuildGpt(const std::vector<TableEntry>& entries, uint64_t lbaCount, uint8_t
     regions.emplace_back(backupHeaderLba * kLbaSize, std::move(backupHeader));
 }
 
-void BuildMbr(const std::vector<TableEntry>& entries, uint64_t lbaCount, std::vector<uint8_t>& sector) {
+void BuildMbr(const std::vector<TableEntry>& entries, uint64_t lbaCount, uint32_t diskSignature,
+              std::vector<uint8_t>& sector) {
     sector.assign(kLbaSize, 0);
     if (entries.size() > kMbrMaxPartitions) {
         throw std::runtime_error("MBR supports at most 4 partitions");
     }
+    // Disk signature at offset 440: the MBR counterpart of the GPT disk GUID,
+    // referenced by Windows BIOS BCD entries. Preserve the source signature.
+    PutU32(sector.data() + 440, diskSignature);
     for (size_t i = 0; i < entries.size(); i++) {
         const auto& e = entries[i];
         uint64_t startLba = e.offset / kLbaSize;
@@ -365,6 +411,13 @@ std::vector<TableEntry> ParseEntries(const Napi::Array& arr) {
         } else {
             e.typeGuid[0] = 0;  // zero GUID: caller should supply one for GPT
         }
+        if (obj.Has("uniqueGuid")) {
+            std::string guidText = obj.Get("uniqueGuid").As<Napi::String>().Utf8Value();
+            if (!ParseGuid(guidText, e.uniqueGuid)) {
+                throw std::runtime_error("Invalid partition unique GUID: " + guidText);
+            }
+            e.hasUniqueGuid = true;
+        }
         if (obj.Has("name")) {
             e.name = Utf8ToUtf16(obj.Get("name").As<Napi::String>().Utf8Value());
         }
@@ -406,6 +459,7 @@ Napi::Value BuildPartitionTable(const Napi::CallbackInfo& info) {
         std::vector<TableEntry> entries = ParseEntries(arr);
 
         uint8_t diskGuid[16] = {0};
+        uint32_t diskSignature = 0;
         if (info.Length() >= 4 && info[3].IsObject()) {
             Napi::Object opts = info[3].As<Napi::Object>();
             if (opts.Has("diskGuid")) {
@@ -413,6 +467,9 @@ Napi::Value BuildPartitionTable(const Napi::CallbackInfo& info) {
                 if (!ParseGuid(guidText, diskGuid)) {
                     throw std::runtime_error("Invalid disk GUID: " + guidText);
                 }
+            }
+            if (opts.Has("diskSignature") && opts.Get("diskSignature").IsNumber()) {
+                diskSignature = opts.Get("diskSignature").As<Napi::Number>().Uint32Value();
             }
         }
         if (diskGuid[0] == 0 && diskGuid[1] == 0 && diskGuid[2] == 0 && diskGuid[3] == 0 && diskGuid[4] == 0 &&
@@ -443,7 +500,7 @@ Napi::Value BuildPartitionTable(const Napi::CallbackInfo& info) {
             BuildGpt(entries, lbaCount, diskGuid, regions);
         } else if (scheme == "mbr") {
             std::vector<uint8_t> mbr;
-            BuildMbr(entries, lbaCount, mbr);
+            BuildMbr(entries, lbaCount, diskSignature, mbr);
             regions.emplace_back(0, std::move(mbr));
         } else {
             throw std::runtime_error("Unknown partition-table scheme: " + scheme);

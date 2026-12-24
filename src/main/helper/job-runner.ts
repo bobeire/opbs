@@ -639,7 +639,11 @@ export async function runBackupJob(
             size: part.size,
             offsetOnDisk: part.offset,
             firstBlockFileOffset: scan.partitionStartOffsets[i] ?? 0,
-            blockCount: blocks.filter((b) => b.partitionIndex === part.partitionIndex).length
+            blockCount: blocks.filter((b) => b.partitionIndex === part.partitionIndex).length,
+            ...(part.gptDiskGuid && part.gptPartitionGuid
+              ? { gptDiskGuid: part.gptDiskGuid, gptPartitionGuid: part.gptPartitionGuid }
+              : {}),
+            ...(part.mbrDiskSignature ? { mbrDiskSignature: part.mbrDiskSignature } : {})
           });
         }
         cursor = resumeCheckpoint.cursor;
@@ -1005,7 +1009,11 @@ export async function runBackupJob(
         size: part.size,
         offsetOnDisk: part.offset,
         firstBlockFileOffset,
-        blockCount: 0
+        blockCount: 0,
+        ...(part.gptDiskGuid && part.gptPartitionGuid
+          ? { gptDiskGuid: part.gptDiskGuid, gptPartitionGuid: part.gptPartitionGuid }
+          : {}),
+        ...(part.mbrDiskSignature ? { mbrDiskSignature: part.mbrDiskSignature } : {})
       };
       partitionEntries.push(entry);
 
@@ -2365,7 +2373,7 @@ export async function runRestoreJob(
         job.writeTable.scheme,
         lbaCount,
         job.writeTable.entries,
-        job.writeTable.diskGuid ? { diskGuid: job.writeTable.diskGuid } : undefined
+        partitionTableOptions(job.writeTable)
       );
       for (const region of table.regions) {
         if (isCancelled()) {
@@ -3140,7 +3148,7 @@ async function runMacriumRestoreJob(
         job.writeTable.scheme,
         lbaCount,
         job.writeTable.entries,
-        job.writeTable.diskGuid ? { diskGuid: job.writeTable.diskGuid } : undefined
+        partitionTableOptions(job.writeTable)
       );
       for (const region of table.regions) {
         if (isCancelled()) {
@@ -3577,7 +3585,7 @@ export async function runCloneJob(
         job.writeTable.scheme,
         lbaCount,
         job.writeTable.entries,
-        job.writeTable.diskGuid ? { diskGuid: job.writeTable.diskGuid } : undefined
+        partitionTableOptions(job.writeTable)
       );
       for (const region of table.regions) {
         if (isCancelled()) {
@@ -4079,6 +4087,17 @@ export async function dispatchHelperJob(
     return;
   }
   await runBackupJob(jobPath, resultPath, progressPath, cancelPath, nativeApi, pipeClient);
+}
+
+/** Native table-builder options: disk GUID (GPT) and signature (MBR). */
+function partitionTableOptions(table: { diskGuid?: string; diskSignature?: number }):
+  | { diskGuid?: string; diskSignature?: number }
+  | undefined {
+  if (!table.diskGuid && table.diskSignature === undefined) return undefined;
+  return {
+    ...(table.diskGuid ? { diskGuid: table.diskGuid } : {}),
+    ...(table.diskSignature !== undefined ? { diskSignature: table.diskSignature } : {})
+  };
 }
 
 function errorMessage(error: unknown): string {

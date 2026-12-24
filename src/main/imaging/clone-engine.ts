@@ -75,7 +75,9 @@ export class CloneEngine implements CloneCoordinator {
         offset: part.offset,
         label: part.label ?? `Partition ${part.partitionIndex}`,
         readSource: volumeDevicePath ? 'volume' : 'physical',
-        volumeDevicePath: volumeDevicePath ?? undefined
+        volumeDevicePath: volumeDevicePath ?? undefined,
+        ...(part.guid && part.diskGuid ? { gptPartitionGuid: part.guid, gptDiskGuid: part.diskGuid } : {}),
+        ...(part.mbrDiskSignature ? { mbrDiskSignature: part.mbrDiskSignature } : {})
       });
     }
 
@@ -207,10 +209,16 @@ export class CloneEngine implements CloneCoordinator {
         return { partitionIndex: t.partitionIndex, offset: t.offset, size: t.size ?? part.size };
       });
       const requested = config.tableScheme || 'auto';
+      const uniqueGuids: Record<number, string> = {};
+      for (const p of items) {
+        if (p.gptPartitionGuid) uniqueGuids[p.partitionIndex] = p.gptPartitionGuid;
+      }
       const tableOptions: RestoreTableOptions = {
         scheme: requested,
-        diskGuid: config.tableDiskGuid,
+        diskGuid: config.tableDiskGuid ?? items.find((p) => p.gptDiskGuid)?.gptDiskGuid,
+        diskSignature: items.find((p) => p.mbrDiskSignature)?.mbrDiskSignature,
         typeGuids: tableTypeGuids,
+        uniqueGuids,
         mbrTypes,
         bootPartition: config.tableBootPartition
       };
@@ -238,11 +246,23 @@ export class CloneEngine implements CloneCoordinator {
       }
       if (config.writePartitionTable !== false) {
         const plan = buildFreshTablePlan();
-        writeTable = { scheme: plan.scheme, diskSize: plan.diskSize, entries: plan.entries, diskGuid: plan.diskGuid };
+        writeTable = {
+          scheme: plan.scheme,
+          diskSize: plan.diskSize,
+          entries: plan.entries,
+          diskGuid: plan.diskGuid,
+          ...(plan.diskSignature !== undefined ? { diskSignature: plan.diskSignature } : {})
+        };
       }
     } else if (blankTarget && config.writePartitionTable !== false) {
       const plan = buildFreshTablePlan();
-      writeTable = { scheme: plan.scheme, diskSize: plan.diskSize, entries: plan.entries, diskGuid: plan.diskGuid };
+      writeTable = {
+        scheme: plan.scheme,
+        diskSize: plan.diskSize,
+        entries: plan.entries,
+        diskGuid: plan.diskGuid,
+        ...(plan.diskSignature !== undefined ? { diskSignature: plan.diskSignature } : {})
+      };
       warnings.push(
         `Target disk ${config.targetDiskIndex} has no partition table — a fresh ${plan.scheme.toUpperCase()} partition table will be written.`
       );

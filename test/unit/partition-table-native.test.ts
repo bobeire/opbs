@@ -8,8 +8,16 @@ interface PartitionTableNative {
   buildPartitionTable(
     scheme: 'gpt' | 'mbr',
     lbaCount: bigint | number,
-    entries: Array<{ offset: number; size: number; typeGuid?: string; name?: string; bootable?: boolean; mbrType?: number }>,
-    opts?: { diskGuid?: string }
+    entries: Array<{
+      offset: number;
+      size: number;
+      typeGuid?: string;
+      uniqueGuid?: string;
+      name?: string;
+      bootable?: boolean;
+      mbrType?: number;
+    }>,
+    opts?: { diskGuid?: string; diskSignature?: number }
   ): { firstUsableLBA: number; lastUsableLBA: number; regions: Array<{ offset: number; data: Buffer }> };
 }
 
@@ -117,6 +125,32 @@ describe.skipIf(!native)('native GPT partition table builder', () => {
       expect(e1.subarray(56, 128).toString('utf16le').split('\u0000')[0]).toBe('Data');
     });
 
+    it('writes each supplied unique partition GUID and distinct derived GUIDs', () => {
+      const fixed = 'AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE';
+      const supplied = native!.buildPartitionTable(
+        'gpt',
+        LBA_COUNT,
+        [{ ...entries[0], uniqueGuid: fixed }, entries[1]],
+        { diskGuid: DISK_GUID }
+      );
+      const suppliedEntries = supplied.regions[2].data;
+      expect(Buffer.from(suppliedEntries.subarray(16, 32))).toEqual(guidHex(fixed));
+      expect(Buffer.from(suppliedEntries.subarray(128 + 16, 128 + 32))).not.toEqual(guidHex(fixed));
+
+      // With no explicit unique GUIDs every partition gets its own GUID, never
+      // the disk GUID (the old bug copied diskGuid into every entry).
+      const derived = native!.buildPartitionTable('gpt', LBA_COUNT, entries, { diskGuid: DISK_GUID });
+      const region = derived.regions[2].data;
+      const u0 = Buffer.from(region.subarray(16, 32));
+      const u1 = Buffer.from(region.subarray(128 + 16, 128 + 32));
+      const disk = guidHex(DISK_GUID);
+      expect(u0).not.toEqual(u1);
+      expect(u0).not.toEqual(disk);
+      expect(u1).not.toEqual(disk);
+      expect(u0).not.toEqual(Buffer.alloc(16));
+      expect(u1).not.toEqual(Buffer.alloc(16));
+    });
+
     it('mirrors the entries and header at the end of the disk', () => {
       const table = native!.buildPartitionTable('gpt', LBA_COUNT, entries, { diskGuid: DISK_GUID });
       const backupEntries = table.regions[3].data;
@@ -194,6 +228,11 @@ describe('native MBR partition table builder', () => {
       const mbr = table.regions[0].data;
       expect(mbr[510]).toBe(0x55);
       expect(mbr[511]).toBe(0xaa);
+    });
+
+    it('writes the captured MBR disk signature at offset 440', () => {
+      const mbr = nativeMbr!.buildPartitionTable('mbr', LBA_COUNT, entries, { diskSignature: 0x12345678 }).regions[0].data;
+      expect(mbr.readUInt32LE(440)).toBe(0x12345678);
     });
 
     it('writes start/size LBAs and marks the bootable entry', () => {

@@ -111,6 +111,9 @@ export interface NativePartition {
   offset: number;
   size: number;
   type: number;
+  guid?: string;
+  diskGuid?: string;
+  mbrDiskSignature?: number;
 }
 
 export interface NativeDiskInfo {
@@ -245,6 +248,11 @@ export interface PartitionInfo {
   usedSpace?: number;
   isSystem?: boolean;
   isBoot?: boolean;
+  /** GPT unique partition GUID and disk GUID (Windows, when available). */
+  guid?: string;
+  diskGuid?: string;
+  /** MBR disk signature (Windows, when available). */
+  mbrDiskSignature?: number;
 }
 
 /**
