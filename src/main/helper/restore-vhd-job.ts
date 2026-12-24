@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import { logger } from '../utils/logger';
 import { readAndConsumeJob } from './job-file';
 import type { PipeClient } from '../utils/pipe-ipc';
-import { createVirtualDiskFile } from '../utils/virtual-disk';
+import { createVirtualDiskFile, virtualDiskHostProblem } from '../utils/virtual-disk';
 import type { RestoreJobConfig, RestoreVhdJob } from '../imaging/restore-engine';
 import type { RestoreJobResult } from '../imaging/imaging-job';
 import {
@@ -106,6 +106,11 @@ export async function runRestoreVhdJob(
       return;
     }
 
+    const hostProblem = virtualDiskHostProblem(vhd);
+    if (hostProblem) {
+      throw new Error(hostProblem);
+    }
+
     if (!fs.existsSync(vhd.path)) {
       reportPhase(
         progressPath,
@@ -154,7 +159,15 @@ export async function runRestoreVhdJob(
         await detachWithRetries(vhdPath);
         logger.info(`Detached virtual disk ${vhdPath}`);
       } catch (detachError) {
-        const warning = `The restore finished but ${vhdPath} could not be detached: ${errorMessage(detachError)}`;
+        let finished = false;
+        try {
+          finished = (JSON.parse(fs.readFileSync(resultPath, 'utf-8')) as { ok?: boolean }).ok === true;
+        } catch {
+          /* no result written: treat as not finished */
+        }
+        const warning =
+          `The restore ${finished ? 'finished' : 'did not finish'}, and ${vhdPath} could not be detached: ` +
+          errorMessage(detachError);
         logger.warn(warning);
         appendResultWarning(resultPath, warning);
       }

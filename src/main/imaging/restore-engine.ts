@@ -29,7 +29,7 @@ import { RestoreJob, RestoreJobProgress, RestoreJobResult, RestoreTarget, JobEnc
 import { buildRestoreTablePlan, RestoreTableOptions, RestoreTablePlan } from './partition-table';
 import { launchElevatedJob } from '../helper/launcher';
 import { logger } from '../utils/logger';
-import { VirtualDiskTarget, resolveVirtualDiskSize } from '../utils/virtual-disk';
+import { VirtualDiskTarget, resolveVirtualDiskSize, virtualDiskHostProblem } from '../utils/virtual-disk';
 import { JobPriority, normalizeJobPriority } from '../utils/process-priority';
 
 export { resolveImageChain };
@@ -528,6 +528,12 @@ export class RestoreEngine implements RestoreCoordinator {
       : targetDisk
         ? `target disk ${config.targetDiskIndex}`
         : `virtual disk ${vhd!.path}`;
+    if (vhd) {
+      const hostProblem = virtualDiskHostProblem(vhd, targetDiskSize);
+      if (hostProblem) {
+        throw new Error(hostProblem);
+      }
+    }
     for (const target of targets) {
       const partition = source.partitions.find((p) => p.partitionIndex === target.partitionIndex)!;
       const size = target.size ?? partition.size;

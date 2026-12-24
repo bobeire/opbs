@@ -1,4 +1,5 @@
 import * as fs from 'fs';
+import { detectFilesystemType } from './location';
 import { loadNative } from './native-loader';
 
 /**
@@ -53,6 +54,10 @@ export const VHD_MAX_BYTES = 2040 * 1024 ** 3;
 export const VHDX_MAX_BYTES = 64 * 1024 ** 4;
 /** Windows rejects VHD/VHDX files below roughly 3 MB. */
 export const VIRTUAL_DISK_MIN_BYTES = 3 * 1024 * 1024;
+/** FAT32's per-file ceiling is 4 GiB - 1 byte (field report 2026-12-24:
+ *  a dynamic VHDX on a FAT32 volume stopped growing at 4 GiB - 28 MiB, the
+ *  next 32 MiB allocation block would have crossed the limit). */
+export const FAT32_MAX_FILE_BYTES = 4 * 1024 ** 3 - 1;
 
 export const DEFAULT_DISCOVERY_TOLERANCE_BYTES = 4 * 1024 * 1024;
 
@@ -154,6 +159,53 @@ export function parsePhysicalDriveIndex(physicalPath: string): number | null {
   }
   const index = Number(match[1]);
   return Number.isInteger(index) && index >= 0 ? index : null;
+}
+
+/**
+ * A host-volume problem that makes a VHD/VHDX target impossible, or null.
+ *
+ * FAT32 is the one hard per-file cap Windows puts in the way of a virtual
+ * disk: no file on it can exceed 4 GiB, while a full-disk image's target
+ * virtual disk is normally far larger and grows as it is written. Catch it
+ * before creating or attaching anything - on FAT32 the VHDX device drops off
+ * the bus (ERROR_DEVICE_NOT_CONNECTED) once the next allocation block cannot
+ * be appended, which used to surface as an opaque mid-restore write failure.
+ */
+export function virtualDiskHostProblem(target: VirtualDiskTarget, virtualSize?: number): string | null {
+  let size = virtualSize;
+  if (typeof size !== 'number' || !Number.isFinite(size)) {
+    if (fs.existsSync(target.path)) {
+      try {
+        size = readVirtualDiskInfo(target.path).virtualSize;
+      } catch {
+        size = undefined;
+      }
+    }
+    if ((typeof size !== 'number' || !Number.isFinite(size)) && typeof target.virtualSize === 'number') {
+      size = roundToSector(Math.floor(target.virtualSize));
+    }
+  }
+  if (typeof size !== 'number' || !Number.isFinite(size) || size <= FAT32_MAX_FILE_BYTES) {
+    return null;
+  }
+  const fsType = (() => {
+    try {
+      return detectFilesystemType(target.path);
+    } catch {
+      return null;
+    }
+  })();
+  if ((fsType ?? '').toUpperCase() !== 'FAT32') {
+    return null;
+  }
+  const gib = (size / 1024 ** 3).toFixed(1);
+  return (
+    `Cannot restore into virtual disk ${target.path}: it is on a FAT32 volume, which cannot hold a file ` +
+    `over 4 GiB. This ${gib} GiB ${virtualDiskFormatFromPath(target.path).toUpperCase()} virtual disk needs ` +
+    `a host file that large (a dynamic disk grows as blocks are written), so the restore fails once the ` +
+    `file reaches 4 GiB. Choose a path on an NTFS, exFAT or ReFS volume with enough free space, or restore ` +
+    `directly to a disk.`
+  );
 }
 
 /** Resolve the effective capacity: an existing file's real virtual size

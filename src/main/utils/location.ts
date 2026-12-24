@@ -1,3 +1,5 @@
+import * as path from 'path';
+
 /**
  * Backup-location URI handling.
  *
@@ -59,18 +61,43 @@ export function detectFilesystemType(filePath: string): string | null {
     const match = filePath.match(/^([A-Za-z]):/);
     if (!match) return null;
     const drive = match[1];
-    // Try fsutil first (built-in, reliable in elevated contexts).
+    // Try fsutil first (built-in, reliable in elevated contexts). Use the
+    // absolute System32 path: a service/helper environment can lack System32
+    // on PATH (short-path installs and stripped WinPE images do).
     try {
+      const fsutilExe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'fsutil.exe');
       const out = execFileSync(
-        'fsutil',
+        fsutilExe,
         ['fsinfo', 'volumeinfo', `${drive}:`],
         { windowsHide: true, timeout: 10000, encoding: 'utf-8' }
       );
       // Look for "File System Name : NTFS" or "File System Name : FAT32"
       const m = out.match(/File System Name\s*:\s*(\S+)/i);
-      if (m) return m[1];
+      if (m) return m[1].toUpperCase();
     } catch {
       // fsutil failed; try wmic.
+    }
+    // FS type of the volume root, readable without elevation. fsutil's
+    // fsinfo can return Access Denied to a standard user, so PowerShell's
+    // DriveInfo (GetVolumeInformation) is the reliable fallback; wmic is
+    // last-resort for stripped images without PowerShell.
+    try {
+      const powershellExe = path.join(
+        process.env.SystemRoot || 'C:\\Windows',
+        'System32',
+        'WindowsPowerShell',
+        'v1.0',
+        'powershell.exe'
+      );
+      const out = execFileSync(
+        powershellExe,
+        ['-NoProfile', '-NonInteractive', '-Command', `[System.IO.DriveInfo]::new('${drive}:').DriveFormat`],
+        { windowsHide: true, timeout: 10000, encoding: 'utf-8' }
+      );
+      const name = out.trim().toUpperCase();
+      if (name) return name;
+    } catch {
+      // PowerShell failed; try wmic.
     }
     try {
       const out = execFileSync(
@@ -79,7 +106,7 @@ export function detectFilesystemType(filePath: string): string | null {
         { windowsHide: true, timeout: 10000, encoding: 'utf-8' }
       );
       const m = out.match(/FileSystem=(\S+)/);
-      if (m) return m[1];
+      if (m) return m[1].toUpperCase();
     } catch {
       // wmic failed.
     }

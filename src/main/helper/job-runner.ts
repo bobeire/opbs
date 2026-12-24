@@ -1878,6 +1878,15 @@ const TRANSIENT_WRITE_ERROR = /access is denied|being used by another process|th
  * region is still covered by a mounted/held volume or a BitLocker-locked one.
  */
 export function writeErrorHint(message: string): string {
+  if (/device is not connected|error 1167|0x48f/i.test(message)) {
+    return (
+      'Windows lost the target device during the write. If this is a physical disk it disconnected or was ' +
+      'reset (check the USB/disk cable, port, power and drive health). If this is an attached virtual disk ' +
+      '(VHD/VHDX), its host file became unavailable or could not grow: check free space on the volume holding ' +
+      'it and remember FAT32 cannot hold a file over 4 GiB. The target is partially written - fix the ' +
+      'connection/capacity and run the restore again.'
+    );
+  }
   if (!/access is denied/i.test(message)) return '';
   return (
     'This is not a permissions problem: the raw write was refused because the target region is ' +

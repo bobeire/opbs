@@ -22,6 +22,16 @@ describe('writeErrorHint', () => {
     expect(writeErrorHint('')).toBe('');
     expect(writeErrorHint('CRC mismatch in block 4')).toBe('');
   });
+
+  it('explains ERROR_DEVICE_NOT_CONNECTED for both physical and virtual targets', () => {
+    const hint = writeErrorHint(
+      'Write failed for Partition 3 block 3555 at 4596957184: WriteFile failed on \\\\.\\PhysicalDrive3 at offset 4596957184 (1048576 bytes): The device is not connected. (error 1167 / 0x48f)'
+    );
+    expect(hint).toMatch(/lost the target device/i);
+    expect(hint).toMatch(/VHD\/VHDX/);
+    expect(hint).toMatch(/FAT32 cannot hold a file over 4 GiB/);
+    expect(hint).toMatch(/partially written/i);
+  });
 });
 
 describe('lockFailureMessage', () => {

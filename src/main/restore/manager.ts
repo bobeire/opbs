@@ -11,7 +11,8 @@ import {
   readVirtualDiskInfo,
   roundToSector,
   validateVirtualSize,
-  virtualDiskFormatFromPath
+  virtualDiskFormatFromPath,
+  virtualDiskHostProblem
 } from '../utils/virtual-disk';
 import { logger } from '../utils/logger';
 
@@ -399,6 +400,18 @@ export class RestoreManager extends EventEmitter {
         throw new Error('Virtual disk target must be a .vhd or .vhdx file');
       }
       config.targetVirtualDisk = { ...vhd, path: vpath };
+      let existingSize = vhd.virtualSize;
+      if (fs.existsSync(vpath)) {
+        try {
+          existingSize = readVirtualDiskInfo(vpath).virtualSize;
+        } catch {
+          /* parse/attach errors surface later; keep the configured size */
+        }
+      }
+      const hostProblem = virtualDiskHostProblem(config.targetVirtualDisk, existingSize);
+      if (hostProblem) {
+        throw new Error(hostProblem);
+      }
       if (!fs.existsSync(vpath)) {
         if (typeof vhd.virtualSize !== 'number' || !Number.isFinite(vhd.virtualSize)) {
           throw new Error(`The virtual disk ${vpath} does not exist yet — set its size to create it`);
