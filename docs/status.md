@@ -1,6 +1,6 @@
 # OPBS status
 
-Last updated: 2026-12-08
+Last updated: 2026-12-24
 
 Use this file to resume work in a fresh session: it is the durable state, not
 the chat. Update it after each approved commit.
@@ -8,9 +8,9 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `f2ca33a` plus the 1.16.6 release commit
-- Version: `1.16.6` in `package.json`; preparing `v1.16.6` (latest release
-  `v1.16.5`)
+- HEAD: `f7ffa29` plus the 1.16.7 release commit
+- Version: `1.16.7` in `package.json`; preparing `v1.16.7` (latest release
+  `v1.16.6`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
@@ -144,12 +144,30 @@ the chat. Update it after each approved commit.
   parameter owns `/dev/console` - and the serial entry mirrors output to
   tty0. Boots with `quiet nouveau.modeset=0`; every mount in `opbs-rescue`
   is bounded by `timeout`. Released in v1.16.5.
+- v1.16.7 fixes (released): kept-table mismatch warning before writing
+  (`fc5bb98`, restored NTFS under an old exFAT table showed as RAW); rescue
+  scan skips `opbs-blk-*` mapper and retries NTFS with `ntfs3` (`cd315b0`);
+  `Save logs` prefers vfat/exfat/ntfs over ext4 so logs are readable from
+  Windows (`a6d18a5`); VHD/VHDX restoration (`b70410f`): refuse >4 GiB virtual
+  disks on FAT32 up front (dynamic VHDX stopped at 4 GiB - 28 MiB and the disk
+  dropped with error 1167), detach on discovery failure, recover stale
+  attachments, poll physical-path, retry transient attach errors, detach
+  not-ready on already detached disk counts as done, 1167 hint, non-elevated
+  filesystem-detection fallback; image v3 preserves boot identity (`f7ffa29`):
+  partition entries carry source GPT disk GUID + unique partition GUID (or MBR
+  signature), restore/clone preserve them and reject duplicates, native GPT
+  builder stops writing disk GUID/partition number into the unique GUID field,
+  old images get distinct derived GUIDs plus a BCD-refresh warning. Fixes
+  restored Windows 10 VHDX failing before the kernel (no BugCheck/minidump).
+- v1.16.6 rescue hardware validation (HP Z4 G4): UEFI Secure Boot on and off
+  (`secureboot=1/0`), BitLocker unlock + decrypted mount, encrypted restore
+  OK (20.1 GB), menu and Save logs worked.
 
 ## Verification (current)
 
-- `npm run verify` passes at `479716e` (typechecks, lint, build, i18n unit
-  tests, GUI click-through, key coverage).
-- Key coverage: renderer 1866/1866, main 72/72 — zero missing, zero unused.
+- `npm run verify` passes at `f7ffa29` (typechecks, lint, build, i18n unit
+  tests, GUI click-through, key coverage); CI verify + CI green at `f7ffa29`.
+- Key coverage: renderer 1873/1873, main 73/73 - zero missing, zero unused.
 - All six translation catalog tests assert full key coverage and
   `{placeholder}` parity against English.
 - Full unit suite: one environment-bound timeout in `preflight-health` (each
