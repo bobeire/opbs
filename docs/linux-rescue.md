@@ -32,8 +32,11 @@ secureboot=1`, staged restore verified), legacy BIOS (`firmware=bios`, restore
 verified) and the interactive menu. Next: real-hardware checks, and Phase 3
 convenience. The Linux ISO-to-USB writer is implemented (GUI Recovery Media
 page + `media create --iso <OPBS-Rescue-amd64.iso> --usb <device> --yes`,
-unit-tested in `test/unit/linux-media-write.test.ts`); Linux disk backup is the
-next work-list item in [docs/linux.md](linux.md#work-list).
+unit-tested in `test/unit/linux-media-write.test.ts`). Linux disk backup is
+also implemented (desktop Backup wizard live-capture option + rescue menu
+`[5] Back up this machine` / `opbs wizard --backup --destination <path>`):
+path-based writable destinations, explicit crash-consistent live capture with
+the inconsistent-capture flag, and unlocked BitLocker mapper reads.
 
 ## Goal
 
@@ -153,9 +156,12 @@ same POSIX native addon; no kernel driver is involved.
     machine check, `[4]` unlock a BitLocker volume (`cryptsetup bitlk` with
     the 48-digit recovery password; the plaintext volume is then mounted
     read-only under `/run/opbs-media/opbs-blk-*` so images on the drive become
-    visible), `[5]` interactive shell (returns to the menu on `exit`), `[6]`
-    save logs (rescue console log + `/root/.config/opbs/logs` +
-    `last-result.json`) to a writable drive, `[7]` reboot, `[8]` shut down.
+    visible), `[5]` back up this machine (choose an attached writable
+    filesystem, mount/remount it read-write, run `opbs wizard --backup
+    --destination <mount>`, then restore read-only/unmount), `[6]` interactive
+    shell (returns to the menu on `exit`), `[7]` save logs (rescue console log
+    + `/root/.config/opbs/logs` + `last-result.json`) to a writable drive,
+    `[8]` reboot, `[9]` shut down.
 - BitLocker runtime: `cryptsetup-bin` in the rootfs, `dm_mod` + `dm_crypt`
   loaded at boot via `/etc/modules-load.d/opbs-bitlocker.conf`.
 - Kernel command line: `quiet nouveau.modeset=0` keeps the console readable
@@ -208,9 +214,13 @@ same POSIX native addon; no kernel driver is involved.
       source ISO) and non-removable mount roots; removable-media mounts are
       unmounted first. Writes the ISO raw, flushes, and reads the range back
       to verify every byte.
-- [ ] Linux disk backup: disk/partition backup to `.opbs` from the desktop GUI
-      and the rescue console (path-based destination picker, explicit live
-      capture without VSS, unlocked BitLocker volume mapping).
+- [x] Linux disk backup: disk/partition backup to `.opbs` from the desktop GUI
+      and the rescue console (`[5] Back up this machine` /
+      `opbs wizard --backup --destination <path>`): Linux path-based writable
+      destination discovery, explicit live capture without VSS
+      (`--allow-inconsistent` required; warning + `FLAG_INCONSISTENT_CAPTURE`),
+      and unlocked BitLocker volume mapping (`/dev/mapper/opbs-blk-*`; locked
+      partitions refused before writing).
 
 ## Phases
 
@@ -302,10 +312,20 @@ with the CLI running on bundled Node inside a QEMU guest kernel.
   verification. The GUI runs the write through the pkexec helper
   (`media-write-job.ts`); the CLI requires root. Unit tests:
   `test/unit/linux-media-write.test.ts`.
-- [ ] Linux disk backup: back up Linux disks/partitions to `.opbs` from the
-  desktop GUI and the rescue console (path-based destinations, crash-consistent
-  live capture without VSS, unlocked BitLocker volume handling). Tracked in the
-  work list in [docs/linux.md](linux.md#work-list).
+- [x] Linux disk backup: back up Linux disks/partitions to `.opbs` from the
+  desktop GUI and the rescue console (path-based writable destinations,
+  crash-consistent live capture without VSS, unlocked BitLocker volume
+  handling). `utils/linux-backup.ts` lists writable block-backed mounts from
+  `/proc/mounts`; `ImagingEngine` (Linux platform path) requires
+  `allowInconsistentCapture`, maps unlocked BitLocker partitions to
+  `/dev/mapper/opbs-blk-*`, refuses locked ones, and carries `/dev/sdX` +
+  partition offsets; the helper's non-Windows snapshot path converts live
+  volume reads to physical disk reads, emits the no-snapshot warning and the
+  image header carries `FLAG_INCONSISTENT_CAPTURE`. `wizard --backup
+  --destination <path>` and the rescue `[5]` menu action drive it. Unit tests:
+  `test/unit/linux-backup.test.ts`, `backup-engine.test.ts` and
+  `job-runner.test.ts`; QEMU menu smoke backs up the source disk and verifies
+  the image on the host.
 - [ ] Optional data partition on the stick (exFAT), arm64 ISO, optional
   network/SSH.
 
@@ -314,7 +334,15 @@ with the CLI running on bundled Node inside a QEMU guest kernel.
 - Repo gate: `npm run verify`.
 - Unit: Linux `lsblk` snapshot blank-disk test; `bin/opbs` launcher test;
   Linux ISO-to-USB guard/parse/write-verify tests
-  (`test/unit/linux-media-write.test.ts`, also in the `linux-native` CI job).
+  (`test/unit/linux-media-write.test.ts`); Linux backup destination parser
+  (`test/unit/linux-backup.test.ts`); Linux `ImagingEngine` live-capture /
+  BitLocker mapping and helper snapshot/BitLocker routing tests
+  (`backup-engine.test.ts`, `job-runner.test.ts`, `restore-wizard.test.ts`).
+  The Linux CI job runs the media-write and backup parser tests.
+- CI Linux menu smoke now backs up a small partitioned source disk to an ext4
+  backup disk through `[5]`, dumps the `.opbs` image out with `debugfs`, checks
+  `FLAG_INCONSISTENT_CAPTURE` and verifies it with `verifyImage` on the host,
+  in addition to the restore wizard/check/shell/save-logs/shutdown steps.
 - CI Linux: `node bin/opbs` smoke tests in the `linux-native` job; QEMU boot
   and restore in `linux-rescue-payload` (Phase 0) and `linux-rescue-iso`
   (UEFI staged restore, UEFI Secure Boot staged restore with `secureboot=1`,

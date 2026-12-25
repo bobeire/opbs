@@ -4,6 +4,7 @@ import * as path from 'path';
 import { execFileSync } from 'child_process';
 import { DiskEnumerator } from '../utils/disk-enumerator';
 import { ImagingEngine } from '../imaging/backup-engine';
+import type { BackupJobConfig } from '../imaging/backup-engine';
 import { RestoreEngine } from '../imaging/restore-engine';
 import { CloneEngine } from '../imaging/clone-engine';
 import { summarizeImage } from '../imaging/restore-engine';
@@ -16,12 +17,12 @@ import { decryptSecret, isSecretEncrypted } from '../utils/secret-store';
 import { isJobPriority, type JobPriority } from '../utils/process-priority';
 import { dispatchHelperJob } from '../helper/job-runner';
 import { createStyle } from './console-style';
-import type { RecoveryMenuDeps, WizardDeps } from './restore-wizard';
+import type { BackupWizardDeps, RecoveryMenuDeps, WizardDeps } from './restore-wizard';
 import { launchElevatedJob } from '../helper/launcher';
 import type { PipeClient } from '../utils/pipe-ipc';
 import { winfspAvailable } from '../imaging/mount-manager';
 import { JobResult } from '../imaging/imaging-job';
-import type { RestoreJobProgress, RestoreJob, RestoreTarget } from '../imaging/imaging-job';
+import type { JobProgress, RestoreJobProgress, RestoreJob, RestoreTarget } from '../imaging/imaging-job';
 import { locateAdk, peArchForProcess } from '../utils/adk';
 import { createRecoveryMedia, resolveNodeExe, smokeMediaPayload } from '../utils/winpe-media';
 import { openAnyBrowse, listDirectory, extractPath, formatTimestamp, resolvePath, ExtractProblem } from '../imaging/fs/file-browse';
@@ -201,9 +202,12 @@ Commands:
                             from boot media in decrypted form without VSS (no USN); expect no
                             point-in-time guarantee.
   restore <config.json> [--elevated] [--threads N] [--priority normal|below-normal|idle] [--layout P:OFF[:SIZE],...] [--table-scheme gpt|mbr|auto] [--confirm-layout] [--no-write-table] [--acknowledge-same-disk] Run a restore job (config as JSON file; imagePath accepts .opbs, .mrimgx, and .mrimg).
-  wizard [--restore]                 Interactive recovery menu (restore wizard, read-only check,
-                                     shell, reboot/shutdown). --restore goes straight to the guided
-                                     restore wizard (used by the Linux rescue media). Scans drives and
+  wizard [--restore] [--backup] [--destination <path>]
+                                     Interactive recovery menu (restore wizard, backup wizard,
+                                     read-only check, shell, reboot/shutdown). --restore goes
+                                     straight to the guided restore wizard and --backup to the
+                                     guided backup wizard (used by the Linux rescue media);
+                                     --destination presets the backup target path. Scans drives and
                                      mounted media for .opbs/.mrimgx/.mrimg images, picks a target disk
                                      and partitions, preflights, asks for confirmation, then restores
                                      with live progress. Run as administrator/root for disk writes.
@@ -1138,6 +1142,38 @@ async function executeWizardRestore(
 }
 
 /**
+ * Run a validated backup job through the in-process helper dispatch (buildJob
+ * -> job.json -> dispatchHelperJob), used by the Linux/rescue wizard where the
+ * CLI already runs as root and has no Electron helper launcher.
+ */
+async function executeWizardBackup(
+  config: BackupJobConfig,
+  onProgress: (progress: JobProgress) => void
+): Promise<JobResult> {
+  const job = await imagingEngine.buildJob(config);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opbs-wizard-'));
+  const jobPath = path.join(dir, 'job.json');
+  const resultPath = path.join(dir, 'result.json');
+  const progressPath = path.join(dir, 'progress.json');
+  const cancelPath = path.join(dir, 'cancel');
+  fs.writeFileSync(jobPath, JSON.stringify(job));
+  const timer = setInterval(() => {
+    try {
+      onProgress(JSON.parse(fs.readFileSync(progressPath, 'utf-8')) as JobProgress);
+    } catch {
+      /* no progress file yet */
+    }
+  }, 400);
+  try {
+    await dispatchHelperJob(jobPath, resultPath, progressPath, cancelPath);
+    return JSON.parse(fs.readFileSync(resultPath, 'utf-8')) as JobResult;
+  } finally {
+    clearInterval(timer);
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/**
  * Interactive restore wizard (`wizard`). All heavy dependencies are wired
  * here so restore-wizard.ts stays a pure, unit-testable flow: it never
  * imports the restore engine, disk enumerator or readline itself beyond the
@@ -1193,6 +1229,8 @@ async function cmdWizard(ctx: CommandContext): Promise<number> {
     scanImages: () => scanDrivesForImages()
   };
   const restoreOnly = ctx.argv.includes('--restore');
+  const backupOnly = ctx.argv.includes('--backup');
+  const presetDestination = flagValue(ctx.argv, '--destination')?.trim() || undefined;
   const restoreWizardDeps: WizardDeps = {
     scanDrives: async () => scanDrivesForImages(),
     scanDir: async (dir) => {
@@ -1254,12 +1292,123 @@ async function cmdWizard(ctx: CommandContext): Promise<number> {
     renderPlan: (plan) => renderRestorePlan(plan),
     execute: (config, onProgress) => executeWizardRestore(config, onProgress)
   };
+  const backupWizardDeps: BackupWizardDeps = {
+    getDisks: async () =>
+      (await diskEnumerator.getDisks()).map((d) => ({
+        index: d.index,
+        size: d.size,
+        model: d.model ?? '',
+        serial: d.serial ?? ''
+      })),
+    getPartitions: async (diskIndex) =>
+      (await diskEnumerator.getPartitions(diskIndex)).map((p) => ({
+        partitionIndex: p.partitionIndex,
+        size: p.size,
+        fsType: p.fsType ?? '',
+        label: p.label ?? '',
+        driveLetter: p.driveLetter ?? undefined
+      })),
+    isWinPE: () => isWinPE(),
+    platform: process.platform,
+    ...(presetDestination ? { presetDestination } : {}),
+    getBitlockerStatus: async () => {
+      const result = await listBitlockerStatus({ refresh: true });
+      return {
+        ok: result.ok,
+        error: result.error,
+        volumes: result.volumes.map((v) => ({
+          letter: v.letter,
+          locked: v.locked,
+          volumeType: v.volumeType,
+          conversion: v.conversion,
+          hasRecoveryProtector: hasRecoveryProtector(v)
+        }))
+      };
+    },
+    unlockBitlocker: async (letter, recoveryPassword) => {
+      const result = await unlockVolume(letter, recoveryPassword);
+      return result.ok ? { ok: true } : { ok: false, error: result.error };
+    },
+    listDestinations: async () => {
+      if (process.platform === 'linux') {
+        const { listLinuxBackupDestinations } = await import('../utils/linux-backup');
+        const result = await listLinuxBackupDestinations();
+        return result.destinations.map((d) => ({
+          path: d.path,
+          label: d.label,
+          freeBytes: d.freeBytes
+        }));
+      }
+      // NOT listMediaDrives(): that shells out to PowerShell, which does
+      // not exist in WinPE - the recovery environment then saw "no
+      // destination volume" for a partition diskpart could see plainly.
+      const { listVolumesFs } = await import('../utils/media-drives');
+      return listVolumesFs()
+        .filter((v) => v.letter !== 'X') // the WinPE RAM drive
+        .map((v) => ({
+          path: `${v.letter}:\\`,
+          label: `${v.letter}: ${v.label || 'Local disk'}`,
+          freeBytes: v.freeBytes
+        }));
+    },
+    execute: async (config, onProgress) => {
+      const jobConfig: BackupJobConfig = {
+        sourceDiskIndex: config.sourceDiskIndex,
+        sourcePartitions: config.sourcePartitions,
+        destinationPath: config.destinationPath,
+        compressionLevel: config.compressionLevel,
+        verificationEnabled: config.verificationEnabled,
+        usedBlocksOnly: config.usedBlocksOnly,
+        readUnlockedVolumeNoVss: config.readUnlockedVolumeNoVss,
+        ...(config.allowInconsistentCapture ? { allowInconsistentCapture: true } : {})
+      };
+      if (process.platform === 'linux') {
+        const result = await executeWizardBackup(jobConfig, (progress) =>
+          onProgress({
+            phase: progress.phase,
+            percent: progress.percent,
+            bytesDone: progress.bytesDone,
+            totalBytes: progress.totalBytes,
+            speed: progress.speed,
+            currentPartition: progress.currentPartition
+          })
+        );
+        return {
+          ok: result.ok,
+          bytesWritten: result.bytesWritten,
+          error: result.error,
+          warnings: result.warnings
+        };
+      }
+      const result = await imagingEngine.runBackup(jobConfig, (progress) =>
+        onProgress({
+          phase: progress.phase,
+          percent: progress.percent,
+          bytesDone: progress.bytesDone,
+          totalBytes: progress.totalBytes,
+          speed: progress.speed,
+          currentPartition: progress.currentPartition
+        })
+      );
+      return {
+        ok: result.ok,
+        bytesWritten: result.bytesWritten,
+        error: result.error,
+        warnings: result.warnings
+      };
+    }
+  };
   try {
     // `wizard --restore`: the Linux rescue menu calls the guided wizard
     // directly (it provides its own menu); WinPE-style flows keep the
     // recovery menu below.
     if (restoreOnly) {
       return await runRestoreWizard(io, restoreWizardDeps, style);
+    }
+    // `wizard --backup`: the Linux rescue menu already mounted a writable
+    // destination and runs the guided backup wizard directly.
+    if (backupOnly) {
+      return await runBackupWizard(io, backupWizardDeps, style);
     }
     // The recovery media used to open the restore wizard directly, so a user
     // who wanted to SAVE a machine that would not boot had no path. Offer the
@@ -1307,83 +1456,7 @@ async function cmdWizard(ctx: CommandContext): Promise<number> {
       }
 
       if (choice === 'backup') {
-        await runBackupWizard(io, {
-          getDisks: async () =>
-            (await diskEnumerator.getDisks()).map((d) => ({
-              index: d.index,
-              size: d.size,
-              model: d.model ?? '',
-              serial: d.serial ?? ''
-            })),
-          getPartitions: async (diskIndex) =>
-            (await diskEnumerator.getPartitions(diskIndex)).map((p) => ({
-              partitionIndex: p.partitionIndex,
-              size: p.size,
-              fsType: p.fsType ?? '',
-              label: p.label ?? '',
-              driveLetter: p.driveLetter ?? undefined
-            })),
-          isWinPE: () => isWinPE(),
-          getBitlockerStatus: async () => {
-            const result = await listBitlockerStatus({ refresh: true });
-            return {
-              ok: result.ok,
-              error: result.error,
-              volumes: result.volumes.map((v) => ({
-                letter: v.letter,
-                locked: v.locked,
-                volumeType: v.volumeType,
-                conversion: v.conversion,
-                hasRecoveryProtector: hasRecoveryProtector(v)
-              }))
-            };
-          },
-          unlockBitlocker: async (letter, recoveryPassword) => {
-            const result = await unlockVolume(letter, recoveryPassword);
-            return result.ok ? { ok: true } : { ok: false, error: result.error };
-          },
-          listDestinations: async () => {
-            // NOT listMediaDrives(): that shells out to PowerShell, which does
-            // not exist in WinPE - the recovery environment then saw "no
-            // destination volume" for a partition diskpart could see plainly.
-            const { listVolumesFs } = await import('../utils/media-drives');
-            return listVolumesFs()
-              .filter((v) => v.letter !== 'X') // the WinPE RAM drive
-              .map((v) => ({
-                path: `${v.letter}:\\`,
-                label: `${v.letter}: ${v.label || 'Local disk'}`,
-                freeBytes: v.freeBytes
-              }));
-          },
-          execute: async (config, onProgress) => {
-            const result = await imagingEngine.runBackup(
-              {
-                sourceDiskIndex: config.sourceDiskIndex,
-                sourcePartitions: config.sourcePartitions,
-                destinationPath: config.destinationPath,
-                compressionLevel: config.compressionLevel,
-                verificationEnabled: config.verificationEnabled,
-                usedBlocksOnly: config.usedBlocksOnly,
-                readUnlockedVolumeNoVss: config.readUnlockedVolumeNoVss
-              },
-              (progress) =>
-                onProgress({
-                  phase: progress.phase,
-                  percent: progress.percent,
-                  bytesDone: progress.bytesDone,
-                  totalBytes: progress.totalBytes,
-                  speed: progress.speed,
-                  currentPartition: progress.currentPartition
-                })
-            );
-            return {
-              ok: result.ok,
-              bytesWritten: result.bytesWritten,
-              error: result.error,
-              warnings: result.warnings
-            };
-          }
-        }, style);
+        await runBackupWizard(io, backupWizardDeps, style);
         continue;
       }
 

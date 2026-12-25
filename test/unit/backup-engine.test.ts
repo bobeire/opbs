@@ -388,6 +388,118 @@ describe('ImagingEngine', () => {
       });
     });
 
+    it('Linux requires explicit live capture and carries device paths for live partitions', async () => {
+      const linuxEnumerator = (): DiskEnumerator =>
+        ({
+          getDisks: vi.fn(async () => [
+            { index: 0, size: 1_000_000_000, model: 'Linux Disk', serial: 'LNX', devicePath: '/dev/sda' }
+          ]),
+          getPartitions: vi.fn(async () => [
+            {
+              diskIndex: 0,
+              partitionIndex: 0,
+              offset: 1048576,
+              size: 104857600,
+              type: 0,
+              label: 'EFI',
+              fsType: 'vfat',
+              driveLetter: null,
+              devicePath: '/dev/sda1'
+            },
+            {
+              diskIndex: 0,
+              partitionIndex: 1,
+              offset: 105906176,
+              size: 209715200,
+              type: 0,
+              label: 'root',
+              fsType: 'ext4',
+              driveLetter: null,
+              devicePath: '/dev/sda2'
+            }
+          ]),
+          getPhysicalDrivePath: vi.fn(() => '/dev/sda'),
+          getVolumePath: vi.fn(async (_diskIndex: number, offset: number) =>
+            offset === 1048576 ? '/dev/sda1' : '/dev/sda2'
+          )
+        }) as unknown as DiskEnumerator;
+      const base = {
+        sourceDiskIndex: 0,
+        sourcePartitions: [0, 1],
+        destinationPath: dir,
+        compressionLevel: 0,
+        verificationEnabled: false
+      };
+      await expect(new ImagingEngine(linuxEnumerator(), 'linux').buildJob(base)).rejects.toThrow(
+        /no VSS snapshot provider[\s\S]*allow-inconsistent/i
+      );
+      const job = await new ImagingEngine(linuxEnumerator(), 'linux').buildJob({
+        ...base,
+        allowInconsistentCapture: true
+      });
+      expect(job.allowInconsistentCapture).toBe(true);
+      expect(job.sourceDisk).toEqual({ model: 'Linux Disk', serial: 'LNX' });
+      expect(job.partitions[0]).toMatchObject({
+        partitionIndex: 0,
+        readSource: 'volume',
+        volumeDevicePath: '/dev/sda1',
+        diskDevicePath: '/dev/sda',
+        offset: 1048576
+      });
+      expect(job.partitions[0]).not.toHaveProperty('skipSnapshot');
+      expect(job.partitions[1]).toMatchObject({
+        partitionIndex: 1,
+        readSource: 'volume',
+        volumeDevicePath: '/dev/sda2',
+        diskDevicePath: '/dev/sda',
+        offset: 105906176
+      });
+    });
+
+    it('Linux maps an unlocked BitLocker partition and refuses a locked one before writing', async () => {
+      const make = (volumePath: string | null): DiskEnumerator =>
+        ({
+          getDisks: vi.fn(async () => [
+            { index: 0, size: 1_000_000_000, model: 'Linux Disk', serial: 'LNX', devicePath: '/dev/sda' }
+          ]),
+          getPartitions: vi.fn(async () => [
+            {
+              diskIndex: 0,
+              partitionIndex: 0,
+              offset: 1048576,
+              size: 104857600,
+              type: 0,
+              label: 'Windows',
+              fsType: 'BitLocker',
+              driveLetter: null,
+              devicePath: '/dev/sda2'
+            }
+          ]),
+          getPhysicalDrivePath: vi.fn(() => '/dev/sda'),
+          getVolumePath: vi.fn(async () => volumePath)
+        }) as unknown as DiskEnumerator;
+      const config = {
+        sourceDiskIndex: 0,
+        sourcePartitions: [0],
+        destinationPath: dir,
+        compressionLevel: 0,
+        verificationEnabled: false,
+        allowInconsistentCapture: true
+      };
+      await expect(new ImagingEngine(make(null), 'linux').buildJob(config)).rejects.toThrow(
+        /encrypted sectors[\s\S]*opbs bitlocker unlock/i
+      );
+      const job = await new ImagingEngine(make('/dev/mapper/opbs-blk-sda2'), 'linux').buildJob(config);
+      expect(job.partitions[0]).toMatchObject({
+        partitionIndex: 0,
+        label: 'Windows',
+        readSource: 'volume',
+        volumeDevicePath: '/dev/mapper/opbs-blk-sda2',
+        diskDevicePath: '/dev/sda',
+        skipSnapshot: true
+      });
+    });
+
     it('seeds per-partition USN cursors when the base image has no sidecar', async () => {
       const base = path.join(dir, 'base.opbs');
       writeBaseImage(base, 2);

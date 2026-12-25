@@ -10,11 +10,11 @@
 #                                          guest must report secureboot=1.
 #   qemu-iso-smoke.sh --bios <iso>         Same restore test booted via legacy
 #                                          BIOS (isolinux/SeaBIOS).
-#   qemu-iso-smoke.sh --menu <iso>         Phase 2: drive the interactive console
+#   qemu-iso-smoke.sh --menu <iso>         Phase 2+3: drive the interactive console
 #                                          menu over the serial line (restore
-#                                          wizard, check, BitLocker scan, shell,
-#                                          save logs, shut down) and verify
-#                                          rescue.log on the media disk.
+#                                          wizard, check, BitLocker scan, live
+#                                          backup, shell, save logs, shut down)
+#                                          and verify the image + saved logs.
 #
 # Host requirements (Ubuntu/Debian package names):
 #   qemu-system-x86 ovmf e2fsprogs util-linux python3
@@ -121,6 +121,21 @@ mkfs.ext4 -q -F -L OPBSMEDIA -d "$STAGING" "$STAGE_DISK"
 TARGET="$WORK/target.img"
 truncate -s 134217728 "$TARGET"
 
+# Menu test also backs up a small partitioned source disk (/dev/vdd) to a
+# writable ext4 backup disk (/dev/vdc, label OPBSBACKUP).
+BACKUP_DISK=""
+BACKUP_SOURCE=""
+if [ "$MODE" = "menu" ]; then
+  command -v sfdisk >/dev/null 2>&1 || fail "sfdisk not found (install util-linux)"
+  BACKUP_DISK="$WORK/backup-disk.img"
+  truncate -s 100663296 "$BACKUP_DISK"
+  mkfs.ext4 -q -F -L OPBSBACKUP "$BACKUP_DISK"
+  BACKUP_SOURCE="$WORK/backup-source.img"
+  truncate -s 83886080 "$BACKUP_SOURCE"
+  printf 'label: dos\nstart=2048, size=131072, type=83\n' | sfdisk -q "$BACKUP_SOURCE" >/dev/null
+  printf 'OPBS-RESCUE-BACKUP-SOURCE-MARKER' | dd of="$BACKUP_SOURCE" bs=1 seek=1048576 conv=notrunc status=none
+fi
+
 # --- 2. Firmware + QEMU ------------------------------------------------------
 QEMU="${OPBS_SMOKE_QEMU:-qemu-system-x86_64}"
 command -v "$QEMU" >/dev/null 2>&1 || fail "$QEMU not found (install qemu-system-x86)"
@@ -223,6 +238,12 @@ QEMU_ARGS=(
   -drive "file=$TARGET,format=raw,if=virtio"
   -drive "file=$STAGE_DISK,format=raw,if=virtio"
 )
+if [ -n "$BACKUP_DISK" ]; then
+  QEMU_ARGS+=(
+    -drive "file=$BACKUP_DISK,format=raw,if=virtio"
+    -drive "file=$BACKUP_SOURCE,format=raw,if=virtio"
+  )
+fi
 
 if [ "$MODE" = "menu" ]; then
   command -v python3 >/dev/null 2>&1 || fail "python3 not found (needed for the menu driver)"
@@ -254,7 +275,39 @@ if [ "$MODE" = "menu" ]; then
     fail "saved rescue.log missing or empty on the media disk"
   fi
   log "verifying wizard-restored target: $(node "$SCRIPT_DIR/verify-target.js" "$TARGET" "$FIXTURE")"
-  log "PASS: interactive rescue menu (wizard restore, check, shell, save logs, shut down) works on the serial console; logs saved at /OPBS-logs/$LOGDIR"
+  # The backup step wrote a live crash-consistent .opbs image to /dev/vdc.
+  # Dump it out of the ext4 backup disk with debugfs and verify it on the host.
+  IMG_NAME="$(debugfs -R "ls -p /" "$BACKUP_DISK" 2>/dev/null | awk '
+    { line = $0; sub(/^\//, "", line); n = split(line, f, "/");
+      if (n >= 5 && f[5] ~ /\.opbs$/) { print f[5]; exit } }')"
+  if [ -z "$IMG_NAME" ]; then
+    echo "debugfs ls -p / on backup disk:" >&2
+    debugfs -R "ls -p /" "$BACKUP_DISK" 2>&1 >&2 || true
+    fail "no .opbs image found on the backup disk after the rescue backup"
+  fi
+  BACKED_IMAGE="$WORK/backed-up.opbs"
+  debugfs -R "dump /$IMG_NAME $BACKED_IMAGE" "$BACKUP_DISK" >/dev/null 2>"$WORK/debugfs-dump.err" || true
+  if [ ! -s "$BACKED_IMAGE" ]; then
+    cat "$WORK/debugfs-dump.err" >&2 || true
+    fail "could not dump $IMG_NAME from the backup disk"
+  fi
+  REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+  node -e '
+    const m = require(process.argv[1]);
+    const p = process.argv[2];
+    const info = m.readImageInfo(p);
+    if ((info.header.flags & m.FLAG_INCONSISTENT_CAPTURE) === 0) {
+      console.error("backup image is missing the inconsistent-capture flag");
+      process.exit(1);
+    }
+    m.verifyImage(p).then((r) => {
+      if (!r.ok) { console.error(r.error || "verify failed"); process.exit(1); }
+      console.log(`verified blocks=${r.blocksVerified} inconsistent-flag=yes`);
+    }).catch((e) => { console.error(e); process.exit(1); });
+  ' "$REPO_ROOT/dist/imaging/image-format.js" "$BACKED_IMAGE" > "$WORK/backup-verify.log" 2>&1 ||
+    { cat "$WORK/backup-verify.log" >&2 || true; fail "rescue backup image failed host verification"; }
+  log "backup image verified: $(cat "$WORK/backup-verify.log")"
+  log "PASS: interactive rescue menu (wizard restore, check, backup, shell, save logs, shut down) works on the serial console; logs saved at /OPBS-logs/$LOGDIR; backup $IMG_NAME verified"
   exit 0
 fi
 

@@ -638,6 +638,8 @@ export interface BackupWizardJob {
   usedBlocksOnly: boolean;
   /** WinPE recovery capture: unlocked volume devices, no VSS, no USN. */
   readUnlockedVolumeNoVss: boolean;
+  /** Linux live capture: no snapshot provider; image is marked inconsistent. */
+  allowInconsistentCapture?: boolean;
 }
 
 export interface BackupWizardDeps {
@@ -645,6 +647,10 @@ export interface BackupWizardDeps {
   getPartitions(diskIndex: number): Promise<WizardPartition[]>;
   /** True on the bootable recovery media (X: / MiniNT), where VSS is absent. */
   isWinPE?(): boolean;
+  /** Host platform override (tests / Linux rescue console). */
+  platform?: NodeJS.Platform;
+  /** Skip the destination picker (Linux rescue already mounted the target). */
+  presetDestination?: string;
   /** Read-only BitLocker preflight (manage-bde -status in WinPE). */
   getBitlockerStatus?(): Promise<WizardBitlockerStatus>;
   /** Unlock one volume with a 48-digit recovery password. Never logs it. */
@@ -972,8 +978,18 @@ export async function runBackupWizard(
 
     // WinPE cannot create VSS snapshots. On boot media, read unlocked volume
     // devices instead; a raw disk read there would copy BitLocker ciphertext.
-    const readUnlockedVolumeNoVss = deps.isWinPE?.() === true;
-    if (readUnlockedVolumeNoVss) {
+    // Linux never has a snapshot provider at all: capture live,
+    // crash-consistently, and mark the image inconsistent.
+    const linuxLive = deps.platform === 'linux';
+    const readUnlockedVolumeNoVss = !linuxLive && deps.isWinPE?.() === true;
+    if (linuxLive) {
+      io.print();
+      io.print(
+        `  ${style.amber('Linux live capture')}: this platform has no VSS snapshot provider. ` +
+          'Selected partitions are read live (crash-consistent, no guaranteed point in time) and the image is ' +
+          'marked inconsistent in its header.'
+      );
+    } else if (readUnlockedVolumeNoVss) {
       io.print();
       io.print(
         `  ${style.amber('Recovery media mode')}: unlocked volumes will be read in decrypted form ` +
@@ -1054,23 +1070,29 @@ export async function runBackupWizard(
     // [2/3] where to write it ------------------------------------------------
     io.print();
     io.print('[2/3] Where to write the image');
-    const destinations = await deps.listDestinations();
-    if (destinations.length === 0) {
-      io.print('  No destination volume found (plug in a USB drive or another disk).');
-      return 1;
-    }
-    io.print('  Destinations:');
-    destinations.forEach((d, i) => {
-      io.print(`    ${i}) ${d.label}  ${fmtBytes(d.freeBytes)} free`);
-    });
     let destination: BackupWizardDestination | undefined;
-    for (;;) {
-      io.print();
-      const raw = (await io.ask('Destination > ')).trim();
-      if (raw.toLowerCase() === 'q') throw new AbortWizard();
-      destination = destinations[Number(raw)];
-      if (destination && Number.isInteger(Number(raw))) break;
-      io.print(`  Enter a number from 0 to ${destinations.length - 1}.`);
+    const preset = deps.presetDestination?.trim();
+    if (preset) {
+      destination = { path: preset, label: preset, freeBytes: 0 };
+      io.print(`  Destination: ${preset}`);
+    } else {
+      const destinations = await deps.listDestinations();
+      if (destinations.length === 0) {
+        io.print('  No destination volume found (plug in a USB drive or another disk).');
+        return 1;
+      }
+      io.print('  Destinations:');
+      destinations.forEach((d, i) => {
+        io.print(`    ${i}) ${d.label}  ${fmtBytes(d.freeBytes)} free`);
+      });
+      for (;;) {
+        io.print();
+        const raw = (await io.ask('Destination > ')).trim();
+        if (raw.toLowerCase() === 'q') throw new AbortWizard();
+        destination = destinations[Number(raw)];
+        if (destination && Number.isInteger(Number(raw))) break;
+        io.print(`  Enter a number from 0 to ${destinations.length - 1}.`);
+      }
     }
 
     // [3/3] options ----------------------------------------------------------
@@ -1099,7 +1121,13 @@ export async function runBackupWizard(
     io.print(`  Target : ${destination.label} (${fmtBytes(destination.freeBytes)} free)`);
     io.print(`  Verify : ${verificationEnabled ? 'yes' : 'no'}   Used blocks only: ${usedBlocksOnly ? 'yes' : 'no'}`);
     io.print(
-      `  Capture: ${readUnlockedVolumeNoVss ? 'unlocked volume devices, no VSS (no point in time)' : 'standard VSS snapshot path'}`
+      `  Capture: ${
+        readUnlockedVolumeNoVss
+          ? 'unlocked volume devices, no VSS (no point in time)'
+          : linuxLive
+            ? 'live, crash-consistent (no VSS; no guaranteed point in time)'
+            : 'standard VSS snapshot path'
+      }`
     );
     io.print();
     io.print(`  ${style.amber('Type BACKUP to start, anything else to cancel.')}`);
@@ -1119,7 +1147,8 @@ export async function runBackupWizard(
         compressionLevel,
         verificationEnabled,
         usedBlocksOnly,
-        readUnlockedVolumeNoVss
+        readUnlockedVolumeNoVss,
+        ...(linuxLive ? { allowInconsistentCapture: true } : {})
       },
       (p) => {
         const pct = Number.isFinite(p.percent) ? p.percent.toFixed(0) : '0';

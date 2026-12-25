@@ -574,6 +574,12 @@ export const it: PartialMessageCatalog = {
   'backup.options.verify': 'Verifica il backup al termine',
   'backup.options.usedData': 'Copia solo i dati usati (salta lo spazio libero)',
   'backup.options.usedDataHint': 'Legge la mappa di allocazione del filesystem (NTFS, FAT32, exFAT) così lo spazio libero viene saltato del tutto — un disco da 256 GB quasi vuoto viene copiato come pochi GB invece dell’intero disco.',
+  'backup.linux.warningTitle': 'Acquisizione live su Linux',
+  'backup.linux.warningBody':
+    'Linux non dispone di un provider di snapshot VSS. Un backup del disco legge le partizioni selezionate mentre il sistema è in esecuzione, quindi l’immagine è coerente in caso di crash (senza un punto nel tempo garantito) e viene contrassegnata come incoerente nell’intestazione. Attiva l’opzione seguente per accettarlo.',
+  'backup.linux.liveOption': 'Acquisisci live senza snapshot (obbligatorio su Linux)',
+  'backup.linux.liveHint':
+    'Legge le partizioni selezionate live mentre il sistema continua a scrivervi. L’immagine viene contrassegnata come incoerente e potrebbe essere ripristinata come filesystem che richiede una riparazione.',
   'backup.options.liveFallback': 'Copia senza snapshot quando Windows non riesce a congelare un volume',
   'backup.options.liveFallbackHint': 'Normalmente OPBS si ferma quando Windows non riesce a creare una copia shadow, perché l’immagine non avrebbe un unico punto nel tempo e potrebbe essere ripristinata come un filesystem che sembra corrotto anche se ogni blocco si verifica. Attivalo solo per una chiavetta USB o un volume che un VSS sano rifiuta di fotografare (ad esempio un dispositivo flash che restituisce 0x8004230c). I volumi interessati vengono acquisiti in tempo reale, con un avviso che li nomina; il resto viene congelato normalmente.',
   'backup.options.usn': 'Journal USN (leggi solo i blocchi modificati per i backup incrementali)',

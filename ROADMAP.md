@@ -1229,9 +1229,10 @@ to date has shipped; **Investigate** items need spike work first.
     <OPBS-Rescue-amd64.iso> --usb <device> --yes`; shared guard (whole
     USB/removable disk only, protected paths/system mounts/swap/read-only/size),
     auto-unmount, raw write and read-back verification.
-  - [ ] **Linux disk backup**: back up Linux disks/partitions to `.opbs` from
-    the desktop GUI and the rescue console (path-based destination picker,
-    crash-consistent live capture without VSS, unlocked BitLocker volumes).
+  - [x] **Linux disk backup**: back up Linux disks/partitions to `.opbs` from
+    the desktop GUI and the rescue console (path-based writable destinations,
+    explicit crash-consistent live capture without VSS, unlocked BitLocker
+    volumes).
   - [ ] **Phase 3 - convenience remaining**: optional data partition on the
     stick (exFAT), arm64 ISO, optional network/SSH.
 - **Status (2026-12-24)**: Phases 0, 1 and 2 shipped and CI-green

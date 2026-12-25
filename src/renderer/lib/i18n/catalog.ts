@@ -682,6 +682,12 @@ export const en = {
   'backup.options.usedData': 'Only back up used data (skip free space)',
   'backup.options.usedDataHint':
     'Reads the filesystem allocation map (NTFS, FAT32, exFAT) so free space is skipped entirely — a mostly-empty 256 GB drive backs up as a few GB instead of the whole disk.',
+  'backup.linux.warningTitle': 'Linux live capture',
+  'backup.linux.warningBody':
+    'Linux has no VSS snapshot provider. A disk backup reads the selected partitions while the system is running, so the image is crash-consistent (no guaranteed point in time) and is marked inconsistent in its header. Enable the option below to accept this.',
+  'backup.linux.liveOption': 'Capture live without a snapshot (required on Linux)',
+  'backup.linux.liveHint':
+    'Reads the selected partitions live while the system keeps writing to them. The image is marked inconsistent and may restore as a filesystem that needs repair.',
   'backup.options.liveFallback':
     'Back up without a snapshot when Windows cannot freeze a volume',
   'backup.options.liveFallbackHint':

@@ -173,6 +173,8 @@ function parseUsnPct(raw: string): number | undefined {
 
 function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeProgress, backupRunning, onViewImage }: BackupWizardProps) {
   const { t } = useI18n();
+  const isLinux = window.electronAPI.platform === 'linux';
+  const pathSep = window.electronAPI.platform === 'win32' ? '\\' : '/';
   const [currentStep, setCurrentStep] = useState<WizardStep>(
     backupRunning && activeProgress ? 'progress' : 'select_source'
   );
@@ -244,7 +246,10 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
 
   useEffect(() => {
     loadDisks();
-    void checkBitlocker('silent');
+    // BitLocker status/actions in the wizard are the Windows drive-letter
+    // flows; Linux handles unlocked /dev/mapper/opbs-blk-* volumes in the
+    // backup engine and refuses locked ones with a cryptsetup unlock hint.
+    if (!isLinux) void checkBitlocker('silent');
     window.electronAPI
       .getSettings()
       .then((s: {
@@ -398,7 +403,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
         setRepoError(res.error ?? t('backup.destination.repoInvalid'));
         return;
       }
-      const imagesPath = `${picked.replace(/[\\/]+$/, '')}\\images`;
+      const imagesPath = `${picked.replace(/[\\/]+$/, '')}${pathSep}images`;
       setPrevDestination(destinationPath);
       setRepoDir(picked);
       setRepoLockDays(res.header?.defaultLockDays ?? 30);
@@ -640,8 +645,8 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
       ...(captureLive ? { allowInconsistentCapture: true } : {}),
       ...(vssConsistency === 'crash' ? { vssConsistency } : {}),
 
-      useUsnJournal,
-      ...(useUsnJournal && parseUsnPct(usnThresholdPct) !== undefined
+      useUsnJournal: !isLinux && useUsnJournal,
+      ...(!isLinux && useUsnJournal && parseUsnPct(usnThresholdPct) !== undefined
         ? { usnFullScanThreshold: parseUsnPct(usnThresholdPct) }
         : {}),
       ...(passphrase.trim() ? { passphrase: passphrase.trim() } : {}),
@@ -822,27 +827,29 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
               </>
             )}
 
-            <div className="setting-item vhd-source-row">
-              <span>{t('backup.source.virtualDisk')}</span>
-              {sourceVhdPath ? (
-                <>
-                  <span className="field-hint vhd-source-path" title={sourceVhdPath}>
-                    {sourceVhdPath}
-                  </span>
+            {!isLinux && (
+              <div className="setting-item vhd-source-row">
+                <span>{t('backup.source.virtualDisk')}</span>
+                {sourceVhdPath ? (
+                  <>
+                    <span className="field-hint vhd-source-path" title={sourceVhdPath}>
+                      {sourceVhdPath}
+                    </span>
+                    <button className="btn-secondary btn-small" onClick={() => void pickSourceVhd()}>
+                      {t('backup.source.change')}
+                    </button>
+                    <button className="btn-secondary btn-small" onClick={() => setSourceVhdPath(null)}>
+                      {t('backup.source.useDiskInstead')}
+                    </button>
+                  </>
+                ) : (
                   <button className="btn-secondary btn-small" onClick={() => void pickSourceVhd()}>
-                    {t('backup.source.change')}
+                    {t('backup.source.pickVhd')}
                   </button>
-                  <button className="btn-secondary btn-small" onClick={() => setSourceVhdPath(null)}>
-                    {t('backup.source.useDiskInstead')}
-                  </button>
-                </>
-              ) : (
-                <button className="btn-secondary btn-small" onClick={() => void pickSourceVhd()}>
-                  {t('backup.source.pickVhd')}
-                </button>
-              )}
-            </div>
-            {sourceVhdPath && (
+                )}
+              </div>
+            )}
+            {!isLinux && sourceVhdPath && (
               <p className="field-hint">
                 {t('backup.source.vhdHint')}
               </p>
@@ -998,17 +1005,19 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                     {t('backup.action.browse')}
                   </button>
                 </div>
-                <div className="net-browse-row">
-                  <button
-                    className="btn-secondary btn-small"
-                    onClick={() => setNetworkOpen((v) => !v)}
-                  >
-                    {networkOpen
-                      ? t('backup.destination.hideNetwork')
-                      : t('backup.destination.browseNetwork')}
-                  </button>
-                </div>
-                {networkOpen && (
+                {!isLinux && (
+                  <div className="net-browse-row">
+                    <button
+                      className="btn-secondary btn-small"
+                      onClick={() => setNetworkOpen((v) => !v)}
+                    >
+                      {networkOpen
+                        ? t('backup.destination.hideNetwork')
+                        : t('backup.destination.browseNetwork')}
+                    </button>
+                  </div>
+                )}
+                {!isLinux && networkOpen && (
                   <NetworkPicker
                     onPick={(unc) => {
                       const dest = unc.endsWith('\\') ? `${unc}opbs` : `${unc}\\opbs`;
@@ -1098,7 +1107,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                       ) : (
                         <>
                           {t('backup.destination.localNoteBefore')}
-                          <code>{repoDir}\images</code>
+                          <code>{repoDir}{pathSep}images</code>
                           {t('backup.destination.localNoteAfter', { days: repoLockDays })}
                         </>
                       )}
@@ -1196,20 +1205,22 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                   </p>
                 </div>
 
-                <div className="option-group">
-                  <label>{t('backup.options.vssConsistency')}</label>
-                  <select
-                    value={vssConsistency}
-                    onChange={(e) => setVssConsistency(e.target.value as 'application' | 'crash')}
-                  >
-                    <option value="application">{t('backup.options.vssApplication')}</option>
-                    <option value="crash">{t('backup.options.vssCrash')}</option>
-                  </select>
-                  <p className="field-hint">
-                    {t('backup.options.vssHint')}
-                  </p>
+                {!isLinux && (
+                  <div className="option-group">
+                    <label>{t('backup.options.vssConsistency')}</label>
+                    <select
+                      value={vssConsistency}
+                      onChange={(e) => setVssConsistency(e.target.value as 'application' | 'crash')}
+                    >
+                      <option value="application">{t('backup.options.vssApplication')}</option>
+                      <option value="crash">{t('backup.options.vssCrash')}</option>
+                    </select>
+                    <p className="field-hint">
+                      {t('backup.options.vssHint')}
+                    </p>
 
-                </div>
+                  </div>
+                )}
               </details>
               
               <div className="option-group">
@@ -1237,6 +1248,13 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                 </p>
               </div>
 
+              {isLinux && (
+                <div className="advice-box">
+                  <strong>{t('backup.linux.warningTitle')}</strong>
+                  {t('backup.linux.warningBody')}
+                </div>
+              )}
+
               <div className="option-group">
                 <label className="checkbox-label">
                   <input
@@ -1244,42 +1262,46 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                     checked={allowInconsistentCapture}
                     onChange={(e) => setAllowInconsistentCapture(e.target.checked)}
                   />
-                  {t('backup.options.liveFallback')}
+                  {isLinux ? t('backup.linux.liveOption') : t('backup.options.liveFallback')}
                 </label>
                 <p className="field-hint">
-                  {t('backup.options.liveFallbackHint')}
+                  {isLinux ? t('backup.linux.liveHint') : t('backup.options.liveFallbackHint')}
                 </p>
               </div>
 
-              <div className="option-group">
-                <label className="checkbox-label">
-                  <input
-                    type="checkbox"
-                    checked={useUsnJournal}
-                    onChange={(e) => setUseUsnJournal(e.target.checked)}
-                  />
-                  {t('backup.options.usn')}
-                </label>
-                <p className="field-hint">
-                  {t('backup.options.usnHint')}
-                </p>
-              </div>
+              {!isLinux && (
+                <>
+                  <div className="option-group">
+                    <label className="checkbox-label">
+                      <input
+                        type="checkbox"
+                        checked={useUsnJournal}
+                        onChange={(e) => setUseUsnJournal(e.target.checked)}
+                      />
+                      {t('backup.options.usn')}
+                    </label>
+                    <p className="field-hint">
+                      {t('backup.options.usnHint')}
+                    </p>
+                  </div>
 
-              {useUsnJournal && (
-                <div className="option-group">
-                  <label>{t('backup.options.usnThreshold')}</label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={100}
-                    placeholder={t('backup.options.noLimit')}
-                    value={usnThresholdPct}
-                    onChange={(e) => setUsnThresholdPct(e.target.value)}
-                  />
-                  <p className="field-hint">
-                    {t('backup.options.usnThresholdHint')}
-                  </p>
-                </div>
+                  {useUsnJournal && (
+                    <div className="option-group">
+                      <label>{t('backup.options.usnThreshold')}</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={100}
+                        placeholder={t('backup.options.noLimit')}
+                        value={usnThresholdPct}
+                        onChange={(e) => setUsnThresholdPct(e.target.value)}
+                      />
+                      <p className="field-hint">
+                        {t('backup.options.usnThresholdHint')}
+                      </p>
+                    </div>
+                  )}
+                </>
               )}
 
               <div className="option-group">
@@ -1424,17 +1446,19 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                       : t('backup.state.liveDisabled')
                   })}
                 </li>
-                <li>
-                  {t('backup.summary.usn', {
-                    value: useUsnJournal
-                      ? parseUsnPct(usnThresholdPct) !== undefined
-                        ? t('backup.state.usnEnabledWithLimit', {
-                            percent: Math.round(parseUsnPct(usnThresholdPct)! * 100)
-                          })
-                        : t('backup.state.usnEnabledNoLimit')
-                      : t('backup.state.usnDisabled')
-                  })}
-                </li>
+                {!isLinux && (
+                  <li>
+                    {t('backup.summary.usn', {
+                      value: useUsnJournal
+                        ? parseUsnPct(usnThresholdPct) !== undefined
+                          ? t('backup.state.usnEnabledWithLimit', {
+                              percent: Math.round(parseUsnPct(usnThresholdPct)! * 100)
+                            })
+                          : t('backup.state.usnEnabledNoLimit')
+                        : t('backup.state.usnDisabled')
+                    })}
+                  </li>
+                )}
                 <li>
                   {t('backup.summary.incremental', {
                     value: incrementalEnabled && baseImagePath

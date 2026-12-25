@@ -600,6 +600,12 @@ export const de: PartialMessageCatalog = {
   'backup.options.usedData': 'Nur belegte Daten sichern (freien Speicher überspringen)',
   'backup.options.usedDataHint':
     'Liest die Belegungskarte des Dateisystems (NTFS, FAT32, exFAT), sodass freier Speicher vollständig übersprungen wird – ein überwiegend leeres 256-GB-Laufwerk wird als wenige GB statt als ganzer Datenträger gesichert.',
+  'backup.linux.warningTitle': 'Linux-Liveaufnahme',
+  'backup.linux.warningBody':
+    'Linux hat keinen VSS-Snapshot-Anbieter. Eine Datenträgersicherung liest die ausgewählten Partitionen, während das System läuft; das Image ist daher crash-konsistent (kein garantierter Zeitpunkt) und wird im Header als inkonsistent markiert. Aktivieren Sie die Option unten, um dies zu akzeptieren.',
+  'backup.linux.liveOption': 'Live ohne Snapshot aufnehmen (unter Linux erforderlich)',
+  'backup.linux.liveHint':
+    'Liest die ausgewählten Partitionen live, während das System weiter darauf schreibt. Das Image wird als inkonsistent markiert und stellt möglicherweise ein Dateisystem wieder her, das repariert werden muss.',
   'backup.options.liveFallback':
     'Ohne Momentaufnahme sichern, wenn Windows ein Volume nicht einfrieren kann',
   'backup.options.liveFallbackHint':

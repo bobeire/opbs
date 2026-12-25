@@ -599,6 +599,12 @@ export const es: PartialMessageCatalog = {
   'backup.options.usedData': 'Copiar solo los datos usados (omitir espacio libre)',
   'backup.options.usedDataHint':
     'Lee el mapa de asignación del sistema de archivos (NTFS, FAT32, exFAT) para omitir por completo el espacio libre: una unidad de 256 GB mayormente vacía se copia como unos pocos GB en lugar del disco entero.',
+  'backup.linux.warningTitle': 'Captura en vivo de Linux',
+  'backup.linux.warningBody':
+    'Linux no tiene proveedor de instantáneas VSS. Una copia de disco lee las particiones seleccionadas mientras el sistema está en ejecución, por lo que la imagen es coherente tras fallo (sin un punto en el tiempo garantizado) y se marca como inconsistente en su cabecera. Active la opción de abajo para aceptarlo.',
+  'backup.linux.liveOption': 'Capturar en vivo sin instantánea (obligatorio en Linux)',
+  'backup.linux.liveHint':
+    'Lee las particiones seleccionadas en vivo mientras el sistema sigue escribiendo en ellas. La imagen se marca como inconsistente y puede restaurarse como un sistema de archivos que necesita reparación.',
   'backup.options.liveFallback':
     'Copiar sin instantánea cuando Windows no pueda congelar un volumen',
   'backup.options.liveFallbackHint':

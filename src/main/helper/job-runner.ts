@@ -170,7 +170,8 @@ export async function runBackupJob(
   progressPath: string,
   cancelPath: string,
   nativeApi?: NativeImagingApi,
-  pipeClient?: import('../utils/pipe-ipc').PipeClient
+  pipeClient?: import('../utils/pipe-ipc').PipeClient,
+  platform: NodeJS.Platform = process.platform
 ): Promise<void> {
   const start = Date.now();
   let job: ImagingJob;
@@ -323,19 +324,21 @@ export async function runBackupJob(
         volumes.set(p.volumeDevicePath, p.label);
       }
     }
-    if (volumes.size === 0) return;
-
-    if (process.platform !== 'win32') {
+    if (platform !== 'win32') {
       // No VSS outside Windows. Capture live only when that has been accepted
       // explicitly - the image then has no single point in time and the header
-      // says so.
+      // says so. Unlocked BitLocker volume reads (`skipSnapshot`) already name
+      // their own volume device and must never be redirected to raw physical
+      // reads (that would capture ciphertext).
+      const livePartitions = job2.partitions.filter((p) => !p.skipSnapshot);
+      if (livePartitions.length === 0) return;
       if (!job2.allowInconsistentCapture) {
         throw new Error(
           'Snapshots are not available on this platform. Enable live capture ' +
             '(allow inconsistent capture) to back up without a point in time, or run on Windows.'
         );
       }
-      for (const p of job2.partitions) {
+      for (const p of livePartitions) {
         if (p.readSource === 'volume' && p.volumeDevicePath) {
           p.readSource = 'physical';
           p.volumeDevicePath = undefined;
@@ -347,6 +350,7 @@ export async function runBackupJob(
       logger.warn('No snapshot provider on this platform - capturing live (image is marked inconsistent).');
       return;
     }
+    if (volumes.size === 0) return;
 
     const snapshotStartedAt = performance.now();
     const vssConsistency = job2.vssConsistency ?? 'application';

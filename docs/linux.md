@@ -1,9 +1,10 @@
 # OPBS on Linux (experimental)
 
 The Linux port is in progress. It is good enough to run the GUI, inspect
-images, use repositories and do versioned file/folder backups, but it is not a
-replacement for the Windows build yet: real disk backup/restore with the
-Windows safety model has not been ported.
+images, use repositories, do versioned file/folder backups and take live
+crash-consistent disk/partition backups (`.opbs`); it is not a replacement for
+the Windows build yet: VSS snapshots and real-disk restore from the desktop
+GUI have not been ported.
 
 ## What works
 
@@ -17,6 +18,16 @@ Windows safety model has not been ported.
 - **Linux restore guard**: before any write to a block device, OPBS refuses a
   disk that hosts the running system, swap or a mounted filesystem (see
   `linux-restore-guard.ts`).
+- **Linux disk backup**: back up selected Linux disks/partitions to `.opbs`
+  from the desktop Backup wizard or the rescue console (`opbs wizard --backup`
+  / `[5] Back up this machine`). Linux has no VSS: the capture is live and
+  crash-consistent, only runs when the inconsistent-capture option
+  (`--allow-inconsistent` / `allowInconsistentCapture`) is enabled, and the
+  image header is marked inconsistent with warnings. Partitions are read
+  through `/dev/<disk>` + offset; unlocked BitLocker partitions
+  (`/dev/mapper/opbs-blk-*`) are read from their decrypted mapper, while locked
+  ones are refused before writing. Destinations are plain POSIX paths (the
+  rescue console lists mounted writable filesystems).
 - **Headless CLI** (`dist/cli/index.js` - the same entry the WinPE payload
   uses): repository commands (`repo init/audit/list`) and versioned file
   backups (`files backup/list/verify/restore`).
@@ -62,13 +73,15 @@ become visible to the restore wizard.
   panel is drive-letter based and Windows-only for now (Linux has the
   `opbs bitlocker` CLI and the rescue menu); `.bitlocker.json` recovery-key
   capture needs PowerShell/Windows. Viewing an existing sidecar is
-  platform-independent crypto and can be exposed on Linux later.
-- **Restore to a real disk** beyond the guard: there is no Linux equivalent
-  yet of the volume lock/dismount or the Explorer-safe refresh, and the GUI has
-  no file-target option.
-- **VSS snapshots**. Outside Windows a backup can only be captured live:
-  the backup explicitly warns, marks the image inconsistent in its header,
-  and is refused unless live capture is accepted.
+  platform-independent crypto and can be exposed on Linux later. Linux disk
+  backup still reads unlocked BitLocker partitions through
+  `/dev/mapper/opbs-blk-*` and refuses locked ones with an unlock hint.
+- **Restore to a real disk from the desktop GUI**: the CLI and rescue media
+  restore through the Linux guard, but the desktop GUI has no real-disk target
+  workflow yet (only the restore-to-disk-image-file path).
+- **VSS snapshots**. Snapshots are Windows-only; on Linux a disk backup is a
+  live crash-consistent capture, is refused unless the inconsistent-capture
+  option is enabled, marks the image inconsistent, and saves a warning.
 
 ## Work list
 
@@ -82,10 +95,15 @@ Linux port items still open, in rough priority order:
   `/run/media`, `/mnt`, `/run/opbs-media`, `/tmp`); writes the ISO raw, flushes
   and reads it back to verify every byte. The GUI confirms the erase and runs
   the write through `pkexec`.
-- [ ] **Disk backup on Linux** - back up Linux disks/partitions to `.opbs` from
-  the desktop GUI and the rescue console: Linux path-based destination picker,
-  explicit crash-consistent live capture (no VSS) with the inconsistent-capture
-  flag, and unlocked BitLocker volume (`/dev/mapper/opbs-blk-*`) handling.
+- [x] **Disk backup on Linux** - back up Linux disks/partitions to `.opbs` from
+  the desktop GUI and the rescue console (`[5] Back up this machine` /
+  `opbs wizard --backup --destination <path>`). Linux path-based writable
+  destination discovery (`/proc/mounts`), explicit crash-consistent live
+  capture without VSS (`--allow-inconsistent` / `allowInconsistentCapture`,
+  required by `ImagingEngine` on Linux; warning + `FLAG_INCONSISTENT_CAPTURE`),
+  and unlocked BitLocker volume mapping (`/dev/mapper/opbs-blk-*`; locked
+  partitions refused with an `opbs bitlocker unlock` hint). The rescue menu
+  mounts the selected destination drive read-write while the wizard runs.
 - [ ] Real-disk restore from the desktop GUI (the CLI and rescue media already
   restore through the Linux restore guard).
 - [ ] `libfuse3` loaded at runtime (`dlopen`) so a missing FUSE library only
@@ -109,9 +127,19 @@ runtime:
 
 ```bash
 node bin/opbs repo list /path/to/repo
+# live crash-consistent disk backup as root (in the rescue console run without sudo)
+sudo node bin/opbs backup job.json --elevated --allow-inconsistent
+# interactive backup wizard, optionally preset to a mounted destination
+sudo node bin/opbs wizard --backup [--destination /media/usb/OPBS]
 ```
 
 `bin/opbs` is also the headless entry point for the rescue media payload.
+On Linux the backup job JSON uses the usual `sourceDiskIndex` /
+`sourcePartitions` / `destinationPath` fields; `allowInconsistentCapture`
+(or `--allow-inconsistent`) is required, and the destination must be an
+existing directory on a writable filesystem. The GUI Backup wizard shows the
+Linux live-capture warning and the "Capture live without a snapshot (required
+on Linux)" option.
 
 ## Rescue media
 
@@ -146,9 +174,12 @@ staged on attached media, it restores that image (relative paths and
 shows the rescue menu: guided restore wizard (`opbs wizard --restore` on the
 mounted media), staged restore, read-only machine check, unlock a BitLocker
 volume (`cryptsetup bitlk`, then the decrypted filesystem is mounted
-read-only), command prompt, save logs to a drive, reboot, shut down.
+read-only), back up this machine (`[5]`: pick an attached filesystem, remount
+it read-write, run `opbs wizard --backup`, then return it to read-only),
+command prompt, save logs to a drive, reboot, shut down.
 `scripts/linux-rescue/qemu-menu-driver.py` drives that menu over the QEMU
-serial line in the `--menu` test.
+serial line in the `--menu` test, including a live backup whose `.opbs` image
+is dumped from the backup disk and verified on the host.
 
 To write the published rescue ISO to a USB stick, open **Recovery Media** in
 the desktop app (choose the ISO, the USB disk, confirm, and approve the polkit

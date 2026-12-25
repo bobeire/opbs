@@ -203,6 +203,106 @@ describe('runBackupJob', () => {
     expect(readResult().ok).toBe(true);
   });
 
+  it('captures live on Linux when explicitly accepted and marks the image inconsistent', async () => {
+    writeJob({
+      type: 'backup',
+      imagePath,
+      blockSize: BLOCK,
+      compressionLevel: 0,
+      verificationEnabled: false,
+      allowInconsistentCapture: true,
+      partitions: [
+        {
+          diskIndex: 0,
+          partitionIndex: 1,
+          size: BLOCK * 2,
+          offset: 122683392,
+          label: 'root',
+          readSource: 'volume',
+          volumeDevicePath: '/dev/sda2',
+          diskDevicePath: '/dev/sda'
+        }
+      ]
+    });
+    const native = createMockNative();
+    await runBackupJob(jobPath, resultPath, progressPath, cancelPath, native, undefined, 'linux');
+    const result = readResult();
+    expect(result.ok).toBe(true);
+    expect(result.snapshotsCreated).toBe(0);
+    expect(native.createSnapshot).not.toHaveBeenCalled();
+    expect(result.warnings.join(' ')).toMatch(/No snapshot provider on this platform/);
+    expect(native.readBlocks).toHaveBeenCalledWith('/dev/sda', 122683392n, BigInt(BLOCK));
+    const info = readImageInfo(imagePath);
+    expect(info.header.flags & FLAG_INCONSISTENT_CAPTURE).toBe(FLAG_INCONSISTENT_CAPTURE);
+  });
+
+  it('refuses a Linux live capture in the helper when the explicit flag is missing', async () => {
+    writeJob({
+      type: 'backup',
+      imagePath,
+      blockSize: BLOCK,
+      compressionLevel: 0,
+      verificationEnabled: false,
+      partitions: [
+        {
+          diskIndex: 0,
+          partitionIndex: 1,
+          size: BLOCK,
+          offset: 122683392,
+          label: 'root',
+          readSource: 'volume',
+          volumeDevicePath: '/dev/sda2',
+          diskDevicePath: '/dev/sda'
+        }
+      ]
+    });
+    const native = createMockNative();
+    await runBackupJob(jobPath, resultPath, progressPath, cancelPath, native, undefined, 'linux');
+    const result = readResult();
+    expect(result.ok).toBe(false);
+    expect(result.error ?? '').toMatch(/Snapshots are not available on this platform/);
+    expect(native.createSnapshot).not.toHaveBeenCalled();
+    expect(native.readBlocks).not.toHaveBeenCalled();
+  });
+
+  it('keeps an unlocked Linux BitLocker partition on its mapper device', async () => {
+    writeJob({
+      type: 'backup',
+      imagePath,
+      blockSize: BLOCK,
+      compressionLevel: 0,
+      verificationEnabled: false,
+      readUnlockedVolumeNoVss: true,
+      partitions: [
+        {
+          diskIndex: 0,
+          partitionIndex: 1,
+          size: BLOCK,
+          offset: 122683392,
+          label: 'Windows (unlocked)',
+          readSource: 'volume',
+          volumeDevicePath: '/dev/mapper/opbs-blk-sda2',
+          diskDevicePath: '/dev/sda',
+          skipSnapshot: true
+        }
+      ]
+    });
+    const native = createMockNative();
+    (native.getPhysicalDrivePath as ReturnType<typeof vi.fn>).mockImplementation(() => {
+      throw new Error('must not read the raw disk for an unlocked BitLocker volume');
+    });
+    await runBackupJob(jobPath, resultPath, progressPath, cancelPath, native, undefined, 'linux');
+    const result = readResult();
+    expect(result.ok).toBe(true);
+    expect(native.createSnapshot).not.toHaveBeenCalled();
+    expect(native.getPhysicalDrivePath).not.toHaveBeenCalled();
+    expect(native.readBlocks).toHaveBeenCalledWith('/dev/mapper/opbs-blk-sda2', 0n, BigInt(BLOCK));
+    expect(result.warnings.join(' ')).toMatch(/without VSS/);
+    expect(result.warnings.join(' ')).toMatch(/no guaranteed single point in time/i);
+    const info = readImageInfo(imagePath);
+    expect(info.header.flags & FLAG_INCONSISTENT_CAPTURE).toBe(FLAG_INCONSISTENT_CAPTURE);
+  });
+
   it('rolls to a new volume at maxVolumeSize and the image still verifies', async () => {
     writeJob({
       type: 'backup',

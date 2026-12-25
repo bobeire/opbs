@@ -596,6 +596,12 @@ export const fr: PartialMessageCatalog = {
   'backup.options.usedData': 'Ne sauvegarder que les données utilisées (ignorer l’espace libre)',
   'backup.options.usedDataHint':
     'Lit la carte d’allocation du système de fichiers (NTFS, FAT32, exFAT) pour ignorer entièrement l’espace libre — un disque de 256 Go presque vide est sauvegardé en quelques Go au lieu du disque entier.',
+  'backup.linux.warningTitle': 'Capture en direct sous Linux',
+  'backup.linux.warningBody':
+    'Linux n’a pas de fournisseur d’instantanés VSS. Une sauvegarde de disque lit les partitions sélectionnées pendant que le système fonctionne : l’image est donc cohérente en cas de crash (sans instant précis garanti) et marquée comme incohérente dans son en-tête. Activez l’option ci-dessous pour l’accepter.',
+  'backup.linux.liveOption': 'Capturer en direct sans instantané (obligatoire sous Linux)',
+  'backup.linux.liveHint':
+    'Lit les partitions sélectionnées en direct pendant que le système continue d’y écrire. L’image est marquée comme incohérente et peut être restaurée en un système de fichiers nécessitant une réparation.',
   'backup.options.liveFallback':
     'Sauvegarder sans instantané quand Windows ne peut pas figer un volume',
   'backup.options.liveFallbackHint':

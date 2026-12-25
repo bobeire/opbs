@@ -538,6 +538,12 @@ export const zh: PartialMessageCatalog = {
   'backup.options.verify': '完成后校验备份',
   'backup.options.usedData': '仅备份已用数据（跳过可用空间）',
   'backup.options.usedDataHint': '读取文件系统分配位图（NTFS、FAT32、exFAT），从而完全跳过可用空间 — 一个基本为空的 256 GB 驱动器只会备份几 GB，而不是整个磁盘。',
+  'backup.linux.warningTitle': 'Linux 实时捕获',
+  'backup.linux.warningBody':
+    'Linux 没有 VSS 快照提供程序。磁盘备份会在系统运行期间读取所选分区，因此映像具有崩溃一致性（无法保证单一时间点），并会在标头中标记为不一致。请启用下面的选项以接受此情况。',
+  'backup.linux.liveOption': '不使用快照实时捕获（Linux 必需）',
+  'backup.linux.liveHint':
+    '在系统持续写入时实时读取所选分区。映像会被标记为不一致，恢复后文件系统可能需要修复。',
   'backup.options.liveFallback': 'Windows 无法冻结卷时，不使用快照进行备份',
   'backup.options.liveFallbackHint': '通常当 Windows 无法创建卷影副本时，OPBS 会停止，因为镜像将没有统一的时间点，还原后可能看起来像损坏的文件系统，即使每个块都通过校验。仅对健康的 VSS 拒绝创建快照的 USB 闪存盘或卷开启此项（例如返回 0x8004230c 的闪存设备）。受影响的卷会被实时捕获，并在警告中列出名称；其余卷仍会正常冻结。',
   'backup.options.usn': 'USN 日志（增量备份只读取已更改的块）',

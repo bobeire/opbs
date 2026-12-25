@@ -653,4 +653,47 @@ describe('runBackupWizard', () => {
     expect(deps.execute).not.toHaveBeenCalled();
     expect(text()).toContain('No destination volume found');
   });
+
+  it('back up wizard on Linux warns about live capture and sets allowInconsistentCapture', async () => {
+    const { io, text } = fakeIO(['0', '', '0', '', '', '', 'BACKUP']);
+    const deps = makeBackupDeps({
+      platform: 'linux',
+      listDestinations: vi.fn(async () => [
+        { path: '/media/me/OPBS-USB', label: '/media/me/OPBS-USB (/dev/sdb1, ext4)', freeBytes: 100_000_000 }
+      ])
+    });
+
+    expect(await runBackupWizard(io, deps)).toBe(0);
+    expect(deps.execute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        destinationPath: '/media/me/OPBS-USB',
+        readUnlockedVolumeNoVss: false,
+        allowInconsistentCapture: true
+      }),
+      expect.any(Function)
+    );
+    const out = text();
+    expect(out).toContain('Linux live capture');
+    expect(out).toContain('crash-consistent');
+    expect(out).toContain('live, crash-consistent (no VSS; no guaranteed point in time)');
+  });
+
+  it('accepts a rescue-console preset destination without listing volumes', async () => {
+    const { io, prompts, text } = fakeIO(['0', '', '', '', '', 'BACKUP']);
+    const listDestinations = vi.fn(async () => []);
+    const deps = makeBackupDeps({
+      platform: 'linux',
+      presetDestination: '/run/opbs-media-rw/vdb',
+      listDestinations
+    });
+
+    expect(await runBackupWizard(io, deps)).toBe(0);
+    expect(listDestinations).not.toHaveBeenCalled();
+    expect(prompts.join('\n')).not.toContain('Destination >');
+    expect(deps.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ destinationPath: '/run/opbs-media-rw/vdb', allowInconsistentCapture: true }),
+      expect.any(Function)
+    );
+    expect(text()).toContain('Destination: /run/opbs-media-rw/vdb');
+  });
 });

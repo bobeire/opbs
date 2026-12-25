@@ -4,12 +4,14 @@
 Usage: qemu-menu-driver.py <serial-log> <timeout-seconds> <qemu-cmd> [args...]
 
 Spawns QEMU with stdin/stdout pipes, logs the guest serial stream to
-<serial-log>, walks the rescue menu (read-only check, interactive shell, save
-logs, shut down) by waiting for known prompts and typing answers, and exits 0
-only if every marker appeared and QEMU powered off cleanly.
+<serial-log>, walks the rescue menu (restore wizard, read-only check,
+BitLocker scan, live backup, interactive shell, save logs, shut down) by
+waiting for known prompts and typing answers, and exits 0 only if every marker
+appeared and QEMU powered off cleanly.
 """
 
 import os
+import re
 import select
 import subprocess
 import sys
@@ -75,8 +77,10 @@ def main() -> int:
             b'[1] Restore from a backup image',
             b'[2] Run a staged restore',
             b'[4] Unlock a BitLocker volume',
-            b'[6] Save logs to a drive',
-            b'[8] Shut down',
+            b'[5] Back up this machine',
+            b'[6] Command prompt',
+            b'[7] Save logs to a drive',
+            b'[9] Shut down',
         ):
             if marker not in buf:
                 failures.append(f'menu header/menu missing {marker!r}')
@@ -118,23 +122,58 @@ def main() -> int:
         send(b'\n')
         expect(b'Choice > ', 60, 'menu after bitlocker')
 
-        # 5: interactive shell; prove it ran a command and returns on exit.
+        # 5: back up the partitioned source disk (/dev/vdd, 80 MB) to the
+        # OPBSBACKUP filesystem (/dev/vdc, 96 MB); the rescue script mounts it
+        # read-write, runs the Linux backup wizard, then restores the mount.
+        backup_start = len(buf)
         send(b'5\n')
+        expect(b'Backup drive number (or Enter to go back) > ', 60, 'backup destination prompt')
+        dest_match = re.search(rb'\[(\d+)\][^\r\n]*OPBSBACKUP', bytes(buf[backup_start:]))
+        if not dest_match:
+            failures.append('backup drive list did not offer OPBSBACKUP')
+            raise AssertionError('backup destination selection')
+        send(dest_match.group(1) + b'\n')
+        expect(b'Source disk > ', 180, 'backup source disk prompt')
+        src_tail = bytes(buf[backup_start:])
+        src_match = re.search(rb'^\s*(\d+)\)\s+80\.0 MB\b', src_tail, re.M)
+        if not src_match:
+            src_match = re.search(rb'^\s*(\d+)\)[^\r\n]*\/dev\/vdd\b', src_tail, re.M)
+        if not src_match:
+            failures.append('backup source disk 80.0 MB / /dev/vdd not offered')
+            raise AssertionError('backup source selection')
+        send(src_match.group(1) + b'\n')
+        expect(b'Mode > ', 60, 'backup mode prompt')
+        send(b'\n')
+        expect(b'Compression level', 60, 'backup compression prompt')
+        send(b'\n')
+        expect(b'Verify the image after writing?', 60, 'backup verify prompt')
+        send(b'n\n')
+        expect(b'Back up only used blocks', 60, 'backup used blocks prompt')
+        send(b'n\n')
+        expect(b'Confirm > ', 60, 'backup confirm prompt')
+        send(b'BACKUP\n')
+        expect(b'Backup complete', 240, 'backup result')
+        expect(b'Press Enter to return to the menu', 60, 'backup return pause')
+        send(b'\n')
+        expect(b'Choice > ', 60, 'menu after backup')
+
+        # 6: interactive shell; prove it ran a command and returns on exit.
+        send(b'6\n')
         expect(b'Type  exit  to return to the OPBS Rescue menu.', 60, 'shell prompt')
         send(b"printf 'OPBS-%s-OK\\n' SHELL-INTERACTIVE\n")
         expect(b'OPBS-SHELL-INTERACTIVE-OK', 60, 'shell command output')
         send(b'exit\n')
         expect(b'Choice > ', 60, 'menu after shell')
 
-        # 6: copy logs to the attached ext4 media disk (/dev/vdb), then back.
-        send(b'6\n')
+        # 7: copy logs to the attached ext4 media disk (/dev/vdb), then back.
+        send(b'7\n')
         expect(b'logs copied to', 60, 'save logs')
         expect(b'Press Enter to return to the menu', 60, 'save logs pause')
         send(b'\n')
         expect(b'Choice > ', 60, 'menu after save logs')
 
-        # 8: shut down (with the confirmation prompt).
-        send(b'8\n')
+        # 9: shut down (with the confirmation prompt).
+        send(b'9\n')
         expect(b'Shut down? [y/N]', 30, 'shutdown confirmation')
         send(b'y\n')
         expect(b'OPBS-RESCUE: shutting down', 30, 'shutdown message')

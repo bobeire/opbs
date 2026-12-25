@@ -576,6 +576,12 @@ export const ga: PartialMessageCatalog = {
   'backup.options.verify': 'Fíoraigh cúltaca tar éis críochnaithe',
   'backup.options.usedData': 'Ná déan cúltaca ach de na sonraí a úsáidtear (seachain spás saor)',
   'backup.options.usedDataHint': 'Léann sé mapa leithdháilte an chórais chomhad (NTFS, FAT32, exFAT) mar sin seachnaítear spás saor go hiomlán — déantar cúltaca de thiomántán 256 GB atá beagnach folamh mar chúpla GB seachas an diosca iomlán.',
+  'backup.linux.warningTitle': 'Gabháil bheo Linux',
+  'backup.linux.warningBody':
+    'Níl soláthraí snapshóit VSS ag Linux. Léann cúltaca diosca na ranna roghnaithe agus an córas ag rith, mar sin tá an íomhá comhsheasmhach le tuairt (gan pointe ama ráthaithe) agus tá sí marcáilte mar neamhsheasmhach ina ceanntásc. Cumasaigh an rogha thíos chun é seo a ghlacadh.',
+  'backup.linux.liveOption': 'Gabh beo gan snapshot (riachtanach ar Linux)',
+  'backup.linux.liveHint':
+    'Léann sé na ranna roghnaithe beo agus an córas fós ag scríobh chucu. Marcáiltear an íomhá mar neamhsheasmhach agus d’fhéadfadh sí a chur ar ais mar chóras comhad a bhfuil deisiú uaidh.',
   'backup.options.liveFallback': 'Déan cúltaca gan scáth-ionná nuair nach féidir le Windows toirt a reo',
   'backup.options.liveFallbackHint': 'Stadann OPBS de ghnáth nuair nach féidir le Windows cóip scátha a chruthú, mar ní bheadh aon phointe ama amháin ag an íomhá agus d’fhéadfaí í a athchóiriú mar chóras comhad a bhféachann sé airbheagánta air cé go bhfíoraítear gach bloc. Ná cumasaigh seo ach do mhéar USB nó toirt a dhiúltaíonn VSS sláintiúil scáth-ionná a dhéanamh de (m.sh. gléas flash a fhilleann 0x8004230c). Gabhtar na toirteanna a mbíonn tionchar orthu go beo, le rabhadh a luann iad; reoitear an chuid eile go gnáth.',
   'backup.options.usn': 'Dialann USN (ní léifidh ach bloic a athraíodh le haghaidh incriminteach)',

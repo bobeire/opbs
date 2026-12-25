@@ -580,6 +580,12 @@ export const pt: PartialMessageCatalog = {
   'backup.options.verify': 'Verificar backup ao concluir',
   'backup.options.usedData': 'Fazer backup apenas dos dados usados (ignorar espaço livre)',
   'backup.options.usedDataHint': 'Lê o mapa de alocação do sistema de arquivos (NTFS, FAT32, exFAT) para ignorar totalmente o espaço livre — uma unidade de 256 GB quase vazia é copiada como poucos GB em vez do disco inteiro.',
+  'backup.linux.warningTitle': 'Captura ao vivo no Linux',
+  'backup.linux.warningBody':
+    'O Linux não tem provedor de instantâneos VSS. Um backup de disco lê as partições selecionadas enquanto o sistema está em execução, portanto a imagem é consistente em caso de falha (sem um ponto no tempo garantido) e é marcada como inconsistente no cabeçalho. Ative a opção abaixo para aceitar isso.',
+  'backup.linux.liveOption': 'Capturar ao vivo sem instantâneo (obrigatório no Linux)',
+  'backup.linux.liveHint':
+    'Lê as partições selecionadas ao vivo enquanto o sistema continua gravando nelas. A imagem é marcada como inconsistente e pode ser restaurada como um sistema de arquivos que precisa de reparo.',
   'backup.options.liveFallback': 'Fazer backup sem instantâneo quando o Windows não conseguir congelar um volume',
   'backup.options.liveFallbackHint': 'Normalmente o OPBS para quando o Windows não consegue criar uma cópia de sombra, porque a imagem não teria um único ponto no tempo e poderia ser restaurada como um sistema de arquivos que parece corrompido mesmo com todos os blocos verificados. Ative apenas para um pendrive USB ou volume que um VSS saudável recuse instanciar (por exemplo, um dispositivo flash que retorna 0x8004230c). Os volumes afetados são capturados em tempo real, com um aviso que os nomeia; o restante continua sendo congelado normalmente.',
   'backup.options.usn': 'Diário USN (ler apenas blocos alterados nos incrementais)',

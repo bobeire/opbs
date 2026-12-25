@@ -2514,6 +2514,23 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
   // BitLocker volume status. elevate:true costs one UAC prompt; the renderer
   // only asks for it from an explicit "Check" action, never automatically.
   ipcMain.handle('bitlocker-status', async (_, options?: { elevate?: boolean; refresh?: boolean }) => {
+    if (process.platform === 'linux') {
+      const { listLinuxBitlockerVolumes } = await import('./utils/bitlocker-linux');
+      const result = await listLinuxBitlockerVolumes();
+      return {
+        ok: result.ok,
+        source: 'linux-bitlk',
+        volumes: result.volumes.map((v) => ({
+          letter: v.device,
+          volumeType: 'BitLocker',
+          locked: v.locked,
+          protectionOn: true,
+          conversion: v.locked ? 'FullyEncrypted' : 'FullyDecrypted',
+          protectors: v.protectors.map((p) => ({ type: p.type }))
+        })),
+        ...(result.error ? { error: result.error } : {})
+      };
+    }
     const { listBitlockerStatus } = await import('./utils/bitlocker');
     return listBitlockerStatus(options ?? {});
   });

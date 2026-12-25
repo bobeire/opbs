@@ -9,9 +9,10 @@
 #   2 staged restore (OPBS-restore.json on attached media)
 #   3 read-only machine check
 #   4 unlock a BitLocker volume (cryptsetup bitlk; mounts the plaintext volume)
-#   5 command prompt (returns to the menu on exit)
-#   6 copy the rescue + CLI logs to a writable drive
-#   7 reboot / 8 shut down
+#   5 back up this machine (live crash-consistent image to an attached drive)
+#   6 command prompt (returns to the menu on exit)
+#   7 copy the rescue + CLI logs to a writable drive
+#   8 reboot / 9 shut down
 set -u
 
 # When started from systemd the standard streams already are /dev/console;
@@ -283,10 +284,11 @@ show_menu() {
   say "  [2] Run a staged restore (OPBS-restore.json)"
   say "  [3] Check this machine (read-only)"
   say "  [4] Unlock a BitLocker volume"
-  say "  [5] Command prompt"
-  say "  [6] Save logs to a drive"
-  say "  [7] Reboot"
-  say "  [8] Shut down"
+  say "  [5] Back up this machine (live, crash-consistent)"
+  say "  [6] Command prompt"
+  say "  [7] Save logs to a drive"
+  say "  [8] Reboot"
+  say "  [9] Shut down"
 }
 
 bitlocker_mapper_name() {
@@ -434,6 +436,80 @@ save_logs() {
   wait_enter
 }
 
+# Back up this machine to an attached writable filesystem. The wizard selects
+# the source disk; the destination is mounted read-write first (rescue media
+# scans are otherwise read-only) and returned to read-only/unmounted after.
+backup_machine() {
+  local line dev fstype size label devices=() n=0 choice mp mount_here=0 sz
+  say ""
+  say "OPBS-RESCUE: back up this machine"
+  say "  Reads the source disk live (crash-consistent, no VSS) and writes an .opbs image."
+  say "  Choose the attached filesystem to write the image onto:"
+  mapfile -t devices < <(timeout 15 lsblk -rpno NAME,FSTYPE,SIZE,LABEL 2>/dev/null |
+    awk 'NF >= 2 && $2 != "" {
+      t = tolower($2);
+      if (t == "swap" || t == "bitlocker" || t == "squashfs" || t == "iso9660" || t == "udf") next;
+      print
+    }')
+  if [ "${#devices[@]}" -eq 0 ]; then
+    say "  No writable filesystem found. Plug in a USB drive (ext4/exFAT/NTFS/vfat) and try again."
+    wait_enter
+    return
+  fi
+  for line in "${devices[@]}"; do
+    read -r dev fstype size label <<< "$line"
+    n=$((n + 1))
+    sz="$(numfmt --to=iec --suffix=B "$size" 2>/dev/null || echo "$size")"
+    say "  [$n] $dev  $sz  $fstype  ${label:-}"
+  done
+  printf 'Backup drive number (or Enter to go back) > '
+  if ! read_line choice; then
+    echo
+    return
+  fi
+  choice="$(printf '%s' "$choice" | tr -d '\r' | tr -d ' ')"
+  if [ -z "$choice" ]; then
+    return
+  fi
+  if ! [ "$choice" -ge 1 ] 2>/dev/null || ! [ "$choice" -le "${#devices[@]}" ] 2>/dev/null; then
+    say "Invalid selection."
+    wait_enter
+    return
+  fi
+  read -r dev fstype size label <<< "${devices[$((choice - 1))]}"
+  mp="$MEDIA_ROOT/$(basename "$dev")"
+  if mountpoint -q "$mp" 2>/dev/null; then
+    if ! timeout -k 5 30 mount -o remount,rw "$mp" 2>/dev/null; then
+      say "OPBS-RESCUE: could not remount $dev read-write - not usable as a backup destination."
+      wait_enter
+      return
+    fi
+    mount_here=1
+  else
+    mp="$RW_ROOT/$(basename "$dev")"
+    mkdir -p "$mp"
+    if timeout -k 5 30 mount -o rw "$dev" "$mp" 2>/dev/null ||
+      timeout -k 5 30 mount -t ntfs3 -o rw "$dev" "$mp" 2>/dev/null; then
+      mount_here=0
+    else
+      say "OPBS-RESCUE: could not mount $dev read-write ($fstype) - not usable."
+      rmdir "$mp" 2>/dev/null || true
+      wait_enter
+      return
+    fi
+  fi
+  say "OPBS-RESCUE: backup destination $mp ($dev, $fstype)"
+  opbs wizard --backup --destination "$mp" || true
+  sync
+  if [ "$mount_here" = "1" ]; then
+    timeout -k 5 30 mount -o remount,ro "$mp" 2>/dev/null || true
+  else
+    timeout -k 5 30 umount "$mp" 2>/dev/null || true
+    rmdir "$mp" 2>/dev/null || true
+  fi
+  wait_enter
+}
+
 say "OPBS-RESCUE: starting"
 say "OPBS-RESCUE: firmware=$FIRMWARE"
 say "OPBS-RESCUE: secureboot=$SECURE_BOOT"
@@ -490,26 +566,29 @@ while :; do
     4|b|bitlocker)
       unlock_bitlocker
       ;;
-    5|sh|shell|cmd)
+    5|k|backup)
+      backup_machine
+      ;;
+    6|sh|shell|cmd)
       echo
       say "Type  exit  to return to the OPBS Rescue menu."
       bash -i || true
       ;;
-    6|l|logs|save)
+    7|l|logs|save)
       save_logs
       ;;
-    7|reboot|restart)
+    8|reboot|restart)
       if confirm "Reboot"; then
         do_reboot
       fi
       ;;
-    8|shutdown|shut|off|poweroff)
+    9|shutdown|shut|off|poweroff)
       if confirm "Shut down"; then
         do_shutdown
       fi
       ;;
     *)
-      say "Enter 1-8."
+      say "Enter 1-9."
       ;;
   esac
 done

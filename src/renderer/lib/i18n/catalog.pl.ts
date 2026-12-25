@@ -572,6 +572,12 @@ export const pl: PartialMessageCatalog = {
   'backup.options.verify': 'Zweryfikuj kopię po zakończeniu',
   'backup.options.usedData': 'Kopiuj tylko używane dane (pomiń wolne miejsce)',
   'backup.options.usedDataHint': 'Odczytuje mapę alokacji systemu plików (NTFS, FAT32, exFAT), aby całkowicie pominąć wolne miejsce — prawie pusty dysk 256 GB jest kopiowany jako kilka GB zamiast całego dysku.',
+  'backup.linux.warningTitle': 'Przechwytywanie na żywo w Linuxie',
+  'backup.linux.warningBody':
+    'Linux nie ma dostawcy migawek VSS. Kopia dysku odczytuje wybrane partycje, gdy system działa, więc obraz jest spójny awaryjnie (bez gwarantowanego punktu w czasie) i zostaje oznaczony jako niespójny w nagłówku. Włącz poniższą opcję, aby to zaakceptować.',
+  'backup.linux.liveOption': 'Przechwytuj na żywo bez migawki (wymagane w Linuxie)',
+  'backup.linux.liveHint':
+    'Odczytuje wybrane partycje na żywo, gdy system nadal na nie zapisuje. Obraz zostaje oznaczony jako niespójny i może zostać przywrócony jako system plików wymagający naprawy.',
   'backup.options.liveFallback': 'Kopiuj bez migawki, gdy Windows nie może zamrozić woluminu',
   'backup.options.liveFallbackHint': 'Zwykle OPBS zatrzymuje się, gdy Windows nie może utworzyć kopii w tle, ponieważ obraz nie miałby jednego punktu w czasie i mógłby zostać przywrócony jako system plików wyglądający na uszkodzony, mimo że każdy blok się weryfikuje. Włącz to tylko dla pendrive’a USB lub woluminu, którego zdrowy VSS odmawia utworzenia migawki (np. urządzenia flash zwracającego 0x8004230c). Dotknięte woluminy są przechwytywane na żywo, z ostrzeżeniem, które je wymienia; reszta jest normalnie zamrażana.',
   'backup.options.usn': 'Dziennik USN (odczytuj tylko zmienione bloki w kopiach przyrostowych)',

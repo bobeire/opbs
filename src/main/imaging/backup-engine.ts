@@ -140,7 +140,10 @@ function sanitizeImageName(name: string): string {
 export class ImagingEngine implements BackupCoordinator {
   private current: LaunchedBackupJob | null = null;
 
-  constructor(private diskEnumerator: DiskEnumerator) {}
+  constructor(
+    private diskEnumerator: DiskEnumerator,
+    private platform: NodeJS.Platform = process.platform
+  ) {}
 
   async buildJob(config: BackupJobConfig): Promise<ImagingJob> {
     // A stored passphrase that could not be decrypted comes back as its
@@ -151,6 +154,15 @@ export class ImagingEngine implements BackupCoordinator {
     // anything is enumerated or written.
     if (config.passphrase) {
       requireDecryptedSecret(config.passphrase, 'backup passphrase');
+    }
+    const isLinux = this.platform === 'linux';
+    if (isLinux && !config.allowInconsistentCapture && !config.readUnlockedVolumeNoVss) {
+      throw new Error(
+        'Linux has no VSS snapshot provider: a disk backup reads the selected partitions live ' +
+          '(crash-consistent, with no guaranteed point in time) and is marked inconsistent in the image header. ' +
+          'Enable "Back up without a snapshot" in the wizard, or pass --allow-inconsistent (allowInconsistentCapture), ' +
+          'to accept this and continue.'
+      );
     }
 
     const diskIndex = config.sourceDiskIndex;
@@ -174,6 +186,62 @@ export class ImagingEngine implements BackupCoordinator {
     const unlockedNoVss = !!config.readUnlockedVolumeNoVss;
     for (const part of selected) {
       const label = part.label ?? `Partition ${part.partitionIndex}`;
+
+      if (isLinux) {
+        const volumeDevicePath = await this.diskEnumerator.getVolumePath(diskIndex, part.offset);
+        const diskDevicePath = this.diskEnumerator.getPhysicalDrivePath(diskIndex) || undefined;
+        if (isBitlockerFsType(part.fsType)) {
+          if (!volumeDevicePath || !volumeDevicePath.startsWith('/dev/mapper/opbs-blk-')) {
+            throw new Error(
+              `Partition ${part.partitionIndex} (${label}): this BitLocker volume is locked or not mapped. ` +
+                `Refusing to capture encrypted sectors - unlock it first with ` +
+                `\`sudo opbs bitlocker unlock ${part.devicePath ?? '<partition device>'}\` and try again, ` +
+                `or leave this partition unselected.`
+            );
+          }
+          items.push({
+            diskIndex,
+            partitionIndex: part.partitionIndex,
+            size: part.size,
+            offset: part.offset,
+            label,
+            readSource: 'volume',
+            volumeDevicePath,
+            diskDevicePath,
+            ...(part.driveLetter ? { driveLetter: part.driveLetter } : {}),
+            skipSnapshot: true,
+            ...(part.guid && part.diskGuid ? { gptPartitionGuid: part.guid, gptDiskGuid: part.diskGuid } : {}),
+            ...(part.mbrDiskSignature ? { mbrDiskSignature: part.mbrDiskSignature } : {})
+          });
+          continue;
+        }
+        if (!volumeDevicePath && !diskDevicePath) {
+          throw new Error(
+            `Partition ${part.partitionIndex} (${label}): no Linux device path could be resolved for this partition.`
+          );
+        }
+        // Linux has no VSS. Normal Linux backups enter the consistency check
+        // through a volume-backed read; the helper's non-Windows snapshot path
+        // converts them to live physical reads, warns, and requires the
+        // explicit inconsistent-capture flag. Recovery-mode no-VSS captures
+        // stay on the raw physical path for non-BitLocker partitions.
+        const readSource: ImagingPartition['readSource'] =
+          volumeDevicePath && !unlockedNoVss ? 'volume' : 'physical';
+        items.push({
+          diskIndex,
+          partitionIndex: part.partitionIndex,
+          size: part.size,
+          offset: part.offset,
+          label,
+          readSource,
+          ...(readSource === 'volume' && volumeDevicePath ? { volumeDevicePath } : {}),
+          diskDevicePath,
+          ...(part.driveLetter ? { driveLetter: part.driveLetter } : {}),
+          ...(part.guid && part.diskGuid ? { gptPartitionGuid: part.guid, gptDiskGuid: part.diskGuid } : {}),
+          ...(part.mbrDiskSignature ? { mbrDiskSignature: part.mbrDiskSignature } : {})
+        });
+        continue;
+      }
 
       if (unlockedNoVss) {
         // WinPE has no PowerShell, so the normal enrichment never supplies a

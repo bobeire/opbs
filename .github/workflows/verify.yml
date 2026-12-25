@@ -94,7 +94,7 @@ jobs:
           grep -q "hello from linux" "$RUNNER_TEMP/opbs-restore/opbs-src/hello.txt"
       - name: Image-file unit tests (no Win32 needed)
         timeout-minutes: 15
-        run: npx vitest run test/unit/image-format.test.ts test/unit/parity.test.ts test/unit/ntfs.test.ts test/unit/repo-audit.test.ts test/unit/mrimg-browse.test.ts test/unit/file-browse.test.ts test/unit/browse-session-cache.test.ts test/unit/extract-hooks.test.ts test/unit/extract-robustness.test.ts test/unit/disk-enumerator-linux.test.ts test/unit/linux-cli-launcher.test.ts test/unit/linux-media-write.test.ts test/unit/native-posix-io.test.ts test/unit/native-partition-table.test.ts test/unit/native-fuse.test.ts test/unit/linux-restore-guard.test.ts test/integration/restore-to-file.test.ts
+        run: npx vitest run test/unit/image-format.test.ts test/unit/parity.test.ts test/unit/ntfs.test.ts test/unit/repo-audit.test.ts test/unit/mrimg-browse.test.ts test/unit/file-browse.test.ts test/unit/browse-session-cache.test.ts test/unit/extract-hooks.test.ts test/unit/extract-robustness.test.ts test/unit/disk-enumerator-linux.test.ts test/unit/linux-cli-launcher.test.ts test/unit/linux-media-write.test.ts test/unit/linux-backup.test.ts test/unit/native-posix-io.test.ts test/unit/native-partition-table.test.ts test/unit/native-fuse.test.ts test/unit/linux-restore-guard.test.ts test/integration/restore-to-file.test.ts
       - run: npx tsc --noEmit -p tsconfig.main.json
       - run: npx tsc --noEmit
       - run: npm run lint
