@@ -1073,7 +1073,14 @@ to date has shipped; **Investigate** items need spike work first.
   `qemu-iso-smoke.sh --fleet` validates the full media-staged fleet assignment
   flow under QEMU/OVMF UEFI in CI (wired into `verify.yml` and
   `release-linux.yml`). GitHub CI verify passed on PR #18 including all
-  existing rescue smokes. Physical hardware and arm64 fleet-mode smoke remain.
+  existing rescue smokes. Physical hardware remained.
+- ✅ **Arm64 fleet validation (PR #19)**: `verify.yml` and `release-linux.yml`
+  arm64 jobs run `qemu-iso-smoke.sh --arch arm64 --fleet` after the static
+  smoke. On the native arm64 runner under QEMU/AAVMF UEFI (TCG) the arm64 ISO
+  built, the static smoke passed (~2m20s) and the fleet smoke passed (~2m26s:
+  assignment claimed/completed, server log and 32768 target bytes verified at
+  offset 122683392). `opbs-rescue` waits up to 30 s for an IPv4 default route
+  before the Linux fleet auto-run. Physical-hardware validation remains.
 
 ### Disk-to-disk clone (selected partitions → another disk)
 - ✅ `CloneEngine` (`imaging/clone-engine.ts`): builds clone jobs exactly like

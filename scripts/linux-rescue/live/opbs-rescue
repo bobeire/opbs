@@ -242,6 +242,24 @@ run_staged_restore() {
   return 1
 }
 
+# Wait briefly for DHCP (systemd-networkd in the live ISO) to install an IPv4
+# default route before the fleet CLI tries to reach the server. Fleet mode is
+# the only auto-run path that needs the network at console start; static
+# OPBS-restore.json runs never wait here.
+wait_for_fleet_network() {
+  local timeout="${1:-30}" iface dest gw rest
+  local deadline=$((SECONDS + timeout))
+  while :; do
+    while read -r iface dest gw rest; do
+      if [ "$iface" != "Iface" ] && [ "$dest" = "00000000" ] && [ -n "$gw" ] && [ "$gw" != "00000000" ]; then
+        return 0
+      fi
+    done < /proc/net/route 2>/dev/null || true
+    [ "$SECONDS" -ge "$deadline" ] && return 1
+    sleep 1
+  done
+}
+
 run_staged_fleet_restore() {
   local mp="$1"
   if [ -z "$mp" ] || [ ! -f "$mp/OPBS-fleet-restore.json" ]; then
@@ -249,6 +267,11 @@ run_staged_fleet_restore() {
     return 1
   fi
   say "OPBS-RESCUE: found fleet restore settings on /dev/$(basename "$mp")"
+  if wait_for_fleet_network 30; then
+    say "OPBS-RESCUE: fleet network is up"
+  else
+    say "OPBS-RESCUE: no IPv4 default route after 30s - trying the fleet server anyway"
+  fi
   opbs fleet restore run --settings "$mp/OPBS-fleet-restore.json" --yes --elevated
   local rc=$?
   if [ "$rc" -eq 0 ]; then
