@@ -21,6 +21,9 @@ interface LinuxMediaCreateResult {
   sizeBytes?: number;
   isoPath?: string;
   verified?: boolean;
+  dataPartition?: boolean;
+  dataPartitionDevice?: string;
+  dataPartitionSizeBytes?: number;
   error?: string;
 }
 
@@ -50,6 +53,7 @@ function LinuxMediaView({ onComplete }: LinuxMediaViewProps) {
   const [isoPath, setIsoPath] = useState('');
   const [device, setDevice] = useState('');
   const [confirmed, setConfirmed] = useState(false);
+  const [dataPartition, setDataPartition] = useState(false);
   const [drives, setDrives] = useState<LinuxMediaDriveGroups | null>(null);
   const [drivesLoading, setDrivesLoading] = useState(false);
   const [drivesError, setDrivesError] = useState('');
@@ -112,7 +116,8 @@ function LinuxMediaView({ onComplete }: LinuxMediaViewProps) {
         arch: 'amd64',
         output: device,
         sourceIso: isoPath,
-        yesForUsb: true
+        yesForUsb: true,
+        dataPartition
       });
       setResult(r);
     } catch (e: unknown) {
@@ -212,6 +217,22 @@ function LinuxMediaView({ onComplete }: LinuxMediaViewProps) {
             </label>
           </div>
         )}
+        <div className="setting-item">
+          <label className="checkbox-label">
+            <input
+              type="checkbox"
+              checked={dataPartition}
+              disabled={writing}
+              onChange={(e) => {
+                setDataPartition(e.target.checked);
+                setResult(null);
+                setError('');
+              }}
+            />
+            {t('media.linux.dataPartition')}
+          </label>
+          <p className="field-hint">{t('media.linux.dataPartitionHint')}</p>
+        </div>
       </div>
 
       <div className="settings-section">
@@ -231,6 +252,9 @@ function LinuxMediaView({ onComplete }: LinuxMediaViewProps) {
               {result.sizeBytes ? t('media.result.size', { size: formatBytes(result.sizeBytes) }) : ''}
             </p>
             {result.verified && <p>{t('media.linux.result.verified')}</p>}
+            {result.dataPartitionDevice && (
+              <p>{t('media.linux.result.dataPartition', { device: result.dataPartitionDevice })}</p>
+            )}
             <p>
               <strong>{t('media.result.next')}</strong>
             </p>

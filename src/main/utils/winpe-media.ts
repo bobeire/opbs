@@ -59,6 +59,12 @@ export interface MediaCreateOptions {
   copyToData?: string[];
   /** Linux: source rescue ISO to write to the USB device (`--iso`). */
   sourceIso?: string;
+  /**
+   * Linux only: opt-in exFAT data partition in the trailing USB space after
+   * the rescue ISO (`--data-partition`). The rescue console mounts it like
+   * any attached drive, so images and OPBS-Images travel on the same stick.
+   */
+  dataPartition?: boolean;
   /** Linux: run the write in this process (CLI already root) instead of
    *  launching the elevated GUI helper. */
   directWrite?: boolean;
@@ -86,6 +92,10 @@ export interface MediaCreateResult {
   isoPath?: string;
   /** Linux ISO-to-USB: the written bytes were read back and matched. */
   verified?: boolean;
+  /** Linux ISO-to-USB: optional exFAT data partition was added. */
+  dataPartition?: boolean;
+  dataPartitionDevice?: string;
+  dataPartitionSizeBytes?: number;
   error?: string;
 }
 
@@ -822,6 +832,17 @@ export async function createRecoveryMedia(options: MediaCreateOptions): Promise<
     return createLinuxRecoveryMedia(options);
   }
   const arch = options.arch ?? PE_ARCH_DEFAULT;
+  if (options.dataPartition) {
+    return {
+      ok: false,
+      format: options.format,
+      output: options.output,
+      arch,
+      error:
+        'The --data-partition exFAT option is only for writing a Linux rescue ISO to USB; ' +
+        'use --dual-partition for an NTFS data partition on WinPE media.'
+    };
+  }
   // Never allow USB creation to target the drive Windows or OPBS runs from,
   // no matter what the UI sent.
   if (options.format === 'usb') {

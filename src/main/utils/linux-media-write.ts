@@ -1,4 +1,5 @@
 import { execFile } from 'child_process';
+import { randomBytes } from 'crypto';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -100,6 +101,37 @@ export interface LinuxMediaDeps {
   readText: (file: string) => Promise<string>;
   realpath: (file: string) => string;
   isRoot: () => boolean;
+  pathExists: (file: string) => boolean;
+  sleep: (ms: number) => Promise<void>;
+}
+
+/** exFAT label for the optional same-stick data partition (max 11 chars). */
+export const LINUX_DATA_PARTITION_LABEL = 'OPBS-DATA';
+/** Smallest trailing space worth turning into an exFAT data partition. */
+export const LINUX_DATA_PARTITION_MIN_BYTES = 64 * 1024 * 1024;
+/** GPT type GUID for Microsoft Basic Data (exFAT/NTFS) in on-disk byte order. */
+export const GPT_MICROSOFT_BASIC_DATA_GUID_BYTES = Buffer.from(
+  'a2a0d0ebe5b9334487c068b6b72699c7',
+  'hex'
+);
+
+export interface LinuxGptPartitionPlan {
+  diskSizeBytes: number;
+  diskSectors: number;
+  /** 1-based GPT partition number of the new data partition. */
+  partNumber: number;
+  firstLba: number;
+  lastLba: number;
+  sizeBytes: number;
+  primaryHeaderOffset: number;
+  primaryEntriesOffset: number;
+  backupEntriesOffset: number;
+  backupHeaderOffset: number;
+  /** Old ISO-backup GPT header; cleared so no stale alternate header remains. */
+  oldBackupHeaderOffset: number;
+  primaryHeader: Buffer;
+  primaryEntries: Buffer;
+  backupHeader: Buffer;
 }
 
 export interface LinuxBlockStateResult {
@@ -117,7 +149,7 @@ export interface LinuxUsbDiskListResult {
 }
 
 export interface LinuxMediaWriteProgress {
-  phase: 'preparing' | 'unmounting' | 'writing' | 'verifying' | 'completed';
+  phase: 'preparing' | 'unmounting' | 'writing' | 'verifying' | 'partitioning' | 'formatting' | 'completed';
   percent: number;
   bytesDone: number;
   totalBytes: number;
@@ -128,6 +160,8 @@ export interface LinuxIsoWriteOptions {
   isoPath: string;
   device: string;
   yesForUsb: boolean;
+  /** Opt-in: add an exFAT data partition in the trailing USB space. */
+  dataPartition?: boolean;
   onProgress?: (progress: LinuxMediaWriteProgress) => void;
   isCancelled?: () => boolean;
   deps?: Partial<LinuxMediaDeps>;
@@ -139,6 +173,9 @@ export interface LinuxIsoWriteResult {
   isoPath?: string;
   sizeBytes?: number;
   verified?: boolean;
+  dataPartition?: boolean;
+  dataPartitionDevice?: string;
+  dataPartitionSizeBytes?: number;
   cancelled?: boolean;
   error?: string;
 }
@@ -148,6 +185,7 @@ export interface MediaWriteJob {
   isoPath: string;
   output: string;
   yesForUsb: boolean;
+  dataPartition?: boolean;
 }
 
 export interface MediaWriteJobResult {
@@ -156,6 +194,9 @@ export interface MediaWriteJobResult {
   isoPath?: string;
   sizeBytes?: number;
   verified?: boolean;
+  dataPartition?: boolean;
+  dataPartitionDevice?: string;
+  dataPartitionSizeBytes?: number;
   cancelled?: boolean;
   error?: string;
 }
@@ -494,7 +535,9 @@ const defaultDeps: LinuxMediaDeps = {
       return file;
     }
   },
-  isRoot: () => typeof process.getuid !== 'function' || process.getuid() === 0
+  isRoot: () => typeof process.getuid !== 'function' || process.getuid() === 0,
+  pathExists: (file) => fs.existsSync(file),
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 };
 
 function resolveDeps(partial?: Partial<LinuxMediaDeps>): LinuxMediaDeps {
@@ -581,6 +624,346 @@ export async function listLinuxUsbDisks(deps?: Partial<LinuxMediaDeps>): Promise
   return { ok: true, disks: parseLinuxUsbDisks(state.lsblk) };
 }
 
+// --- optional exFAT data partition (GPT edit) -----------------------------
+
+function crc32(buf: Buffer): number {
+  let crc = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    crc ^= buf[i];
+    for (let bit = 0; bit < 8; bit++) {
+      if ((crc & 1) !== 0) crc = (crc >>> 1) ^ 0xedb88320;
+      else crc >>>= 1;
+    }
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function readExactSync(fd: number, length: number, position: number, what: string): Buffer {
+  const buf = Buffer.alloc(length);
+  let got = 0;
+  while (got < length) {
+    const n = fs.readSync(fd, buf, got, length - got, position + got);
+    if (n <= 0) break;
+    got += n;
+  }
+  if (got !== length) {
+    throw new Error(`Could not read ${what} (wanted ${length} bytes at offset ${position}, got ${got}).`);
+  }
+  return buf;
+}
+
+function writeExactSync(fd: number, buf: Buffer, position: number, what: string): void {
+  let written = 0;
+  while (written < buf.length) {
+    const n = fs.writeSync(fd, buf, written, buf.length - written, position + written);
+    if (n <= 0) {
+      throw new Error(`Could not write ${what} at offset ${position + written}.`);
+    }
+    written += n;
+  }
+}
+
+function randomGptGuidBytes(): Buffer {
+  const r = randomBytes(16);
+  r[6] = (r[6] & 0x0f) | 0x40;
+  r[8] = (r[8] & 0x3f) | 0x80;
+  // GPT stores the first three RFC-4122 fields little-endian.
+  return Buffer.from([
+    r[3], r[2], r[1], r[0], r[5], r[4], r[7], r[6],
+    r[8], r[9], r[10], r[11], r[12], r[13], r[14], r[15]
+  ]);
+}
+
+/** Partition node for a whole disk (`/dev/sdb3`, `/dev/nvme0n1p3`). */
+export function partitionDeviceNode(device: string, partNumber: number): string {
+  const base = String(device ?? '').trim().replace(/\/+$/, '');
+  const separator = /\d$/.test(base) ? 'p' : '';
+  return `${base}${separator}${partNumber}`;
+}
+
+/**
+ * Plan an exFAT data partition in the unused tail of a USB stick after the
+ * rescue ISO. The ISO is written raw and its hybrid MBR/EFI partitions cover
+ * only the ISO; we add one GPT entry after the ISO's last LBA, move the
+ * backup GPT to the end of the stick, and leave the boot sector (MBR) and
+ * all ISO bytes untouched. The returned buffers are ready to write to the
+ * device after the ISO write is verified.
+ */
+export function buildGptDataPartitionPlan(isoPath: string, deviceSizeBytes: number): LinuxGptPartitionPlan {
+  if (!Number.isFinite(deviceSizeBytes) || deviceSizeBytes < 512) {
+    throw new Error('The USB device size is unknown; cannot place a data partition on it.');
+  }
+  const diskSectors = Math.floor(deviceSizeBytes / 512);
+  let isoSize: number;
+  try {
+    isoSize = fs.statSync(isoPath).size;
+  } catch {
+    throw new Error(`ISO file not found while planning the data partition: ${isoPath}`);
+  }
+  if (diskSectors * 512 <= isoSize) {
+    throw new Error(
+      `The USB drive is ${formatSize(deviceSizeBytes)} but the rescue ISO is ${formatSize(isoSize)}; ` +
+        'there is no trailing space for a data partition.'
+    );
+  }
+  const fd = fs.openSync(isoPath, 'r');
+  try {
+    const primary = readExactSync(fd, 512, 512, 'the ISO GPT header');
+    if (primary.subarray(0, 8).toString('latin1') !== 'EFI PART') {
+      throw new Error(
+        'The rescue ISO has no GPT partition table; the optional exFAT data partition needs a GPT rescue ISO.'
+      );
+    }
+    const headerSize = primary.readUInt32LE(12);
+    if (headerSize < 92 || headerSize > 512) {
+      throw new Error(`The rescue ISO's GPT header size (${headerSize}) is invalid.`);
+    }
+    const expectedHeaderCrc = primary.readUInt32LE(16);
+    const headerForCrc = Buffer.from(primary);
+    headerForCrc.writeUInt32LE(0, 16);
+    if (crc32(headerForCrc.subarray(0, headerSize)) !== expectedHeaderCrc) {
+      throw new Error("The rescue ISO's GPT header checksum is invalid; rebuild the rescue ISO.");
+    }
+    if (Number(primary.readBigUInt64LE(24)) !== 1) {
+      throw new Error("The rescue ISO's GPT primary header is not at LBA 1.");
+    }
+    const oldAlternateLba = Number(primary.readBigUInt64LE(32));
+    const firstUsableLba = Number(primary.readBigUInt64LE(40));
+    const entryLba = Number(primary.readBigUInt64LE(72));
+    const numEntries = primary.readUInt32LE(80);
+    const entrySize = primary.readUInt32LE(84);
+    if (
+      !Number.isSafeInteger(entryLba) || entryLba < 2 ||
+      numEntries < 1 || numEntries > 4096 ||
+      entrySize < 128 || entrySize > 4096 || entrySize % 8 !== 0
+    ) {
+      throw new Error("The rescue ISO's GPT partition-entry array geometry is invalid.");
+    }
+    const entriesBytes = numEntries * entrySize;
+    const entries = readExactSync(fd, entriesBytes, entryLba * 512, 'the ISO GPT partition entries');
+    if (crc32(entries) !== primary.readUInt32LE(88)) {
+      throw new Error("The rescue ISO's GPT partition-entry checksum is invalid; rebuild the rescue ISO.");
+    }
+
+    let maxUsedLba = 0;
+    let freeSlot = -1;
+    for (let i = 0; i < numEntries; i++) {
+      const entry = entries.subarray(i * entrySize, (i + 1) * entrySize);
+      let used = false;
+      for (let b = 0; b < 16; b++) {
+        if (entry[b] !== 0) {
+          used = true;
+          break;
+        }
+      }
+      if (!used) {
+        if (freeSlot < 0) freeSlot = i;
+        continue;
+      }
+      const first = Number(entry.readBigUInt64LE(32));
+      const last = Number(entry.readBigUInt64LE(40));
+      if (Number.isSafeInteger(last) && last > maxUsedLba) maxUsedLba = last;
+      if (first > last) {
+        throw new Error('The rescue ISO GPT contains an invalid partition extent.');
+      }
+    }
+    if (freeSlot < 0) {
+      throw new Error('The rescue ISO GPT has no free partition-entry slot for a data partition.');
+    }
+
+    const entriesSectors = Math.ceil(entriesBytes / 512);
+    const backupHeaderLba = diskSectors - 1;
+    const backupEntriesLba = backupHeaderLba - entriesSectors;
+    const lastUsableLba = backupEntriesLba - 1;
+    // The ISO's old backup GPT sits at oldAlternateLba. Start strictly after
+    // both the last ISO partition and that stale header, then align to 1 MiB.
+    const minimumStart = Math.max(maxUsedLba + 1, oldAlternateLba + 1, firstUsableLba);
+    const firstLba = Math.ceil(minimumStart / 2048) * 2048;
+    const lastLba = lastUsableLba;
+    if (lastLba < firstLba) {
+      throw new Error(
+        `The USB drive has no trailing space for a data partition (ISO ends at LBA ${oldAlternateLba}, ` +
+          `last usable LBA is ${lastLba}).`
+      );
+    }
+    const sizeBytes = (lastLba - firstLba + 1) * 512;
+    if (sizeBytes < LINUX_DATA_PARTITION_MIN_BYTES) {
+      throw new Error(
+        `Only ${formatSize(sizeBytes)} remains after the rescue ISO; a data partition needs at least ` +
+          `${formatSize(LINUX_DATA_PARTITION_MIN_BYTES)}. Use a larger USB drive.`
+      );
+    }
+
+    const newEntries = Buffer.from(entries);
+    const entryOffset = freeSlot * entrySize;
+    newEntries.fill(0, entryOffset, entryOffset + entrySize);
+    GPT_MICROSOFT_BASIC_DATA_GUID_BYTES.copy(newEntries, entryOffset);
+    randomGptGuidBytes().copy(newEntries, entryOffset + 16);
+    newEntries.writeBigUInt64LE(BigInt(firstLba), entryOffset + 32);
+    newEntries.writeBigUInt64LE(BigInt(lastLba), entryOffset + 40);
+    newEntries.writeBigUInt64LE(0n, entryOffset + 48);
+    const name = Buffer.from(LINUX_DATA_PARTITION_LABEL, 'utf16le').subarray(0, 72);
+    name.copy(newEntries, entryOffset + 56);
+
+    const entriesCrc = crc32(newEntries);
+    const primaryHeader = Buffer.from(primary);
+    primaryHeader.writeBigUInt64LE(BigInt(backupHeaderLba), 32);
+    primaryHeader.writeBigUInt64LE(BigInt(lastLba), 48);
+    primaryHeader.writeUInt32LE(entriesCrc, 88);
+    primaryHeader.writeUInt32LE(0, 16);
+    primaryHeader.writeUInt32LE(crc32(primaryHeader.subarray(0, headerSize)), 16);
+
+    const backupHeader = Buffer.from(primaryHeader);
+    backupHeader.writeBigUInt64LE(BigInt(backupHeaderLba), 24);
+    backupHeader.writeBigUInt64LE(1n, 32);
+    backupHeader.writeBigUInt64LE(BigInt(backupEntriesLba), 72);
+    backupHeader.writeUInt32LE(0, 16);
+    backupHeader.writeUInt32LE(crc32(backupHeader.subarray(0, headerSize)), 16);
+
+    return {
+      diskSizeBytes: deviceSizeBytes,
+      diskSectors,
+      partNumber: freeSlot + 1,
+      firstLba,
+      lastLba,
+      sizeBytes,
+      primaryHeaderOffset: 512,
+      primaryEntriesOffset: entryLba * 512,
+      backupEntriesOffset: backupEntriesLba * 512,
+      backupHeaderOffset: backupHeaderLba * 512,
+      oldBackupHeaderOffset: oldAlternateLba * 512,
+      primaryHeader,
+      primaryEntries: newEntries,
+      backupHeader
+    };
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+/**
+ * Write a planned GPT data partition to the target (block device or file):
+ * primary entries, backup entries, backup header, then the primary header
+ * last, fsynced and read back. LBA 0 (MBR/boot code) is never touched.
+ */
+export function applyGptDataPartitionPlan(targetPath: string, plan: LinuxGptPartitionPlan): void {
+  const fd = fs.openSync(targetPath, 'r+');
+  try {
+    writeExactSync(fd, plan.primaryEntries, plan.primaryEntriesOffset, 'primary GPT entries');
+    writeExactSync(fd, plan.primaryEntries, plan.backupEntriesOffset, 'backup GPT entries');
+    writeExactSync(fd, plan.backupHeader, plan.backupHeaderOffset, 'backup GPT header');
+    if (
+      plan.oldBackupHeaderOffset >= 1024 &&
+      plan.oldBackupHeaderOffset !== plan.backupHeaderOffset
+    ) {
+      // Erase the ISO-build backup GPT header so only the new end-of-disk
+      // backup remains. Its old entry table lies in the gap before the new
+      // data partition and is never read once the old header signature is gone.
+      writeExactSync(fd, Buffer.alloc(512), plan.oldBackupHeaderOffset, 'old backup GPT header');
+    }
+    fs.fsyncSync(fd);
+    writeExactSync(fd, plan.primaryHeader, plan.primaryHeaderOffset, 'primary GPT header');
+    fs.fsyncSync(fd);
+
+    const checkPrimary = readExactSync(fd, plan.primaryHeader.length, plan.primaryHeaderOffset, 'written primary GPT header');
+    if (!checkPrimary.equals(plan.primaryHeader)) {
+      throw new Error('The USB drive did not retain the new primary GPT header.');
+    }
+    const checkEntries = readExactSync(fd, plan.primaryEntries.length, plan.primaryEntriesOffset, 'written GPT entries');
+    if (!checkEntries.equals(plan.primaryEntries)) {
+      throw new Error('The USB drive did not retain the new GPT partition entries.');
+    }
+    const checkBackup = readExactSync(fd, plan.backupHeader.length, plan.backupHeaderOffset, 'written backup GPT header');
+    if (!checkBackup.equals(plan.backupHeader)) {
+      throw new Error('The USB drive did not retain the new backup GPT header.');
+    }
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+export interface LinuxExfatPartitionResult {
+  ok: boolean;
+  partitionDevice?: string;
+  sizeBytes?: number;
+  error?: string;
+}
+
+/**
+ * Publish the planned GPT data partition to the kernel, wait for its node,
+ * and format it as exFAT (`OPBS-DATA`). Runs as root from the elevated
+ * media-write helper (or the CLI in the rescue console).
+ */
+export async function createLinuxExfatDataPartition(options: {
+  device: string;
+  /** Target path for the partition-table writes (defaults to `device`). */
+  targetPath?: string;
+  plan: LinuxGptPartitionPlan;
+  deps?: Partial<LinuxMediaDeps>;
+  onPhase?: (phase: 'partitioning' | 'formatting', message: string) => void;
+  isCancelled?: () => boolean;
+}): Promise<LinuxExfatPartitionResult> {
+  const deps = resolveDeps(options.deps);
+  const { device, plan } = options;
+  try {
+    if (options.isCancelled?.()) throw new Error('Media write cancelled.');
+    options.onPhase?.(
+      'partitioning',
+      `Adding a ${formatSize(plan.sizeBytes)} exFAT data partition (${LINUX_DATA_PARTITION_LABEL})...`
+    );
+    applyGptDataPartitionPlan(options.targetPath ?? device, plan);
+    let reread = await deps.run('blockdev', ['--rereadpt', device]);
+    if (!reread.ok) reread = await deps.run('partx', ['-u', device]);
+    if (!reread.ok) {
+      const detail = sanitizeError(reread.error || reread.stderr || reread.stdout || 'exit ' + reread.code);
+      throw new Error(`the kernel did not reread the partition table: ${detail}`);
+    }
+    await deps.run('udevadm', ['settle', '--timeout=15']);
+    const partitionDevice = partitionDeviceNode(device, plan.partNumber);
+    let appeared = false;
+    for (let waited = 0; waited <= 10_000; waited += 100) {
+      if (deps.pathExists(partitionDevice)) {
+        appeared = true;
+        break;
+      }
+      if (waited < 10_000) await deps.sleep(100);
+    }
+    if (!appeared) {
+      throw new Error(`the new partition node ${partitionDevice} did not appear after updating the partition table`);
+    }
+    if (options.isCancelled?.()) throw new Error('Media write cancelled.');
+    options.onPhase?.(
+      'formatting',
+      `Formatting ${partitionDevice} as exFAT (${LINUX_DATA_PARTITION_LABEL})...`
+    );
+    const formatted = await deps.run('mkfs.exfat', ['-n', LINUX_DATA_PARTITION_LABEL, partitionDevice]);
+    if (!formatted.ok) {
+      const detail = sanitizeError(
+        formatted.error || formatted.stderr || formatted.stdout || `exit ${formatted.code}`
+      );
+      throw new Error(`mkfs.exfat failed: ${detail}`);
+    }
+    return { ok: true, partitionDevice, sizeBytes: plan.sizeBytes };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
+}
+
+async function checkDataPartitionTools(deps: LinuxMediaDeps): Promise<string | undefined> {
+  const mkfs = await deps.run('sh', ['-c', 'command -v mkfs.exfat >/dev/null 2>&1']);
+  if (!mkfs.ok) {
+    return (
+      'Creating the optional exFAT data partition needs mkfs.exfat. Install exfatprogs ' +
+      '(Debian/Ubuntu: sudo apt install exfatprogs), then try again.'
+    );
+  }
+  const reread = await deps.run('sh', ['-c', 'command -v blockdev >/dev/null 2>&1 || command -v partx >/dev/null 2>&1']);
+  if (!reread.ok) {
+    return 'Creating the optional data partition needs blockdev or partx from util-linux.';
+  }
+  return undefined;
+}
+
 // --- ISO validation + raw write --------------------------------------------
 
 export interface IsoValidation {
@@ -599,7 +982,7 @@ export function validateIsoFile(
   if (!/\.iso$/i.test(raw)) {
     return {
       ok: false,
-      error: `"${raw}" is not an .iso file - choose an ISO image such as OPBS-Rescue-amd64.iso.`
+      error: `"${raw}" is not an .iso file - choose an ISO image such as OPBS-Rescue-<version>-amd64.iso or -arm64.iso.`
     };
   }
   const resolved = path.resolve(raw);
@@ -634,6 +1017,12 @@ function makeProgress(
       break;
     case 'verifying':
       message = `Verifying USB contents: ${percent.toFixed(0)}% (${formatSize(bytesDone)} of ${formatSize(totalBytes)})`;
+      break;
+    case 'partitioning':
+      message = overrideMessage ?? 'Adding the exFAT data partition.';
+      break;
+    case 'formatting':
+      message = overrideMessage ?? 'Formatting the exFAT data partition.';
       break;
     case 'completed':
     default:
@@ -801,6 +1190,20 @@ export async function writeIsoToDevice(options: LinuxIsoWriteOptions): Promise<L
     return { ...base, ok: false, error: before.assessment.problems.join(' ') };
   }
 
+  // Preflight the optional exFAT data partition before unmounting/erasing:
+  // the ISO must carry a valid GPT with room for one more partition, the
+  // stick must have trailing space, and mkfs.exfat must be installed.
+  let partitionPlan: LinuxGptPartitionPlan | undefined;
+  if (options.dataPartition) {
+    const toolError = await checkDataPartitionTools(deps);
+    if (toolError) return { ...base, ok: false, error: toolError };
+    try {
+      partitionPlan = buildGptDataPartitionPlan(isoPath, before.assessment.sizeBytes ?? 0);
+    } catch (error) {
+      return { ...base, ok: false, error: errorMessage(error) };
+    }
+  }
+
   for (const mountpoint of before.assessment.mountsToUnmount) {
     emit(makeProgress('unmounting', 0, sizeBytes, `Unmounting ${mountpoint}...`));
     const unmounted = await deps.run('umount', [mountpoint]);
@@ -838,6 +1241,46 @@ export async function writeIsoToDevice(options: LinuxIsoWriteOptions): Promise<L
       options.isCancelled
     );
     logger.info(`Rescue ISO written to ${target} and verified (${sizeBytes} bytes).`);
+    if (options.dataPartition && partitionPlan) {
+      const partition = await createLinuxExfatDataPartition({
+        device: target,
+        plan: partitionPlan,
+        deps: options.deps,
+        isCancelled: options.isCancelled,
+        onPhase: (phase, message) => emit(makeProgress(phase, sizeBytes, sizeBytes, message))
+      });
+      if (!partition.ok || !partition.partitionDevice) {
+        const detail = partition.error ?? 'unknown error';
+        const cancelled = /cancelled/i.test(detail) || options.isCancelled?.() === true;
+        logger.warn(`Rescue ISO data partition on ${target} failed: ${detail}`);
+        return {
+          ...base,
+          ok: false,
+          verified: result.verified,
+          error: `The rescue ISO was written and verified, but creating the exFAT data partition failed: ${detail}`,
+          ...(cancelled ? { cancelled: true } : {})
+        };
+      }
+      logger.info(
+        `Data partition ${partition.partitionDevice} (${LINUX_DATA_PARTITION_LABEL}, exFAT) created on ${target}.`
+      );
+      emit(
+        makeProgress(
+          'completed',
+          sizeBytes,
+          sizeBytes,
+          `Rescue ISO written and verified; exFAT data partition ${partition.partitionDevice} created.`
+        )
+      );
+      return {
+        ...base,
+        ok: true,
+        verified: result.verified,
+        dataPartition: true,
+        dataPartitionDevice: partition.partitionDevice,
+        dataPartitionSizeBytes: partition.sizeBytes
+      };
+    }
     return { ...base, ok: true, verified: result.verified };
   } catch (error) {
     const message = errorMessage(error);
@@ -854,6 +1297,8 @@ export interface LinuxMediaCreateArgs {
   isoPath: string;
   device: string;
   confirmed: boolean;
+  /** Opt-in exFAT data partition in the USB stick's trailing space. */
+  dataPartition: boolean;
   error?: string;
 }
 
@@ -876,11 +1321,13 @@ export function parseLinuxMediaCreateArgs(argv: string[]): LinuxMediaCreateArgs 
   const iso = isoRaw.startsWith('-') ? '' : isoRaw;
   const usb = usbRaw.startsWith('-') ? '' : usbRaw;
   const confirmed = argv.includes('--yes');
+  const dataPartition = argv.includes('--data-partition');
   const usage =
     'On Linux, media create writes an existing ISO to a USB device: ' +
-    'media create --iso <OPBS-Rescue-amd64.iso> --usb <device> --yes. Building a WinPE ISO is Windows-only.';
+    'media create --iso <OPBS-Rescue-<arch>.iso> --usb <device> --yes [--data-partition]. ' +
+    'Building a WinPE ISO is Windows-only.';
   if (!iso || !usb) {
-    return { ok: false, isoPath: iso, device: usb, confirmed, error: usage };
+    return { ok: false, isoPath: iso, device: usb, confirmed, dataPartition, error: usage };
   }
   if (!confirmed) {
     return {
@@ -888,10 +1335,11 @@ export function parseLinuxMediaCreateArgs(argv: string[]): LinuxMediaCreateArgs 
       isoPath: iso,
       device: usb,
       confirmed,
+      dataPartition,
       error: 'USB output replaces the device contents; pass --yes to confirm.'
     };
   }
-  return { ok: true, isoPath: iso, device: usb, confirmed };
+  return { ok: true, isoPath: iso, device: usb, confirmed, dataPartition };
 }
 
 /** Linux variant of `createRecoveryMedia`: write an existing ISO to a USB disk. */
@@ -935,6 +1383,7 @@ export async function createLinuxRecoveryMedia(options: MediaCreateOptions): Pro
       isoPath: iso.path,
       device: options.output,
       yesForUsb: true,
+      dataPartition: options.dataPartition === true,
       onProgress: (progress) => options.onProgress?.(progress.message)
     });
     return result.ok
@@ -944,7 +1393,14 @@ export async function createLinuxRecoveryMedia(options: MediaCreateOptions): Pro
           output: result.output,
           isoPath: result.isoPath ?? iso.path,
           sizeBytes: result.sizeBytes ?? iso.sizeBytes,
-          verified: result.verified
+          verified: result.verified,
+          ...(result.dataPartition
+            ? {
+                dataPartition: true,
+                dataPartitionDevice: result.dataPartitionDevice,
+                dataPartitionSizeBytes: result.dataPartitionSizeBytes
+              }
+            : {})
         }
       : { ...base, ok: false, error: result.error ?? 'Media write failed.' };
   }
@@ -954,7 +1410,8 @@ export async function createLinuxRecoveryMedia(options: MediaCreateOptions): Pro
       type: 'media-write',
       isoPath: iso.path,
       output: options.output,
-      yesForUsb: true
+      yesForUsb: true,
+      dataPartition: options.dataPartition === true
     });
     launched.onProgress((progress) => {
       if (progress && typeof progress.message === 'string') options.onProgress?.(progress.message);
@@ -969,7 +1426,14 @@ export async function createLinuxRecoveryMedia(options: MediaCreateOptions): Pro
       output: result.output ?? options.output,
       isoPath: result.isoPath ?? iso.path,
       sizeBytes: result.sizeBytes ?? iso.sizeBytes,
-      verified: result.verified
+      verified: result.verified,
+      ...(result.dataPartition
+        ? {
+            dataPartition: true,
+            dataPartitionDevice: result.dataPartitionDevice,
+            dataPartitionSizeBytes: result.dataPartitionSizeBytes
+          }
+        : {})
     };
   } catch (error) {
     return { ...base, ok: false, error: errorMessage(error) };

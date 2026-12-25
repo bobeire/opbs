@@ -51,6 +51,7 @@ export async function runMediaWriteJob(
       isoPath: job.isoPath,
       device: job.output,
       yesForUsb: job.yesForUsb === true,
+      dataPartition: job.dataPartition === true,
       onProgress: report,
       isCancelled: () => fs.existsSync(cancelPath)
     });
@@ -60,6 +61,13 @@ export async function runMediaWriteJob(
       isoPath: result.isoPath ?? job.isoPath,
       ...(result.sizeBytes !== undefined ? { sizeBytes: result.sizeBytes } : {}),
       ...(result.verified !== undefined ? { verified: result.verified } : {}),
+      ...(result.dataPartition
+        ? {
+            dataPartition: true,
+            dataPartitionDevice: result.dataPartitionDevice,
+            dataPartitionSizeBytes: result.dataPartitionSizeBytes
+          }
+        : {}),
       ...(result.cancelled ? { cancelled: true } : {}),
       ...(result.error ? { error: result.error } : {})
     };

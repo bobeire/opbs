@@ -399,12 +399,16 @@ Commands:
   media smoke [--node <node.exe>] [--dist <dir>] [--native <addon>]
                                          Stage the media payload headlessly and smoke-test it
                                          (boots the bundled Node + winpe-entry, no elevation).
-  media create --iso <OPBS-Rescue-amd64.iso> --usb <device> --yes   (Linux)
-                                         Write an existing ISO (the OPBS Rescue ISO) to a whole
-                                         USB disk device such as /dev/sdb. Destructive: erases the
-                                         device. Writes, flushes and verifies the data; needs root
-                                         (run in the rescue console or with sudo). The Linux GUI
-                                         Recovery Media page offers the same flow.
+  media create --iso <OPBS-Rescue-<arch>.iso> --usb <device> --yes [--data-partition]   (Linux)
+                                         Write an existing ISO (an OPBS Rescue ISO, amd64 or arm64)
+                                         to a whole USB disk device such as /dev/sdb. Destructive:
+                                         erases the device. Writes, flushes and verifies the data;
+                                         needs root (run in the rescue console or with sudo).
+                                         --data-partition (opt-in) adds an exFAT data partition
+                                         (OPBS-DATA) in the remaining USB space after the ISO, for
+                                         backup images and OPBS-Images on the same stick; needs
+                                         mkfs.exfat (exfatprogs). The Linux GUI Recovery Media page
+                                         offers the same flow.
   media create --iso <out.iso> [--arch amd64|arm64] [--adk <root>] [--node <node.exe>]
                                          [--restore-config <restore.json>] [--driver <dir,...>] [--script-only]
                                          Build an OPBS WinPE recovery ISO (elevated; --script-only writes
@@ -2802,7 +2806,7 @@ async function cmdMedia(ctx: CommandContext): Promise<number> {
     } else {
       console.log('WinPE ADK check is Windows-only.');
       console.log('On Linux, media create writes an existing OPBS Rescue ISO to a whole USB disk device:');
-      console.log('  media create --iso <OPBS-Rescue-amd64.iso> --usb <device> --yes');
+      console.log('  media create --iso <OPBS-Rescue-<arch>.iso> --usb <device> --yes [--data-partition]');
     }
     return 0;
   }
@@ -2825,6 +2829,7 @@ async function cmdMedia(ctx: CommandContext): Promise<number> {
       output: parsed.device,
       sourceIso: parsed.isoPath,
       yesForUsb: parsed.confirmed,
+      dataPartition: parsed.dataPartition,
       directWrite: true,
       onProgress: ctx.opts.json
         ? undefined
@@ -2841,6 +2846,12 @@ async function cmdMedia(ctx: CommandContext): Promise<number> {
         const size = result.sizeBytes ? ` (${formatBytes(result.sizeBytes)})` : '';
         const verified = result.verified ? ' - verified' : '';
         console.log(`Rescue ISO written: ${result.isoPath ?? parsed.isoPath} -> ${result.output}${size}${verified}`);
+        if (result.dataPartition && result.dataPartitionDevice) {
+          const partSize = result.dataPartitionSizeBytes
+            ? ` (${formatBytes(result.dataPartitionSizeBytes)} exFAT, label OPBS-DATA)`
+            : ' (exFAT, label OPBS-DATA)';
+          console.log(`Data partition created: ${result.dataPartitionDevice}${partSize}`);
+        }
       } else {
         console.error(`Recovery media failed: ${result.error}`);
       }

@@ -71,6 +71,8 @@ interface ApiMediaCreateOptions {
   copyToData?: string[];
   /** Linux: existing rescue ISO to write to the USB disk device. */
   sourceIso?: string;
+  /** Linux: add an exFAT data partition in the remaining USB space. */
+  dataPartition?: boolean;
 }
 
 interface ApiMediaCreateResult {
@@ -86,6 +88,10 @@ interface ApiMediaCreateResult {
   /** Linux ISO-to-USB: source ISO that was written and whether it verified. */
   isoPath?: string;
   verified?: boolean;
+  /** Linux ISO-to-USB: optional exFAT data partition (OPBS-DATA) details. */
+  dataPartition?: boolean;
+  dataPartitionDevice?: string;
+  dataPartitionSizeBytes?: number;
   error?: string;
 }
 
