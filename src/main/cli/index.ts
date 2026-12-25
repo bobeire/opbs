@@ -3021,7 +3021,13 @@ function printMrimgInfo(info: import('../imaging/mrimg').MacriumImageInfo): void
   }
   console.log(`  compression: ${info.compression.level && info.compression.level !== 'none' ? `${info.compression.method || 'zstd'} @ ${info.compression.level}` : 'none'}`);
   console.log(`  encryption:  ${enc.enable ? `yes (${enc.aesType === 10 ? 'AES-128' : enc.aesType === 12 ? 'AES-192' : 'AES-256'}-CBC, ${enc.keyIterations} iterations${info.unlocked ? ', unlocked' : ', locked'})` : 'no'}`);
-  if (info.splitFile) console.log('  split-file:  yes (multi-part; browsing not yet supported)');
+  if (info.splitFile) {
+    const parts = info.splitFiles ? Object.keys(info.splitFiles).length : 0;
+    const supported = info.format === 'mrimg-v7' && info.splitFiles;
+    console.log(
+      `  split-file:  yes (multi-part${supported ? `, ${parts} parts routed` : '; browsing not yet supported'})`
+    );
+  }
   const chain = info.chain ?? info.partitions.find((p) => p.chain)?.chain;
   if (chain) {
     const base = chain.basePath ? `, base ${chain.basePath.split(/[\\/]/).pop()}` : '';

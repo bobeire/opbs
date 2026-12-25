@@ -70,7 +70,8 @@ function readV7DataBlock(
   info: MacriumImageInfo,
   filePosition: number,
   blockIndex: number,
-  compressed: boolean
+  compressed: boolean,
+  filePath: string = info.imagePath
 ): Buffer {
   if (info.encryption.enable) {
     const iter = info.encryption.keyIterations > 0 ? info.encryption.keyIterations : 256;
@@ -89,9 +90,26 @@ function readV7DataBlock(
       throw new MacriumUnsupportedError(`${info.imagePath}: encrypted Macrium v7 image has no valid image id.`);
     }
     const imageId8 = Buffer.from(info.imageId, 'hex');
-    return readV7EncryptedQuickLzBlock(info.imagePath, filePosition, blockIndex, compressed, material, imageId8);
+    return readV7EncryptedQuickLzBlock(filePath, filePosition, blockIndex, compressed, material, imageId8);
   }
-  return readQuickLzBlock(info.imagePath, filePosition, compressed);
+  return readQuickLzBlock(filePath, filePosition, compressed);
+}
+
+/**
+ * Resolve which file stores a v7 record: split sets route each record's local
+ * part number through `splitFiles`; single-file images read themselves.
+ */
+function v7BlockPath(info: MacriumImageInfo, fileNumber: number): string {
+  if (info.splitFiles) {
+    const partPath = info.splitFiles[fileNumber];
+    if (!partPath) {
+      throw new MacriumUnsupportedError(
+        `${info.imagePath}: split Macrium image part ${fileNumber} was not found in its folder.`
+      );
+    }
+    return partPath;
+  }
+  return info.imagePath;
 }
 
 /**
@@ -145,7 +163,7 @@ function loadBaseChainBlock(
     }
     return undefined;
   }
-  const raw = readV7DataBlock(baseInfo, el.filePosition, logicalIndex, compressed);
+  const raw = readV7DataBlock(baseInfo, el.filePosition, logicalIndex, compressed, v7BlockPath(baseInfo, el.fileNumber));
   const digest = createHash('md5').update(raw).digest();
   if (!digest.equals(el.md5)) {
     throw new Error(`Macrium data block ${logicalIndex} failed hash verification in ${basePath}.`);
@@ -267,6 +285,13 @@ export class MacriumPartitionReader implements PartitionReader {
       if (src) return src;
       throw new MacriumUnsupportedError(
         `${this.info.imagePath}: block references chain member file #${fileNumber}, which was not found in its folder.`
+      );
+    }
+    if (this.info.format === 'mrimg-v7' && this.info.splitFiles) {
+      const partPath = this.info.splitFiles[fileNumber];
+      if (partPath) return { path: partPath, compressed: this.compressed };
+      throw new MacriumUnsupportedError(
+        `${this.info.imagePath}: split Macrium image part ${fileNumber} was not found in its folder.`
       );
     }
     if (fileNumber !== this.info.fileNumber) {
@@ -406,7 +431,13 @@ export class MacriumPartitionReader implements PartitionReader {
       } else {
         expectedMd5 = el.md5;
         if (this.info.format === 'mrimg-v7') {
-          raw = readV7DataBlock(this.info, el.filePosition, idx, this.compressed);
+          raw = readV7DataBlock(
+            this.info,
+            el.filePosition,
+            idx,
+            this.compressed,
+            v7BlockPath(this.info, el.fileNumber)
+          );
         } else {
           // An mrimgx index element names the file that stores its bytes:
           // this image on a full container, or the chain member the composed

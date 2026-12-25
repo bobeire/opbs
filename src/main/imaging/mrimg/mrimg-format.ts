@@ -278,6 +278,17 @@ export interface MacriumImageInfo {
    */
   unlocked?: boolean;
   splitFile: boolean;
+  /**
+   * v7 split sets: file number -> sibling part path. Present when a split
+   * set's index sections were parsed; each record's local file offset is
+   * resolved against this part map.
+   */
+  splitFiles?: Record<number, string>;
+  /**
+   * v7 split sets only: referenced part numbers whose files are missing from
+   * the folder. Non-empty means the set is incomplete and cannot be opened.
+   */
+  splitMissing?: number[];
   deltaIndex: boolean;
   /**
    * v7 chain members only: this file's role and the resolved base path. A
@@ -326,7 +337,11 @@ export function macriumUnsupportedReason(info: MacriumImageInfo): string | null 
   } else if (info.encryption.enable && info.format !== 'mrimgx') {
     return `${info.imagePath}: password-protected Macrium images are not supported yet; restore it with Macrium Reflect or decrypt it to an unencrypted image first.`;
   }
-  if (info.splitFile) {
+  if (info.splitFile && info.format === 'mrimg-v7' && info.splitFiles) {
+    if (info.splitMissing?.length) {
+      return `${info.imagePath}: split Macrium image part ${info.splitMissing[0]} was not found in its folder; keep all parts of the set together and try again.`;
+    }
+  } else if (info.splitFile) {
     return `${info.imagePath}: split Macrium images (multi-part .mrimgx/.0001 files) are not supported yet.`;
   }
   // A v7 chain member (differential/incremental) browses and restores once
@@ -429,6 +444,24 @@ export function detectMacriumFormat(imagePath: string): MacriumFormat | null {
   if (size >= MRIMG_V7_TRAILER_SIZE) {
     const tail = readFileRange(imagePath, size - MRIMG_V7_TRAILER_SIZE, MRIMG_V7_TRAILER_SIZE);
     if (hasMagic(tail, MRIMG_V7_MAGIC, 14) && tail[35] === 0) return 'mrimg-v7';
+  }
+  // v7 split sets: a part other than the last may not end with the footer
+  // trailer, but the highest-numbered part does. Detect through that part.
+  const splitSet = findV7SplitSet(imagePath);
+  if (splitSet.split && splitSet.indexPath) {
+    try {
+      const lastSize = fs.statSync(splitSet.indexPath).size;
+      if (lastSize >= MRIMG_V7_TRAILER_SIZE) {
+        const tail = readFileRange(
+          splitSet.indexPath,
+          lastSize - MRIMG_V7_TRAILER_SIZE,
+          MRIMG_V7_TRAILER_SIZE
+        );
+        if (hasMagic(tail, MRIMG_V7_MAGIC, 14) && tail[35] === 0) return 'mrimg-v7';
+      }
+    } catch {
+      /* unreadable last part - not detectable as v7 */
+    }
   }
   return null;
 }
@@ -628,9 +661,212 @@ function v7ChainBasePath(imagePath: string, incrementNo: number): string | undef
   const imageId = /^([^.]+)/.exec(path.basename(imagePath))?.[1] ?? '';
   // imageId itself carries the full `<id>-<NN>-<NN>` stem; replace trailing
   // `-NN-NN` with the base's pair.
-  const stem = imageId.replace(/-\d{2}-\d{2}$/, '');
+  const stem = imageId.replace(/-\d{2}-\d{2,}$/, '');
   const candidate = path.join(dir, `${stem}-${base}-${base}.mrimg`);
   return fs.existsSync(candidate) ? candidate : candidate;
+}
+
+interface V7SplitSet {
+  split: boolean;
+  files: Record<number, string>;
+  sizes: Record<number, number>;
+  /**
+   * The last (highest-numbered) part when it is big enough to hold the v7
+   * footer. A split set's indexes live there; opening any other part reads
+   * this one. Undefined when that final part is empty/missing (incomplete set).
+   */
+  indexPath?: string;
+  indexPart?: number;
+}
+
+/**
+ * Resolve a v7 split file set by filename pattern. Parts share the stem and
+ * increment 00, with the file number in the last segment
+ * (`WeeklyBackup-00-124.mrimg`); a chain member repeats its increment in the
+ * last segment, so it is not split. The footer/index always lives in the
+ * highest-numbered part.
+ */
+function findV7SplitSet(imagePath: string): V7SplitSet {
+  const match = /^(.*)-(\d{2})-(\d{2,})\.mrimg$/i.exec(path.basename(imagePath));
+  if (!match) return { split: false, files: {}, sizes: {} };
+  const stem = match[1];
+  const increment = Number(match[2]);
+  const currentPart = Number(match[3]);
+  if (increment !== 0) return { split: false, files: {}, sizes: {} };
+  const dir = path.dirname(imagePath);
+  const files: Record<number, string> = {};
+  const sizes: Record<number, number> = {};
+  try {
+    for (const entry of fs.readdirSync(dir)) {
+      const m = /^(.*)-(\d{2})-(\d{2,})\.mrimg$/i.exec(entry);
+      if (!m || m[1] !== stem || Number(m[2]) !== 0) continue;
+      const n = Number(m[3]);
+      if (!Number.isInteger(n) || n < 0) continue;
+      const full = path.join(dir, entry);
+      let size = 0;
+      try {
+        size = fs.statSync(full).size;
+      } catch {
+        /* vanished - treat as missing */
+      }
+      files[n] = full;
+      sizes[n] = size;
+    }
+  } catch {
+    /* unreadable folder - fall back to the single opened file */
+  }
+  if (!(currentPart in files)) {
+    files[currentPart] = imagePath;
+    try {
+      sizes[currentPart] = fs.statSync(imagePath).size;
+    } catch {
+      sizes[currentPart] = 0;
+    }
+  }
+  const parts = Object.keys(files).map(Number).sort((a, b) => a - b);
+  const split = currentPart > 0 || parts.some((n) => n > 0);
+  let indexPart: number | undefined;
+  if (split) {
+    const highest = parts[parts.length - 1];
+    if (highest !== undefined && (sizes[highest] ?? 0) > MRIMG_V7_TRAILER_SIZE) indexPart = highest;
+  }
+  const indexPath = indexPart !== undefined ? files[indexPart] : undefined;
+  return { split, files, sizes, indexPath, indexPart };
+}
+
+/**
+ * Check records 1..N of a split index section. Record 0's 2-byte file-number
+ * field overlaps the section's count, so it is resolved separately at parse
+ * time; here only record 0's offset is checked (when there are no later
+ * records to inspect). A referenced part that is missing from the folder is
+ * tolerated here so the full parse can report it as a missing part instead
+ * of dropping the whole partition section.
+ */
+function splitIndexRecordsPlausible(
+  footer: Buffer,
+  rec0: number,
+  count: number,
+  partSizes: Record<number, number>
+): boolean {
+  if (count < 1) return false;
+  const partNumbers = Object.keys(partSizes).map(Number);
+  const maxPartNumber = Math.max(0, ...partNumbers);
+  const maxSize = Math.max(0, ...Object.values(partSizes));
+  const limit = Math.min(count, 256);
+  let seen = 0;
+  for (let i = 1; i < limit; i++) {
+    const rec = rec0 + i * MR_V7_RECORD_SIZE;
+    if (rec + MR_V7_RECORD_SIZE > footer.length) return false;
+    const md5 = footer.subarray(rec + 14, rec + 30);
+    if (md5.equals(ZERO_HASH)) continue;
+    const fileNumber = footer.readUInt16LE(rec + 4);
+    const offset = Number(footer.readBigUInt64LE(rec + 6));
+    if (Object.prototype.hasOwnProperty.call(partSizes, fileNumber)) {
+      const fileSize = partSizes[fileNumber] ?? 0;
+      if (!(fileSize > 0) || !(offset >= 0 && offset < fileSize)) return false;
+    } else if (fileNumber > maxPartNumber || !(maxSize > 0) || !(offset >= 0 && offset < maxSize)) {
+      return false;
+    }
+    seen++;
+  }
+  if (seen > 0) return true;
+  // Tiny sections with no usable later records: require only a plausible
+  // stored-block offset inside one of the parts.
+  const offset = Number(footer.readBigUInt64LE(rec0 + 6));
+  return maxSize > 0 && offset >= 0 && offset < maxSize;
+}
+
+function parseSplitMarkerPart(text: string): number | undefined {
+  const match = /-(\d{2,})\.mrimg$/i.exec(text);
+  if (!match) return undefined;
+  const part = Number(match[1]);
+  return Number.isInteger(part) && part >= 0 ? part : undefined;
+}
+
+/**
+ * Split v7 sets put every partition's index section in the last part's
+ * footer. Each section is preceded by a length-prefixed marker naming the
+ * part where that partition's data ends (part 0, 39, 40, 124 in a real
+ * 125-part set). The footer also packs fixed-size lists of part paths where
+ * every entry is length-prefixed the same way, so a marker is only a real
+ * section boundary when its following count/end fit inside the footer and
+ * the first records carry plausible local offsets in existing/missing parts.
+ */
+export function scanV7SplitMarkerSections(
+  footer: Buffer,
+  partSizes: Record<number, number>
+): V7Section[] {
+  const bound = footer.length - MRIMG_V7_TRAILER_SIZE;
+  const needle = Buffer.from('.mrimg', 'latin1');
+  const markers: Array<{ start: number; len: number; text: string }> = [];
+  let search = 0;
+  while (search < bound) {
+    const at = footer.indexOf(needle, search);
+    if (at === -1 || at >= bound) break;
+    const end = at + needle.length;
+    let found: { start: number; len: number; text: string } | undefined;
+    for (let len = 16; len <= Math.min(1024, end); len++) {
+      const start = end - len;
+      if (start <= 0 || start === 13) continue;
+      if (footer[start - 1] !== len) continue;
+      const text = footer.subarray(start, end).toString('latin1');
+      if (!/^(?:[A-Za-z]:\\|\\\\|\/)/.test(text)) continue;
+      // eslint-disable-next-line no-control-regex
+      if (/[\x00-\x1f]/.test(text)) continue;
+      found = { start, len, text };
+      break;
+    }
+    if (found && !markers.some((m) => m.start === found!.start)) markers.push(found);
+    search = at + 1;
+  }
+  markers.sort((a, b) => a.start - b.start);
+  const candidates: Array<V7Section & { markerPart?: number }> = [];
+  for (const marker of markers) {
+    const rec0 = marker.start + marker.len + MR_V7_PART_REC_TAIL;
+    if (rec0 + MR_V7_RECORD_SIZE > bound) continue;
+    const count = footer.readUInt32LE(rec0 + 2);
+    if (count === 0) continue;
+    const need = rec0 + count * MR_V7_RECORD_SIZE;
+    if (need > bound) continue;
+    if (!splitIndexRecordsPlausible(footer, rec0, count, partSizes)) continue;
+    candidates.push({ rec0, count, delta: false, markerPart: parseSplitMarkerPart(marker.text) });
+  }
+  candidates.sort((a, b) => a.rec0 - b.rec0);
+  const sections: V7Section[] = [];
+  let previousEnd = -1;
+  for (const candidate of candidates) {
+    // A path marker inside a genuine section's record bytes cannot be a
+    // separate section: acceptance is by non-overlapping record ranges.
+    if (candidate.rec0 < previousEnd) continue;
+    sections.push(candidate);
+    previousEnd = candidate.rec0 + candidate.count * MR_V7_RECORD_SIZE;
+  }
+  return sections;
+}
+
+/**
+ * Record 0's 2-byte file number overlaps the section count, so the header
+ * cannot name its part. Records are written in allocation order, so the first
+ * block lives in the same part as record 1 (or the marker's part for a
+ * single-block section). Falls back to the first non-empty part.
+ */
+function splitRecord0File(
+  footer: Buffer,
+  rec0: number,
+  count: number,
+  markerPart: number | undefined,
+  partSizes: Record<number, number>
+): number {
+  if (count > 1) {
+    const rec1File = footer.readUInt16LE(rec0 + MR_V7_RECORD_SIZE + 4);
+    if ((partSizes[rec1File] ?? 0) > 0) return rec1File;
+  }
+  if (markerPart !== undefined && (partSizes[markerPart] ?? 0) > 0) return markerPart;
+  const first = Object.keys(partSizes)
+    .map(Number)
+    .sort((a, b) => a - b)
+    .find((n) => (partSizes[n] ?? 0) > 0);
+  return first ?? markerPart ?? 0;
 }
 
 /**
@@ -658,6 +894,8 @@ export interface V7Section {
   rec0: number;
   count: number;
   delta: boolean;
+  /** Split sets only: the part number named by this section's path marker. */
+  markerPart?: number;
 }
 
 /**
@@ -802,19 +1040,22 @@ export function readMacriumV7Image(
   options: { index?: boolean } = {}
 ): MacriumImageInfo {
   const withIndex = options.index !== false;
-  const fileSize = fs.statSync(imagePath).size;
-  const trailer = readFileRange(imagePath, fileSize - MRIMG_V7_TRAILER_SIZE, MRIMG_V7_TRAILER_SIZE);
+  const splitSet = findV7SplitSet(imagePath);
+  const useSplitIndex = splitSet.split && !!splitSet.indexPath;
+  const indexPath = useSplitIndex && splitSet.indexPath ? splitSet.indexPath : imagePath;
+  const fileSize = fs.statSync(indexPath).size;
+  const trailer = readFileRange(indexPath, fileSize - MRIMG_V7_TRAILER_SIZE, MRIMG_V7_TRAILER_SIZE);
   const metaOff = Number(trailer.readBigUInt64LE(6));
   if (!(metaOff > 0 && metaOff < fileSize - MRIMG_V7_TRAILER_SIZE)) {
-    throw new Error(`Invalid .mrimg metadata offset in ${imagePath}.`);
+    throw new Error(`Invalid .mrimg metadata offset in ${indexPath}.`);
   }
 
   // The footer holds the length-prefixed image path, the backup-definition
   // XML, and (after each occurrence of that path) a partition block index.
-  const footer = readFileRange(imagePath, metaOff, fileSize - metaOff);
+  const footer = readFileRange(indexPath, metaOff, fileSize - metaOff);
   const pathLen = footer[12];
   if (pathLen === 0 || 13 + pathLen > footer.length) {
-    throw new Error(`Invalid .mrimg footer in ${imagePath}.`);
+    throw new Error(`Invalid .mrimg footer in ${indexPath}.`);
   }
   const pathText = footer.subarray(13, 13 + pathLen).toString('latin1');
   const bound = footer.length - MRIMG_V7_TRAILER_SIZE;
@@ -954,31 +1195,48 @@ export function readMacriumV7Image(
   //   file# > 0 with increment 00 (e.g. -00-01) -> one part of a split set.
   // The old heuristic (`file# !== '00'` => split) misclassified every chain
   // member, since real chain names repeat the increment as the file#.
-  const nameParts = /-(\d{2})-(\d{2})\.mrimg$/i.exec(path.basename(imagePath));
+  const nameParts = /-(\d{2})-(\d{2,})\.mrimg$/i.exec(path.basename(imagePath));
   const incrementNo = nameParts ? Number(nameParts[1]) : 0;
   const filePartNo = nameParts ? Number(nameParts[2]) : 0;
   let splitBySibling = false;
   if (nameParts && filePartNo === 0 && incrementNo === 0) {
     const prefix = path.basename(imagePath).replace(/-\d{2}\.mrimg$/i, '');
-    for (let f = 1; f <= 99 && !splitBySibling; f++) {
-      const sibling = `${prefix}-${String(f).padStart(2, '0')}.mrimg`;
-      if (fs.existsSync(path.join(path.dirname(imagePath), sibling))) splitBySibling = true;
+    for (let f = 1; f <= 999 && !splitBySibling; f++) {
+      for (const width of [2, 3]) {
+        const sibling = `${prefix}-${String(f).padStart(width, '0')}.mrimg`;
+        if (fs.existsSync(path.join(path.dirname(imagePath), sibling))) {
+          splitBySibling = true;
+          break;
+        }
+      }
     }
   }
   const encryptedVariant = aesValue > 0;
   const isChainMember = nameParts !== null && incrementNo > 0 && filePartNo === incrementNo;
-  const splitVariant = !isChainMember && (filePartNo !== 0 || splitBySibling);
+  const splitVariant =
+    splitSet.split || (!isChainMember && (filePartNo !== 0 || splitBySibling));
   const deltaVariant =
     isChainMember || incrementNo > 0 || methodValue === 1 || methodValue === 2;
+  // A valid split set routes each referenced record through its part map.
+  // An incomplete split set (final part missing/empty) keeps no map, so it
+  // falls through to the normal "split not supported" refusal.
+  const splitParts = useSplitIndex ? splitSet.files : undefined;
+  const splitSizes = useSplitIndex ? splitSet.sizes : undefined;
+  const sourcePathFor = (fileNumber: number): string | undefined =>
+    splitParts ? splitParts[fileNumber] : imagePath;
+  const sourceSizeFor = (fileNumber: number): number =>
+    splitSizes ? (splitSizes[fileNumber] ?? 0) : fileSize;
 
-  const sections = scanV7MarkerSections(footer, pathLen, metaOff, pathText);
+  const sections = splitVariant
+    ? scanV7SplitMarkerSections(footer, splitSet.sizes)
+    : scanV7MarkerSections(footer, pathLen, metaOff, pathText);
 
   // Fallback for chain segments and differential/incremental images: if the
   // length-prefixed path-text marker scan found nothing, try a broader search.
   // Chain segments may use a different prefix byte or footer layout, so scan
   // for ANY occurrence of the path text and validate the block-index section
   // that follows each one.
-  if (sections.length === 0) {
+  if (sections.length === 0 && !splitVariant) {
     let pos = 13 + pathLen; // skip the first (header) occurrence
     while (pos < bound) {
       pos = footer.indexOf(pathText, pos);
@@ -1007,7 +1265,7 @@ export function readMacriumV7Image(
   // Fallback: scan the footer for the block-index record structure.
   // Validates by actually reading and decompressing the first block to confirm
   // the index is real (not random footer bytes).
-  if (sections.length === 0) {
+  if (sections.length === 0 && !splitVariant) {
     for (let off = 13 + pathLen; off < bound - 12; off++) {
       for (const countOff of [off, off + 2]) {
         if (countOff + 4 > bound) continue;
@@ -1033,9 +1291,9 @@ export function readMacriumV7Image(
         if (!encryptedVariant) {
           try {
             const firstOff = Number(footer.readBigUInt64LE(rec0 + 6));
-            const hdr = readFileRange(imagePath, firstOff, MR_V7_HEADER_LEN);
+            const hdr = readFileRange(indexPath, firstOff, MR_V7_HEADER_LEN);
             const frame = parseQuickLzFrame(hdr);
-            const stored = readFileRange(imagePath, firstOff, frame.compressedSize);
+            const stored = readFileRange(indexPath, firstOff, frame.compressedSize);
             decompressQuickLz(stored);
           } catch {
             // First block failed to decompress - not a real block index.
@@ -1056,7 +1314,7 @@ export function readMacriumV7Image(
   // last resort.
   let deltaSection: V7Section | undefined;
   if (sections.length === 0 || deltaVariant) {
-    deltaSection = detectV7DeltaSection(imagePath, footer, bound, metaOff);
+    deltaSection = detectV7DeltaSection(indexPath, footer, bound, metaOff);
     if (deltaSection) sections.unshift(deltaSection);
   }
 
@@ -1070,7 +1328,8 @@ export function readMacriumV7Image(
     }
     if (splitVariant) {
       throw new MacriumUnsupportedError(
-        `${imagePath}: split Macrium images (multi-part .mrimgx/.0001 files) are not supported yet.`
+        `No partition block index found in split Macrium image ${imagePath}. ` +
+          `Looked for every path marker in the last part (${path.basename(indexPath)}).`
       );
     }
     if (deltaVariant) {
@@ -1146,8 +1405,9 @@ export function readMacriumV7Image(
     );
   }
   const partitions: MacriumPartitionInfo[] = [];
+  const splitMissing = new Set<number>();
   for (let k = 0; k < sections.length; k++) {
-    const { rec0, count, delta } = sections[k];
+    const { rec0, count, delta, markerPart } = sections[k];
     const blocks: MacriumIndexElement[] = [];
     if (!delta) {
       // A differential stores only its CHANGED blocks in its own data region;
@@ -1158,11 +1418,24 @@ export function readMacriumV7Image(
       // base; different -> changed, stored in THIS file. Zero md5 is always
       // unallocated zeroes.
       const baseBlocks = chainRole === 'differential' ? loadChainBaseBlocks(basePath) : undefined;
+      const rec0File = splitParts
+        ? splitRecord0File(footer, rec0, count, markerPart, splitSizes ?? {})
+        : 0;
       for (let i = 0; i < count; i++) {
         const rec = rec0 + i * MR_V7_RECORD_SIZE;
         const md5 = Buffer.from(footer.subarray(rec + 14, rec + 30));
         const filePosition = Number(footer.readBigUInt64LE(rec + 6));
         const base = baseBlocks?.[i];
+        // Split sets store each record's local part number at rec+4; record 0
+        // overlaps the count field, so its part comes from splitRecord0File.
+        const fileNumber = splitParts
+          ? i === 0
+            ? rec0File
+            : footer.readUInt16LE(rec + 4)
+          : 0;
+        if (splitParts && !md5.equals(ZERO_HASH) && !(splitParts[fileNumber] && (splitSizes?.[fileNumber] ?? 0) > 0)) {
+          splitMissing.add(fileNumber);
+        }
         if (md5.equals(ZERO_HASH)) {
           blocks.push({ filePosition: -1, md5, storedLength: 0, fileNumber: 0 });
         } else if (base && base.md5.equals(md5)) {
@@ -1170,13 +1443,13 @@ export function readMacriumV7Image(
           // block from the base image at the same logical index.
           blocks.push({ filePosition: -1, md5, storedLength: 0, fileNumber: 0, carry: true });
         } else if (base && (filePosition < 0 || filePosition >= metaOff)) {
-          // Changed but not stored in this file — unusable record; zeroes
+          // Changed but not stored in this file - unusable record; zeroes
           // rather than a wild read.
           blocks.push({ filePosition: -1, md5, storedLength: 0, fileNumber: 0 });
         } else {
           // Changed (or no base to compare against): stored in THIS file.
           // storedLength -1 means "resolve from the block's QuickLZ header".
-          blocks.push({ filePosition, md5, storedLength: -1, fileNumber: 0 });
+          blocks.push({ filePosition, md5, storedLength: -1, fileNumber });
         }
         // Summary mode needs only block 0: enough to probe the filesystem.
         if (!withIndex) break;
@@ -1239,12 +1512,21 @@ export function readMacriumV7Image(
   if (candidateBlocks.length === 0) {
     for (const section of sections) {
       if (section.delta) continue;
+      const rec0File = splitParts
+        ? splitRecord0File(footer, section.rec0, section.count, section.markerPart, splitSizes ?? {})
+        : 0;
       for (let i = 0; i < section.count && candidateBlocks.length < 8; i++) {
         const rec = section.rec0 + i * MR_V7_RECORD_SIZE;
         const filePosition = Number(footer.readBigUInt64LE(rec + 6));
         const md5 = Buffer.from(footer.subarray(rec + 14, rec + 30));
+        const fileNumber = splitParts
+          ? i === 0
+            ? rec0File
+            : footer.readUInt16LE(rec + 4)
+          : 0;
+        if (splitParts && !(splitParts[fileNumber] && (splitSizes?.[fileNumber] ?? 0) > 0)) continue;
         if (filePosition >= 0) {
-          candidateBlocks.push({ filePosition, md5, storedLength: -1, fileNumber: 0 });
+          candidateBlocks.push({ filePosition, md5, storedLength: -1, fileNumber });
         }
       }
       if (candidateBlocks.length >= 8) break;
@@ -1283,7 +1565,9 @@ export function readMacriumV7Image(
     for (const b of blocks) {
       if (b.filePosition < 0) continue;
       try {
-        const qh = readFileRange(imagePath, b.filePosition, MR_V7_HEADER_LEN);
+        const srcPath = sourcePathFor(b.fileNumber);
+        if (!srcPath) continue;
+        const qh = readFileRange(srcPath, b.filePosition, MR_V7_HEADER_LEN);
         const flag = qh.readUInt8(0);
         if ((flag & 0x01) !== 0) compressed = true;
         const dsize = (flag & 0x02) !== 0 ? qh.readUInt32LE(5) : qh.readUInt8(2);
@@ -1358,10 +1642,13 @@ export function readMacriumV7Image(
     const boot = p.blocks[0];
     if (!boot || boot.filePosition < 0) continue;
     try {
+      const bootPath = sourcePathFor(boot.fileNumber);
+      if (!bootPath) continue;
+      const bootSize = sourceSizeFor(boot.fileNumber);
       const stored = readFileRange(
-        imagePath,
+        bootPath,
         boot.filePosition,
-        Math.min(fileSize - boot.filePosition, blockSize + 9)
+        Math.min(bootSize - boot.filePosition, blockSize + 9)
       );
       const raw = decompressQuickLz(stored);
       const sig = raw.subarray(3, 11).toString('latin1');
@@ -1393,6 +1680,8 @@ export function readMacriumV7Image(
       hmac: encryptedVariant && passwordHash ? passwordHash : undefined
     },
     splitFile: splitVariant,
+    ...(splitParts ? { splitFiles: splitParts } : {}),
+    ...(splitMissing.size ? { splitMissing: [...splitMissing].sort((a, b) => a - b) } : {}),
     deltaIndex: deltaVariant,
     chain,
     disks: [
@@ -1615,11 +1904,12 @@ function readMacriumImageUncached(
           const boot = p.blocks[0];
           if (!boot || boot.filePosition < 0) continue;
           try {
-            const firstEnc = readFileRange(imagePath, boot.filePosition, 16);
+            const bootPath = info.splitFiles?.[boot.fileNumber] ?? imagePath;
+            const firstEnc = readFileRange(bootPath, boot.filePosition, 16);
             const firstPlain = decryptMacriumBlock(firstEnc, material, macriumV7BlockIv(imageId8, 0));
             const frame = parseQuickLzFrame(firstPlain);
             const encLen = Math.ceil(frame.compressedSize / 16) * 16;
-            const enc = encLen === 16 ? firstEnc : readFileRange(imagePath, boot.filePosition, encLen);
+            const enc = encLen === 16 ? firstEnc : readFileRange(bootPath, boot.filePosition, encLen);
             const plain = decryptMacriumBlock(enc, material, macriumV7BlockIv(imageId8, 0));
             const raw = decompressQuickLz(plain.subarray(0, frame.compressedSize));
             const sig = raw.subarray(3, 11).toString('latin1');
