@@ -8,8 +8,9 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `979de87` (`feat(fleet): add 50-500 machine fleet operations (M1-M4)`);
-  tag `v1.16.9` at `6784a43`
+- HEAD: PR #18 (`fix(fleet): trust server clock for restore assignments; test
+  Linux fleet rescue`) squash-merged on top of `624072f`; tag `v1.16.9` at
+  `6784a43`
 - Version: `1.16.9` in `package.json`; released as `v1.16.9` (latest release
   `v1.16.9`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
@@ -269,9 +270,10 @@ the chat. Update it after each approved commit.
   Linux rescue script detects/auto-runs it (`--yes --elevated`, poweroff on
   success, static OPBS-restore.json priority). `docs/fleet-middle-target.md`
   updated with workflow + external PXE/iPXE/UEFI HTTP glue. New
-  `fleet-restore-assignment.test.ts` (8 tests: validation/lifecycle/config
+  `fleet-restore-assignment.test.ts` (now 9 tests: validation/lifecycle/config
   mapping, admin+machine token separation, create/peek/claim/report, expiry,
-  failure, CLI fetch/dry-run) + winpe-media fleet staging tests (52 total).
+  failure, CLI fetch/dry-run, skewed-local-clock fetch/dry-run) +
+  winpe-media fleet staging tests (52 total).
 - Fleet middle-target M4 site operations, committed as `979de87`:
   `FleetCheckin.groups` optional labels (max 32 unique <=64 chars) from
   `fleet checkin --group`/settings `groups`/`fleet report --group`, normalized
@@ -290,6 +292,29 @@ the chat. Update it after each approved commit.
   filters, Groups column, per-group summary chips and shown count. New
   `fleet-targeting.test.ts` (8 tests) + 500-machine soak in
   `fleet-scale.test.ts` (10 batches of 50, 5 groups). Docs/ROADMAP updated.
+- Fleet restore end-to-end validation, PR #18 (squash-merged on top of
+  `624072f`):
+  - WinPE ISO built from current `dist` with fleet settings/token staged,
+    booted in VirtualBox VMs under BIOS and UEFI: guest auto-ran `fleet
+    restore run`, claimed the assignment, restored 32768 bytes / 1 target,
+    reported completed; host confirmed server `claimCount=1` and byte-identical
+    target VDI raw region at the fixture offset in both modes. The WinPE VM
+    RTC was 8 h ahead of the server, exposing a bug where CLI fetch/run
+    rejected the still-active server assignment as locally expired; fixed by
+    trusting `/api/restore/next` + atomic server claim (regression test added).
+  - Linux rescue Debian live rootfs now enables `systemd-networkd` DHCP on
+    wired Ethernet (`en*`/`eth*`) + `systemd-resolved` with the resolved stub
+    `/etc/resolv.conf`, so fleet/cloud restores have networking from boot.
+  - `qemu-iso-smoke.sh --fleet` starts a host fleet server on an ephemeral
+    port, stages `OPBS-fleet-restore.json` + token (no static config) on the
+    media disk, boots QEMU with user networking, and verifies the guest
+    claim/report, server completion log and restored target bytes. Wired into
+    `verify.yml` and `release-linux.yml`.
+  - GitHub `verify` and `CI` both passed on PR #18: new Linux rescue fleet
+    smoke (QEMU/OVMF UEFI, KVM), existing UEFI / UEFI Secure Boot / BIOS /
+    interactive-menu / Linux payload / arm64 static smokes, and all gates.
+  - Still pending: physical hardware (real NIC/storage/USB/PXE), arm64
+    fleet-mode smoke (build + static smoke pass), and real-agent soak.
 - ReDeploy-style hardware adaptation (plan in `docs/redeploy.md`),
   committed as `3afc683` (pushed to `main`): Phase 1 offline DISM driver
   injection into the
@@ -314,13 +339,15 @@ the chat. Update it after each approved commit.
 - Targeted: `vm-disk.test.ts` (8) + `restore-vhd-job.test.ts` (5) = 13 tests;
   `hardware-adapt.test.ts` (30) + `restore-engine.test.ts` (78) +
   `restore-to-file.test.ts` pass together (109 tests).
-- Fleet tests after M1/M2/M3/M4: 7 existing fleet suites (144) + `fleet-scale`
-  (5, incl. 500-machine soak) + `fleet-security` (6) +
-  `fleet-restore-assignment` (8) + `fleet-targeting` (8) = 171 tests;
+- Fleet tests after M1/M2/M3/M4 + PR #18: 7 existing fleet suites (144) +
+  `fleet-scale` (5, incl. 500-machine soak) + `fleet-security` (6) +
+  `fleet-restore-assignment` (9) + `fleet-targeting` (8) = 172 tests;
   `winpe-media.test.ts` 52 tests (including fleet settings staging/restore.cmd
-  branch); `bash -n scripts/linux-rescue/live/opbs-rescue` passes. `npm run
-  verify` passes at `979de87` (typechecks, lint, build, i18n/GUI tests, key
-  coverage).
+  branch); 224 targeted tests together. `bash -n` passes for
+  `build-iso.sh`, `qemu-iso-smoke.sh` and `opbs-rescue`. `npm run verify`
+  passes on PR #18 (typechecks, lint, build, i18n/GUI tests, key coverage);
+  GitHub `verify` and `CI` checks passed on PR #18, including the new Linux
+  rescue fleet restore assignment smoke and existing rescue smokes.
 - Targeted Macrium tests pass: `mrimg-format`, `mrimg-v7-sections`,
   `mrimg-v7-split`, `mrimg-browse`, `mrimg-v7-encrypted`, `quicklz`
   (v7 chain suite skipped without local real samples).
@@ -341,8 +368,10 @@ the chat. Update it after each approved commit.
   and M4 (machine groups, `fleetTarget`/`fleetRollout` policy targeting,
   group-scoped read-only actions, dashboard search/status/group filters +
   group summaries, 500-machine soak) are landed on `main` (`979de87`).
-  Remaining validation: real WinPE/Linux rescue + restore assignment
-  end-to-end and broader multi-machine hardware/VMs.
+  Restore-assignment VM/CI validation + RTC-skew fix + Linux rescue networking
+  landed via PR #18. Remaining validation: physical-hardware WinPE/Linux
+  rescue + restore-assignment boot, arm64 fleet-mode smoke, and broader
+  real multi-machine hardware/VMs.
 - One-click VM disk conversion is landed on `main` (`0402be4`); next
   boot-test a converted image in Hyper-V/VirtualBox (UEFI and BIOS) and on
   real hardware.

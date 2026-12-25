@@ -1040,9 +1040,10 @@ to date has shipped; **Investigate** items need spike work first.
   script recognizes/auto-runs `OPBS-fleet-restore.json` (`--yes --elevated`,
   poweroff on success). docs/fleet-middle-target.md includes external
   PXE/iPXE/UEFI HTTP glue (server stays JSON-only; image bytes on SMB/S3).
-  Tests: `fleet-restore-assignment.test.ts` (7 tests: validation/lifecycle/
+  Tests: `fleet-restore-assignment.test.ts` (9 tests: validation/lifecycle/
   config mapping + server create/peek/claim/report/token checks/expiry/
-  revoke/failure) and winpe-media template/staging tests.
+  revoke/failure/skewed-local-clock fetch + dry-run) and winpe-media
+  template/staging tests.
 - ✅ **M4 site operations**: machine groups in check-ins/settings/CLI
   (`--group` on `fleet checkin`/`report`; `groups` settings key; validated
   optional `FleetCheckin.groups`, normalized/deduped; aggregate per-machine
@@ -1064,6 +1065,15 @@ to date has shipped; **Investigate** items need spike work first.
   deterministic rollout buckets, apply/remove/strip behavior, report group
   normalization/validation, aggregate groupSummary, dashboard filter markup,
   settings/flag groups precedence). Docs/ROADMAP updated.
+- ✅ **Fleet restore E2E validation (PR #18)**: WinPE fleet restore ran in
+  VirtualBox VMs under BIOS and UEFI (assignment claimed once, 32768 bytes /
+  1 target restored, target VDI bytes verified) — the VM's +8 h RTC exposed
+  local `expiresAt` rejection, fixed by trusting the server's `next`/`claim`
+  clock. Linux rescue rootfs gained `systemd-networkd` DHCP + `systemd-resolved`;
+  `qemu-iso-smoke.sh --fleet` validates the full media-staged fleet assignment
+  flow under QEMU/OVMF UEFI in CI (wired into `verify.yml` and
+  `release-linux.yml`). GitHub CI verify passed on PR #18 including all
+  existing rescue smokes. Physical hardware and arm64 fleet-mode smoke remain.
 
 ### Disk-to-disk clone (selected partitions → another disk)
 - ✅ `CloneEngine` (`imaging/clone-engine.ts`): builds clone jobs exactly like
