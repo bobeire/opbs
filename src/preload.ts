@@ -55,6 +55,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   startRestore: (config: unknown) => ipcRenderer.invoke('start-restore', config),
   cancelRestore: () => ipcRenderer.invoke('cancel-restore'),
   restorePreflight: (config: unknown) => ipcRenderer.invoke('restore-preflight', config),
+  convertVmDisk: (payload: unknown) => ipcRenderer.invoke('convert-vm-disk', payload),
   getImageInfo: (imagePath: string, passphrase?: string) => ipcRenderer.invoke('get-image-info', imagePath, passphrase),
   fetchCloudImage: (uri: string) => ipcRenderer.invoke('fetch-cloud-image', uri),
   releaseStagedImage: (imagePath: string) => ipcRenderer.invoke('release-staged-image', imagePath),

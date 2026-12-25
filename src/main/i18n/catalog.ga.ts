@@ -48,6 +48,12 @@ export const ga: Partial<Record<MessageKey, string>> = {
   'main.notify.restore.bodySuccess':
     'Athchóiriú críochnaithe{warnings} — {targets} sprioc, scríobhadh {bytes}.',
 
+  'main.dialog.saveVmDisk': 'Sábháil diosca VM',
+  'main.dialog.vmDiskFilter': 'Diosca fíorúil (VHDX/VHD)',
+  'main.notify.vmDisk.titleSuccess': 'Diosca VM OPBS réidh',
+  'main.notify.vmDisk.titleFailure': 'Theip ar thiontú diosca VM OPBS',
+  'main.notify.vmDisk.bodySuccess': 'Diosca VM réidh{warnings} - scríobhadh {bytes} chuig {path}.',
+
   'main.notify.clone.titleSuccess': 'Clónáil OPBS críochnaithe',
   'main.notify.clone.titleFailure': 'Theip ar chlónáil OPBS',
   'main.notify.clone.bodySuccess': 'Clónáil críochnaithe{warnings} — {targets} sprioc, cóipeáladh {bytes}.',

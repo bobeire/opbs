@@ -44,6 +44,12 @@ export const zh: Partial<Record<MessageKey, string>> = {
   'main.notify.restore.titleFailure': 'OPBS 还原失败',
   'main.notify.restore.bodySuccess': '还原完成{warnings}，{targets} 个目标，已写入 {bytes}。',
 
+  'main.dialog.saveVmDisk': '保存虚拟机磁盘',
+  'main.dialog.vmDiskFilter': '虚拟磁盘 (VHDX/VHD)',
+  'main.notify.vmDisk.titleSuccess': 'OPBS 虚拟机磁盘已就绪',
+  'main.notify.vmDisk.titleFailure': 'OPBS 虚拟机磁盘转换失败',
+  'main.notify.vmDisk.bodySuccess': '虚拟机磁盘已就绪{warnings} - 已写入 {bytes} 至 {path}。',
+
   'main.notify.clone.titleSuccess': 'OPBS 克隆完成',
   'main.notify.clone.titleFailure': 'OPBS 克隆失败',
   'main.notify.clone.bodySuccess': '克隆完成{warnings}，{targets} 个目标，已复制 {bytes}。',

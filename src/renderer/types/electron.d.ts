@@ -133,6 +133,24 @@ declare global {
       getTaskStatus: (taskName: string) => Promise<{ name: string; status: string; lastRun: string; lastResult: string; nextRun: string; taskToRun: string } | null>;
       startRestore: (config: any) => Promise<any>;
       cancelRestore: () => Promise<void>;
+      convertVmDisk: (payload: {
+        imagePath: string;
+        passphrase?: string;
+        type?: 'dynamic' | 'fixed';
+        sizeGb?: number;
+      }) => Promise<{
+        ok: boolean;
+        cancelled?: boolean;
+        error?: string;
+        bytesWritten?: number;
+        warnings?: string[];
+        vmDisk?: {
+          outputPath: string;
+          format: 'vhd' | 'vhdx';
+          virtualSize: number;
+          type: 'dynamic' | 'fixed';
+        };
+      }>;
       restorePreflight: (config: any) => Promise<{
         ok: boolean;
         error?: string;

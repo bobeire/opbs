@@ -46,6 +46,12 @@ export const ja: Partial<Record<MessageKey, string>> = {
   'main.notify.restore.bodySuccess':
     '復元完了{warnings} — {targets} 件のターゲット、{bytes} を書き込みました。',
 
+  'main.dialog.saveVmDisk': 'VM ディスクを保存',
+  'main.dialog.vmDiskFilter': '仮想ディスク (VHDX/VHD)',
+  'main.notify.vmDisk.titleSuccess': 'OPBS VM ディスクの準備完了',
+  'main.notify.vmDisk.titleFailure': 'OPBS VM ディスクへの変換に失敗しました',
+  'main.notify.vmDisk.bodySuccess': 'VM ディスクの準備完了{warnings} - {bytes} を {path} に書き込みました。',
+
   'main.notify.clone.titleSuccess': 'OPBS クローンが完了しました',
   'main.notify.clone.titleFailure': 'OPBS クローンに失敗しました',
   'main.notify.clone.bodySuccess': 'クローン完了{warnings} — {targets} 件のターゲット、{bytes} をコピーしました。',

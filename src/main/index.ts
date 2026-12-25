@@ -14,6 +14,7 @@ import { initAutoUpdater, checkForUpdates, quitAndInstall } from './utils/auto-u
 import { discoverNetworkMachines, enumerateShares, testNetworkDestination } from './utils/network';
 import { ImagingEngine } from './imaging/backup-engine';
 import { RestoreEngine } from './imaging/restore-engine';
+import { defaultVmDiskOutputPath, planVmDiskConversion } from './imaging/vm-disk';
 import { materializeImageFromCloud, isCloudImageLocation } from './imaging/cloud-restore';
 import { CloneEngine } from './imaging/clone-engine';
 import { CloneManager } from './clone/manager';
@@ -1128,6 +1129,99 @@ function setupIpcHandlers(): void {
 
   ipcMain.handle('restore-preflight', async (_, config) => {
     return restoreManager.preflight(config);
+  });
+
+  // One-click VM disk conversion: ask for the output file, restore every
+  // partition into an auto-sized VHDX/VHD, and notify when the final file is
+  // in place. Uses the restore coordinator so progress and cancel behave the
+  // same as a restore.
+  ipcMain.handle('convert-vm-disk', async (_, payload) => {
+    const imagePath = String(payload?.imagePath ?? '').trim();
+    if (process.platform !== 'win32') {
+      throw new Error(
+        'VM disk conversion is only available on Windows: VHD/VHDX creation uses the Windows Virtual Disk API.'
+      );
+    }
+    function failWith(message: string): never {
+      sendOperationNotice(
+        'failure',
+        t('main.notify.vmDisk.titleFailure'),
+        clipForNotification(message)
+      );
+      throw new Error(message);
+    }
+    if (!imagePath || !fs.existsSync(imagePath)) {
+      failWith(`Image file does not exist: ${imagePath || '(empty path)'}`);
+    }
+    const passphrase =
+      typeof payload?.passphrase === 'string' && payload.passphrase
+        ? payload.passphrase
+        : undefined;
+    const type = payload?.type === 'fixed' ? 'fixed' : 'dynamic';
+    let virtualSize: number | undefined;
+    if (payload?.sizeGb !== undefined && payload?.sizeGb !== null && payload?.sizeGb !== '') {
+      const gb = Number(payload.sizeGb);
+      if (!Number.isFinite(gb) || gb <= 0) {
+        failWith('Virtual disk size must be a positive number of GB');
+      }
+      virtualSize = Math.round(gb * 1024 ** 3);
+    }
+
+    const save = await dialog.showSaveDialog(mainWindow!, {
+      title: t('main.dialog.saveVmDisk'),
+      defaultPath: defaultVmDiskOutputPath(imagePath),
+      filters: [{ name: t('main.dialog.vmDiskFilter'), extensions: ['vhdx', 'vhd'] }],
+      properties: ['createDirectory', 'showOverwriteConfirmation']
+    });
+    if (save.canceled || !save.filePath) return { ok: false, cancelled: true };
+
+    let plan: ReturnType<typeof planVmDiskConversion>;
+    try {
+      plan = planVmDiskConversion(imagePath, save.filePath, {
+        type,
+        // The save dialog already asked before overwriting the chosen file.
+        overwrite: true,
+        ...(passphrase ? { passphrase } : {}),
+        ...(virtualSize !== undefined ? { virtualSize } : {})
+      });
+    } catch (error) {
+      failWith(error instanceof Error ? error.message : String(error));
+    }
+
+    try {
+      const result = await restoreManager.startRestore({
+        ...plan.config,
+        priority: settingsManager.getSettings().jobPriority
+      });
+      const output = {
+        ...result,
+        vmDisk: result.vmDisk ?? {
+          outputPath: plan.outputPath,
+          format: plan.format,
+          virtualSize: plan.virtualSize,
+          type: plan.type
+        }
+      };
+      sendOperationNotice(
+        'success',
+        t('main.notify.vmDisk.titleSuccess'),
+        t('main.notify.vmDisk.bodySuccess', {
+          warnings: warningSuffix(result.warnings),
+          bytes: formatNotificationBytes(result.bytesWritten),
+          path: plan.outputPath
+        })
+      );
+      return output;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (/cancelled/i.test(message)) return { ok: false, cancelled: true };
+      sendOperationNotice(
+        'failure',
+        t('main.notify.vmDisk.titleFailure'),
+        clipForNotification(message)
+      );
+      throw error;
+    }
   });
 
   // Cloud restore: stage an s3://, sftp:// or ftp:// image (plus its delta

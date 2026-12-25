@@ -50,6 +50,12 @@ export const en = {
   'main.notify.restore.bodySuccess':
     'Restore completed{warnings} — {targets} target(s), {bytes} written.',
 
+  'main.dialog.saveVmDisk': 'Save VM disk',
+  'main.dialog.vmDiskFilter': 'Virtual disk (VHDX/VHD)',
+  'main.notify.vmDisk.titleSuccess': 'OPBS VM disk ready',
+  'main.notify.vmDisk.titleFailure': 'OPBS VM disk conversion failed',
+  'main.notify.vmDisk.bodySuccess': 'VM disk ready{warnings} - {bytes} written to {path}.',
+
   'main.notify.clone.titleSuccess': 'OPBS clone completed',
   'main.notify.clone.titleFailure': 'OPBS clone failed',
   'main.notify.clone.bodySuccess': 'Clone completed{warnings} — {targets} target(s), {bytes} copied.',

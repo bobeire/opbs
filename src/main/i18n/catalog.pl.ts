@@ -46,6 +46,12 @@ export const pl: Partial<Record<MessageKey, string>> = {
   'main.notify.restore.bodySuccess':
     'Przywracanie ukończone{warnings} — {targets} cel(e), zapisano {bytes}.',
 
+  'main.dialog.saveVmDisk': 'Zapisz dysk VM',
+  'main.dialog.vmDiskFilter': 'Dysk wirtualny (VHDX/VHD)',
+  'main.notify.vmDisk.titleSuccess': 'Dysk VM OPBS jest gotowy',
+  'main.notify.vmDisk.titleFailure': 'Konwersja dysku VM OPBS nie powiodła się',
+  'main.notify.vmDisk.bodySuccess': 'Dysk VM gotowy{warnings} - zapisano {bytes} w {path}.',
+
   'main.notify.clone.titleSuccess': 'Klonowanie OPBS ukończone',
   'main.notify.clone.titleFailure': 'Klonowanie OPBS nie powiodło się',
   'main.notify.clone.bodySuccess': 'Klonowanie ukończone{warnings} — {targets} cel(e), skopiowano {bytes}.',

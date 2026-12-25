@@ -203,6 +203,19 @@ to date has shipped; **Investigate** items need spike work first.
   unit/integration coverage. Still planned: broader CriticalDeviceDatabase
   work if VM testing requires it, WinPE/GUI prompts, driver folder on media,
   and real different-hardware validation.
+- ✅ **One-click VM disk conversion (`vm-disk`)**: converts a whole image into
+  a bootable VM disk for any VM app without picking partitions, capacity or a
+  target disk. `vm-disk <image> [output.vhdx]` (also Dashboard **Convert to VM
+  disk**) restores all partitions into a fresh auto-sized GPT/MBR layout (ESP
+  typed; plain `.opbs`/`.mrimgx`/`.mrimg`, encrypted images via passphrase),
+  dynamic `.vhdx` by default, `--type fixed`, `--size-gb`, `--overwrite`,
+  `--json`, `--elevated`. The elevated helper writes to a sibling temporary
+  disk, detaches, then moves it into place only after a successful restore;
+  failed/cancelled conversions leave any existing output untouched and clean
+  up the temp disk. GUI supports passphrase prompt, restore-progress/cancel
+  and result/notification; 11-language catalogs updated. Unit coverage:
+  planner/host/atomic-move tests (`vm-disk.test.ts`, `restore-vhd-job.test.ts`).
+  Still needs a real Hyper-V/VirtualBox UEFI+BIOS boot validation.
 - ✅ No-UAC staging: `media create --script-only` writes the ADK `build.ps1`
   and returns the path (no `Start-Process -Verb RunAs`), so CI or non-admin
   shells run the script from an already-elevated PowerShell.

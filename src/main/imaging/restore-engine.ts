@@ -112,6 +112,13 @@ export interface RestoreJobConfig {
    * with DISM before the target boots on different hardware.
    */
   hardwareAdapt?: HardwareAdaptConfig;
+  /**
+   * One-click VM disk conversion: with `targetVirtualDisk`, the helper creates
+   * a fresh sibling temporary disk, restores all partitions, detaches it, and
+   * moves it to `targetVirtualDisk.path` only after a successful restore.
+   * `overwrite` permits replacing an existing output only at that point.
+   */
+  vmDiskConvert?: { overwrite?: boolean };
   /** CPU priority for the elevated helper (default normal). */
   priority?: JobPriority;
 }

@@ -1,4 +1,5 @@
 import * as fs from 'fs';
+import * as path from 'path';
 import { detectFilesystemType } from './location';
 import { loadNative } from './native-loader';
 
@@ -206,6 +207,36 @@ export function virtualDiskHostProblem(target: VirtualDiskTarget, virtualSize?: 
     `file reaches 4 GiB. Choose a path on an NTFS, exFAT or ReFS volume with enough free space, or restore ` +
     `directly to a disk.`
   );
+}
+
+/**
+ * Sibling temporary path used for a one-click VM disk conversion. The helper
+ * creates and fills the virtual disk here, detaches it, and moves it into its
+ * final path only after a successful restore - a failed or cancelled
+ * conversion never leaves a half-written file at the requested output path.
+ * The extension is preserved so format detection keeps matching the output.
+ */
+export function temporaryVirtualDiskPath(finalPath: string, nonce?: string): string {
+  const dir = path.dirname(finalPath);
+  const ext = path.extname(finalPath) || '.vhdx';
+  const base = path.basename(finalPath, ext) || 'vm-disk';
+  const stamp = nonce ?? `${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return path.join(dir, `.${base}.opbs-tmp-${stamp}${ext}`);
+}
+
+/**
+ * Move a completed temporary virtual disk into place, replacing an existing
+ * output file only now. If the first rename fails because the destination
+ * exists and blocks replacement, remove it and retry once.
+ */
+export function replaceVirtualDiskFile(sourcePath: string, targetPath: string): void {
+  try {
+    fs.renameSync(sourcePath, targetPath);
+  } catch (error) {
+    if (!fs.existsSync(targetPath)) throw error;
+    fs.rmSync(targetPath, { force: true });
+    fs.renameSync(sourcePath, targetPath);
+  }
 }
 
 /** Resolve the effective capacity: an existing file's real virtual size

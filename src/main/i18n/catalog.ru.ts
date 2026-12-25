@@ -46,6 +46,12 @@ export const ru: Partial<Record<MessageKey, string>> = {
   'main.notify.restore.bodySuccess':
     'Восстановление завершено{warnings} — целей: {targets}, записано {bytes}.',
 
+  'main.dialog.saveVmDisk': 'Сохранить диск ВМ',
+  'main.dialog.vmDiskFilter': 'Виртуальный диск (VHDX/VHD)',
+  'main.notify.vmDisk.titleSuccess': 'Диск ВМ OPBS готов',
+  'main.notify.vmDisk.titleFailure': 'Ошибка преобразования диска ВМ OPBS',
+  'main.notify.vmDisk.bodySuccess': 'Диск ВМ готов{warnings} — {bytes} записано в {path}.',
+
   'main.notify.clone.titleSuccess': 'Клонирование OPBS завершено',
   'main.notify.clone.titleFailure': 'Сбой клонирования OPBS',
   'main.notify.clone.bodySuccess': 'Клонирование завершено{warnings} — целей: {targets}, скопировано {bytes}.',

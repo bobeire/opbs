@@ -6,6 +6,7 @@ import { DiskEnumerator } from '../utils/disk-enumerator';
 import { ImagingEngine } from '../imaging/backup-engine';
 import type { BackupJobConfig } from '../imaging/backup-engine';
 import { RestoreEngine } from '../imaging/restore-engine';
+import { defaultVmDiskOutputPath, planVmDiskConversion } from '../imaging/vm-disk';
 import { CloneEngine } from '../imaging/clone-engine';
 import { summarizeImage } from '../imaging/restore-engine';
 import type { RestoreJobConfig } from '../imaging/restore-engine';
@@ -93,6 +94,8 @@ export async function runCli(args: string[]): Promise<number> {
         return await cmdBackup(ctx);
       case 'restore':
         return await cmdRestore(ctx);
+      case 'vm-disk':
+        return await cmdVmDisk(ctx);
       case 'wizard':
         return await cmdWizard(ctx);
       case 'drill':
@@ -204,6 +207,8 @@ Commands:
   restore <config.json> [--elevated] [--threads N] [--priority normal|below-normal|idle] [--layout P:OFF[:SIZE],...] [--table-scheme gpt|mbr|auto] [--confirm-layout] [--no-write-table] [--acknowledge-same-disk] [--adapt-drivers <dir,...> [--adapt-windows-root <path>] [--adapt-allow-unsigned] [--adapt-repair-boot-services] [--adapt-reset-pnp] [--adapt-refresh-boot [--adapt-boot-firmware uefi|bios] [--adapt-boot-root <path>]]]] Run a restore job (config as JSON file; imagePath accepts .opbs, .mrimgx, and .mrimg).
                                      --adapt-drivers injects offline Windows storage/chipset/NIC drivers after the restore (DISM /Add-Driver; ReDeploy-style hardware adaptation).
                                      --adapt-refresh-boot refreshes the restored ESP/system partition boot files with bcdboot after adaptation (uses the restored ESP/system partition or --adapt-boot-root).
+  vm-disk <image> [output.vhdx] [--type dynamic|fixed] [--size-gb N] [--overwrite] [--passphrase-file <path|->|--passphrase p] [--elevated] [--threads N] [--priority normal|below-normal|idle] [--json]
+                                     One-click convert an image (.opbs/.mrimgx/.mrimg) into a bootable VM disk (.vhdx/.vhd): restores every partition into a fresh, auto-sized VHDX with a GPT/MBR table and ESP type, no disk or partition selection. Writes to a sibling temp file and moves it into place only after success; --size-gb overrides the auto size, --type fixed pre-allocates, --overwrite replaces an existing output only on success.
   wizard [--restore] [--backup] [--destination <path>]
                                      Interactive recovery menu (restore wizard, backup wizard,
                                      read-only check, shell, reboot/shutdown). --restore goes
@@ -1212,6 +1217,147 @@ async function cmdRestore(ctx: CommandContext): Promise<number> {
     return result.ok && adaptationOk ? 0 : 1;
   } finally {
     staged?.cleanup();
+  }
+}
+
+/**
+ * One-click VM disk conversion: restore every partition from an image into a
+ * fresh auto-sized VHDX/VHD that can be attached to a virtual machine.
+ */
+async function cmdVmDisk(ctx: CommandContext): Promise<number> {
+  const usage =
+    'Usage: vm-disk <image> [output.vhdx] [--type dynamic|fixed] [--size-gb N] [--overwrite] ' +
+    '[--passphrase-file <path|->|--passphrase p] [--elevated] [--threads N] ' +
+    '[--priority normal|below-normal|idle] [--json]';
+  const imagePath = ctx.argv[0];
+  if (!imagePath || imagePath.startsWith('--')) {
+    console.error(usage);
+    return 1;
+  }
+  if (process.platform !== 'win32') {
+    console.error(
+      'vm-disk is only available on Windows: VHD/VHDX creation uses the Windows Virtual Disk API.'
+    );
+    return 1;
+  }
+  const outputArg =
+    ctx.argv[1] && !ctx.argv[1].startsWith('--') ? ctx.argv[1] : undefined;
+  const outputPath = outputArg ?? defaultVmDiskOutputPath(imagePath);
+
+  const typeFlag = flagValue(ctx.argv, '--type');
+  let type: 'dynamic' | 'fixed' = 'dynamic';
+  if (typeFlag !== undefined) {
+    const normalized = typeFlag.trim().toLowerCase();
+    if (normalized !== 'dynamic' && normalized !== 'fixed') {
+      console.error('--type must be either dynamic or fixed');
+      return 1;
+    }
+    type = normalized;
+  }
+
+  const sizeGbFlag = flagValue(ctx.argv, '--size-gb');
+  let virtualSize: number | undefined;
+  if (sizeGbFlag !== undefined) {
+    const gb = Number(sizeGbFlag);
+    if (!Number.isFinite(gb) || gb <= 0) {
+      console.error('--size-gb must be a positive number');
+      return 1;
+    }
+    virtualSize = Math.round(gb * 1024 ** 3);
+  }
+
+  const threadsFlag = flagValue(ctx.argv, '--threads');
+  let compressionThreads: number | undefined;
+  if (threadsFlag !== undefined) {
+    const parsed = Number(threadsFlag);
+    compressionThreads = Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0;
+  }
+
+  const overwrite = ctx.argv.includes('--overwrite') || ctx.argv.includes('--force');
+  const priority = parsePriorityFlag(ctx.argv);
+  const passphrase = resolvePassphrase(ctx.argv).value;
+
+  let plan: ReturnType<typeof planVmDiskConversion>;
+  try {
+    plan = planVmDiskConversion(imagePath, outputPath, {
+      type,
+      overwrite,
+      ...(virtualSize !== undefined ? { virtualSize } : {}),
+      ...(compressionThreads !== undefined ? { compressionThreads } : {}),
+      ...(passphrase ? { passphrase } : {})
+    });
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    return 1;
+  }
+  if (priority) plan.config.priority = priority;
+
+  if (!ctx.opts.json) {
+    for (const warning of plan.warnings) {
+      console.log(`warning: ${warning}`);
+    }
+    console.log(`Converting ${plan.imagePath} to VM disk ${plan.outputPath}`);
+    console.log(
+      `${plan.format.toUpperCase()} ${plan.type}, ${formatBytes(plan.virtualSize)}, ` +
+        `${plan.targetPartitions.length} partition(s) (all)`
+    );
+  }
+
+  if (ctx.argv.includes('--elevated')) {
+    return await runJobInProcess(
+      async () => ({ type: 'restore-vhd', config: plan.config }),
+      ctx,
+      async () => {
+        if (!ctx.opts.json) {
+          console.log(
+            `VM disk ready: ${plan.outputPath} (${plan.format.toUpperCase()}, ${plan.type}, ` +
+              `${formatBytes(plan.virtualSize)})`
+          );
+        }
+      }
+    );
+  }
+
+  try {
+    const result = await restoreEngine.runRestore(plan.config, (progress) => {
+      if (!ctx.opts.json) {
+        process.stdout.write(
+          `\r[${progress.phase}] ${progress.percent.toFixed(0)}%  ` +
+            `${progress.currentPartition || ''}  ${formatBytes(progress.bytesDone)} at ` +
+            `${formatBytes(progress.speed)}/s     `
+        );
+      }
+    });
+    if (!ctx.opts.json) process.stdout.write('\n');
+    const output = {
+      ...result,
+      vmDisk: result.vmDisk ?? {
+        outputPath: plan.outputPath,
+        format: plan.format,
+        virtualSize: plan.virtualSize,
+        type: plan.type
+      }
+    };
+    if (ctx.opts.json) {
+      console.log(JSON.stringify(output, null, 2));
+    } else if (result.ok) {
+      console.log(
+        `VM disk OK: ${plan.outputPath} (${plan.format.toUpperCase()}, ${plan.type}, ` +
+          `${formatBytes(plan.virtualSize)})`
+      );
+      for (const warning of result.warnings ?? []) {
+        console.log(`warning: ${warning}`);
+      }
+    } else {
+      console.error(`VM disk FAILED: ${result.error ?? 'unknown error'}`);
+      for (const warning of result.warnings ?? []) {
+        console.log(`warning: ${warning}`);
+      }
+    }
+    return result.ok ? 0 : 1;
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    return 1;
   }
 }
 

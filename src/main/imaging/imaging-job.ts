@@ -402,6 +402,16 @@ export interface RestoreJobResult {
    * callers must treat `hardwareAdapt.ok === false` as a failed request.
    */
   hardwareAdapt?: HardwareAdaptResult;
+  /**
+   * Converted VM disk metadata when RestoreJobConfig.vmDiskConvert was used.
+   * Present on a successful conversion (the output file was moved into place).
+   */
+  vmDisk?: {
+    outputPath: string;
+    format: 'vhd' | 'vhdx';
+    virtualSize: number;
+    type: 'dynamic' | 'fixed';
+  };
 }
 
 /** A disk-to-disk clone: read selected live partitions and write them straight

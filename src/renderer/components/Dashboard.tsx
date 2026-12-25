@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useI18n } from '../lib/i18n/I18nProvider';
+import { PassphraseInput } from './PassphraseInput';
 
 interface RecentBackup {
   id: string;
@@ -176,6 +177,33 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
   const [helperTaskRegistered, setHelperTaskRegistered] = useState(true); // assume registered until checked
   const [helperTaskLoading, setHelperTaskLoading] = useState(false);
   const [now, setNow] = useState(0);
+  // One-click VM disk conversion (Dashboard selected backup).
+  const [vmPrompt, setVmPrompt] = useState<RecentBackup | null>(null);
+  const [vmPassphrase, setVmPassphrase] = useState('');
+  const [vmConverting, setVmConverting] = useState(false);
+  const [vmProgress, setVmProgress] = useState<{
+    phase: string;
+    percent: number;
+    bytesDone: number;
+    speed: number;
+  } | null>(null);
+
+  useEffect(() => {
+    const cleanup = window.electronAPI.onRestoreProgress((p: {
+      phase?: string;
+      percentComplete?: number;
+      bytesProcessed?: number;
+      speed?: number;
+    }) => {
+      setVmProgress({
+        phase: p?.phase ?? 'restoring',
+        percent: Number(p?.percentComplete ?? 0),
+        bytesDone: Number(p?.bytesProcessed ?? 0),
+        speed: Number(p?.speed ?? 0)
+      });
+    });
+    return cleanup;
+  }, []);
 
   const initial = useRef({ load: false, disks: false });
   const notifiedInitial = useRef(false);
@@ -451,6 +479,45 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
       kind: 'ok',
       text: t('dashboard.message.copied', { count: copiedCount, dir })
     });
+  };
+
+  const startVmDiskConversion = async (backup: RecentBackup, passphrase?: string): Promise<void> => {
+    setVmPrompt(null);
+    setVmPassphrase('');
+    setVmConverting(true);
+    setVmProgress({ phase: 'preparing', percent: 0, bytesDone: 0, speed: 0 });
+    setMessage(null);
+    try {
+      const response = await window.electronAPI.convertVmDisk({
+        imagePath: backup.path,
+        ...(passphrase ? { passphrase } : {})
+      });
+      if (response?.ok) {
+        setMessage({
+          kind: 'ok',
+          text: t('dashboard.vmDisk.done', { path: response.vmDisk?.outputPath ?? '' })
+        });
+      } else if (!response?.cancelled) {
+        setMessage({ kind: 'err', text: response?.error ?? t('dashboard.vmDisk.failed') });
+      }
+    } catch (error: unknown) {
+      const text = error instanceof Error ? error.message : String(error);
+      if (!/cancelled/i.test(text)) setMessage({ kind: 'err', text });
+    } finally {
+      setVmConverting(false);
+      setVmProgress(null);
+    }
+  };
+
+  const requestVmDiskConversion = () => {
+    const backup = selectedItems[0];
+    if (!backup || vmConverting) return;
+    if (backup.encrypted) {
+      setVmPassphrase('');
+      setVmPrompt(backup);
+      return;
+    }
+    void startVmDiskConversion(backup);
   };
 
   const formatSize = (bytes: number): string => {
@@ -1139,12 +1206,35 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
             >
               {t('dashboard.recent.clone')}
             </button>
+            {window.electronAPI.platform === 'win32' && (
+              <button
+                className="btn-secondary btn-small"
+                disabled={vmConverting}
+                title={t('dashboard.vmDisk.hint')}
+                onClick={requestVmDiskConversion}
+              >
+                {t('dashboard.recent.vmDisk')}
+              </button>
+            )}
             <button className="btn-secondary btn-small" onClick={() => void runCloudStore()}>
               {t('dashboard.recent.storeToCloud')}
             </button>
             <button className="btn-secondary btn-small" onClick={() => void runExternalCopy()}>
               {t('dashboard.recent.storeToExternal')}
             </button>
+            {vmConverting && (
+              <span className="vm-disk-progress" role="status">
+                {t('dashboard.vmDisk.progress', {
+                  percent: Math.round(vmProgress?.percent ?? 0)
+                })}
+                <button
+                  className="btn-secondary btn-small"
+                  onClick={() => void window.electronAPI.cancelRestore()}
+                >
+                  {t('restore.action.cancel')}
+                </button>
+              </span>
+            )}
             {busy && <span className="busy-spinner">{busy}</span>}
           </div>
         )}
@@ -1225,6 +1315,51 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
           </table>
         )}
       </div>
+
+      {vmPrompt && (
+        <div
+          className="modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('dashboard.recent.vmDisk')}
+        >
+          <div className="modal-card">
+            <h2>{t('dashboard.recent.vmDisk')}</h2>
+            <p className="modal-note">{t('dashboard.vmDisk.promptBody')}</p>
+            <div className="setting-item">
+              <label>{t('dashboard.vmDisk.passphrase')}</label>
+              <PassphraseInput
+                value={vmPassphrase}
+                onChange={setVmPassphrase}
+                placeholder={t('dashboard.vmDisk.passphrase')}
+                onEnter={() => {
+                  if (vmPassphrase.trim()) {
+                    void startVmDiskConversion(vmPrompt, vmPassphrase.trim());
+                  }
+                }}
+              />
+            </div>
+            <div className="modal-actions">
+              <button
+                className="btn-secondary"
+                onClick={() => {
+                  setVmPrompt(null);
+                  setVmPassphrase('');
+                }}
+              >
+                {t('restore.action.cancel')}
+              </button>
+              <button
+                className="btn-primary"
+                disabled={!vmPassphrase.trim()}
+                onClick={() => void startVmDiskConversion(vmPrompt, vmPassphrase.trim())}
+              >
+                {t('dashboard.recent.vmDisk')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
