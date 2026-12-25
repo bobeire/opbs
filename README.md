@@ -120,7 +120,8 @@ Scope of this policy: [opbs.rhitcs.com/code-signing.html](https://opbs.rhitcs.co
 - **Self-contained recovery media**: `media create` writes a bootable WinPE stick or ISO carrying the OPBS CLI, the native disk addon and a Node runtime, so a machine can be restored — or backed up before a reinstall — without a working Windows install. The default stick is one FAT32 partition (the one-click path); the opt-in `--dual-partition` layout adds an NTFS data partition so images larger than FAT32's 4 GiB limit ride on the same stick you boot from, keeping the rescue environment and the restore data in one object. Building needs the Windows ADK, and a freshly built stick of either layout should be booted once before you depend on it.
 - **Linux rescue media ("OPBS Rescue")**: a bootable console-only Debian live ISO published with every release for **amd64 and arm64** (`OPBS-Rescue-<version>-amd64.iso` / `OPBS-Rescue-<version>-arm64.iso` + SHA-256). amd64 boots UEFI through Debian's signed shim/GRUB (so Secure Boot works) and legacy BIOS; arm64 boots UEFI through the Debian arm64 signed shim/GRUB. It mounts attached filesystems read-only, auto-restores a staged `OPBS-restore.json` (powering off on success), and otherwise offers a rescue menu: guided restore wizard, staged restore, read-only machine check, BitLocker unlock (`cryptsetup bitlk`), live crash-consistent disk backup to an attached drive, command prompt, save logs to a drive, reboot and shut down. See [OPBS Rescue](#opbs-rescue-linux-recovery-media).
 - **Backup from a virtual disk (VHD/VHDX)**: `sourceVirtualDisk` (CLI `--source-vhd`, or "Back up from a VHD/VHDX file…" on the backup wizard's source step) images a `.vhd`/`.vhdx` file directly — the elevated helper attaches the file **write-protected** (no drive letter), discovers the physical disk index it maps to, builds the ordinary backup job (empty partition selection = every partition on the file), runs it, then detaches. No need to mount the volume or run the backup against the host's live disks.
-- **Restore into a virtual disk (VHD/VHDX)**: `targetVirtualDisk` writes a restore into a `.vhd`/`.vhdx` file instead of a physical disk — the helper creates the file when missing (dynamic or fixed, up to 64 TiB), attaches it, re-runs every physical-disk safety gate against the attached disk, writes a fresh GPT/MBR table so the volumes are visible in Windows, then detaches the disk again. Available from the restore wizard, the Config Builder and JSON configs.
+- **Restore into a virtual disk (VHD/VHDX)**: `targetVirtualDisk` writes a restore into a `.vhd`/`.vhdx` file instead of a physical disk - the helper creates the file when missing (dynamic or fixed, up to 64 TiB), attaches it, re-runs every physical-disk safety gate against the attached disk, writes a fresh GPT/MBR table so the volumes are visible in Windows, then detaches the disk again. Available from the restore wizard, the Config Builder and JSON configs.
+- **Adapt restored Windows to different hardware (Phases 1–3)**: opt-in post-restore offline driver injection into the restored Windows installation (`restore --adapt-drivers <dir,...>` / `hardwareAdapt` in the restore config), offline boot-critical driver-service inspection/repair (`--adapt-repair-boot-services`), optional backed-up PnP device-state reset (`--adapt-reset-pnp`) and opt-in bcdboot boot-file refresh (`--adapt-refresh-boot`) for ReDeploy-style restores across motherboards/storage controllers; see [docs/redeploy.md](docs/redeploy.md) for the phased plan and current safety limits.
 - **Disk tools**: the **Disk Tools** screen (sidebar 🔧) groups four maintenance utilities — **MBR & Boot Repair** (read partition-table info from `Get-Disk`/`Get-Partition`, read the raw 512-byte MBR sector elevated for a full entry/CHS breakdown including the boot and disk signatures, and repair boot code / rebuild the BCD store via elevated `bootrec.exe`), **Disk Error Check** (read-only `chkdsk /scan`, plus elevated `/f` and slow `/r` modes), **SSD TRIM** (query `fsutil behavior query DisableDeleteNotify` and run an elevated `defrag /L` retrim), and **SMART Health** (per-disk reliability counters for every physical disk).
 - **Encryption**: optional AES-256-GCM per-block encryption (master-key-derived via PBKDF2-SHA256)
 - **Verification**: self-check images after write and before restore
@@ -587,6 +588,63 @@ OPBS.exe --cli restore job-restore.json --layout 0:2097152 --confirm-layout --ac
 
 If only the *model* matches (serial differs), the restore proceeds with a
 warning hint on the result instead of blocking.
+
+### Adapt restored Windows to different hardware (Phases 1–3, opt-in)
+
+Moving partitions onto a new disk is separate from making the restored
+**Windows installation** boot on different hardware. OPBS has the first three
+phases of a ReDeploy-style adaptation: after a verified restore it can inject
+user-supplied storage/chipset/NIC driver folders into the restored offline
+Windows image with DISM (`/Image:<root> /Add-Driver /Driver:<folder> /Recurse`),
+inspect/repair boot-critical services in the offline registry, optionally reset
+stale PnP device state, and opt-in refresh the restored boot files with
+bcdboot.
+
+```powershell
+# From WinPE/recovery media or an elevated Windows console
+OPBS.exe --cli restore restore.json --elevated `
+  --adapt-drivers E:\OPBS-Drivers\storage,E:\OPBS-Drivers\nic
+
+# Or in restore.json: "hardwareAdapt": { "driverPaths": [...] }
+# Optional: --adapt-windows-root D:\ (otherwise discovered from targetPartitions)
+# Unsigned packages are refused unless you add --adapt-allow-unsigned
+# Optional (Phase 2): repair boot-critical Start values from injected INFs
+# OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\Drivers --adapt-repair-boot-services
+# Optional (Phase 2, advanced): reset offline PnP Enum device state (backs up SYSTEM hive first)
+# OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\Drivers --adapt-reset-pnp
+# Optional (Phase 3): refresh the restored ESP/system partition boot files with bcdboot
+# OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\Drivers --adapt-refresh-boot
+#   optional: --adapt-boot-firmware uefi|bios  --adapt-boot-root S:\
+```
+
+The adaptation runs only inside the elevated restore helper, after the disk
+is written and verified. It looks for the restored Windows volume via the
+native volume mapping (ignoring EFI/recovery/data volumes), temporarily maps
+a volume-GUID root to a free drive letter with `mountvol`, and removes the
+mapping afterwards. It refuses to modify the currently running Windows
+installation and reports adaptation separately from restore success
+(`hardwareAdapt.ok` in JSON; nonzero CLI exit if requested adaptation fails).
+Driver folders are validated before any restore write (`restore --preflight`).
+After DISM injection, any INF-declared boot-start/system-start driver service
+is checked in the offline `SYSTEM` hive (loaded/unloaded with `reg.exe`):
+`bootServices` records `Start`/`Group`/`ErrorControl` for each service. A
+mismatch is report-only by default; `--adapt-repair-boot-services` /
+`repairBootCriticalServices: true` repairs the offline `Start` value from the
+INF `StartType` and logs it. For stubborn hardware changes,
+`--adapt-reset-pnp` / `resetPnpDevices: true` (advanced/experimental) backs up
+the offline `SYSTEM` hive and removes stale immediate `Enum` enumerator
+subkeys (keeping `ROOT`/`SWD`) so Windows re-enumerates device instances.
+With `--adapt-refresh-boot` / `refreshBootFiles: true`, OPBS resolves the
+restored ESP (UEFI) or system partition (BIOS), auto-detects the firmware mode
+when unambiguous (override with `--adapt-boot-firmware` or select the volume
+with `--adapt-boot-root`), mounts a volume-GUID boot partition temporarily,
+runs `bcdboot <offline Windows> /s <letter>: /f UEFI|BIOS` after the driver
+step, and records `bootRefresh` (including whether the expected BCD file was
+observed). Boot refresh is strictly opt-in; it is not auto-run. WinPE/GUI
+prompts and real different-hardware validation remain planned in
+[docs/redeploy.md](docs/redeploy.md). WinPE media `--driver` injection is
+still only for WinPE's own `boot.wim` and is unrelated to this restored-OS
+step.
 
 ### Filesystem grow-on-restore (NTFS)
 

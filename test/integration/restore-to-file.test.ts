@@ -96,6 +96,10 @@ describe.skipIf(!realNative)('restore into a file through the real native addon'
         type: 'restore',
         imagePath,
         verifyBeforeWrite: false,
+        // Exercises the post-restore adaptation hook without invoking DISM:
+        // an invalid explicit root must report hardwareAdapt.ok:false while
+        // leaving the verified disk restore result ok:true.
+        hardwareAdapt: { driverPaths: [], windowsRoot: path.join(dir, 'not-a-windows-root') },
         targets: [
           {
             partitionIndex: 2,
@@ -118,6 +122,9 @@ describe.skipIf(!realNative)('restore into a file through the real native addon'
 
     const result = JSON.parse(fs.readFileSync(resultPath, 'utf-8'));
     expect(result.ok).toBe(true);
+    expect(result.hardwareAdapt).toMatchObject({ ok: false, attempted: false });
+    expect(result.hardwareAdapt.error).toMatch(/No offline Windows installation/);
+    expect(result.warnings.join(' ')).toMatch(/Hardware adaptation failed/);
     const restored = fs.readFileSync(targetFile);
     expect(restored.subarray(targetOffset, targetOffset + BLOCK)).toEqual(blockPattern(3, BLOCK));
   });

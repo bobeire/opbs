@@ -188,6 +188,21 @@ to date has shipped; **Investigate** items need spike work first.
 - ✅ Third-party drivers: `media create --driver <dir,...>` injects each driver
   folder into the mounted WIM (`dism /Add-Driver /Recurse`) before it is
   committed, so NIC/storage drivers ship on the media.
+- ?? **Restore Windows to different hardware (ReDeploy-style)**: plan in
+  [docs/redeploy.md](docs/redeploy.md). Phases 1–3 started: opt-in post-restore
+  offline driver injection into the restored Windows installation
+  (`restore --adapt-drivers <dir,...>` / `hardwareAdapt` in the restore job),
+  DISM validation/orchestration, restored-volume discovery with temporary
+  `mountvol` mapping, INF `AddService` parsing and offline `SYSTEM` hive
+  inspection of boot/system-start driver services (`bootServices` report;
+  opt-in `Start` repair via `--adapt-repair-boot-services`; opt-in PnP Enum
+  reset with SYSTEM hive backup via `--adapt-reset-pnp`), opt-in bcdboot
+  boot-file refresh (`--adapt-refresh-boot`, `--adapt-boot-firmware`,
+  `--adapt-boot-root`; temporary boot-volume mount, BCD verification), plus
+  separate `hardwareAdapt` result + CLI exit semantics and
+  unit/integration coverage. Still planned: broader CriticalDeviceDatabase
+  work if VM testing requires it, WinPE/GUI prompts, driver folder on media,
+  and real different-hardware validation.
 - ✅ No-UAC staging: `media create --script-only` writes the ADK `build.ps1`
   and returns the path (no `Start-Process -Verb RunAs`), so CI or non-admin
   shells run the script from an already-elevated PowerShell.

@@ -8,11 +8,17 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `4915f1a` (`chore: release 1.16.9`) plus the Linux fixture
-  live-capture fix; tag `v1.16.9`
+- HEAD: `c566a65` (`fix(linux): carry host fuse3 SONAME into arm64 rescue rootfs`)
+  plus uncommitted ReDeploy Phases 1–3 work; tag `v1.16.9` at `6784a43`
 - Version: `1.16.9` in `package.json`; released as `v1.16.9` (latest release
   `v1.16.9`)
-- Working tree: clean apart from the pre-existing untracked `release-1.0/`
+- Working tree: uncommitted ReDeploy work (`README.md`, `ROADMAP.md`,
+  `src/main/cli/index.ts`, `src/main/helper/job-runner.ts`,
+  `src/main/imaging/imaging-job.ts`, `src/main/imaging/restore-engine.ts`,
+  `test/integration/restore-to-file.test.ts`, plus untracked
+  `docs/redeploy.md`, `src/main/imaging/hardware-adapt.ts`,
+  `test/unit/hardware-adapt.test.ts`); pre-existing untracked `release-1.0/`
+  untouched.
 
 ## Done
 
@@ -196,12 +202,36 @@ the chat. Update it after each approved commit.
 - `v1.16.9` release includes Linux live crash-consistent disk backup
   (`d8ba946`), Macrium v7 split-image routing (`836078f`), and the `1.16.9`
   version bump.
+- Linux rescue enhancements pushed to `main` after `v1.16.9`: optional exFAT
+  data partition on the rescue USB (`ca6c76c`, CLI `--data-partition`, GUI,
+  GPT edit preserving MBR/ISO + backup GPT), arm64 rescue ISO (`a55b692`,
+  Debian signed arm64 shim/GRUB, `ttyAMA0`, native `ubuntu-24.04-arm` CI
+  smoke, release workflow amd64+arm64), host fuse3 SONAME `.so.3` carried
+  into trixie rootfs (`c566a65`). Not in a release yet.
+- ReDeploy-style hardware adaptation (plan in `docs/redeploy.md`),
+  uncommitted in working tree: Phase 1 offline DISM driver injection into the
+  restored Windows volume (validation, restored-volume discovery via native
+  `getVolumePath` + temporary `mountvol` mapping/cleanup, running-Windows
+  refusal, separate `hardwareAdapt` result/CLI exit semantics); Phase 2 INF
+  `AddService` parsing + offline `SYSTEM` hive boot-service checks/report and
+  opt-in verified `Start` repair (`--adapt-repair-boot-services`), opt-in PnP
+  `Enum` reset with `SYSTEM` hive backup (`--adapt-reset-pnp`); Phase 3 opt-in
+  bcdboot boot-file refresh (`--adapt-refresh-boot`, `--adapt-boot-firmware`,
+  `--adapt-boot-root`; ESP/system partition discovery or explicit volume root,
+  firmware detection, temporary boot-volume mount released with the Windows
+  mount, `bcdboot /s <letter>: /f UEFI|BIOS`, BCD file verification); CLI
+  preflight plan/usage updates; integration failure hook + 30 unit tests in
+  `test/unit/hardware-adapt.test.ts`. VM/VHD and real-hardware validation and
+  Phase 4 WinPE/GUI prompts remain.
 
 ## Verification (current)
 
-- `npm run verify` passes at `836078f` / `v1.16.9` (typechecks, lint, build,
-  i18n unit tests, GUI click-through, key coverage).
-- Key coverage: renderer 1893/1893, main 73/73 - zero missing, zero unused.
+- `npm run verify` passes (2026-12-25) with uncommitted ReDeploy Phases 1–3
+  (typechecks, lint, build, 13 i18n/GUI test files = 73 tests, key coverage).
+- Targeted: `hardware-adapt.test.ts` (30 tests), `restore-engine.test.ts`
+  (78, includes hardware-adapt preflight) and `restore-to-file.test.ts` pass
+  together (109 tests).
+- Key coverage: renderer 1896/1896, main 73/73 - zero missing, zero unused.
 - Targeted Macrium tests pass: `mrimg-format`, `mrimg-v7-sections`,
   `mrimg-v7-split`, `mrimg-browse`, `mrimg-v7-encrypted`, `quicklz`
   (v7 chain suite skipped without local real samples).
@@ -213,19 +243,26 @@ the chat. Update it after each approved commit.
 
 ## Next
 
+- ReDeploy Phases 1–3 are ready for review but uncommitted; get explicit
+  approval to commit/push (no release/tag yet).
+- ReDeploy validation: disposable Windows VM/VHD DISM + registry + PnP-reset +
+  bcdboot integration, then the hardware-change matrix (SATA/NVMe/virtio bus,
+  NIC model, chipset); decide on broader `CriticalDeviceDatabase` handling.
+- ReDeploy Phase 4: WinPE restore wizard prompt + optional `OPBS-Drivers`
+  folder on media, desktop restore-wizard UI with all 11 languages; then
+  real-hardware validation (Secure Boot on/off).
+- Linux rescue data-partition / arm64 ISO / fuse3 changes are on `main` but
+  not yet in a release; next release should publish both amd64 and arm64
+  rescue ISOs.
 - Issue #17 Macrium v7 split-image routing shipped in `v1.16.9`; awaiting the
   reporter's validation against the real 125-part set (not available locally).
 - Test the Linux ISO-to-USB writer on a real USB stick from the GUI and CLI.
-- Linux disk backup is released (`d8ba946`); still need real Linux hardware
-  validation of the rescue `[5]` path and real-disk restore GUI support.
-- Releasing `v1.8.0` (Japanese and Polish UI, parity/ENOSPC fix, MFT
-  diagnostics).
-- Winget manifests are at 1.7.0; update them to the new release and open the
-  winget-pkgs PR.
-- Slow-backup report (kelper/Martin): the 1.4.1 timing lines drove the
-  pipeline/parity work; ask for a fresh measurement on 1.6.0 or later.
-- All translations (German, Spanish, Chinese, French, Japanese, Polish) should
-  still get a native speaker's review before they are considered final.
+- Still need real Linux hardware validation of the rescue `[5]` backup path
+  and real-disk restore GUI support.
+- Winget manifests are at 1.7.0; update them to the current release and open
+  the winget-pkgs PR.
+- All translations should still get a native speaker's review before they are
+  considered final.
 
 ## Decisions worth not re-litigating
 

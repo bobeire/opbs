@@ -1512,3 +1512,50 @@ describe('RestoreEngine dirty-flag warning', () => {
     expect(job.targets).toHaveLength(1);
   });
 });
+
+describe('RestoreEngine hardware adaptation preflight', () => {
+  let dir: string;
+  let imagePath: string;
+  let drivers: string;
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opbs-restore-adapt-'));
+    imagePath = path.join(dir, 'image.opbs');
+    writeImage(imagePath);
+    drivers = path.join(dir, 'drivers');
+    fs.mkdirSync(drivers, { recursive: true });
+    fs.writeFileSync(path.join(drivers, 'net.inf'), '[Version]\r\n');
+  });
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('forwards Phase 1-3 options and rejects invalid boot refresh options', async () => {
+    const engine = new RestoreEngine(createFakeEnumerator());
+    const hardwareAdapt = {
+      driverPaths: [drivers],
+      refreshBootFiles: true,
+      bootFirmware: 'uefi' as const,
+      bootPartitionRoot: 'S:\\'
+    };
+    const base = { imagePath, targetDiskIndex: 1, targetPartitions: [0], hardwareAdapt };
+    const job = await engine.buildJob(base);
+    expect(job.hardwareAdapt).toMatchObject({
+      driverPaths: [drivers],
+      refreshBootFiles: true,
+      bootFirmware: 'uefi',
+      bootPartitionRoot: 'S:\\'
+    });
+
+    await expect(
+      engine.buildJob({ ...base, hardwareAdapt: { ...hardwareAdapt, bootFirmware: 'biosx' as never } })
+    ).rejects.toThrow(/bootFirmware must be 'uefi' or 'bios'/);
+    await expect(
+      engine.buildJob({ ...base, hardwareAdapt: { ...hardwareAdapt, bootPartitionRoot: path.join(dir, 'esp') } })
+    ).rejects.toThrow(/bootPartitionRoot must be a drive root/);
+    await expect(
+      engine.buildJob({ ...base, hardwareAdapt: { ...hardwareAdapt, refreshBootFiles: 'yes' as never } })
+    ).rejects.toThrow(/refreshBootFiles must be a boolean/);
+  });
+});

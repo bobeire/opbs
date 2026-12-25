@@ -1,4 +1,5 @@
 import type { JobPriority } from '../utils/process-priority';
+import type { HardwareAdaptConfig, HardwareAdaptResult } from './hardware-adapt';
 
 export type ReadSource = 'volume' | 'physical';
 
@@ -282,6 +283,12 @@ export interface RestoreJob {
    */
   clearFreeSpace?: boolean;
   /**
+   * Opt-in post-restore offline Windows hardware adaptation (ReDeploy-style):
+   * inject driver folders with DISM into the restored Windows installation
+   * before the target is booted on different hardware.
+   */
+  hardwareAdapt?: HardwareAdaptConfig;
+  /**
    * Build-time warnings/hints (e.g. the target disk looks identical to the
    * source) that the helper appends to the restore result's warnings.
    */
@@ -389,6 +396,12 @@ export interface RestoreJobResult {
   }>;
   /** Aggregate restore-drill outcome. */
   drill?: { ok: boolean; failures: string[] };
+  /**
+   * Post-restore hardware adaptation outcome when `RestoreJob.hardwareAdapt`
+   * was requested. The restore result can be `ok:true` while adaptation fails;
+   * callers must treat `hardwareAdapt.ok === false` as a failed request.
+   */
+  hardwareAdapt?: HardwareAdaptResult;
 }
 
 /** A disk-to-disk clone: read selected live partitions and write them straight

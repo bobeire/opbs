@@ -80,6 +80,7 @@ import {
   MacriumPartitionInfo,
   MacriumAesVariant
 } from '../imaging/mrimg';
+import { adaptRestoredWindows, type HardwareAdaptResult } from '../imaging/hardware-adapt';
 import {
   ImagingJob,
   JobProgress,
@@ -1994,6 +1995,52 @@ async function settleAfterFreshTable(
 }
 
 /**
+ * Run the opt-in offline Windows hardware adaptation after a successful
+ * restore. Never throws: a failed adaptation is reported on the restore
+ * result (`hardwareAdapt.ok:false`) and in its warnings, while the restored
+ * disk itself remains written and verified.
+ */
+async function runPostRestoreHardwareAdaptation(
+  job: RestoreJob,
+  native: NativeImagingApi,
+  warnings: string[]
+): Promise<HardwareAdaptResult | undefined> {
+  if (!job.hardwareAdapt) return undefined;
+  let result: HardwareAdaptResult;
+  try {
+    result = await adaptRestoredWindows({
+      config: job.hardwareAdapt,
+      targets: job.targets.map((t) => ({
+        diskIndex: t.diskIndex,
+        partitionIndex: t.partitionIndex,
+        offset: t.offset,
+        label: t.label
+      })),
+      native
+    });
+  } catch (error) {
+    result = {
+      ok: false,
+      attempted: false,
+      drivers: [],
+      warnings: [],
+      error: errorMessage(error)
+    };
+  }
+  if (result.ok) {
+    logger.info(
+      `Hardware adaptation completed on ${result.windowsRoot ?? 'offline Windows'}: ` +
+        `${result.drivers.length} driver source(s) applied.`
+    );
+  } else {
+    const message = `Hardware adaptation failed: ${result.error ?? 'unknown error'}`;
+    warnings.push(message);
+    logger.warn(message);
+  }
+  return result;
+}
+
+/**
  * Restores partitions from a .opbs image to a target disk. Runs in the
  * elevated helper process.
  *
@@ -2822,6 +2869,12 @@ export async function runRestoreJob(
       );
     }
 
+    let hardwareAdapt: HardwareAdaptResult | undefined;
+    if (job.hardwareAdapt) {
+      writeProgress('writing');
+      hardwareAdapt = await runPostRestoreHardwareAdaptation(job, native, warnings);
+    }
+
     writeProgress('completed');
 
     const result: RestoreJobResult = {
@@ -2842,7 +2895,8 @@ export async function runRestoreJob(
               ok: fsValidation.every((c) => c.ok),
               failures: fsValidation.filter((c) => !c.ok).map((c) => `${c.label}: ${c.error ?? 'validation failed'}`)
             }
-          : undefined
+          : undefined,
+      ...(hardwareAdapt ? { hardwareAdapt } : {})
     };
     fs.writeFileSync(resultPath, JSON.stringify(result));
   } catch (error) {
@@ -3318,6 +3372,12 @@ async function runMacriumRestoreJob(
       }
     }
 
+    let hardwareAdapt: HardwareAdaptResult | undefined;
+    if (job.hardwareAdapt) {
+      writeProgress('writing');
+      hardwareAdapt = await runPostRestoreHardwareAdaptation(job, native, warnings);
+    }
+
     writeProgress('completed');
 
     writeResult({
@@ -3337,7 +3397,8 @@ async function runMacriumRestoreJob(
               ok: fsValidation.every((c) => c.ok),
               failures: fsValidation.filter((c) => !c.ok).map((c) => `${c.label}: ${c.error ?? 'validation failed'}`)
             }
-          : undefined
+          : undefined,
+      ...(hardwareAdapt ? { hardwareAdapt } : {})
     });
   } catch (error) {
     const cancelled = error instanceof CancelledError;

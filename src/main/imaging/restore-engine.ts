@@ -26,6 +26,12 @@ import {
   MacriumAesVariant
 } from './mrimg';
 import { RestoreJob, RestoreJobProgress, RestoreJobResult, RestoreTarget, JobEncryption } from './imaging-job';
+import {
+  normalizeOfflineRoot,
+  validateDriverSources,
+  validateOfflineWindowsRoot,
+  type HardwareAdaptConfig
+} from './hardware-adapt';
 import { buildRestoreTablePlan, RestoreTableOptions, RestoreTablePlan } from './partition-table';
 import { launchElevatedJob } from '../helper/launcher';
 import { logger } from '../utils/logger';
@@ -100,6 +106,12 @@ export interface RestoreJobConfig {
    * so free space cannot retain post-backup data. Defaults to true.
    */
   clearFreeSpace?: boolean;
+  /**
+   * Opt-in post-restore offline Windows hardware adaptation (ReDeploy-style):
+   * inject the supplied driver folders/files into the restored Windows image
+   * with DISM before the target boots on different hardware.
+   */
+  hardwareAdapt?: HardwareAdaptConfig;
   /** CPU priority for the elevated helper (default normal). */
   priority?: JobPriority;
 }
@@ -328,6 +340,46 @@ export class RestoreEngine implements RestoreCoordinator {
   async buildJob(config: RestoreJobConfig, opts?: BuildJobOptions): Promise<RestoreJob> {
     if (!fs.existsSync(config.imagePath)) {
       throw new Error(`Image file does not exist: ${config.imagePath}`);
+    }
+    if (config.hardwareAdapt) {
+      const adapt = config.hardwareAdapt;
+      const driverCheck = validateDriverSources(Array.isArray(adapt.driverPaths) ? adapt.driverPaths : []);
+      if (!driverCheck.ok) {
+        throw new Error(`Hardware adaptation: ${driverCheck.error}`);
+      }
+      if (adapt.windowsRoot) {
+        const rootCheck = validateOfflineWindowsRoot(adapt.windowsRoot);
+        if (!rootCheck.ok) {
+          throw new Error(`Hardware adaptation: ${rootCheck.error}`);
+        }
+      }
+      if (adapt.timeoutMs !== undefined && (!Number.isFinite(adapt.timeoutMs) || adapt.timeoutMs <= 0)) {
+        throw new Error('Hardware adaptation: timeoutMs must be a positive number.');
+      }
+      if (adapt.refreshBootFiles !== undefined && typeof adapt.refreshBootFiles !== 'boolean') {
+        throw new Error('Hardware adaptation: refreshBootFiles must be a boolean.');
+      }
+      if (
+        adapt.bootFirmware !== undefined &&
+        adapt.bootFirmware !== 'uefi' &&
+        adapt.bootFirmware !== 'bios'
+      ) {
+        throw new Error("Hardware adaptation: bootFirmware must be 'uefi' or 'bios'.");
+      }
+      if (adapt.bootPartitionRoot !== undefined) {
+        const rawBootRoot =
+          typeof adapt.bootPartitionRoot === 'string' ? adapt.bootPartitionRoot.trim() : '';
+        const normalizedBootRoot = rawBootRoot ? normalizeOfflineRoot(rawBootRoot) : '';
+        if (
+          !normalizedBootRoot ||
+          (!/^[A-Za-z]:\\$/.test(normalizedBootRoot) &&
+            !/^\\\\\?\\Volume\{[^}]+\}\\?$/i.test(normalizedBootRoot))
+        ) {
+          throw new Error(
+            'Hardware adaptation: bootPartitionRoot must be a drive root (e.g. S:\\) or a \\\\?\\Volume{...}\\ path.'
+          );
+        }
+      }
     }
 
     const isMacrium = detectMacriumFormat(config.imagePath) !== null;
@@ -875,6 +927,7 @@ export class RestoreEngine implements RestoreCoordinator {
       validateAfterWrite: config.validateAfterWrite !== false,
       verifyAfterRestore: config.verifyAfterRestore,
       clearFreeSpace: config.clearFreeSpace !== false,
+      ...(config.hardwareAdapt ? { hardwareAdapt: config.hardwareAdapt } : {}),
       shrinkInfo: shrinkInfo.length > 0 ? shrinkInfo : undefined,
       warnings: warnings.length > 0 ? warnings : undefined
     };

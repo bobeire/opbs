@@ -201,7 +201,9 @@ Commands:
                             --read-unlocked-volume-no-vss reads unlocked BitLocker volume devices
                             from boot media in decrypted form without VSS (no USN); expect no
                             point-in-time guarantee.
-  restore <config.json> [--elevated] [--threads N] [--priority normal|below-normal|idle] [--layout P:OFF[:SIZE],...] [--table-scheme gpt|mbr|auto] [--confirm-layout] [--no-write-table] [--acknowledge-same-disk] Run a restore job (config as JSON file; imagePath accepts .opbs, .mrimgx, and .mrimg).
+  restore <config.json> [--elevated] [--threads N] [--priority normal|below-normal|idle] [--layout P:OFF[:SIZE],...] [--table-scheme gpt|mbr|auto] [--confirm-layout] [--no-write-table] [--acknowledge-same-disk] [--adapt-drivers <dir,...> [--adapt-windows-root <path>] [--adapt-allow-unsigned] [--adapt-repair-boot-services] [--adapt-reset-pnp] [--adapt-refresh-boot [--adapt-boot-firmware uefi|bios] [--adapt-boot-root <path>]]]] Run a restore job (config as JSON file; imagePath accepts .opbs, .mrimgx, and .mrimg).
+                                     --adapt-drivers injects offline Windows storage/chipset/NIC drivers after the restore (DISM /Add-Driver; ReDeploy-style hardware adaptation).
+                                     --adapt-refresh-boot refreshes the restored ESP/system partition boot files with bcdboot after adaptation (uses the restored ESP/system partition or --adapt-boot-root).
   wizard [--restore] [--backup] [--destination <path>]
                                      Interactive recovery menu (restore wizard, backup wizard,
                                      read-only check, shell, reboot/shutdown). --restore goes
@@ -947,6 +949,22 @@ function renderRestorePlan(plan: RestoreJob): string {
   } else {
     lines.push('Partition table: keep existing (no layout change)');
   }
+  if (plan.hardwareAdapt) {
+    lines.push(
+      `Hardware adaptation: inject ${plan.hardwareAdapt.driverPaths.length} driver source(s) with DISM` +
+        (plan.hardwareAdapt.windowsRoot ? ` into ${plan.hardwareAdapt.windowsRoot}` : ' into the restored Windows volume') +
+        (plan.hardwareAdapt.allowUnsignedDrivers ? ' (unsigned drivers allowed)' : '') +
+        (plan.hardwareAdapt.repairBootCriticalServices
+          ? ' (repair boot-critical service Start values)'
+          : ' (boot-service checks are report-only)') +
+        (plan.hardwareAdapt.resetPnpDevices
+          ? ' (reset offline PnP Enum device state, with SYSTEM hive backup)'
+          : '') +
+        (plan.hardwareAdapt.refreshBootFiles
+          ? ` (refresh boot files with bcdboot${plan.hardwareAdapt.bootFirmware ? ` for ${plan.hardwareAdapt.bootFirmware.toUpperCase()}` : ', firmware auto-detected'}${plan.hardwareAdapt.bootPartitionRoot ? ` on ${plan.hardwareAdapt.bootPartitionRoot}` : ''})`
+          : '')
+    );
+  }
   if (Array.isArray(plan.warnings) && plan.warnings.length > 0) {
     for (const warning of plan.warnings) {
       lines.push(`warning: ${warning}`);
@@ -958,7 +976,7 @@ function renderRestorePlan(plan: RestoreJob): string {
 async function cmdRestore(ctx: CommandContext): Promise<number> {
   const configPath = ctx.argv[0];
   if (!configPath) {
-    console.error('Usage: restore <config.json> [--preflight] [--elevated] [--threads N] [--priority normal|below-normal|idle] [--layout P:OFF[:SIZE],...] [--table-scheme gpt|mbr|auto] [--confirm-layout] [--no-write-table] [--acknowledge-same-disk] [--region R] [--result <path>]');
+    console.error('Usage: restore <config.json> [--preflight] [--elevated] [--threads N] [--priority normal|below-normal|idle] [--layout P:OFF[:SIZE],...] [--table-scheme gpt|mbr|auto] [--confirm-layout] [--no-write-table] [--acknowledge-same-disk] [--region R] [--result <path>] [--adapt-drivers <dir,...> [--adapt-windows-root <path>] [--adapt-allow-unsigned] [--adapt-repair-boot-services] [--adapt-reset-pnp] [--adapt-refresh-boot [--adapt-boot-firmware uefi|bios] [--adapt-boot-root <path>]]]]');
     console.error('imagePath accepts a local .opbs/.mrimgx/.mrimg file, or an s3://, sftp://, ftp:// .opbs URI (the chain is staged to a temp dir first).');
     return 1;
   }
@@ -1038,6 +1056,66 @@ async function cmdRestore(ctx: CommandContext): Promise<number> {
   if (ctx.argv.includes('--acknowledge-same-disk')) {
     config.acknowledgeSameDisk = true;
   }
+  const adaptDrivers = flagValue(ctx.argv, '--adapt-drivers');
+  const adaptWindowsRoot = flagValue(ctx.argv, '--adapt-windows-root');
+  const adaptAllowUnsigned = ctx.argv.includes('--adapt-allow-unsigned');
+  const adaptRepairBootServices = ctx.argv.includes('--adapt-repair-boot-services');
+  const adaptResetPnp = ctx.argv.includes('--adapt-reset-pnp');
+  const adaptRefreshBoot = ctx.argv.includes('--adapt-refresh-boot');
+  const adaptBootFirmwareRaw = flagValue(ctx.argv, '--adapt-boot-firmware');
+  const adaptBootRoot = flagValue(ctx.argv, '--adapt-boot-root');
+  let adaptBootFirmware: 'uefi' | 'bios' | undefined;
+  if (adaptBootFirmwareRaw !== undefined) {
+    const normalized = adaptBootFirmwareRaw.trim().toLowerCase();
+    if (normalized !== 'uefi' && normalized !== 'bios') {
+      console.error('--adapt-boot-firmware must be either uefi or bios');
+      return 1;
+    }
+    adaptBootFirmware = normalized;
+  }
+  if (
+    adaptDrivers !== undefined ||
+    adaptWindowsRoot !== undefined ||
+    adaptAllowUnsigned ||
+    adaptRepairBootServices ||
+    adaptResetPnp ||
+    adaptRefreshBoot ||
+    adaptBootFirmware !== undefined ||
+    adaptBootRoot !== undefined
+  ) {
+    const existing =
+      config.hardwareAdapt && typeof config.hardwareAdapt === 'object' ? config.hardwareAdapt : {};
+    const driverPaths =
+      adaptDrivers !== undefined
+        ? adaptDrivers
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : Array.isArray(existing.driverPaths)
+          ? existing.driverPaths
+          : [];
+    if (driverPaths.length === 0) {
+      console.error(
+        'Hardware adaptation needs at least one driver folder or .inf file: pass --adapt-drivers <dir,...>.'
+      );
+      return 1;
+    }
+    config.hardwareAdapt = {
+      ...existing,
+      driverPaths,
+      ...(adaptWindowsRoot !== undefined && adaptWindowsRoot.trim()
+        ? { windowsRoot: adaptWindowsRoot.trim() }
+        : {}),
+      ...(adaptAllowUnsigned ? { allowUnsignedDrivers: true } : {}),
+      ...(adaptRepairBootServices ? { repairBootCriticalServices: true } : {}),
+      ...(adaptResetPnp ? { resetPnpDevices: true } : {}),
+      ...(adaptRefreshBoot ? { refreshBootFiles: true } : {}),
+      ...(adaptBootFirmware !== undefined ? { bootFirmware: adaptBootFirmware } : {}),
+      ...(adaptBootRoot !== undefined && adaptBootRoot.trim()
+        ? { bootPartitionRoot: adaptBootRoot.trim() }
+        : {})
+    };
+  }
 
   // A cloud imagePath (s3://, sftp://, ftp://) is staged to a temp dir first:
   // the restore engine, the elevated helper and the per-block reads only ever
@@ -1103,10 +1181,35 @@ async function cmdRestore(ctx: CommandContext): Promise<number> {
     if (!ctx.opts.json) {
       process.stdout.write('\n');
       console.log(result.ok ? `Restore OK (${formatBytes(result.bytesWritten)})` : `Restore FAILED: ${result.error}`);
+      if (result.hardwareAdapt) {
+        if (result.hardwareAdapt.ok) {
+          console.log(
+            `Hardware adaptation OK: ${result.hardwareAdapt.drivers.length} driver source(s) applied` +
+              (result.hardwareAdapt.windowsRoot ? ` to ${result.hardwareAdapt.windowsRoot}` : '') +
+              '.'
+          );
+          if (result.hardwareAdapt.bootRefresh) {
+            const refresh = result.hardwareAdapt.bootRefresh;
+            if (refresh.performed) {
+              console.log(
+                `Boot files refreshed: ${refresh.firmware?.toUpperCase() ?? ''} target ${refresh.bootPartitionRoot ?? 'unknown'}` +
+                  (refresh.driveLetter ? ` (${refresh.driveLetter}:)` : '') +
+                  (refresh.verified === false ? ' - warning: expected BCD file was not found' : '') +
+                  '.'
+              );
+            } else {
+              console.error(`Boot file refresh FAILED: ${refresh.error ?? 'unknown error'}`);
+            }
+          }
+        } else {
+          console.error(`Hardware adaptation FAILED: ${result.hardwareAdapt.error ?? 'unknown error'}`);
+        }
+      }
     } else {
       console.log(JSON.stringify(result, null, 2));
     }
-    return result.ok ? 0 : 1;
+    const adaptationOk = !result.hardwareAdapt || result.hardwareAdapt.ok;
+    return result.ok && adaptationOk ? 0 : 1;
   } finally {
     staged?.cleanup();
   }
@@ -1138,7 +1241,20 @@ async function executeWizardRestore(
   }, 400);
   try {
     await dispatchHelperJob(jobPath, resultPath, progressPath, cancelPath);
-    return JSON.parse(fs.readFileSync(resultPath, 'utf-8')) as { ok: boolean; bytesWritten?: number; error?: string };
+    const parsed = JSON.parse(fs.readFileSync(resultPath, 'utf-8')) as {
+      ok: boolean;
+      bytesWritten?: number;
+      error?: string;
+      hardwareAdapt?: { ok: boolean; error?: string };
+    };
+    if (parsed.ok && parsed.hardwareAdapt && !parsed.hardwareAdapt.ok) {
+      return {
+        ok: false,
+        bytesWritten: parsed.bytesWritten,
+        error: `The disk restore finished, but hardware adaptation failed: ${parsed.hardwareAdapt.error ?? 'unknown error'}`
+      };
+    }
+    return parsed;
   } finally {
     clearInterval(timer);
     fs.rmSync(dir, { recursive: true, force: true });
