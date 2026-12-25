@@ -8,17 +8,11 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `c7d8fbd` (`docs: record ReDeploy Phase 1-3 landing in status`) plus
-  uncommitted one-click VM disk conversion (`vm-disk`) work; tag `v1.16.9` at
-  `6784a43`
+- HEAD: `0402be4` (`feat(restore): add one-click VM disk conversion`); tag
+  `v1.16.9` at `6784a43`
 - Version: `1.16.9` in `package.json`; released as `v1.16.9` (latest release
   `v1.16.9`)
-- Working tree: uncommitted VM disk conversion work (`README.md`, `ROADMAP.md`,
-  `docs/status.md`, `src/main/index.ts`, `src/preload.ts`, `src/main/cli/index.ts`,
-  `src/main/helper/restore-vhd-job.ts`, `src/main/imaging/vm-disk.ts`,
-  `src/main/imaging/restore-engine.ts`, `src/main/imaging/imaging-job.ts`,
-  `src/main/utils/virtual-disk.ts`, Dashboard/CSS, 11 renderer + 11 main
-  catalogs, new unit tests); pre-existing untracked `release-1.0/` untouched.
+- Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
@@ -208,7 +202,8 @@ the chat. Update it after each approved commit.
   Debian signed arm64 shim/GRUB, `ttyAMA0`, native `ubuntu-24.04-arm` CI
   smoke, release workflow amd64+arm64), host fuse3 SONAME `.so.3` carried
   into trixie rootfs (`c566a65`). Not in a release yet.
-- One-click VM disk conversion (uncommitted): `src/main/imaging/vm-disk.ts`
+- One-click VM disk conversion, committed as `0402be4` (pushed to `main`):
+  `src/main/imaging/vm-disk.ts`
   planner (`defaultVmDiskOutputPath`, `planVmDiskConversion`) restores all
   image partitions into a fresh auto-sized GPT/MBR VM disk with ESP typing,
   encrypted-image passphrase check, explicit size/type/overwrite validation and
@@ -245,16 +240,11 @@ the chat. Update it after each approved commit.
 
 ## Verification (current)
 
-- `npm run verify` at `3afc683` passed (typechecks, lint, build, 13 i18n/GUI
-  test files = 73 tests, key coverage).
-- Uncommitted vm-disk work: `npm run verify` passed (typechecks, lint, build,
-  13 i18n/GUI test files = 73 tests, key coverage main 78/78, renderer
-  1903/1903) plus targeted `vm-disk.test.ts` (8) +
-  `restore-vhd-job.test.ts` (5) = 13 tests passing.
-- Targeted: `hardware-adapt.test.ts` (30 tests), `restore-engine.test.ts`
-  (78, includes hardware-adapt preflight) and `restore-to-file.test.ts` pass
-  together (109 tests).
-- Key coverage: renderer 1896/1896, main 73/73 - zero missing, zero unused.
+- `npm run verify` at `0402be4` passed (typechecks, lint, build, 13 i18n/GUI
+  test files = 73 tests, key coverage main 78/78, renderer 1903/1903).
+- Targeted: `vm-disk.test.ts` (8) + `restore-vhd-job.test.ts` (5) = 13 tests;
+  `hardware-adapt.test.ts` (30) + `restore-engine.test.ts` (78) +
+  `restore-to-file.test.ts` pass together (109 tests).
 - Targeted Macrium tests pass: `mrimg-format`, `mrimg-v7-sections`,
   `mrimg-v7-split`, `mrimg-browse`, `mrimg-v7-encrypted`, `quicklz`
   (v7 chain suite skipped without local real samples).
@@ -266,9 +256,9 @@ the chat. Update it after each approved commit.
 
 ## Next
 
-- One-click VM disk conversion is implemented in the working tree; get
-  approval to commit/push after `npm run verify`, then boot-test a converted
-  image in Hyper-V/VirtualBox (UEFI and BIOS) and on real hardware.
+- One-click VM disk conversion is landed on `main` (`0402be4`); next
+  boot-test a converted image in Hyper-V/VirtualBox (UEFI and BIOS) and on
+  real hardware.
 - ReDeploy Phases 1–3 are landed on `main` (`3afc683`); next is VM/VHD
   validation, then Phase 4 WinPE/GUI prompts.
 - ReDeploy validation: disposable Windows VM/VHD DISM + registry + PnP-reset +
