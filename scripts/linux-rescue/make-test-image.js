@@ -56,6 +56,9 @@ async function main() {
         blockSize: BLOCK,
         compressionLevel: 0,
         verificationEnabled: false,
+        // No VSS in the Linux rescue/CI environment: the synthetic fixture is
+        // an explicit live capture, so the image carries the inconsistent flag.
+        allowInconsistentCapture: true,
         partitions: [
           {
             diskIndex: 0,

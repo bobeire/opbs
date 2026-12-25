@@ -69,6 +69,9 @@ describe.skipIf(!realNative)('restore into a file through the real native addon'
         blockSize: BLOCK,
         compressionLevel: 0,
         verificationEnabled: false,
+        // Linux has no VSS: this synthetic capture explicitly accepts a live
+        // (no-snapshot) read, the same flag the GUI/CLI sets on Linux.
+        ...(process.platform !== 'win32' ? { allowInconsistentCapture: true } : {}),
         partitions: [
           {
             diskIndex: 0,
