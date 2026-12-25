@@ -8,17 +8,11 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `c566a65` (`fix(linux): carry host fuse3 SONAME into arm64 rescue rootfs`)
-  plus uncommitted ReDeploy Phases 1–3 work; tag `v1.16.9` at `6784a43`
+- HEAD: `3afc683` (`feat(restore): add ReDeploy-style offline Windows
+  hardware adaptation`); tag `v1.16.9` at `6784a43`
 - Version: `1.16.9` in `package.json`; released as `v1.16.9` (latest release
   `v1.16.9`)
-- Working tree: uncommitted ReDeploy work (`README.md`, `ROADMAP.md`,
-  `src/main/cli/index.ts`, `src/main/helper/job-runner.ts`,
-  `src/main/imaging/imaging-job.ts`, `src/main/imaging/restore-engine.ts`,
-  `test/integration/restore-to-file.test.ts`, plus untracked
-  `docs/redeploy.md`, `src/main/imaging/hardware-adapt.ts`,
-  `test/unit/hardware-adapt.test.ts`); pre-existing untracked `release-1.0/`
-  untouched.
+- Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
@@ -209,7 +203,8 @@ the chat. Update it after each approved commit.
   smoke, release workflow amd64+arm64), host fuse3 SONAME `.so.3` carried
   into trixie rootfs (`c566a65`). Not in a release yet.
 - ReDeploy-style hardware adaptation (plan in `docs/redeploy.md`),
-  uncommitted in working tree: Phase 1 offline DISM driver injection into the
+  committed as `3afc683` (pushed to `main`): Phase 1 offline DISM driver
+  injection into the
   restored Windows volume (validation, restored-volume discovery via native
   `getVolumePath` + temporary `mountvol` mapping/cleanup, running-Windows
   refusal, separate `hardwareAdapt` result/CLI exit semantics); Phase 2 INF
@@ -226,8 +221,8 @@ the chat. Update it after each approved commit.
 
 ## Verification (current)
 
-- `npm run verify` passes (2026-12-25) with uncommitted ReDeploy Phases 1–3
-  (typechecks, lint, build, 13 i18n/GUI test files = 73 tests, key coverage).
+- `npm run verify` passes (2026-12-25) at `3afc683` (ReDeploy Phases 1–3;
+  typechecks, lint, build, 13 i18n/GUI test files = 73 tests, key coverage).
 - Targeted: `hardware-adapt.test.ts` (30 tests), `restore-engine.test.ts`
   (78, includes hardware-adapt preflight) and `restore-to-file.test.ts` pass
   together (109 tests).
@@ -243,8 +238,8 @@ the chat. Update it after each approved commit.
 
 ## Next
 
-- ReDeploy Phases 1–3 are ready for review but uncommitted; get explicit
-  approval to commit/push (no release/tag yet).
+- ReDeploy Phases 1–3 are landed on `main` (`3afc683`); next is VM/VHD
+  validation, then Phase 4 WinPE/GUI prompts.
 - ReDeploy validation: disposable Windows VM/VHD DISM + registry + PnP-reset +
   bcdboot integration, then the hardware-change matrix (SATA/NVMe/virtio bus,
   NIC model, chipset); decide on broader `CriticalDeviceDatabase` handling.
