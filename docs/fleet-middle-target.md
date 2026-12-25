@@ -3,7 +3,9 @@
 Status: **M1 (scalable state), M2 (operator/security baseline), M3
 (restore-to-local-disk assignments + boot-media support) and M4 (group-scoped
 targeting/staged rollout, dashboard filters + group summaries, 500-machine
-soak) implemented in the working tree.**
+soak) are implemented and landed on `main`.** Windows WinPE and Linux rescue
+fleet restore assignments are validated in VMs/CI (see Validation below);
+physical-hardware validation remains pending.
 
 This is the deliberately scoped middle ground between the current
 single-server fleet control plane and FOG/Clonezilla SE-class mass
@@ -96,9 +98,8 @@ Implemented in `src/main/fleet/server.ts` and `src/main/cli/fleet.ts`:
   machine count, per-machine shard file count/bytes, policy files/bytes,
   queued actions, snapshot state, lock owner and token-file presence.
 
-Still to do in later milestones: a larger (500-machine) soak benchmark and
-list of performance numbers against the current 200-machine test; group-scoped
-policies (M4).
+The 500-machine soak benchmark is covered in M4 below; synthetic check-ins
+are not a substitute for a real 500-agent deployment soak.
 
 ## M3 — restore to local disks (implemented)
 
@@ -132,6 +133,12 @@ Linux rescue script:
     and turns the assignment into `completed` or `failed`.
   - Statuses: `approved`, `claimed`, `expired`, `completed`, `failed`,
     `revoked`.
+  - **Server clock is authoritative.** `/api/restore/next` filters by the
+    server's clock and `/api/restore/claim` re-checks expiry atomically;
+    `fleet restore fetch`/`run` do not reject an assignment returned by the
+    server because the local rescue clock says `expiresAt` has passed.
+    Boot media often has a skewed RTC (a VirtualBox WinPE guest was 8 hours
+    ahead; the local check wrongly said "expired" for a valid assignment).
 - **`fleet restore fetch`** writes the assignment as a normal `restore.json`
   (`--out <file>`, `--overwrite`) without claiming it, for external
   PXE/scripted glue.
@@ -157,7 +164,10 @@ Linux rescue script:
   `OPBS-fleet-restore.json` on attached media and auto-runs
   `opbs fleet restore run --settings ... --yes --elevated` (static
   `OPBS-restore.json` keeps priority), powering off on success and opening
-  the rescue menu on failure.
+  the rescue menu on failure. The live ISO rootfs enables `systemd-networkd`
+  DHCP on wired Ethernet (`en*`/`eth*`) and `systemd-resolved`, so fleet
+  assignments and cloud image paths have networking from boot without
+  manual configuration.
 - **Passphrase handling**: if an assignment supplies a passphrase it is stored
   in plaintext in the restricted server data directory (and returned only to
   the machine token claim/next routes and written into `--config-out`/fetched
@@ -232,6 +242,40 @@ the operator-built media.
   whole 5-test fleet-scale file (200-machine + 500-machine runs) takes about
   8–9 s; CI timing will vary. No DB or extra dependency was added.
 
+## Validation (2026-12-25)
+
+- **WinPE fleet restore, BIOS and UEFI (VirtualBox VMs).** A WinPE ISO built
+  from the current `dist` with the fleet settings staged on media booted in a
+  VirtualBox VM (SATA target VDI), auto-ran the fleet branch and completed the
+  server assignment in both firmware modes: `claimCount=1`, restored
+  `32768` bytes to `1` target, and the target VDI's raw bytes at the fixture
+  offset matched the expected pattern byte-for-byte. The WinPE VM clock was
+  8 hours ahead of the server; that exposed the local-expiry rejection fixed
+  by the restore-assignment clock change (PR #18). The test build used `wimlib-imagex` to replace
+  `startnet.cmd` in `boot.wim` plus ADK `MakeWinPEMedia /ISO` (non-admin
+  harness); the product `media create` path is unchanged and still uses the
+  normal ADK/DISM flow.
+- **Linux rescue fleet restore (CI, QEMU/OVMF UEFI).**
+  `qemu-iso-smoke.sh --fleet` starts a host fleet server, stages only
+  `OPBS-fleet-restore.json` + token on the ext4 media disk, boots with QEMU
+  user networking (`10.0.2.2` host), and verifies the guest's claim/report:
+  the rescue console found the fleet settings, mounted the media, restored
+  the image from the media path to `/dev/vda`, reported completed, powered off
+  and the host confirmed the server assignment (`status=completed`,
+  `claimCount=1`, `bytesWritten=32768`, `targetsRestored=1`), the server
+  claim/completed log records and the restored target bytes. It passed in
+  GitHub Actions `verify` CI (PR #18) alongside the existing UEFI, UEFI Secure
+  Boot, BIOS, interactive-menu, Linux-payload and arm64 static smoke tests.
+  The fleet smoke step is wired into `verify.yml` and `release-linux.yml`.
+- **Regression coverage.** `fleet-restore-assignment.test.ts` (9 tests)
+  includes a fake-server test proving `fleet restore fetch` and `restore run
+  --dry-run` accept an active assignment even when its `expiresAt` is already
+  in the local past.
+- **Still pending:** physical machines (real NIC/storage/USB/PXE boot),
+  arm64 fleet-mode smoke (arm64 ISO build and static smoke pass), real
+  different-hardware validation for ReDeploy/VM-disk features, and a soak
+  with real agents rather than synthetic check-ins.
+
 ## Acceptance for the middle target
 
 - 500 machines checking in within one scheduled window are accepted with
@@ -239,6 +283,8 @@ the operator-built media.
   memory/disk activity.
 - Operators can see health, publish backup policies, queue read-only
   diagnostics, and run an explicit restore to local disks with result
-  verification on at least Windows WinPE and Linux rescue paths.
+  verification on at least Windows WinPE and Linux rescue paths. (Validated in
+  VirtualBox BIOS/UEFI WinPE VMs and QEMU/OVMF Linux CI; physical hardware
+  still pending.)
 - The server runs on a single modest host behind TLS/reverse proxy, with a
   documented backup/restore procedure for its data directory.

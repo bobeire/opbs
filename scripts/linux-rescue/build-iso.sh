@@ -103,8 +103,9 @@ echo "[opbs-iso] installing runtime packages in the rootfs"
 chroot "$ROOTFS" apt-get update
 # Package names move between Debian releases (firmware split, libfuse3 ABI
 # package); install whichever variants exist so the payload's NEEDED
-# libfuse3.so.4 and common firmware are present.
-for pkg in firmware-linux-free firmware-linux-nonfree cryptsetup-bin; do
+# libfuse3.so.4 and common firmware are present. systemd-resolved supplies
+# DHCP-provided DNS for fleet/server image paths.
+for pkg in firmware-linux-free firmware-linux-nonfree cryptsetup-bin systemd-resolved; do
   if chroot "$ROOTFS" apt-cache show "$pkg" >/dev/null 2>&1; then
     echo "[opbs-iso]   + $pkg"
     chroot "$ROOTFS" apt-get install -y --no-install-recommends "$pkg"
@@ -149,6 +150,27 @@ rm -f "$ROOTFS/usr/sbin/policy-rc.d"
 # core + crypt modules at boot so /dev/mapper/control exists.
 install -d "$ROOTFS/etc/modules-load.d"
 printf 'dm_mod\ndm_crypt\n' > "$ROOTFS/etc/modules-load.d/opbs-bitlocker.conf"
+
+# Fleet restore assignments / cloud images need the network up before the
+# rescue console starts: configure every wired Ethernet interface with DHCP
+# via systemd-networkd and enable resolved for DHCP-provided DNS. The live
+# rootfs ships no NetworkManager/live-config, so without this the guest has
+# no IPv4 address on real hardware or QEMU user networking.
+install -d "$ROOTFS/etc/systemd/network" "$ROOTFS/etc/systemd/system/multi-user.target.wants"
+cat > "$ROOTFS/etc/systemd/network/20-opbs-dhcp.network" <<'EOF'
+[Match]
+Name=en* eth*
+
+[Network]
+DHCP=yes
+EOF
+for unit in systemd-networkd.service systemd-resolved.service; do
+  if [ ! -e "$ROOTFS/lib/systemd/system/$unit" ]; then
+    echo "error: $unit is missing from the rescue rootfs (networking unavailable)" >&2
+    exit 1
+  fi
+  ln -sf "/lib/systemd/system/$unit" "$ROOTFS/etc/systemd/system/multi-user.target.wants/$unit"
+done
 
 mkdir -p "$ROOTFS/opt/opbs"
 cp -a "$PAYLOAD_DIR/." "$ROOTFS/opt/opbs/"
@@ -195,6 +217,8 @@ fi
 cleanup_mounts
 trap - EXIT
 rm -f "$ROOTFS/etc/resolv.conf"
+# systemd-resolved writes the DHCP-provided nameservers to its stub file.
+ln -sf /run/systemd/resolve/stub-resolv.conf "$ROOTFS/etc/resolv.conf"
 rm -rf "$ROOTFS/var/cache/apt/archives"/* "$ROOTFS/var/lib/apt/lists"/* "$ROOTFS/tmp"/* "$ROOTFS/run"/* 2>/dev/null || true
 
 ISO_DIR="$WORK/iso"

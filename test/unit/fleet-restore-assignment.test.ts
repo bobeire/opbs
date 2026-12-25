@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as fs from 'fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import * as os from 'os';
 import * as path from 'path';
 import {
@@ -424,6 +426,67 @@ describe('fleet restore assignment API', () => {
     } finally {
       log.mockRestore();
       err.mockRestore();
+    }
+  });
+
+  it('accepts the server next assignment despite a skewed local clock (fetch + dry-run)', async () => {
+    // A rescue VM booted with its RTC 8 hours ahead (seen in VirtualBox) used
+    // to make the CLI refuse a still-active assignment locally. The server's
+    // next/claim responses are authoritative, not the client expiresAt check.
+    const imagePath = path.join(os.tmpdir(), `opbs-missing-${process.pid}-${Date.now()}.opbs`);
+    const fake = createServer((req, res) => {
+      expect(req.url).toBe('/api/restore/next?machineId=skewed-machine');
+      expect(req.headers.authorization).toBe('Bearer machine-token');
+      const now = Date.now();
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          assignment: assignment({
+            id: 'skewed1',
+            machineId: 'skewed-machine',
+            imagePath,
+            createdAt: now - 7_200_000,
+            approvedAt: now - 7_200_000,
+            // Already "expired" by the local clock, but the (fake) server says
+            // this is the active next assignment for the machine.
+            expiresAt: now - 1_800_000
+          })
+        })
+      );
+    });
+    await new Promise<void>((resolve) => fake.listen(0, '127.0.0.1', resolve));
+    const port = (fake.address() as AddressInfo).port;
+    const outPath = path.join(os.tmpdir(), `opbs-skewed-fetch-${process.pid}-${Date.now()}.json`);
+    const logged: string[] = [];
+    const log = vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
+      logged.push(args.map(String).join(' '));
+    });
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const base = [
+        '--server',
+        `http://127.0.0.1:${port}`,
+        '--token',
+        'machine-token',
+        '--machine-id',
+        'skewed-machine'
+      ];
+      const fetchCode = await runCli(['fleet', 'restore', 'fetch', ...base, '--out', outPath]);
+      expect(fetchCode).toBe(0);
+      expect(JSON.parse(fs.readFileSync(outPath, 'utf-8'))).toMatchObject({ imagePath });
+
+      logged.length = 0;
+      const runCode = await runCli(['fleet', 'restore', 'run', ...base, '--dry-run', '--json']);
+      // It reaches preflight (fails on the synthetic missing image), instead of
+      // refusing the assignment locally as "expired".
+      expect(runCode).toBe(1);
+      expect(logged.join('\n')).toMatch(/Preflight FAILED: Image file does not exist/);
+      expect(logged.join('\n')).not.toMatch(/not active \(expired\)/);
+    } finally {
+      log.mockRestore();
+      err.mockRestore();
+      await new Promise<void>((resolve) => fake.close(() => resolve()));
+      fs.rmSync(outPath, { force: true });
     }
   });
 });
