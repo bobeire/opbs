@@ -217,6 +217,10 @@ jobs:
         env:
           OPBS_SMOKE_WORK: ${{ runner.temp }}/opbs-rescue-iso-smoke-arm64
         run: bash scripts/linux-rescue/qemu-iso-smoke.sh --arch arm64 "$RUNNER_TEMP/opbs-rescue-out/OPBS-Rescue-ci-arm64.iso"
+      - name: QEMU/AAVMF arm64 fleet restore assignment smoke test
+        env:
+          OPBS_SMOKE_WORK: ${{ runner.temp }}/opbs-rescue-iso-smoke-arm64
+        run: bash scripts/linux-rescue/qemu-iso-smoke.sh --arch arm64 --fleet "$RUNNER_TEMP/opbs-rescue-out/OPBS-Rescue-ci-arm64.iso"
       - name: Upload arm64 ISO smoke logs
         if: failure()
         uses: actions/upload-artifact@v4

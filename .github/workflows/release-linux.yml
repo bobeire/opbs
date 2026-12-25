@@ -129,6 +129,11 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           OPBS_SMOKE_WORK="$RUNNER_TEMP/opbs-rescue-iso-smoke-arm64" \
             bash scripts/linux-rescue/qemu-iso-smoke.sh --arch arm64 "$RUNNER_TEMP/opbs-rescue-out/OPBS-Rescue-${VERSION}-arm64.iso"
+      - name: QEMU/AAVMF arm64 fleet restore assignment smoke test
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          OPBS_SMOKE_WORK="$RUNNER_TEMP/opbs-rescue-iso-smoke-arm64" \
+            bash scripts/linux-rescue/qemu-iso-smoke.sh --arch arm64 --fleet "$RUNNER_TEMP/opbs-rescue-out/OPBS-Rescue-${VERSION}-arm64.iso"
       - uses: actions/upload-artifact@v4
         with:
           name: rescue-iso-arm64
