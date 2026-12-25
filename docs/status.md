@@ -8,24 +8,11 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `d0c1c31` (`docs: record VM disk conversion landing in status`) plus
-  uncommitted fleet middle-target M1+M2+M3+M4 work; tag `v1.16.9` at `6784a43`
+- HEAD: `979de87` (`feat(fleet): add 50-500 machine fleet operations (M1-M4)`);
+  tag `v1.16.9` at `6784a43`
 - Version: `1.16.9` in `package.json`; released as `v1.16.9` (latest release
   `v1.16.9`)
-- Working tree: uncommitted fleet M1+M2+M3+M4 (`README.md`, `ROADMAP.md`,
-  `docs/status.md`, `docs/fleet-middle-target.md`, `src/main/fleet/schema.ts`,
-  `src/main/fleet/report.ts`, `src/main/fleet/policy.ts`,
-  `src/main/fleet/dashboard.ts`, `src/main/fleet/server.ts`,
-  `src/main/fleet/client.ts`, new `src/main/fleet/restore-assignment.ts`,
-  `src/main/cli/fleet.ts`, `src/main/cli/index.ts`,
-  `src/main/utils/winpe-media.ts`, `scripts/linux-rescue/live/opbs-rescue`,
-  new `test/unit/fleet-scale.test.ts`, new
-  `test/unit/fleet-security.test.ts`, new
-  `test/unit/fleet-restore-assignment.test.ts`, new
-  `test/unit/fleet-targeting.test.ts`, updated
-  `test/unit/winpe-media.test.ts`, test TLS fixtures
-  `test/fixtures/fleet-test-{cert,key}.pem`); pre-existing untracked
-  `release-1.0/` untouched.
+- Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
@@ -235,7 +222,8 @@ the chat. Update it after each approved commit.
   planner, temp naming/replace and atomic helper flows. Real VM boot validation
   pending.
 - Fleet middle target (50–500 machines) documented in
-  `docs/fleet-middle-target.md`; M1 scalable state is uncommitted:
+  `docs/fleet-middle-target.md`; M1 scalable state, committed as `979de87`
+  (pushed to `main`):
   `fleet serve` now writes one atomic JSON file per machine under
   `<dataDir>/machines/<sha256-prefix>.json` per check-in (O(1), path-safe
   hashed names), imports legacy `checkins.json` for migration with
@@ -246,7 +234,7 @@ the chat. Update it after each approved commit.
   `fleet-scale.test.ts` (4 tests: 200-machine run in 50-connection batches +
   restart, legacy hydration/no whole-file rewrite, path-separator machineIds,
   corrupt shard/legacy tolerance).
-- Fleet middle-target M2 operator/security baseline is uncommitted:
+- Fleet middle-target M2 operator/security baseline, committed as `979de87`:
   separate machine (`server-token.txt`) and admin (`admin-token.txt`) tokens
   (CLI `fleet serve` generates/loads both; checkin/policy pull/action claim
   use machine token; policy push/action queue/list use admin token;
@@ -261,7 +249,8 @@ the chat. Update it after each approved commit.
   token separation, library compat, token files, lock/reclaim, HTTPS
   round-trip, inspect report). CLI help updated for
   serve/policy push/action/inspect.
-- Fleet middle-target M3 restore assignments/boot-media flow is uncommitted:
+- Fleet middle-target M3 restore assignments/boot-media flow, committed as
+  `979de87`:
   `fleet/restore-assignment.ts` (validated `acknowledgeDestructive` + expiry
   <=720h + one active per machine, target layout/table/verify options,
   lifecycle/status, config builder), `restore-assignments.json` store.
@@ -283,7 +272,7 @@ the chat. Update it after each approved commit.
   `fleet-restore-assignment.test.ts` (8 tests: validation/lifecycle/config
   mapping, admin+machine token separation, create/peek/claim/report, expiry,
   failure, CLI fetch/dry-run) + winpe-media fleet staging tests (52 total).
-- Fleet middle-target M4 site operations is uncommitted:
+- Fleet middle-target M4 site operations, committed as `979de87`:
   `FleetCheckin.groups` optional labels (max 32 unique <=64 chars) from
   `fleet checkin --group`/settings `groups`/`fleet report --group`, normalized
   in `buildFleetReport`; `aggregateFleet` adds per-machine `groups` and
@@ -330,8 +319,8 @@ the chat. Update it after each approved commit.
   `fleet-restore-assignment` (8) + `fleet-targeting` (8) = 171 tests;
   `winpe-media.test.ts` 52 tests (including fleet settings staging/restore.cmd
   branch); `bash -n scripts/linux-rescue/live/opbs-rescue` passes. `npm run
-  verify` passes with M1+M2+M3+M4 uncommitted (typechecks, lint, build,
-  i18n/GUI tests, key coverage).
+  verify` passes at `979de87` (typechecks, lint, build, i18n/GUI tests, key
+  coverage).
 - Targeted Macrium tests pass: `mrimg-format`, `mrimg-v7-sections`,
   `mrimg-v7-split`, `mrimg-browse`, `mrimg-v7-encrypted`, `quicklz`
   (v7 chain suite skipped without local real samples).
@@ -351,10 +340,9 @@ the chat. Update it after each approved commit.
   Linux rescue `OPBS-fleet-restore.json` auto flow, external PXE glue docs)
   and M4 (machine groups, `fleetTarget`/`fleetRollout` policy targeting,
   group-scoped read-only actions, dashboard search/status/group filters +
-  group summaries, 500-machine soak) are implemented in the working tree; get
-  approval to commit/push after full `npm run verify`. Remaining validation:
-  real WinPE/Linux rescue + restore assignment end-to-end and broader
-  multi-machine hardware/VMs.
+  group summaries, 500-machine soak) are landed on `main` (`979de87`).
+  Remaining validation: real WinPE/Linux rescue + restore assignment
+  end-to-end and broader multi-machine hardware/VMs.
 - One-click VM disk conversion is landed on `main` (`0402be4`); next
   boot-test a converted image in Hyper-V/VirtualBox (UEFI and BIOS) and on
   real hardware.
