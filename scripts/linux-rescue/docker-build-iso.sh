@@ -35,6 +35,32 @@ trap cleanup EXIT
 
 bash "$SCRIPT_DIR/stage-payload.sh" "$PAYLOAD_HOST" >/dev/null
 
+# Stage the build host's libfuse3 SONAME when it differs from the Debian
+# rootfs package (e.g. Ubuntu 24.04 arm64 links libfuse3.so.3 while trixie
+# ships libfuse3.so.4). build-iso.sh installs it only if the rootfs lacks it.
+stage_host_fuse_compat() {
+  local addon="$PAYLOAD_HOST/src/native/build/Release/opbs_native.node"
+  [ -r "$addon" ] || return 0
+  local soname=""
+  if command -v readelf >/dev/null 2>&1; then
+    soname="$(readelf -d "$addon" 2>/dev/null |
+      sed -n 's/.*Shared library: \[\(libfuse3\.so\.[0-9][0-9]*\)\].*/\1/p' | head -n 1)"
+  fi
+  [ -n "$soname" ] || return 0
+  local lib=""
+  if command -v ldconfig >/dev/null 2>&1; then
+    lib="$(ldconfig -p 2>/dev/null | awk -v n="$soname" '$1 == n { print $NF; exit }')"
+  fi
+  if [ -z "$lib" ] || [ ! -r "$lib" ]; then
+    echo "warning: $soname needed by the native addon was not found on the build host" >&2
+    return 0
+  fi
+  mkdir -p "$PAYLOAD_HOST/fuse-compat"
+  cp -L "$lib" "$PAYLOAD_HOST/fuse-compat/$soname"
+  echo "[opbs-iso] staged host fuse compatibility library: $soname <- $lib"
+}
+stage_host_fuse_compat
+
 case "$(uname -m)" in
   x86_64|amd64) DEFAULT_ARCH=amd64 ;;
   aarch64|arm64) DEFAULT_ARCH=arm64 ;;

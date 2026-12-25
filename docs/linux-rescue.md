@@ -244,9 +244,12 @@ same POSIX native addon; no kernel driver is involved.
       trixie live rootfs/payload on a native arm64 runner, uses Debian arm64
       signed `shimaa64.efi.signed` + `gcdaa64.efi.signed` (`BOOTAA64.EFI` /
       `grubaa64.efi`), PL011 serial console (`ttyAMA0`) and UEFI-only
-      El Torito/GPT xorriso assembly; QEMU/AAVMF restore smoke runs in CI and
-      the release attaches both `OPBS-Rescue-<version>-amd64.iso` and
-      `-arm64.iso` with one combined `OPBS-Rescue-SHA256SUMS`.
+      El Torito/GPT xorriso assembly; a host fuse3 SONAME that differs from
+      trixie's `libfuse3.so.4` (Ubuntu 24.04 arm64 links `.so.3`) is staged
+      by `docker-build-iso.sh` and added only when the rootfs lacks it;
+      QEMU/AAVMF restore smoke runs in CI and the release attaches both
+      `OPBS-Rescue-<version>-amd64.iso` and `-arm64.iso` with one combined
+      `OPBS-Rescue-SHA256SUMS`.
 
 ## Phases
 

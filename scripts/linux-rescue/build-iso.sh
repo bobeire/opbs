@@ -27,6 +27,11 @@ case "$ARCH" in
     exit 2
     ;;
 esac
+if [ "$ARCH" = "amd64" ]; then
+  MULTIARCH=x86_64-linux-gnu
+else
+  MULTIARCH=aarch64-linux-gnu
+fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LIVE_DIR="$SCRIPT_DIR/live"
 
@@ -118,6 +123,23 @@ if ! find "$ROOTFS/lib" "$ROOTFS/usr/lib" -name 'libfuse3.so.4*' -print -quit 2>
   echo "error: libfuse3.so.4 not found in the rootfs (the native addon needs it at load time)" >&2
   exit 1
 fi
+# The payload's native addon was linked on the build host, which may carry the
+# previous fuse3 SONAME (e.g. Ubuntu 24.04 arm64 links libfuse3.so.3 while
+# Debian trixie ships libfuse3.so.4). Install any host compat libraries the
+# docker-build-iso.sh helper staged, but only when the rootfs lacks that
+# SONAME, and never overwrite the distro's own matching library.
+if [ -d "$PAYLOAD_DIR/fuse-compat" ]; then
+  for compat_lib in "$PAYLOAD_DIR"/fuse-compat/libfuse3.so.*; do
+    [ -r "$compat_lib" ] || continue
+    compat_name="$(basename "$compat_lib")"
+    if ! find "$ROOTFS/lib" "$ROOTFS/usr/lib" -name "$compat_name" -print -quit 2>/dev/null | grep -q .; then
+      install -d "$ROOTFS/usr/lib/$MULTIARCH"
+      install -m 0644 "$compat_lib" "$ROOTFS/usr/lib/$MULTIARCH/$compat_name"
+      echo "[opbs-iso]   + host compatibility library $compat_name"
+    fi
+  done
+  chroot "$ROOTFS" ldconfig
+fi
 
 echo "[opbs-iso] configuring live rootfs"
 echo "opbs-rescue" > "$ROOTFS/etc/hostname"
@@ -130,6 +152,8 @@ printf 'dm_mod\ndm_crypt\n' > "$ROOTFS/etc/modules-load.d/opbs-bitlocker.conf"
 
 mkdir -p "$ROOTFS/opt/opbs"
 cp -a "$PAYLOAD_DIR/." "$ROOTFS/opt/opbs/"
+# fuse-compat is a build-time library fallback, not part of the guest payload.
+rm -rf "$ROOTFS/opt/opbs/fuse-compat"
 chmod +x "$ROOTFS/opt/opbs/node" "$ROOTFS/opt/opbs/bin/opbs"
 install -m 0755 "$LIVE_DIR/opbs-rescue" "$ROOTFS/usr/local/bin/opbs-rescue"
 install -m 0644 "$LIVE_DIR/opbs-rescue.service" "$ROOTFS/etc/systemd/system/opbs-rescue.service"
