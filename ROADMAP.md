@@ -1233,8 +1233,19 @@ to date has shipped; **Investigate** items need spike work first.
     the desktop GUI and the rescue console (path-based writable destinations,
     explicit crash-consistent live capture without VSS, unlocked BitLocker
     volumes).
-  - [ ] **Phase 3 - convenience remaining**: optional data partition on the
-    stick (exFAT), arm64 ISO, optional network/SSH.
+  - [x] **Optional exFAT data partition on the rescue stick**: Linux media
+    writer (`--data-partition` / GUI checkbox) plans a GPT Microsoft Basic
+    Data partition after the written ISO, preserves the hybrid MBR/ISO bytes,
+    relocates the backup GPT to the end of the device, rereads the table and
+    formats `OPBS-DATA` with `mkfs.exfat`; rescue console mounts it like any
+    attached drive. Unit tests cover CRCs/extents/MBR preservation and the
+    reread/mkfs command sequence.
+  - [x] **arm64 rescue ISO**: `OPBS_RESCUE_ARCH=arm64` builds the UEFI-only
+    arm64 Debian live ISO on `ubuntu-24.04-arm` with Debian arm64 signed
+    shim/GRUB and PL011 serial console; QEMU/AAVMF restore smoke in CI;
+    release attaches both `-amd64.iso` and `-arm64.iso` with one combined
+    `OPBS-Rescue-SHA256SUMS`.
+  - [ ] **Phase 3 - optional network/SSH** (remaining convenience item).
 - **Status (2026-12-24)**: Phases 0, 1 and 2 shipped and CI-green
   (`linux-rescue-payload`, `linux-rescue-iso`); Linux BitLocker unlock port
   shipped and CI-green (real BitLocker volume test pending hardware/VHD);

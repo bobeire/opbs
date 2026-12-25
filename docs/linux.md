@@ -94,7 +94,15 @@ Linux port items still open, in rough priority order:
   read-only and undersized drives; unmounts removable-media mounts (`/media`,
   `/run/media`, `/mnt`, `/run/opbs-media`, `/tmp`); writes the ISO raw, flushes
   and reads it back to verify every byte. The GUI confirms the erase and runs
-  the write through `pkexec`.
+  the write through `pkexec`. Add `--data-partition` (or the GUI checkbox) to
+  create an exFAT `OPBS-DATA` data partition in the remaining USB space after
+  the ISO: the GPT is extended in place (hybrid MBR and ISO bytes untouched,
+  backup GPT moved to the end), then `mkfs.exfat` (exfatprogs) formats it.
+  The rescue console mounts it automatically like any attached drive.
+- [x] **arm64 rescue ISO** - `OPBS_RESCUE_ARCH=arm64` builds the UEFI-only
+  arm64 Debian live ISO on an arm64 host/runner (CI `ubuntu-24.04-arm`) with
+  signed arm64 shim/GRUB; release publishes both `-amd64.iso` and `-arm64.iso`
+  under one `OPBS-Rescue-SHA256SUMS`.
 - [x] **Disk backup on Linux** - back up Linux disks/partitions to `.opbs` from
   the desktop GUI and the rescue console (`[5] Back up this machine` /
   `opbs wizard --backup --destination <path>`). Linux path-based writable
@@ -159,12 +167,15 @@ bash scripts/linux-rescue/qemu-iso-smoke.sh /tmp/OPBS-Rescue-dev-amd64.iso
 bash scripts/linux-rescue/qemu-iso-smoke.sh --secure-boot /tmp/OPBS-Rescue-dev-amd64.iso
 bash scripts/linux-rescue/qemu-iso-smoke.sh --bios /tmp/OPBS-Rescue-dev-amd64.iso
 bash scripts/linux-rescue/qemu-iso-smoke.sh --menu /tmp/OPBS-Rescue-dev-amd64.iso
+# arm64: build on an arm64 host/runner, then test under QEMU/AAVMF (UEFI only)
+OPBS_RESCUE_ARCH=arm64 bash scripts/linux-rescue/docker-build-iso.sh /tmp/OPBS-Rescue-dev-arm64.iso
+bash scripts/linux-rescue/qemu-iso-smoke.sh --arch arm64 /tmp/OPBS-Rescue-dev-arm64.iso
 ```
 
 The UEFI boot chain is Secure Boot signed with Debian's shim + signed GRUB
-(`shim-signed`, `grub-efi-amd64-signed`) and the Debian-signed kernel; legacy
-BIOS boots through isolinux. The rescue console reports `firmware=` and
-`secureboot=` at startup.
+(`shim-signed`, `grub-efi-amd64-signed` / `grub-efi-arm64-signed`) and the
+Debian-signed kernel; legacy BIOS boots through isolinux on amd64. The rescue
+console reports `firmware=` and `secureboot=` at startup.
 
 The ISO boots into `opbs-rescue` on `/dev/console`. It mounts attached
 filesystems read-only under `/run/opbs-media`. If an `OPBS-restore.json` is
@@ -187,6 +198,8 @@ password prompt), or from a terminal:
 
 ```bash
 sudo node bin/opbs media create --iso /path/OPBS-Rescue-<version>-amd64.iso --usb /dev/sdX --yes
+# optional exFAT OPBS-DATA partition in the remaining USB space (needs exfatprogs)
+sudo node bin/opbs media create --iso /path/OPBS-Rescue-<version>-amd64.iso --usb /dev/sdX --yes --data-partition
 ```
 
 `--usb` is the whole disk device (`/dev/sdb`, not `/dev/sdb1`); `--yes` confirms

@@ -35,9 +35,27 @@ trap cleanup EXIT
 
 bash "$SCRIPT_DIR/stage-payload.sh" "$PAYLOAD_HOST" >/dev/null
 
+case "$(uname -m)" in
+  x86_64|amd64) DEFAULT_ARCH=amd64 ;;
+  aarch64|arm64) DEFAULT_ARCH=arm64 ;;
+  *) DEFAULT_ARCH=amd64 ;;
+esac
+ARCH="${OPBS_RESCUE_ARCH:-$DEFAULT_ARCH}"
+case "$ARCH" in
+  amd64|arm64) ;;
+  *)
+    echo "error: OPBS_RESCUE_ARCH must be amd64 or arm64 (got '$ARCH')" >&2
+    exit 2
+    ;;
+esac
+if [ "$ARCH" != "$DEFAULT_ARCH" ]; then
+  echo "note: cross-building the $ARCH ISO on a $DEFAULT_ARCH host (needs Docker arm64 emulation and a matching $ARCH payload)" >&2
+fi
+
 DOCKER_IMAGE="${OPBS_RESCUE_DOCKER_IMAGE:-debian:trixie}"
-echo "[opbs-iso] building $OUT_ISO_ABS in $DOCKER_IMAGE"
-docker run --rm --privileged \
+echo "[opbs-iso] building $ARCH ISO $OUT_ISO_ABS in $DOCKER_IMAGE"
+docker run --rm --privileged --platform "linux/$ARCH" \
+  -e "OPBS_RESCUE_ARCH=$ARCH" \
   -v "$REPO_ROOT:/src:ro" \
   -v "$PAYLOAD_HOST:/payload:ro" \
   -v "$OUT_DIR:/out" \

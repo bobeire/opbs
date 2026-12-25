@@ -37,6 +37,14 @@ also implemented (desktop Backup wizard live-capture option + rescue menu
 `[5] Back up this machine` / `opbs wizard --backup --destination <path>`):
 path-based writable destinations, explicit crash-consistent live capture with
 the inconsistent-capture flag, and unlocked BitLocker mapper reads.
+Phase 3 convenience adds an optional same-stick exFAT data partition
+(`OPBS-DATA`) in the USB space after the written ISO (`media create
+--data-partition`, Linux Recovery Media GUI checkbox) and an **arm64** rescue
+ISO (`OPBS-Rescue-<version>-arm64.iso`) built on a native arm64 runner with
+Debian arm64 signed shim/GRUB, UEFI-only El Torito/GPT assembly and a
+QEMU/AAVMF restore smoke test. The GPT data-partition edit preserves the ISO
+hybrid MBR and ISO bytes, relocates the backup GPT to the end of the stick,
+adds a Microsoft Basic Data entry and formats it with `mkfs.exfat`.
 
 ## Goal
 
@@ -106,8 +114,12 @@ same entry the WinPE payload runs.
 **Media writing:** the ISO is written to USB with `dd`, balenaEtcher or Rufus.
 ISO9660/UDF has no 4 GiB file-size limit, so the WinPE dual-partition
 workaround for large images riding on the same stick is unnecessary; backup
-data lives on an attached exFAT/ext4 drive (an optional same-stick data
-partition can come later).
+data normally lives on an attached exFAT/ext4 drive. For convenience, the
+Linux USB writer can opt into an exFAT `OPBS-DATA` partition in the trailing
+space of the same stick: the rescue ISO stays at the front (hybrid MBR/ISO
+bytes untouched), a Microsoft Basic Data GPT entry is added after it, the
+backup GPT moves to the end of the device, and `mkfs.exfat` formats the new
+partition. The rescue console mounts it like any other attached filesystem.
 
 ### Rejected / deferred alternatives
 
@@ -134,7 +146,7 @@ same POSIX native addon; no kernel driver is involved.
 
 ## Rescue environment contents (Phase 1)
 
-- console-only Debian live (`trixie`), amd64 (arm64 later), kernel +
+- console-only Debian live (`trixie`), amd64 and arm64, kernel +
   `firmware-linux-free` / non-free firmware where available, storage drivers;
 - bundled Node LTS and the payload above under `/opt/opbs`;
 - `libfuse3` runtime (mounting is optional; needed only if the addon still
@@ -221,6 +233,20 @@ same POSIX native addon; no kernel driver is involved.
       (`--allow-inconsistent` required; warning + `FLAG_INCONSISTENT_CAPTURE`),
       and unlocked BitLocker volume mapping (`/dev/mapper/opbs-blk-*`; locked
       partitions refused before writing).
+- [x] Optional same-stick exFAT data partition: Linux GUI checkbox and
+      `media create --iso ... --usb ... --yes --data-partition`; GPT planner
+      adds a Microsoft Basic Data partition in trailing space, relocates the
+      backup GPT, leaves MBR/ISO bytes intact, rereads the table and formats
+      `OPBS-DATA` with `mkfs.exfat` (exfatprogs required). Unit tests build a
+      hybrid-GPT fixture, verify CRCs/extents/MBR preservation and the
+      `blockdev --rereadpt`/`mkfs.exfat` command sequence.
+- [x] arm64 rescue ISO: `OPBS_RESCUE_ARCH=arm64` builds an arm64 Debian
+      trixie live rootfs/payload on a native arm64 runner, uses Debian arm64
+      signed `shimaa64.efi.signed` + `gcdaa64.efi.signed` (`BOOTAA64.EFI` /
+      `grubaa64.efi`), PL011 serial console (`ttyAMA0`) and UEFI-only
+      El Torito/GPT xorriso assembly; QEMU/AAVMF restore smoke runs in CI and
+      the release attaches both `OPBS-Rescue-<version>-amd64.iso` and
+      `-arm64.iso` with one combined `OPBS-Rescue-SHA256SUMS`.
 
 ## Phases
 
@@ -326,17 +352,22 @@ with the CLI running on bundled Node inside a QEMU guest kernel.
   `test/unit/linux-backup.test.ts`, `backup-engine.test.ts` and
   `job-runner.test.ts`; QEMU menu smoke backs up the source disk and verifies
   the image on the host.
-- [ ] Optional data partition on the stick (exFAT), arm64 ISO, optional
-  network/SSH.
+- [x] Optional data partition on the stick (exFAT): `--data-partition` /
+  Linux GUI checkbox, GPT edit with MBR/ISO preservation, `mkfs.exfat`
+  (`OPBS-DATA`) — see Code prerequisites.
+- [x] arm64 ISO under UEFI (Debian signed shim/GRUB, `ttyAMA0`, QEMU/AAVMF
+  restore smoke) — see Code prerequisites.
+- [ ] Optional network/SSH convenience.
 
 ## Verification
 
 - Repo gate: `npm run verify`.
 - Unit: Linux `lsblk` snapshot blank-disk test; `bin/opbs` launcher test;
   Linux ISO-to-USB guard/parse/write-verify tests
-  (`test/unit/linux-media-write.test.ts`); Linux backup destination parser
-  (`test/unit/linux-backup.test.ts`); Linux `ImagingEngine` live-capture /
-  BitLocker mapping and helper snapshot/BitLocker routing tests
+  (`test/unit/linux-media-write.test.ts`, including the optional GPT exFAT
+  data-partition planner/apply/reread/mkfs tests); Linux backup destination
+  parser (`test/unit/linux-backup.test.ts`); Linux `ImagingEngine`
+  live-capture / BitLocker mapping and helper snapshot/BitLocker routing tests
   (`backup-engine.test.ts`, `job-runner.test.ts`, `restore-wizard.test.ts`).
   The Linux CI job runs the media-write and backup parser tests.
 - CI Linux menu smoke now backs up a small partitioned source disk to an ext4
@@ -349,8 +380,13 @@ with the CLI running on bundled Node inside a QEMU guest kernel.
   legacy BIOS staged restore with `firmware=bios`, and the interactive menu
   smoke; QEMU/OVMF, KVM when the runner exposes writable `/dev/kvm`, TCG
   otherwise).
+- Linux arm64: `linux-rescue-iso-arm64` runs on `ubuntu-24.04-arm`, builds
+  the arm64 ISO with `OPBS_RESCUE_ARCH=arm64`, and boots it under
+  QEMU/AAVMF to verify a staged restore. The release workflow builds both
+  ISOs on their native runners and publishes one combined
+  `OPBS-Rescue-SHA256SUMS`.
 - Later hardware checks: Secure Boot on/off, firmware coverage (NVMe/SATA/USB),
-  power off/reboot.
+  power off/reboot, and real arm64 hardware boot.
 
 ## Risks and limits
 
@@ -373,3 +409,15 @@ with the CLI running on bundled Node inside a QEMU guest kernel.
   the jobs enable `/dev/kvm` where the runner allows it and keep generous
   timeouts. KVM availability on hosted runners is not guaranteed, so TCG
   must remain workable.
+- **arm64**: built/tested on an arm64 CI runner via QEMU/AAVMF; real arm64
+  UEFI hardware (Secure Boot and storage controllers) still needs a boot check.
+  The arm64 ISO is UEFI-only (no legacy BIOS path). The boot chain uses
+  Debian's signed arm64 shim/GRUB; Secure Boot enforcement on arm64 hardware
+  still needs the same real-machine check as amd64.
+- **Optional exFAT data partition**: needs a GPT rescue ISO, `mkfs.exfat`
+  (`exfatprogs`) on the machine writing the stick, at least 64 MiB trailing
+  space, and root (the existing elevated writer). It edits only the GPT
+  primary/backup areas after the ISO write and read-back, leaving the ISO's
+  hybrid MBR byte-for-byte unchanged; if formatting fails the error says the
+  rescue ISO itself was written and verified. Mounting the new partition on
+  the writing machine is left to the desktop's normal automount.

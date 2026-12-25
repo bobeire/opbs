@@ -19,8 +19,26 @@ OUT_ISO="$2"
 DISTRO="${OPBS_RESCUE_DISTRO:-trixie}"
 MIRROR="${OPBS_RESCUE_MIRROR:-http://deb.debian.org/debian}"
 WORK="${OPBS_RESCUE_WORK:-/tmp/opbs-rescue-iso}"
+ARCH="${OPBS_RESCUE_ARCH:-amd64}"
+case "$ARCH" in
+  amd64|arm64) ;;
+  *)
+    echo "error: OPBS_RESCUE_ARCH must be amd64 or arm64 (got '$ARCH')" >&2
+    exit 2
+    ;;
+esac
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LIVE_DIR="$SCRIPT_DIR/live"
+
+# The live rootfs is built in the container's native architecture; the payload
+# (Node binary + native addon) must match it. Use an arm64 host/runner for the
+# arm64 ISO (CI: ubuntu-24.04-arm).
+HOST_ARCH="$(dpkg --print-architecture 2>/dev/null || echo unknown)"
+if [ "$ARCH" != "$HOST_ARCH" ]; then
+  echo "error: building the $ARCH ISO needs a $ARCH build host (this one is $HOST_ARCH)." >&2
+  echo "       The arm64 rescue ISO is built on an arm64 runner (CI: ubuntu-24.04-arm)." >&2
+  exit 1
+fi
 
 if [ "$(id -u)" -ne 0 ]; then
   echo "error: build-iso.sh must run as root (use docker-build-iso.sh or a Debian container)" >&2
@@ -35,21 +53,28 @@ done
 
 export DEBIAN_FRONTEND=noninteractive
 
-echo "[opbs-iso] installing build tools"
+echo "[opbs-iso] installing build tools ($ARCH)"
 apt-get update
-apt-get install -y --no-install-recommends \
-  debootstrap debian-archive-keyring ca-certificates \
-  squashfs-tools xorriso mtools dosfstools kmod \
-  isolinux syslinux-common shim-signed grub-efi-amd64-signed
+HOST_PACKAGES=(
+  debootstrap debian-archive-keyring ca-certificates
+  squashfs-tools xorriso mtools dosfstools kmod
+)
+if [ "$ARCH" = "amd64" ]; then
+  HOST_PACKAGES+=(isolinux syslinux-common shim-signed grub-efi-amd64-signed)
+else
+  HOST_PACKAGES+=(shim-signed grub-efi-arm64-signed)
+fi
+apt-get install -y --no-install-recommends "${HOST_PACKAGES[@]}"
 
 rm -rf "$WORK"
 mkdir -p "$WORK"
 ROOTFS="$WORK/rootfs"
 
-echo "[opbs-iso] debootstrap $DISTRO"
-debootstrap --arch=amd64 --variant=minbase \
+KERNEL_PACKAGE="linux-image-$ARCH"
+echo "[opbs-iso] debootstrap $DISTRO ($ARCH)"
+debootstrap --arch="$ARCH" --variant=minbase \
   --components=main,non-free-firmware \
-  --include=systemd-sysv,udev,kmod,util-linux,e2fsprogs,initramfs-tools,live-boot,live-boot-initramfs-tools,linux-image-amd64,busybox \
+  --include=systemd-sysv,udev,kmod,util-linux,e2fsprogs,initramfs-tools,live-boot,live-boot-initramfs-tools,"$KERNEL_PACKAGE",busybox \
   "$DISTRO" "$ROOTFS" "$MIRROR"
 
 cleanup_mounts() {
@@ -166,7 +191,12 @@ mksquashfs "$ROOTFS" "$ISO_DIR/live/filesystem.squashfs" -comp gzip -noappend -w
 # are written to /dev/console by our own script, not the kernel); the nouveau
 # modeset probe is disabled because its DDC/EDID errors flood machines with an
 # NVIDIA card and no attached monitor on every output.
-LIVE_APPEND="boot=live components console=tty0 console=ttyS0,115200 loglevel=4 quiet nouveau.modeset=0"
+if [ "$ARCH" = "arm64" ]; then
+  SERIAL_CONSOLE="ttyAMA0"
+else
+  SERIAL_CONSOLE="ttyS0"
+fi
+LIVE_APPEND="boot=live components console=tty0 console=$SERIAL_CONSOLE,115200 loglevel=4 quiet nouveau.modeset=0"
 
 # The LAST console= parameter becomes /dev/console, which is where systemd and
 # the rescue menu read and write. The serial entry keeps the headless/CI path
@@ -177,8 +207,9 @@ LIVE_APPEND_SERIAL="$LIVE_APPEND"
 # tables print pages of harmless ACPI errors at boot, and a rescue user needs
 # the OPBS menu, not the interpreter's complaints (dmesg still has them; the
 # serial entry keeps loglevel=4 for diagnostics).
-LIVE_APPEND_SCREEN="boot=live components console=ttyS0,115200 console=tty0 loglevel=3 quiet nouveau.modeset=0"
+LIVE_APPEND_SCREEN="boot=live components console=$SERIAL_CONSOLE,115200 console=tty0 loglevel=3 quiet nouveau.modeset=0"
 
+if [ "$ARCH" = "amd64" ]; then
 cat > "$ISO_DIR/boot/grub/grub.cfg" <<EOF
 serial --unit=0 --speed=115200
 terminal_input console serial
@@ -219,22 +250,55 @@ for f in /usr/lib/ISOLINUX/isolinux.bin /usr/lib/syslinux/modules/bios/ldlinux.c
 done
 cp /usr/lib/ISOLINUX/isolinux.bin "$ISO_DIR/isolinux/isolinux.bin"
 cp /usr/lib/syslinux/modules/bios/ldlinux.c32 "$ISO_DIR/isolinux/ldlinux.c32"
+else
+# arm64 is UEFI-only (no isolinux/legacy BIOS). GRUB's UEFI console follows the
+# firmware output (serial on headless arm64 boards/AAVMF); keep the same two
+# entries with the PL011 serial device.
+cat > "$ISO_DIR/boot/grub/grub.cfg" <<EOF
+set default=0
+set timeout=5
+
+menuentry "OPBS Rescue (serial / headless console)" {
+  linux /live/vmlinuz-$KVER $LIVE_APPEND_SERIAL
+  initrd /live/initrd.img-$KVER
+}
+
+menuentry "OPBS Rescue (screen + keyboard)" {
+  linux /live/vmlinuz-$KVER $LIVE_APPEND_SCREEN
+  initrd /live/initrd.img-$KVER
+}
+EOF
+fi
 
 # Secure Boot chain: firmware -> Debian shim (signed by Microsoft UEFI CA) ->
 # Debian signed GRUB (removable-media image) -> Debian signed kernel.
-SHIM_EFI=/usr/lib/shim/shimx64.efi.signed
-GRUB_EFI=/usr/lib/grub/x86_64-efi-signed/gcdx64.efi.signed
-MM_EFI=/usr/lib/shim/mmx64.efi.signed
+if [ "$ARCH" = "amd64" ]; then
+  SHIM_EFI=/usr/lib/shim/shimx64.efi.signed
+  GRUB_EFI=/usr/lib/grub/x86_64-efi-signed/gcdx64.efi.signed
+  MM_EFI=/usr/lib/shim/mmx64.efi.signed
+  EFI_BOOT_NAME=BOOTX64.EFI
+  EFI_GRUB_NAME=grubx64.efi
+  MM_NAME=mmx64.efi
+  EFI_IMG_SECTORS=8192
+else
+  SHIM_EFI=/usr/lib/shim/shimaa64.efi.signed
+  GRUB_EFI=/usr/lib/grub/arm64-efi-signed/gcdaa64.efi.signed
+  MM_EFI=/usr/lib/shim/mmaa64.efi.signed
+  EFI_BOOT_NAME=BOOTAA64.EFI
+  EFI_GRUB_NAME=grubaa64.efi
+  MM_NAME=mmaa64.efi
+  EFI_IMG_SECTORS=16384
+fi
 for f in "$SHIM_EFI" "$GRUB_EFI"; do
   if [ ! -r "$f" ]; then
-    echo "error: missing signed Secure Boot binary $f (install shim-signed grub-efi-amd64-signed)" >&2
+    echo "error: missing signed Secure Boot binary $f (install shim-signed and grub-efi-$ARCH-signed)" >&2
     exit 1
   fi
 done
-cp -L "$SHIM_EFI" "$ISO_DIR/EFI/BOOT/BOOTX64.EFI"
-cp -L "$GRUB_EFI" "$ISO_DIR/EFI/BOOT/grubx64.efi"
+cp -L "$SHIM_EFI" "$ISO_DIR/EFI/BOOT/$EFI_BOOT_NAME"
+cp -L "$GRUB_EFI" "$ISO_DIR/EFI/BOOT/$EFI_GRUB_NAME"
 if [ -r "$MM_EFI" ]; then
-  cp -L "$MM_EFI" "$ISO_DIR/EFI/BOOT/mmx64.efi"
+  cp -L "$MM_EFI" "$ISO_DIR/EFI/BOOT/$MM_NAME"
 fi
 
 # The signed GRUB's memdisk config locates the live medium by /.disk/info and
@@ -251,32 +315,43 @@ cp "$WORK/efi-redirect.cfg" "$ISO_DIR/EFI/debian/grub.cfg"
 echo "[opbs-iso] building EFI system partition image with signed shim/GRUB"
 EFI_IMG="$ISO_DIR/boot/grub/efi.img"
 rm -f "$EFI_IMG"
-mkfs.msdos -C "$EFI_IMG" 8192 >/dev/null
+mkfs.msdos -C "$EFI_IMG" "$EFI_IMG_SECTORS" >/dev/null
 for dir in ::EFI ::EFI/BOOT ::EFI/debian ::boot ::boot/grub; do
   mmd -i "$EFI_IMG" "$dir"
 done
-mcopy -i "$EFI_IMG" "$ISO_DIR/EFI/BOOT/BOOTX64.EFI" ::EFI/BOOT/BOOTX64.EFI
-mcopy -i "$EFI_IMG" "$ISO_DIR/EFI/BOOT/grubx64.efi" ::EFI/BOOT/grubx64.efi
-if [ -r "$ISO_DIR/EFI/BOOT/mmx64.efi" ]; then
-  mcopy -i "$EFI_IMG" "$ISO_DIR/EFI/BOOT/mmx64.efi" ::EFI/BOOT/mmx64.efi
+mcopy -i "$EFI_IMG" "$ISO_DIR/EFI/BOOT/$EFI_BOOT_NAME" "::EFI/BOOT/$EFI_BOOT_NAME"
+mcopy -i "$EFI_IMG" "$ISO_DIR/EFI/BOOT/$EFI_GRUB_NAME" "::EFI/BOOT/$EFI_GRUB_NAME"
+if [ -r "$ISO_DIR/EFI/BOOT/$MM_NAME" ]; then
+  mcopy -i "$EFI_IMG" "$ISO_DIR/EFI/BOOT/$MM_NAME" "::EFI/BOOT/$MM_NAME"
 fi
 mcopy -i "$EFI_IMG" "$WORK/efi-redirect.cfg" ::EFI/debian/grub.cfg
 mcopy -i "$EFI_IMG" "$WORK/efi-redirect.cfg" ::boot/grub/grub.cfg
 
 mkdir -p "$(dirname "$OUT_ISO")"
 rm -f "$OUT_ISO"
-echo "[opbs-iso] assembling hybrid BIOS (isolinux) / UEFI Secure Boot ISO"
-xorriso -as mkisofs \
-  -iso-level 3 -r -J -joliet-long -l -cache-inodes \
-  -V OPBS_RESCUE \
-  -isohybrid-mbr /usr/lib/ISOLINUX/isohdpfx.bin -partition_offset 16 \
-  -c isolinux/boot.cat \
-  -b isolinux/isolinux.bin \
-  -no-emul-boot -boot-load-size 4 -boot-info-table \
-  -eltorito-alt-boot \
-  -e boot/grub/efi.img -no-emul-boot \
-  -isohybrid-gpt-basdat \
-  -o "$OUT_ISO" "$ISO_DIR"
+if [ "$ARCH" = "amd64" ]; then
+  echo "[opbs-iso] assembling hybrid BIOS (isolinux) / UEFI Secure Boot ISO"
+  xorriso -as mkisofs \
+    -iso-level 3 -r -J -joliet-long -l -cache-inodes \
+    -V OPBS_RESCUE \
+    -isohybrid-mbr /usr/lib/ISOLINUX/isohdpfx.bin -partition_offset 16 \
+    -c isolinux/boot.cat \
+    -b isolinux/isolinux.bin \
+    -no-emul-boot -boot-load-size 4 -boot-info-table \
+    -eltorito-alt-boot \
+    -e boot/grub/efi.img -no-emul-boot \
+    -isohybrid-gpt-basdat \
+    -o "$OUT_ISO" "$ISO_DIR"
+else
+  echo "[opbs-iso] assembling UEFI Secure Boot arm64 ISO (El Torito EFI + GPT)"
+  xorriso -as mkisofs \
+    -iso-level 3 -r -J -joliet-long -l -cache-inodes \
+    -V OPBS_RESCUE \
+    -eltorito-platform efi \
+    -e boot/grub/efi.img -no-emul-boot \
+    -isohybrid-gpt-basdat \
+    -o "$OUT_ISO" "$ISO_DIR"
+fi
 
 echo "[opbs-iso] ISO El Torito boot catalogue:"
 xorriso -indev "$OUT_ISO" -report_el_torito plain 2>/dev/null | grep -E 'El Torito|boot img|platform' | sed -n '1,12p' || true

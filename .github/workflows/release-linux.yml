@@ -33,10 +33,10 @@ jobs:
             release/latest-linux.yml
           fail_on_unmatched_files: false
 
-  rescue-iso:
+  rescue-iso-amd64:
     # Phase 1 Linux rescue media (docs/linux-rescue.md): console-only Debian
     # live ISO with the headless payload and autostart staged restore, built
-    # and UEFI-boot-tested here, attached to the release with a SHA-256.
+    # and UEFI-boot-tested here; rescue-publish attaches both ISOs with SHA-256.
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -82,14 +82,71 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           OPBS_SMOKE_WORK="$RUNNER_TEMP/opbs-rescue-iso-smoke" \
             bash scripts/linux-rescue/qemu-iso-smoke.sh --menu "$RUNNER_TEMP/opbs-rescue-out/OPBS-Rescue-${VERSION}-amd64.iso"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rescue-iso-amd64
+          path: ${{ runner.temp }}/opbs-rescue-out/*.iso
+          if-no-files-found: error
+
+  rescue-iso-arm64:
+    # arm64 OPBS Rescue ISO (UEFI only via Debian signed shim/GRUB + AAVMF):
+    # built on a native arm64 runner so the payload Node binary and native
+    # addon are arm64, then boot-restored under QEMU/AAVMF.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y libfuse3-dev qemu-system-arm qemu-efi-aarch64 e2fsprogs
+      - run: npm run build:native
+      - run: npm run build:codec && npm run build:main
+      - name: Build arm64 Debian live rescue ISO
+        env:
+          OPBS_RESCUE_ARCH: arm64
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          bash scripts/linux-rescue/docker-build-iso.sh "$RUNNER_TEMP/opbs-rescue-out/OPBS-Rescue-${VERSION}-arm64.iso"
+      - name: Enable KVM for QEMU (if available)
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+            sudo udevadm control --reload-rules || true
+            sudo udevadm trigger --name-match=kvm || true
+            sudo chmod 666 /dev/kvm || true
+            ls -l /dev/kvm || true
+          fi
+      - name: QEMU/AAVMF arm64 ISO restore smoke test
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          OPBS_SMOKE_WORK="$RUNNER_TEMP/opbs-rescue-iso-smoke-arm64" \
+            bash scripts/linux-rescue/qemu-iso-smoke.sh --arch arm64 "$RUNNER_TEMP/opbs-rescue-out/OPBS-Rescue-${VERSION}-arm64.iso"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rescue-iso-arm64
+          path: ${{ runner.temp }}/opbs-rescue-out/*.iso
+          if-no-files-found: error
+
+  rescue-publish:
+    needs: [rescue-iso-amd64, rescue-iso-arm64]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: rescue-dist
+          merge-multiple: true
       - name: Checksums
         run: |
-          cd "$RUNNER_TEMP/opbs-rescue-out"
+          cd rescue-dist
+          ls -l ./*.iso
           sha256sum ./*.iso > OPBS-Rescue-SHA256SUMS
           cat OPBS-Rescue-SHA256SUMS
       - uses: softprops/action-gh-release@v2
         with:
           files: |
-            ${{ runner.temp }}/opbs-rescue-out/*.iso
-            ${{ runner.temp }}/opbs-rescue-out/OPBS-Rescue-SHA256SUMS
+            rescue-dist/*.iso
+            rescue-dist/OPBS-Rescue-SHA256SUMS
           fail_on_unmatched_files: true

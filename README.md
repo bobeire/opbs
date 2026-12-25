@@ -30,9 +30,10 @@ same program, per platform:
   extracted once to a stable path does not.
 - `OPBS-<version>.AppImage` / `OPBS-<version>.deb` — the Linux builds (the
   Linux port is experimental; see [Linux](#linux)).
-- `OPBS-Rescue-<version>-amd64.iso` (+ `OPBS-Rescue-SHA256SUMS`) — the
-  bootable Linux rescue media, Secure Boot-signed UEFI and legacy BIOS; see
-  [OPBS Rescue](#opbs-rescue-linux-recovery-media).
+- `OPBS-Rescue-<version>-amd64.iso` / `OPBS-Rescue-<version>-arm64.iso`
+  (+ `OPBS-Rescue-SHA256SUMS`) - the bootable Linux rescue media: amd64
+  Secure Boot-signed UEFI and legacy BIOS, arm64 Secure Boot-signed UEFI;
+  see [OPBS Rescue](#opbs-rescue-linux-recovery-media).
 
 Via [Chocolatey](https://chocolatey.org):
 
@@ -117,7 +118,7 @@ Scope of this policy: [opbs.rhitcs.com/code-signing.html](https://opbs.rhitcs.co
 - **Restore from Macrium Reflect images**: `restore` also accepts Macrium `.mrimgx` (Reflect X) and `.mrimg` (Reflect 7/8) containers — placement is read from the image's own geometry/table entries, every block is decompressed and MD5-verified before it lands on the target, and unsupported variants (split Reflect X containers, file-and-folder backups, chain members with files missing from disk, unverified password-protected encryption layouts) are refused up front instead of touching the disk. **Macrium Reflect 7/8 v7 split sets** (multi-part `-00-00`, `-00-01`, … images) are routed across their sibling parts and browse/restore like single-file images. **Password-protected Reflect X (`.mrimgx`) images open with their passphrase** — browsing, extraction, mounting and restore, including delta backup sets. **Password-protected Reflect 7/8 (`.mrimg`)** images open with a passphrase on the sample-verified low-iteration v7 and verifier-gated Reflect 8 (262,144-iteration) variants: browse/mount and block decrypt were verified against Macrium's stored MD5s; full encrypted-image restore/extract has not been separately runtime-verified. v7 (`.mrimg`) **and mrimgx (Reflect X) delta** differential/incremental chains browse and restore when the base images / backup set are on disk — the member is resolved against its chain so you always see/restore the full logical volume state. Works from the CLI, the restore wizard and the Config Builder.
 - **Disk-to-disk clone**: `clone` copies selected live partitions straight onto a different local disk (VSS snapshots, optional dissimilar layout + fresh GPT/MBR table, optional grow-on-restore), with no image file or cloud upload. The GUI **Partition Copy** screen makes this drag-and-drop: pick a target disk, drag partition chips onto it (or “Copy all partitions”), preview the auto-sequential 1 MiB-aligned layout with optional grow-to-fill, confirm the erase warning, and watch live progress.
 - **Self-contained recovery media**: `media create` writes a bootable WinPE stick or ISO carrying the OPBS CLI, the native disk addon and a Node runtime, so a machine can be restored — or backed up before a reinstall — without a working Windows install. The default stick is one FAT32 partition (the one-click path); the opt-in `--dual-partition` layout adds an NTFS data partition so images larger than FAT32's 4 GiB limit ride on the same stick you boot from, keeping the rescue environment and the restore data in one object. Building needs the Windows ADK, and a freshly built stick of either layout should be booted once before you depend on it.
-- **Linux rescue media ("OPBS Rescue")**: a bootable console-only Debian live ISO published with every release (`OPBS-Rescue-<version>-amd64.iso` + SHA-256). It boots UEFI through Debian's signed shim/GRUB (so Secure Boot works) and legacy BIOS, mounts attached filesystems read-only, auto-restores a staged `OPBS-restore.json` (powering off on success), and otherwise offers a rescue menu: guided restore wizard, staged restore, read-only machine check, BitLocker unlock (`cryptsetup bitlk`), live crash-consistent disk backup to an attached drive, command prompt, save logs to a drive, reboot and shut down. See [OPBS Rescue](#opbs-rescue-linux-recovery-media).
+- **Linux rescue media ("OPBS Rescue")**: a bootable console-only Debian live ISO published with every release for **amd64 and arm64** (`OPBS-Rescue-<version>-amd64.iso` / `OPBS-Rescue-<version>-arm64.iso` + SHA-256). amd64 boots UEFI through Debian's signed shim/GRUB (so Secure Boot works) and legacy BIOS; arm64 boots UEFI through the Debian arm64 signed shim/GRUB. It mounts attached filesystems read-only, auto-restores a staged `OPBS-restore.json` (powering off on success), and otherwise offers a rescue menu: guided restore wizard, staged restore, read-only machine check, BitLocker unlock (`cryptsetup bitlk`), live crash-consistent disk backup to an attached drive, command prompt, save logs to a drive, reboot and shut down. See [OPBS Rescue](#opbs-rescue-linux-recovery-media).
 - **Backup from a virtual disk (VHD/VHDX)**: `sourceVirtualDisk` (CLI `--source-vhd`, or "Back up from a VHD/VHDX file…" on the backup wizard's source step) images a `.vhd`/`.vhdx` file directly — the elevated helper attaches the file **write-protected** (no drive letter), discovers the physical disk index it maps to, builds the ordinary backup job (empty partition selection = every partition on the file), runs it, then detaches. No need to mount the volume or run the backup against the host's live disks.
 - **Restore into a virtual disk (VHD/VHDX)**: `targetVirtualDisk` writes a restore into a `.vhd`/`.vhdx` file instead of a physical disk — the helper creates the file when missing (dynamic or fixed, up to 64 TiB), attaches it, re-runs every physical-disk safety gate against the attached disk, writes a fresh GPT/MBR table so the volumes are visible in Windows, then detaches the disk again. Available from the restore wizard, the Config Builder and JSON configs.
 - **Disk tools**: the **Disk Tools** screen (sidebar 🔧) groups four maintenance utilities — **MBR & Boot Repair** (read partition-table info from `Get-Disk`/`Get-Partition`, read the raw 512-byte MBR sector elevated for a full entry/CHS breakdown including the boot and disk signatures, and repair boot code / rebuild the BCD store via elevated `bootrec.exe`), **Disk Error Check** (read-only `chkdsk /scan`, plus elevated `/f` and slow `/r` modes), **SSD TRIM** (query `fsutil behavior query DisableDeleteNotify` and run an elevated `defrag /L` retrim), and **SMART Health** (per-disk reliability counters for every physical disk).
@@ -1326,12 +1327,15 @@ layout partitions the stick and copies the tree itself instead — see above).
 ## OPBS Rescue (Linux recovery media)
 
 The Linux counterpart of the WinPE media: a console-only Debian live ISO
-(`OPBS-Rescue-<version>-amd64.iso`, with `OPBS-Rescue-SHA256SUMS`) that boots
-into the OPBS headless CLI on any amd64 machine with no working OS to rely on.
+(`OPBS-Rescue-<version>-amd64.iso` or `OPBS-Rescue-<version>-arm64.iso`, with
+`OPBS-Rescue-SHA256SUMS`) that boots into the OPBS headless CLI on an amd64 or
+arm64 machine with no working OS to rely on.
 
-- UEFI boots through Debian's signed shim + signed GRUB to the Debian-signed
-  kernel, so it works with Secure Boot enabled; legacy BIOS (isolinux) is
-  included too. GRUB offers a serial/headless entry (default) and a
+- On amd64, UEFI boots through Debian's signed shim + signed GRUB to the
+  Debian-signed kernel, so it works with Secure Boot enabled; legacy BIOS
+  (isolinux) is included too. arm64 boots UEFI through Debian's arm64 signed
+  shim + GRUB to the arm64 Debian kernel (no legacy BIOS path). GRUB offers a
+  serial/headless entry (default; `ttyS0` on amd64, `ttyAMA0` on arm64) and a
   screen + keyboard entry.
 - Attached filesystems are mounted read-only under `/run/opbs-media`. If an
   `OPBS-restore.json` is staged on any of them, its image is restored
@@ -1347,7 +1351,10 @@ into the OPBS headless CLI on any amd64 machine with no working OS to rely on.
   destructive-erase confirmation and a polkit prompt, or run
   `sudo node bin/opbs media create --iso OPBS-Rescue-<version>-amd64.iso --usb /dev/sdX --yes`
   (whole USB disk device; the writer guards against internal/system disks and
-  verifies the written data by reading it back).
+  verifies the written data by reading it back). Add `--data-partition` (or
+  tick the GUI option) to also create an exFAT **OPBS-DATA** partition in the
+  trailing USB space after the ISO, for backup images and `OPBS-Images` on the
+  same stick; this needs `mkfs.exfat` (the `exfatprogs` package).
 
 Design, build and CI details: [docs/linux-rescue.md](docs/linux-rescue.md).
 

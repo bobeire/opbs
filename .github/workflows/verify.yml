@@ -179,3 +179,44 @@ jobs:
           name: linux-rescue-iso-smoke-logs
           path: ${{ runner.temp }}/opbs-rescue-iso-smoke/opbs-rescue-iso-smoke-*/serial.log
           if-no-files-found: ignore
+
+  linux-rescue-iso-arm64:
+    # Phase 3: the arm64 OPBS Rescue ISO (UEFI only via AAVMF) is built on a
+    # native arm64 runner (the payload Node binary + native addon must be
+    # arm64) and booted under QEMU with the staged-restore smoke.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y libfuse3-dev qemu-system-arm qemu-efi-aarch64 e2fsprogs
+      - run: npm run build:native
+      - run: npm run build:codec && npm run build:main
+      - name: Build arm64 Debian live rescue ISO
+        env:
+          OPBS_RESCUE_ARCH: arm64
+        run: bash scripts/linux-rescue/docker-build-iso.sh "$RUNNER_TEMP/opbs-rescue-out/OPBS-Rescue-ci-arm64.iso"
+      - name: Enable KVM for QEMU (if available)
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+            sudo udevadm control --reload-rules || true
+            sudo udevadm trigger --name-match=kvm || true
+            sudo chmod 666 /dev/kvm || true
+            ls -l /dev/kvm || true
+          fi
+      - name: QEMU/AAVMF arm64 ISO restore smoke test
+        env:
+          OPBS_SMOKE_WORK: ${{ runner.temp }}/opbs-rescue-iso-smoke-arm64
+        run: bash scripts/linux-rescue/qemu-iso-smoke.sh --arch arm64 "$RUNNER_TEMP/opbs-rescue-out/OPBS-Rescue-ci-arm64.iso"
+      - name: Upload arm64 ISO smoke logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-rescue-iso-arm64-smoke-logs
+          path: ${{ runner.temp }}/opbs-rescue-iso-smoke-arm64/opbs-rescue-iso-smoke-*/serial.log
+          if-no-files-found: ignore

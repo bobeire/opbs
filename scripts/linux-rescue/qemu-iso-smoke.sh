@@ -15,22 +15,31 @@
 #                                          wizard, check, BitLocker scan, live
 #                                          backup, shell, save logs, shut down)
 #                                          and verify the image + saved logs.
+#   qemu-iso-smoke.sh --arch arm64 <iso>   Boot the arm64 ISO under QEMU
+#                                          virt + AAVMF UEFI (no BIOS path).
+#                                          Default is amd64; a *-arm64.iso
+#                                          filename also selects arm64.
 #
 # Host requirements (Ubuntu/Debian package names):
-#   qemu-system-x86 ovmf e2fsprogs util-linux python3
+#   amd64: qemu-system-x86 ovmf e2fsprogs util-linux python3
+#   arm64: qemu-system-arm qemu-efi-aarch64 e2fsprogs util-linux python3
 #
 # Environment:
 #   OPBS_SMOKE_WORK=<dir>     base directory for the scratch dir (default /tmp)
 #   OPBS_SMOKE_KEEP=1         keep the scratch dir even on success
-#   OPBS_OVMF_CODE=<path>     override the OVMF firmware code image
-#   OPBS_OVMF_VARS=<path>     override the OVMF variables template
+#   OPBS_SMOKE_ARCH=amd64|arm64  target architecture (default: from filename)
+#   OPBS_OVMF_CODE=<path>     override the x86 OVMF firmware code image
+#   OPBS_OVMF_VARS=<path>     override the x86 OVMF variables template
+#   OPBS_AAVMF_CODE=<path>    override the arm64 AAVMF firmware code image
+#   OPBS_AAVMF_VARS=<path>    override the arm64 AAVMF variables template
 #   OPBS_SMOKE_TCG=1          force TCG (software emulation) even if KVM exists
-#   OPBS_SMOKE_TIMEOUT=<sec>  QEMU timeout (default 420)
+#   OPBS_SMOKE_TIMEOUT=<sec>  QEMU timeout (default 420; 900 for arm64 TCG)
 set -euo pipefail
 
 MODE=restore
 FIRMWARE_MODE=uefi
 SECURE_BOOT=0
+ARCH="${OPBS_SMOKE_ARCH:-}"
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --menu)
@@ -43,6 +52,15 @@ while [ "$#" -gt 0 ]; do
       ;;
     --bios)
       FIRMWARE_MODE=bios
+      shift
+      ;;
+    --arch)
+      [ "$#" -ge 2 ] || { echo "error: --arch needs amd64 or arm64" >&2; exit 2; }
+      ARCH="$2"
+      shift 2
+      ;;
+    --arch=*)
+      ARCH="${1#*=}"
       shift
       ;;
     --)
@@ -59,20 +77,33 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 if [ "$#" -lt 1 ]; then
-  echo "usage: $0 [--menu] [--secure-boot] [--bios] <opbs-rescue.iso>" >&2
+  echo "usage: $0 [--menu] [--secure-boot] [--bios] [--arch amd64|arm64] <opbs-rescue.iso>" >&2
   exit 2
 fi
+ISO="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+[ -f "$ISO" ] || { echo "error: ISO not found: $1" >&2; exit 1; }
+if [ -z "$ARCH" ]; then
+  case "$(basename "$ISO")" in
+    *-arm64.iso) ARCH=arm64 ;;
+    *) ARCH=amd64 ;;
+  esac
+fi
+case "$ARCH" in
+  amd64|arm64) ;;
+  *) echo "error: unsupported --arch '$ARCH' (expected amd64 or arm64)" >&2; exit 2 ;;
+esac
 if [ "$SECURE_BOOT" = "1" ] && [ "$FIRMWARE_MODE" != "uefi" ]; then
   echo "error: --secure-boot requires UEFI firmware" >&2
+  exit 2
+fi
+if [ "$FIRMWARE_MODE" = "bios" ] && [ "$ARCH" != "amd64" ]; then
+  echo "error: --bios is only supported for amd64 (arm64 uses UEFI only)" >&2
   exit 2
 fi
 if [ "$MODE" = "menu" ] && [ "$FIRMWARE_MODE" = "bios" ]; then
   echo "error: --menu is only supported with UEFI firmware" >&2
   exit 2
 fi
-
-ISO="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
-[ -f "$ISO" ] || { echo "error: ISO not found: $1" >&2; exit 1; }
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 BASE_DIR="${OPBS_SMOKE_WORK:-${TMPDIR:-/tmp}}"
@@ -137,15 +168,26 @@ if [ "$MODE" = "menu" ]; then
 fi
 
 # --- 2. Firmware + QEMU ------------------------------------------------------
-QEMU="${OPBS_SMOKE_QEMU:-qemu-system-x86_64}"
-command -v "$QEMU" >/dev/null 2>&1 || fail "$QEMU not found (install qemu-system-x86)"
+if [ "$ARCH" = "arm64" ]; then
+  QEMU="${OPBS_SMOKE_QEMU:-qemu-system-aarch64}"
+  QEMU_HINT="qemu-system-arm qemu-efi-aarch64"
+else
+  QEMU="${OPBS_SMOKE_QEMU:-qemu-system-x86_64}"
+  QEMU_HINT="qemu-system-x86 ovmf"
+fi
+command -v "$QEMU" >/dev/null 2>&1 || fail "$QEMU not found (install $QEMU_HINT)"
 ACCEL=(-accel tcg -cpu max)
 ACCEL_NAME=tcg
 if [ "${OPBS_SMOKE_TCG:-0}" != "1" ] && [ -e /dev/kvm ] && [ -w /dev/kvm ]; then
   # Probe KVM with a frozen, device-less VM: timeout exit 124 means it started.
   probe_rc=0
-  timeout 5 "$QEMU" -accel kvm -cpu host -machine pc -m 64 -display none \
-    -monitor none -nodefaults -S >/dev/null 2>&1 || probe_rc=$?
+  if [ "$ARCH" = "arm64" ]; then
+    timeout 5 "$QEMU" -accel kvm -cpu host -machine virt -m 64 -display none \
+      -monitor none -nodefaults -S >/dev/null 2>&1 || probe_rc=$?
+  else
+    timeout 5 "$QEMU" -accel kvm -cpu host -machine pc -m 64 -display none \
+      -monitor none -nodefaults -S >/dev/null 2>&1 || probe_rc=$?
+  fi
   if [ "$probe_rc" -eq 124 ]; then
     ACCEL=(-enable-kvm -cpu host)
     ACCEL_NAME=kvm
@@ -154,7 +196,71 @@ if [ "${OPBS_SMOKE_TCG:-0}" != "1" ] && [ -e /dev/kvm ] && [ -w /dev/kvm ]; then
   fi
 fi
 
-if [ "$FIRMWARE_MODE" = "uefi" ]; then
+if [ "$ARCH" = "arm64" ]; then
+  # arm64 has no legacy BIOS: always UEFI, via AAVMF firmware + pflash vars.
+  AAVMF_CODE="${OPBS_AAVMF_CODE:-}"
+  AAVMF_VARS="${OPBS_AAVMF_VARS:-}"
+  if [ "$SECURE_BOOT" = "1" ]; then
+    if [ -z "$AAVMF_CODE" ]; then
+      for c in \
+        /usr/share/AAVMF/AAVMF_CODE.ms.fd \
+        /usr/share/AAVMF/AAVMF_CODE.secboot.fd \
+        /usr/share/AAVMF/AAVMF_CODE_4M.ms.fd; do
+        if [ -f "$c" ]; then
+          AAVMF_CODE="$c"
+          break
+        fi
+      done
+    fi
+    if [ -z "$AAVMF_VARS" ]; then
+      for v in \
+        /usr/share/AAVMF/AAVMF_VARS.ms.fd \
+        /usr/share/AAVMF/AAVMF_VARS.secboot.fd \
+        /usr/share/AAVMF/AAVMF_VARS_4M.ms.fd; do
+        if [ -f "$v" ]; then
+          AAVMF_VARS="$v"
+          break
+        fi
+      done
+    fi
+  else
+    if [ -z "$AAVMF_CODE" ]; then
+      for c in \
+        /usr/share/AAVMF/AAVMF_CODE.fd \
+        /usr/share/AAVMF/AAVMF_CODE_4M.fd \
+        /usr/share/AAVMF/AAVMF_CODE.4m.fd; do
+        if [ -f "$c" ]; then
+          AAVMF_CODE="$c"
+          break
+        fi
+      done
+    fi
+    if [ -z "$AAVMF_VARS" ] && [ -n "$AAVMF_CODE" ]; then
+      AAVMF_VARS="${AAVMF_CODE/CODE/VARS}"
+      if [ ! -f "$AAVMF_VARS" ]; then
+        AAVMF_VARS="$(ls "$(dirname "$AAVMF_CODE")"/AAVMF_VARS*.fd 2>/dev/null | head -1 || true)"
+      fi
+    fi
+  fi
+  if [ "$SECURE_BOOT" = "1" ]; then
+    [ -n "$AAVMF_CODE" ] || fail "AAVMF Secure Boot firmware not found (install qemu-efi-aarch64)"
+    [ -n "$AAVMF_VARS" ] && [ -f "$AAVMF_VARS" ] || fail "AAVMF MS-key vars template not found (install qemu-efi-aarch64)"
+    log "firmware: $AAVMF_CODE + $AAVMF_VARS (Secure Boot, Microsoft keys, arm64)"
+  else
+    [ -n "$AAVMF_CODE" ] || fail "AAVMF firmware not found (install qemu-efi-aarch64)"
+    [ -n "$AAVMF_VARS" ] && [ -f "$AAVMF_VARS" ] || fail "AAVMF vars template not found next to $AAVMF_CODE"
+  fi
+  cp "$AAVMF_VARS" "$WORK/AAVMF_VARS.fd"
+  MACHINE_ARGS=(-machine virt)
+  PFLASH_ARGS=(
+    -drive "if=pflash,format=raw,unit=0,readonly=on,file=$AAVMF_CODE"
+    -drive "if=pflash,format=raw,unit=1,file=$WORK/AAVMF_VARS.fd"
+  )
+  BOOT_DESC="UEFI/AAVMF (arm64)"
+  if [ "$SECURE_BOOT" = "1" ]; then
+    BOOT_DESC="UEFI Secure Boot/AAVMF (arm64)"
+  fi
+elif [ "$FIRMWARE_MODE" = "uefi" ]; then
   OVMF_CODE="${OPBS_OVMF_CODE:-}"
   OVMF_VARS="${OPBS_OVMF_VARS:-}"
   if [ "$SECURE_BOOT" = "1" ]; then
@@ -227,17 +333,38 @@ else
 fi
 
 SERIAL="$WORK/serial.log"
-TIMEOUT="${OPBS_SMOKE_TIMEOUT:-420}"
+if [ -n "${OPBS_SMOKE_TIMEOUT:-}" ]; then
+  TIMEOUT="$OPBS_SMOKE_TIMEOUT"
+elif [ "$ARCH" = "arm64" ]; then
+  TIMEOUT=900
+else
+  TIMEOUT=420
+fi
 : > "$SERIAL"
 
-QEMU_ARGS=(
-  "${MACHINE_ARGS[@]}" -boot order=d -m 2048 -smp 2 "${ACCEL[@]}"
-  -display none -serial stdio -monitor none -no-reboot -net none
-  "${PFLASH_ARGS[@]}"
-  -cdrom "$ISO"
-  -drive "file=$TARGET,format=raw,if=virtio"
-  -drive "file=$STAGE_DISK,format=raw,if=virtio"
-)
+if [ "$ARCH" = "arm64" ]; then
+  # arm64 virt has no IDE controller: attach the ISO as a virtio-scsi CD-ROM
+  # and boot from it. The remaining virtio-blk disks keep vda/vdb/... names.
+  QEMU_ARGS=(
+    "${MACHINE_ARGS[@]}" -m 2048 -smp 2 "${ACCEL[@]}"
+    -display none -serial stdio -monitor none -no-reboot -net none
+    "${PFLASH_ARGS[@]}"
+    -device virtio-scsi-pci
+    -drive "if=none,id=cd0,file=$ISO,format=raw,media=cdrom,readonly=on"
+    -device "scsi-cd,drive=cd0,bootindex=0"
+    -drive "file=$TARGET,format=raw,if=virtio"
+    -drive "file=$STAGE_DISK,format=raw,if=virtio"
+  )
+else
+  QEMU_ARGS=(
+    "${MACHINE_ARGS[@]}" -boot order=d -m 2048 -smp 2 "${ACCEL[@]}"
+    -display none -serial stdio -monitor none -no-reboot -net none
+    "${PFLASH_ARGS[@]}"
+    -cdrom "$ISO"
+    -drive "file=$TARGET,format=raw,if=virtio"
+    -drive "file=$STAGE_DISK,format=raw,if=virtio"
+  )
+fi
 if [ -n "$BACKUP_DISK" ]; then
   QEMU_ARGS+=(
     -drive "file=$BACKUP_DISK,format=raw,if=virtio"
@@ -372,7 +499,7 @@ else
     if ! grep -aq "OPBS-RESCUE: secureboot=1" "$SERIAL"; then
       echo "----- serial log (last 160 lines) -----" >&2
       tail -n 160 "$SERIAL" >&2 || true
-      fail "guest did not report secureboot=1 under OVMF Secure Boot"
+      fail "guest did not report secureboot=1 under UEFI Secure Boot"
     fi
     BOOT_PROOF="UEFI Secure Boot (secureboot=1)"
   else
