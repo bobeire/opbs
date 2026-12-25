@@ -32,7 +32,6 @@ import { materializeImageFromCloud, isCloudImageLocation, type StagedCloudImage 
 import type { RestoreJob, RestoreJobProgress, RestoreJobResult } from '../imaging/imaging-job';
 import {
   buildRestoreConfigFromAssignment,
-  restoreAssignmentStatus,
   type FleetRestoreAssignment
 } from '../fleet/restore-assignment';
 
@@ -1155,10 +1154,11 @@ async function cmdFleetRestoreFetch(argv: string[], opts: CommandContext['opts']
       }
       return 0;
     }
-    if (restoreAssignmentStatus(assignment) !== 'approved') {
-      console.error(`Restore assignment ${assignment.id} is not active (${restoreAssignmentStatus(assignment)}).`);
-      return 1;
-    }
+    // The server only returns an assignment from /api/restore/next when it is
+    // still approved by the SERVER clock. Do not re-check expiresAt locally:
+    // rescue media often boots with a skewed RTC (observed +8 h in a VM),
+    // which would falsely refuse a valid assignment. The server-side claim
+    // (and fetch's next filter) remain the authoritative expiry/one-shot check.
     const config = buildRestoreConfigFromAssignment(assignment);
     const written = writeRestoreConfigFile(out, config, argv.includes('--overwrite'));
     if (opts.json) {
@@ -1221,12 +1221,9 @@ async function cmdFleetRestoreRun(argv: string[], opts: CommandContext['opts']):
     return 0;
   }
   const assignment = peeked;
-  if (restoreAssignmentStatus(assignment) !== 'approved') {
-    const message = `Restore assignment ${assignment.id} is not active (${restoreAssignmentStatus(assignment)}).`;
-    if (opts.json) console.log(JSON.stringify({ ok: false, error: message, machineId }, null, 2));
-    else console.error(message);
-    return 1;
-  }
+  // Trust the server's /api/restore/next filtering rather than comparing
+  // expiresAt with this machine's clock: boot media can have a skewed RTC,
+  // and the server-side atomic claim is the authoritative check.
 
   const config = buildRestoreConfigFromAssignment(assignment);
   const priorityRaw = flagValue(argv, '--priority');

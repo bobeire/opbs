@@ -10,6 +10,15 @@
 #                                          guest must report secureboot=1.
 #   qemu-iso-smoke.sh --bios <iso>         Same restore test booted via legacy
 #                                          BIOS (isolinux/SeaBIOS).
+#   qemu-iso-smoke.sh --fleet [--secure-boot|--bios] <iso>
+#                                          Fleet path: the attached media disk carries
+#                                          OPBS-fleet-restore.json (no static config)
+#                                          pointing at a fleet server on the host
+#                                          (10.0.2.2). The guest must fetch + claim the
+#                                          approved assignment, restore the image from
+#                                          the media disk to /dev/vda, report completion
+#                                          back to the server, power off, and the host
+#                                          verifies both the server report and the bytes.
 #   qemu-iso-smoke.sh --menu <iso>         Phase 2+3: drive the interactive console
 #                                          menu over the serial line (restore
 #                                          wizard, check, BitLocker scan, live
@@ -50,6 +59,10 @@ while [ "$#" -gt 0 ]; do
       SECURE_BOOT=1
       shift
       ;;
+    --fleet)
+      MODE=fleet
+      shift
+      ;;
     --bios)
       FIRMWARE_MODE=bios
       shift
@@ -77,7 +90,7 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 if [ "$#" -lt 1 ]; then
-  echo "usage: $0 [--menu] [--secure-boot] [--bios] [--arch amd64|arm64] <opbs-rescue.iso>" >&2
+  echo "usage: $0 [--menu|--fleet] [--secure-boot] [--bios] [--arch amd64|arm64] <opbs-rescue.iso>" >&2
   exit 2
 fi
 ISO="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
@@ -105,15 +118,31 @@ if [ "$MODE" = "menu" ] && [ "$FIRMWARE_MODE" = "bios" ]; then
   exit 2
 fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 BASE_DIR="${OPBS_SMOKE_WORK:-${TMPDIR:-/tmp}}"
 mkdir -p "$BASE_DIR"
 WORK="$(mktemp -d "$BASE_DIR/opbs-rescue-iso-smoke-XXXXXX")"
 KEEP_WORK="${OPBS_SMOKE_KEEP:-0}"
+FLEET_SERVER_PID=""
+FLEET_SERVER_URL=""
+FLEET_ADMIN_TOKEN="opbs-smoke-admin-token"
+FLEET_MACHINE_TOKEN="opbs-smoke-machine-token"
+FLEET_MACHINE_ID="opbs-linux-smoke"
 
 cleanup() {
   rc=$?
   trap - EXIT
+  if [ -n "$FLEET_SERVER_PID" ]; then
+    kill "$FLEET_SERVER_PID" 2>/dev/null || true
+    # Give the server a moment to release server.lock and write its snapshot.
+    for _ in $(seq 1 30); do
+      kill -0 "$FLEET_SERVER_PID" 2>/dev/null || break
+      sleep 0.1
+    done
+    kill -9 "$FLEET_SERVER_PID" 2>/dev/null || true
+    wait "$FLEET_SERVER_PID" 2>/dev/null || true
+  fi
   if [ "$KEEP_WORK" = "1" ] || [ "$rc" -ne 0 ]; then
     echo "[linux-rescue-iso-smoke] scratch dir kept at $WORK" >&2
   else
@@ -137,6 +166,47 @@ mkdir -p "$STAGING/OPBS-Images"
 cp "$FIXTURE/image.opbs" "$STAGING/OPBS-Images/image.opbs"
 if [ "$MODE" = "restore" ]; then
   cp "$FIXTURE/restore.json" "$STAGING/OPBS-restore.json"
+elif [ "$MODE" = "fleet" ]; then
+  # Fleet path: no static OPBS-restore.json. The media disk carries only the
+  # fleet settings + token, and the fleet server (host loopback via QEMU's
+  # 10.0.2.2 gateway) holds the explicitly approved, machine-scoped assignment.
+  command -v node >/dev/null 2>&1 || fail "node not found (needed for fleet server/CLI)"
+  [ -f "$REPO_ROOT/bin/opbs" ] || fail "missing $REPO_ROOT/bin/opbs"
+  FLEET_DATA="$WORK/fleet-data"
+  FLEET_SERVER_LOG="$WORK/fleet-server.log"
+  FLEET_PORT=""
+  log "starting host fleet server for the restore assignment smoke test"
+  node "$REPO_ROOT/bin/opbs" fleet serve --host 0.0.0.0 --port 0 --data "$FLEET_DATA" \
+    --token "$FLEET_MACHINE_TOKEN" --admin-token "$FLEET_ADMIN_TOKEN" > "$FLEET_SERVER_LOG" 2>&1 &
+  FLEET_SERVER_PID=$!
+  for _ in $(seq 1 150); do
+    if ! kill -0 "$FLEET_SERVER_PID" 2>/dev/null; then
+      cat "$FLEET_SERVER_LOG" >&2 || true
+      fail "fleet server exited before it started listening"
+    fi
+    FLEET_PORT="$(sed -n 's|.*fleet server listening on http://[^:]*:\([0-9][0-9]*\).*|\1|p' "$FLEET_SERVER_LOG" | head -n 1)"
+    [ -n "$FLEET_PORT" ] && break
+    sleep 0.1
+  done
+  [ -n "$FLEET_PORT" ] || {
+    cat "$FLEET_SERVER_LOG" >&2 || true
+    fail "fleet server did not report a listening port"
+  }
+  FLEET_SERVER_URL="http://127.0.0.1:$FLEET_PORT"
+  log "fleet server on $FLEET_SERVER_URL (machine $FLEET_MACHINE_ID)"
+  # The guest mounts the staging ext4 disk as /dev/vdb at /run/opbs-media/vdb,
+  # so the assignment's image path is the mounted-media path.
+  FLEET_GUEST_IMAGE="/run/opbs-media/vdb/OPBS-Images/image.opbs"
+  if ! node "$REPO_ROOT/bin/opbs" fleet restore assign "$FLEET_MACHINE_ID" \
+    --server "$FLEET_SERVER_URL" --admin-token "$FLEET_ADMIN_TOKEN" \
+    --image "$FLEET_GUEST_IMAGE" --disk 0 --partitions 2 \
+    --table-scheme mbr --no-verify --expires-hours 24 --approve > "$WORK/fleet-assign.log" 2>&1; then
+    cat "$WORK/fleet-assign.log" >&2 || true
+    fail "could not create the fleet restore assignment"
+  fi
+  printf '{\n  "server": "http://10.0.2.2:%s",\n  "tokenFile": "OPBS-fleet-token.txt",\n  "machineId": "%s"\n}\n' \
+    "$FLEET_PORT" "$FLEET_MACHINE_ID" > "$STAGING/OPBS-fleet-restore.json"
+  printf '%s\n' "$FLEET_MACHINE_TOKEN" > "$STAGING/OPBS-fleet-token.txt"
 else
   # Menu test: a writable ext4 media disk with the fixture image but no staged
   # config, so the ISO opens the interactive menu; the wizard finds the image
@@ -342,12 +412,20 @@ else
 fi
 : > "$SERIAL"
 
+# Fleet mode needs a NIC + user-mode networking (guest 10.0.2.15, host at
+# 10.0.2.2) so the rescue CLI can reach the host fleet server. Static/menu
+# smokes stay NIC-less.
+NET_ARGS=(-net none)
+if [ "$MODE" = "fleet" ]; then
+  NET_ARGS=(-netdev user,id=opbsnet -device virtio-net-pci,netdev=opbsnet)
+fi
+
 if [ "$ARCH" = "arm64" ]; then
   # arm64 virt has no IDE controller: attach the ISO as a virtio-scsi CD-ROM
   # and boot from it. The remaining virtio-blk disks keep vda/vdb/... names.
   QEMU_ARGS=(
     "${MACHINE_ARGS[@]}" -m 2048 -smp 2 "${ACCEL[@]}"
-    -display none -serial stdio -monitor none -no-reboot -net none
+    -display none -serial stdio -monitor none -no-reboot "${NET_ARGS[@]}"
     "${PFLASH_ARGS[@]}"
     -device virtio-scsi-pci
     -drive "if=none,id=cd0,file=$ISO,format=raw,media=cdrom,readonly=on"
@@ -358,7 +436,7 @@ if [ "$ARCH" = "arm64" ]; then
 else
   QEMU_ARGS=(
     "${MACHINE_ARGS[@]}" -boot order=d -m 2048 -smp 2 "${ACCEL[@]}"
-    -display none -serial stdio -monitor none -no-reboot -net none
+    -display none -serial stdio -monitor none -no-reboot "${NET_ARGS[@]}"
     "${PFLASH_ARGS[@]}"
     -cdrom "$ISO"
     -drive "file=$TARGET,format=raw,if=virtio"
@@ -507,7 +585,49 @@ else
   fi
 fi
 
-# --- 3. Verify the restored target disk on the host --------------------------
+# --- 3. Verify the fleet server report (fleet mode) --------------------------
+if [ "$MODE" = "fleet" ]; then
+  grep -aq "OPBS-RESCUE: found fleet restore settings" "$SERIAL" ||
+    fail "guest did not take the fleet restore branch (serial log has no fleet settings marker)"
+  grep -aq "Restore assignment .* reported completed" "$SERIAL" ||
+    fail "guest serial log has no 'reported completed' line for the fleet assignment"
+  if ! node "$REPO_ROOT/bin/opbs" fleet restore list --server "$FLEET_SERVER_URL" \
+    --admin-token "$FLEET_ADMIN_TOKEN" --json > "$WORK/fleet-list.json"; then
+    cat "$FLEET_SERVER_LOG" >&2 || true
+    fail "could not list fleet restore assignments after the guest run"
+  fi
+  EXPECTED_BYTES="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).bytes)' "$FIXTURE/fixture.json")"
+  node -e '
+    const fs = require("fs");
+    const list = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+    const expectedBytes = Number(process.argv[2]);
+    const a = list.assignments && list.assignments[0];
+    if (!a) { console.error("no restore assignment on the server"); process.exit(1); }
+    if (a.machineId !== "opbs-linux-smoke") { console.error("machineId=" + a.machineId); process.exit(1); }
+    if (a.status !== "completed") { console.error("status=" + a.status + " result=" + JSON.stringify(a.result)); process.exit(1); }
+    if (a.claimCount !== 1) { console.error("claimCount=" + a.claimCount); process.exit(1); }
+    if (!a.result || a.result.ok !== true || a.result.bytesWritten !== expectedBytes) {
+      console.error("unexpected restore result: " + JSON.stringify(a.result)); process.exit(1);
+    }
+    if (a.result.targetsRestored !== 1) { console.error("targetsRestored=" + a.result.targetsRestored); process.exit(1); }
+    console.log("assignment " + a.id + " completed: claimed once, " + a.result.bytesWritten + " bytes, " + a.result.targetsRestored + " target(s)");
+  ' "$WORK/fleet-list.json" "$EXPECTED_BYTES" || {
+    cat "$FLEET_SERVER_LOG" >&2 || true
+    fail "fleet restore assignment report verification failed"
+  }
+  if ! grep -aq "restore assignment claimed:" "$FLEET_SERVER_LOG" ||
+    ! grep -aq "restore assignment completed:" "$FLEET_SERVER_LOG"; then
+    cat "$FLEET_SERVER_LOG" >&2 || true
+    fail "fleet server log is missing the claim/completed records"
+  fi
+  log "fleet restore assignment verified on the host server"
+fi
+
+# --- 4. Verify the restored target disk on the host --------------------------
 log "$BOOT_PROOF boot confirmed; verifying target"
 log "verifying target: $(node "$SCRIPT_DIR/verify-target.js" "$TARGET" "$FIXTURE")"
-log "PASS: $BOOT_PROOF-booted OPBS Rescue ISO restored the staged image to /dev/vda"
+if [ "$MODE" = "fleet" ]; then
+  log "PASS: $BOOT_PROOF-booted OPBS Rescue ISO claimed + completed a fleet restore assignment and restored the assigned image from the media disk to /dev/vda"
+else
+  log "PASS: $BOOT_PROOF-booted OPBS Rescue ISO restored the staged image to /dev/vda"
+fi
