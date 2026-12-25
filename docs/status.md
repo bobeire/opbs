@@ -1,6 +1,6 @@
 # OPBS status
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 
 Use this file to resume work in a fresh session: it is the durable state, not
 the chat. Update it after each approved commit.
@@ -8,9 +8,9 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `16ac603` plus the 1.16.8 release commit
-- Version: `1.16.8` in `package.json`; preparing `v1.16.8` (latest release
-  `v1.16.7`)
+- HEAD: `836078f` plus the 1.16.9 release commit
+- Version: `1.16.9` in `package.json`; preparing `v1.16.9` (latest release
+  `v1.16.8`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
@@ -175,12 +175,35 @@ the chat. Update it after each approved commit.
   `test/unit/linux-media-write.test.ts` (added to Linux CI), 16 new renderer
   keys in all 11 languages. Linux disk backup added to the `docs/linux.md`
   work list.
+- Released `v1.16.8` (`6008c47`): Windows NSIS/portable, Linux
+  AppImage/deb, Rescue ISO and SHA-256 sums published with the release.
+- Linux live disk backup (`d8ba946`): `ImagingEngine` requires explicit live
+  capture on Linux (`FLAG_INCONSISTENT_CAPTURE` + warnings), reads partitions
+  through physical `/dev/sdX` offsets, maps unlocked BitLocker volumes to
+  `/dev/mapper/opbs-blk-*` and refuses locked ones, adds Linux GUI Backup
+  wizard flow, `wizard --backup --destination <path>`, rescue menu
+  `[5] Back up this machine` (mounts the destination read-write for the run),
+  and QEMU menu backup smoke coverage plus Linux tests (`linux-backup`,
+  `backup-engine`, `job-runner`, `restore-wizard`).
+- Issue #17 Macrium Reflect 7/8 v7 split-image routing (`836078f`): opens the
+  last part's footer for a `-00-NN` set, accepts the four path-marked index
+  sections (marker parts 0, 39, 40, 124; counts 1,600 / 3,276,800 / 12,544 /
+  3,618,420), ignores packed part-path list decoys, routes 30-byte records by
+  their 16-bit part number to local offsets, resolves record 0's overlapped
+  count/file-number bytes from record 1 / marker, and reports missing parts
+  clearly. Synthetic 3-part fixture and existing Macrium suites pass.
+- `v1.16.9` release includes Linux live crash-consistent disk backup
+  (`d8ba946`), Macrium v7 split-image routing (`836078f`), and the `1.16.9`
+  version bump.
 
 ## Verification (current)
 
-- `npm run verify` passes at `16ac603` (typechecks, lint, build, i18n unit
-  tests, GUI click-through, key coverage); CI verify + CI green at `f7ffa29`.
-- Key coverage: renderer 1889/1889, main 73/73 - zero missing, zero unused.
+- `npm run verify` passes at `836078f` / `v1.16.9` (typechecks, lint, build,
+  i18n unit tests, GUI click-through, key coverage).
+- Key coverage: renderer 1893/1893, main 73/73 - zero missing, zero unused.
+- Targeted Macrium tests pass: `mrimg-format`, `mrimg-v7-sections`,
+  `mrimg-v7-split`, `mrimg-browse`, `mrimg-v7-encrypted`, `quicklz`
+  (v7 chain suite skipped without local real samples).
 - All six translation catalog tests assert full key coverage and
   `{placeholder}` parity against English.
 - Full unit suite: one environment-bound timeout in `preflight-health` (each
@@ -189,14 +212,11 @@ the chat. Update it after each approved commit.
 
 ## Next
 
+- Issue #17 Macrium v7 split-image routing shipped in `v1.16.9`; awaiting the
+  reporter's validation against the real 125-part set (not available locally).
 - Test the Linux ISO-to-USB writer on a real USB stick from the GUI and CLI.
-- Linux disk backup (desktop GUI + rescue console) is the next Linux port item.
-- Issue #17 split-image follow-up: the reporter's probe shows the last part's
-  index (3,618,420 records) references only parts 40-124 of a 125-part set;
-  all 125 parts share the same run timestamp, XML has 4 image entries, and
-  candidate footer offsets 43493/93939 are garbage. Need to locate what parts
-  0-39 contain / whether their records live in another section before
-  implementing split routing.
+- Linux disk backup is released (`d8ba946`); still need real Linux hardware
+  validation of the rescue `[5]` path and real-disk restore GUI support.
 - Releasing `v1.8.0` (Japanese and Polish UI, parity/ENOSPC fix, MFT
   diagnostics).
 - Winget manifests are at 1.7.0; update them to the new release and open the
