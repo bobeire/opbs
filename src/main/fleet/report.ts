@@ -24,6 +24,8 @@ export interface FleetReportOptions {
   appVersion: string;
   machineId?: string;
   hostname?: string;
+  /** Operator-defined group/tag labels for policy targeting and dashboard filters. */
+  groups?: string[];
   /** Skip the SMART inventory (faster check-ins; media section comes back empty). */
   includeMedia?: boolean;
   now?: number;
@@ -113,8 +115,23 @@ function toFleetMedia(entry: MediaInventoryEntry): FleetMediaEntry {
   };
 }
 
+function normalizeGroups(groups: string[] | undefined): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of groups ?? []) {
+    const trimmed = String(raw ?? '').trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(trimmed);
+  }
+  return out;
+}
+
 export async function buildFleetReport(opts: FleetReportOptions): Promise<FleetCheckin> {
   const hostname = opts.hostname ?? os.hostname();
+  const groups = normalizeGroups(opts.groups);
   const destinations: FleetDestinationReport[] = [];
   for (const dir of opts.directories) {
     destinations.push(buildDestinationReport(dir));
@@ -134,6 +151,7 @@ export async function buildFleetReport(opts: FleetReportOptions): Promise<FleetC
     schema: FLEET_SCHEMA_VERSION,
     machineId: opts.machineId ?? fleetMachineId(hostname, os.arch()),
     hostname,
+    ...(groups.length > 0 ? { groups } : {}),
     os: { platform: process.platform, release: os.release(), arch: os.arch() },
     appVersion: opts.appVersion,
     sentAt: opts.now ?? Date.now(),

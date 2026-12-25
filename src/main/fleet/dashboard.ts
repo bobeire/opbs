@@ -1,7 +1,8 @@
 /**
  * Fleet dashboard: a single self-contained HTML page served by the fleet
- * server at /. Vanilla JS, no build step, no external assets — it fetches
- * /api/fleet and renders one row per machine. Written without template
+ * server at /. Vanilla JS, no build step, no external assets - it fetches
+ * /api/fleet, renders one row per machine, and provides client-side search plus
+ * status/group filters and per-group summaries. Written without template
  * literals inside so the page stays a plain string constant.
  */
 export const FLEET_DASHBOARD_HTML = `<!DOCTYPE html>
@@ -29,6 +30,18 @@ export const FLEET_DASHBOARD_HTML = `<!DOCTYPE html>
   .chip.ok b { color: var(--ok); } .chip.warning b { color: var(--warning); }
   .chip.critical b { color: var(--critical); } .chip.stale b { color: var(--stale); }
   #meta { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+             padding: 0 24px 8px; }
+  .toolbar input, .toolbar select {
+    background: var(--panel); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 10px; font: inherit; min-height: 32px;
+  }
+  .toolbar input { min-width: 260px; flex: 1 1 260px; max-width: 420px; }
+  .toolbar select { flex: 0 0 auto; }
+  #shown { color: var(--muted); font-size: 12px; }
+  .group-summary { padding: 0 24px 10px; }
+  .group-summary:empty { display: none; }
+  .group-summary .chip { font-size: 11px; }
   main { padding: 8px 24px 32px; }
   table { width: 100%; border-collapse: collapse; background: var(--panel);
           border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
@@ -61,11 +74,27 @@ export const FLEET_DASHBOARD_HTML = `<!DOCTYPE html>
   <div class="chips" id="chips"></div>
   <div id="meta"></div>
 </header>
+<div class="toolbar">
+  <input id="search" type="search" placeholder="Search hostname, machine ID or group" aria-label="Search machines">
+  <select id="status" aria-label="Filter by status">
+    <option value="">All statuses</option>
+    <option value="critical">Critical</option>
+    <option value="stale">Stale</option>
+    <option value="warning">Warning</option>
+    <option value="ok">OK</option>
+  </select>
+  <select id="group" aria-label="Filter by group">
+    <option value="">All groups</option>
+  </select>
+  <span id="shown"></span>
+</div>
+<div class="chips group-summary" id="groupSummary" aria-label="Group summaries"></div>
 <main id="main"><div class="empty">Loading&hellip;</div></main>
 <footer id="foot"></footer>
 <script>
 (function () {
   var ORDER = { critical: 0, stale: 1, warning: 2, ok: 3 };
+  var state = { data: null, search: '', status: '', group: '' };
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -136,7 +165,56 @@ export const FLEET_DASHBOARD_HTML = `<!DOCTYPE html>
     if (failed > 0) return '<span class="bad">' + failed + ' failed</span> ' + ok + '/' + checkin.policies.length;
     return ok + '/' + checkin.policies.length + ' ok';
   }
-  function render(data) {
+  function groupsOf(machine) {
+    if (machine.groups && machine.groups.length) return machine.groups;
+    if (machine.checkin && machine.checkin.groups) return machine.checkin.groups;
+    return [];
+  }
+  function matchesFilters(machine) {
+    if (state.status && machine.status !== state.status) return false;
+    var groups = groupsOf(machine);
+    if (state.group) {
+      var wanted = state.group.toLowerCase();
+      var found = false;
+      for (var i = 0; i < groups.length; i++) {
+        if (String(groups[i]).toLowerCase() === wanted) { found = true; break; }
+      }
+      if (!found) return false;
+    }
+    if (state.search) {
+      var needle = state.search.toLowerCase();
+      var hay = [machine.hostname, machine.machineId, groups.join(' ')].join(' ').toLowerCase();
+      if (hay.indexOf(needle) === -1) return false;
+    }
+    return true;
+  }
+  function renderGroupOptions(data) {
+    var select = document.getElementById('group');
+    var groups = data.groupSummary ? Object.keys(data.groupSummary).sort(function (a, b) {
+      return a.localeCompare(b);
+    }) : [];
+    if (state.group && groups.indexOf(state.group) === -1) {
+      var lower = state.group.toLowerCase();
+      var match = null;
+      for (var i = 0; i < groups.length; i++) {
+        if (groups[i].toLowerCase() === lower) { match = groups[i]; break; }
+      }
+      state.group = match || '';
+    }
+    select.innerHTML = '<option value="">All groups</option>' + groups.map(function (g) {
+      return '<option value="' + esc(g) + '">' + esc(g) + '</option>';
+    }).join('');
+    select.value = state.group;
+    var summary = document.getElementById('groupSummary');
+    summary.innerHTML = groups.map(function (g) {
+      var c = data.groupSummary[g] || { ok: 0, warning: 0, critical: 0, stale: 0 };
+      return '<span class="chip" title="ok / warning / critical / stale"><b>' + esc(g) + '</b> ' +
+        c.ok + ' / ' + c.warning + ' / ' + c.critical + ' / ' + c.stale + '</span>';
+    }).join('');
+  }
+  function render() {
+    var data = state.data;
+    if (!data) return;
     var chips = { ok: 0, warning: 0, critical: 0, stale: 0 };
     data.machines.forEach(function (m) { chips[m.status]++; });
     document.getElementById('chips').innerHTML =
@@ -151,36 +229,45 @@ export const FLEET_DASHBOARD_HTML = `<!DOCTYPE html>
     if (data.machines.length === 0) {
       main.innerHTML = '<div class="empty">No check-ins yet. Run <code>fleet checkin</code> on a ' +
         'machine and point it at this server.</div>';
+      document.getElementById('shown').textContent = '';
       document.getElementById('foot').textContent = '';
       return;
     }
-    var sorted = data.machines.slice().sort(function (a, b) {
+    var visible = data.machines.filter(matchesFilters).sort(function (a, b) {
       var d = ORDER[a.status] - ORDER[b.status];
       return d !== 0 ? d : a.hostname.localeCompare(b.hostname);
     });
-    var rows = sorted.map(function (m) {
-      var c = m.checkin;
-      var reasons = m.reasons.length
-        ? '<div class="reasons' + (m.status === 'critical' ? ' critical' : '') + '">' +
-          m.reasons.map(esc).join('<br>') + '</div>'
-        : '';
-      return '<tr>' +
-        '<td><span class="dot ' + m.status + '"></span>' + esc(m.status) + '</td>' +
-        '<td><div class="host">' + esc(m.hostname) + '</div>' +
-        '<div class="sub">' + esc(m.machineId) + ' &middot; v' + esc(c.appVersion) + '</div>' + reasons + '</td>' +
-        '<td>' + age(m.receivedAt) + '</td>' +
-        '<td>' + backupAge(c) + '</td>' +
-        '<td>' + chains(c) + '</td>' +
-        '<td>' + anomalies(c) + '</td>' +
-        '<td>' + drills(c) + '</td>' +
-        '<td>' + media(c) + '</td>' +
-        '<td>' + policies(c) + '</td>' +
-        '</tr>';
-    }).join('');
-    main.innerHTML = '<table><thead><tr>' +
-      '<th>Status</th><th>Machine</th><th>Last check-in</th><th>Last backup</th>' +
-      '<th>Chains</th><th>Anomalies</th><th>Drills</th><th>Media</th><th>Policies</th>' +
-      '</tr></thead><tbody>' + rows + '</tbody></table>';
+    document.getElementById('shown').textContent =
+      'Showing ' + visible.length + ' of ' + data.machines.length + ' machine(s)';
+    if (visible.length === 0) {
+      main.innerHTML = '<div class="empty">No machines match the current filters.</div>';
+    } else {
+      var rows = visible.map(function (m) {
+        var c = m.checkin;
+        var machineGroups = groupsOf(m);
+        var reasons = m.reasons.length
+          ? '<div class="reasons' + (m.status === 'critical' ? ' critical' : '') + '">' +
+            m.reasons.map(esc).join('<br>') + '</div>'
+          : '';
+        return '<tr>' +
+          '<td><span class="dot ' + m.status + '"></span>' + esc(m.status) + '</td>' +
+          '<td><div class="host">' + esc(m.hostname) + '</div>' +
+          '<div class="sub">' + esc(m.machineId) + ' &middot; v' + esc(c.appVersion) + '</div>' + reasons + '</td>' +
+          '<td>' + (machineGroups.length ? machineGroups.map(esc).join(', ') : '<span class="sub">&mdash;</span>') + '</td>' +
+          '<td>' + age(m.receivedAt) + '</td>' +
+          '<td>' + backupAge(c) + '</td>' +
+          '<td>' + chains(c) + '</td>' +
+          '<td>' + anomalies(c) + '</td>' +
+          '<td>' + drills(c) + '</td>' +
+          '<td>' + media(c) + '</td>' +
+          '<td>' + policies(c) + '</td>' +
+          '</tr>';
+      }).join('');
+      main.innerHTML = '<table><thead><tr>' +
+        '<th>Status</th><th>Machine</th><th>Groups</th><th>Last check-in</th><th>Last backup</th>' +
+        '<th>Chains</th><th>Anomalies</th><th>Drills</th><th>Media</th><th>Policies</th>' +
+        '</tr></thead><tbody>' + rows + '</tbody></table>';
+    }
     document.getElementById('foot').textContent =
       'Stale: no check-in for ' + data.staleDays + ' day(s)' +
       (data.backupStaleDays ? ' or no backup for ' + data.backupStaleDays + ' day(s)' : '') +
@@ -189,12 +276,28 @@ export const FLEET_DASHBOARD_HTML = `<!DOCTYPE html>
   function load() {
     fetch('/api/fleet')
       .then(function (r) { return r.json(); })
-      .then(render)
+      .then(function (data) {
+        state.data = data;
+        renderGroupOptions(data);
+        render();
+      })
       .catch(function () {
         document.getElementById('main').innerHTML =
           '<div class="empty">Cannot reach /api/fleet &mdash; the server may be restarting.</div>';
       });
   }
+  document.getElementById('search').addEventListener('input', function (e) {
+    state.search = e.target.value || '';
+    render();
+  });
+  document.getElementById('status').addEventListener('change', function (e) {
+    state.status = e.target.value || '';
+    render();
+  });
+  document.getElementById('group').addEventListener('change', function (e) {
+    state.group = e.target.value || '';
+    render();
+  });
   load();
   setInterval(load, 60000);
 })();

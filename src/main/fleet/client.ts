@@ -4,6 +4,12 @@
  * extra dependency is added.
  */
 import { FleetCheckin, FleetActionName, FleetActionRequest, validateCheckin } from './schema';
+import type {
+  FleetRestoreAssignment,
+  PublicFleetRestoreAssignment,
+  RestoreAssignmentRequest,
+  RestoreReportRequest
+} from './restore-assignment';
 
 export interface CheckinTarget {
   /** Base URL of the fleet server, e.g. http://backup-host:8787 */
@@ -70,9 +76,11 @@ export interface FleetSummary {
   backupStaleDays: number | null;
   machineCount: number;
   summary: { ok: number; warning: number; critical: number; stale: number };
+  groupSummary?: Record<string, { ok: number; warning: number; critical: number; stale: number }>;
   machines: Array<{
     machineId: string;
     hostname: string;
+    groups?: string[];
     receivedAt: number;
     status: 'ok' | 'warning' | 'critical' | 'stale';
     reasons: string[];
@@ -177,4 +185,83 @@ export async function claimActions(
   const response = await policyFetch(target, `/api/actions/${encodeURIComponent(machineId)}/claim`, { method: 'POST' });
   const body = (await response.json()) as { actions?: FleetActionRequest[] };
   return Array.isArray(body.actions) ? body.actions : [];
+}
+
+// ---------------------------------------------------------------------------
+// Restore-to-local-disk assignments (middle-target M3)
+// ---------------------------------------------------------------------------
+
+export interface CreateRestoreAssignmentBody extends RestoreAssignmentRequest {
+  acknowledgeDestructive: true;
+}
+
+/** Admin: create an explicitly approved, expiring restore assignment for one machine. */
+export async function createRestoreAssignment(
+  target: { server: string; token: string; timeoutMs?: number },
+  request: CreateRestoreAssignmentBody
+): Promise<{ ok: true; assignment: PublicFleetRestoreAssignment }> {
+  const response = await policyFetch(target, '/api/restore', {
+    method: 'POST',
+    body: JSON.stringify(request)
+  });
+  return (await response.json()) as { ok: true; assignment: PublicFleetRestoreAssignment };
+}
+
+/** Admin: list all assignments (passphrases omitted; hasPassphrase indicates presence). */
+export async function listRestoreAssignments(target: {
+  server: string;
+  token: string;
+  timeoutMs?: number;
+}): Promise<{ assignments: PublicFleetRestoreAssignment[] }> {
+  const response = await policyFetch(target, '/api/restore');
+  return (await response.json()) as { assignments: PublicFleetRestoreAssignment[] };
+}
+
+/** Admin: revoke an active assignment so boot media cannot claim it. */
+export async function revokeRestoreAssignment(
+  target: { server: string; token: string; timeoutMs?: number },
+  id: string
+): Promise<{ ok: true; id: string; status: 'revoked' }> {
+  const response = await policyFetch(target, `/api/restore/${encodeURIComponent(id)}`, {
+    method: 'DELETE'
+  });
+  return (await response.json()) as { ok: true; id: string; status: 'revoked' };
+}
+
+/** Machine: peek at the next approved assignment without consuming it (dry-run/fetch). */
+export async function peekNextRestoreAssignment(
+  target: { server: string; token: string; timeoutMs?: number },
+  machineId: string
+): Promise<{ assignment: FleetRestoreAssignment | null }> {
+  const response = await policyFetch(
+    target,
+    `/api/restore/next?machineId=${encodeURIComponent(machineId)}`
+  );
+  const body = (await response.json()) as { assignment?: FleetRestoreAssignment | null };
+  return { assignment: body.assignment ?? null };
+}
+
+/** Machine: atomically claim the approved assignment immediately before writing the disk. */
+export async function claimRestoreAssignment(
+  target: { server: string; token: string; timeoutMs?: number },
+  machineId: string
+): Promise<{ assignment: FleetRestoreAssignment | null }> {
+  const response = await policyFetch(target, '/api/restore/claim', {
+    method: 'POST',
+    body: JSON.stringify({ machineId })
+  });
+  const body = (await response.json()) as { assignment?: FleetRestoreAssignment | null };
+  return { assignment: body.assignment ?? null };
+}
+
+/** Machine: report the restore outcome; marks the assignment completed or failed. */
+export async function reportRestoreAssignment(
+  target: { server: string; token: string; timeoutMs?: number },
+  report: RestoreReportRequest
+): Promise<{ ok: true; id: string; status: 'completed' | 'failed' }> {
+  const response = await policyFetch(target, '/api/restore/report', {
+    method: 'POST',
+    body: JSON.stringify(report)
+  });
+  return (await response.json()) as { ok: true; id: string; status: 'completed' | 'failed' };
 }

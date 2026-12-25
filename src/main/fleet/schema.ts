@@ -65,6 +65,8 @@ export interface FleetCheckin {
   schema: number;
   machineId: string;
   hostname: string;
+  /** Operator-defined group/tag labels reported by the machine (policy targeting, dashboard filters). */
+  groups?: string[];
   os: { platform: string; release: string; arch: string };
   appVersion: string;
   sentAt: number;
@@ -264,9 +266,40 @@ function isInteger(value: unknown): value is number {
 
 const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+const MAX_GROUPS_PER_CHECKIN = 32;
+const MAX_GROUP_CHARS = 64;
+const MAX_POLICY_TARGET_ENTRIES = 64;
+const MAX_POLICY_TARGET_CHARS = 128;
+
+function hasLineBreakOrNul(value: string): boolean {
+  return value.includes('\0') || value.includes('\r') || value.includes('\n');
+}
+
+function validateLabelList(
+  value: unknown,
+  label: string,
+  maxEntries: number,
+  maxChars: number
+): string | null {
+  if (!Array.isArray(value)) return `${label} must be an array of strings`;
+  if (value.length > maxEntries) return `${label} must have at most ${maxEntries} entries`;
+  const seen = new Set<string>();
+  for (const [index, entry] of value.entries()) {
+    if (typeof entry !== 'string') return `${label}[${index}] must be a string`;
+    const trimmed = entry.trim();
+    if (!trimmed) return `${label}[${index}] must be a non-empty string`;
+    if (trimmed.length > maxChars) return `${label}[${index}] must be at most ${maxChars} characters`;
+    if (hasLineBreakOrNul(trimmed)) return `${label}[${index}] must be a single line`;
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) return `${label}[${index}] duplicates "${trimmed}"`;
+    seen.add(key);
+  }
+  return null;
+}
+
 /**
  * Validate a server policy before it is applied locally. Policies are ordinary
- * `backup <config.json>` job configs — with two hard safety rules: the job must
+ * `backup <config.json>` job configs - with two hard safety rules: the job must
  * be a backup (never a restore/clone/drill) and the fleet schedule, when
  * present, must be well-formed. Unknown fields pass through untouched.
  */
@@ -315,6 +348,40 @@ export function validateBackupPolicy(
       return { ok: false, error: 'fleetSchedule.onLogin must be a boolean' };
     }
   }
+  if (value.fleetTarget !== undefined) {
+    if (!isRecord(value.fleetTarget)) return { ok: false, error: 'fleetTarget must be an object' };
+    for (const key of Object.keys(value.fleetTarget)) {
+      if (key !== 'groups' && key !== 'machines') {
+        return { ok: false, error: `fleetTarget.${key} is not a recognized targeting field` };
+      }
+    }
+    for (const key of ['groups', 'machines'] as const) {
+      if (value.fleetTarget[key] === undefined) continue;
+      const problem = validateLabelList(
+        value.fleetTarget[key],
+        `fleetTarget.${key}`,
+        MAX_POLICY_TARGET_ENTRIES,
+        MAX_POLICY_TARGET_CHARS
+      );
+      if (problem) return { ok: false, error: problem };
+    }
+  }
+  if (value.fleetRollout !== undefined) {
+    if (!isRecord(value.fleetRollout)) return { ok: false, error: 'fleetRollout must be an object' };
+    for (const key of Object.keys(value.fleetRollout)) {
+      if (key !== 'percent') {
+        return { ok: false, error: `fleetRollout.${key} is not a recognized rollout field` };
+      }
+    }
+    if (
+      !isNumber(value.fleetRollout.percent) ||
+      !Number.isInteger(value.fleetRollout.percent) ||
+      value.fleetRollout.percent < 0 ||
+      value.fleetRollout.percent > 100
+    ) {
+      return { ok: false, error: 'fleetRollout.percent must be an integer from 0 to 100' };
+    }
+  }
   return { ok: true, config: value };
 }
 
@@ -327,6 +394,15 @@ export function validateCheckin(value: unknown): { ok: true; checkin: FleetCheck
   }
   if (!isString(value.machineId) || value.machineId.length === 0) return { ok: false, error: 'machineId is missing' };
   if (!isString(value.hostname)) return { ok: false, error: 'hostname is not a string' };
+  if (value.groups !== undefined) {
+    const problem = validateLabelList(
+      value.groups,
+      'groups',
+      MAX_GROUPS_PER_CHECKIN,
+      MAX_GROUP_CHARS
+    );
+    if (problem) return { ok: false, error: problem };
+  }
   if (!isString(value.appVersion)) return { ok: false, error: 'appVersion is not a string' };
   if (!isNumber(value.sentAt)) return { ok: false, error: 'sentAt is not a number' };
   if (!isRecord(value.os)) return { ok: false, error: 'os is not an object' };

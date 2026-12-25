@@ -98,9 +98,86 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+export interface PolicyMachineIdentity {
+  machineId: string;
+  hostname?: string;
+  groups?: string[];
+}
+
+export interface FleetPolicyTarget {
+  groups?: string[];
+  machines?: string[];
+}
+
+export interface FleetPolicyRollout {
+  percent?: number;
+}
+
+/** Deterministic 0-99 bucket for a machine under a policy (staged rollout). */
+export function policyRolloutBucket(policyName: string, machineId: string): number {
+  const digest = createHash('sha256').update(`${policyName}:${machineId}`).digest();
+  return digest.readUInt32BE(0) % 100;
+}
+
+/**
+ * Does a policy apply to this machine? `fleetTarget.groups` matches any of the
+ * machine's groups (case-insensitive); `fleetTarget.machines` matches machineId
+ * or hostname; both empty/absent means all machines. `fleetRollout.percent`
+ * then selects a deterministic share (0-100) of machines by policy+machine hash.
+ */
+export function policyAppliesToMachine(
+  policyName: string,
+  config: Record<string, unknown>,
+  identity: PolicyMachineIdentity
+): boolean {
+  const rawTarget = config.fleetTarget;
+  if (rawTarget && typeof rawTarget === 'object' && !Array.isArray(rawTarget)) {
+    const target = rawTarget as FleetPolicyTarget;
+    const wantGroups = (Array.isArray(target.groups) ? target.groups : [])
+      .map((g) => String(g).trim().toLowerCase())
+      .filter(Boolean);
+    const wantMachines = (Array.isArray(target.machines) ? target.machines : [])
+      .map((m) => String(m).trim().toLowerCase())
+      .filter(Boolean);
+    if (wantGroups.length > 0 || wantMachines.length > 0) {
+      const machineGroups = new Set(
+        (identity.groups ?? []).map((g) => g.trim().toLowerCase()).filter(Boolean)
+      );
+      const machineNames = [identity.machineId, identity.hostname ?? '']
+        .map((v) => v.trim().toLowerCase())
+        .filter(Boolean);
+      const groupMatch = wantGroups.some((g) => machineGroups.has(g));
+      const machineMatch = wantMachines.some((m) => machineNames.includes(m));
+      if (!groupMatch && !machineMatch) return false;
+    }
+  }
+  const rawRollout = config.fleetRollout;
+  if (rawRollout && typeof rawRollout === 'object' && !Array.isArray(rawRollout)) {
+    const percent = (rawRollout as FleetPolicyRollout).percent;
+    if (typeof percent === 'number' && Number.isFinite(percent)) {
+      const normalized = Math.max(0, Math.min(100, percent));
+      if (normalized < 100 && policyRolloutBucket(policyName, identity.machineId) >= normalized) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+/** Fleet-only targeting metadata is not part of the local backup job file/hash. */
+export function stripPolicyTargeting(config: Record<string, unknown>): Record<string, unknown> {
+  if (config.fleetTarget === undefined && config.fleetRollout === undefined) return config;
+  const copy: Record<string, unknown> = { ...config };
+  delete copy.fleetTarget;
+  delete copy.fleetRollout;
+  return copy;
+}
+
 export interface ApplyPoliciesOptions {
   /** Compute the results without writing files or touching Task Scheduler. */
   dryRun?: boolean;
+  /** Machine identity for group/machine targeting and staged rollouts. Omit to apply every policy (dry-run/admin preview). */
+  identity?: PolicyMachineIdentity;
   /** Injectable for tests; defaults to the real schtasks-backed helpers. */
   registerTask?: (name: string, commandLine: string, opts: ScheduledTaskOptions) => Promise<void>;
   removeTask?: (name: string) => Promise<void>;
@@ -128,18 +205,26 @@ export async function applyPolicies(
   const policies = [...list.policies].sort((a, b) => a.name.localeCompare(b.name));
   for (const policy of policies) {
     const { name, config } = policy;
-    seen.add(name);
     if (!isValidPolicyName(name)) {
+      seen.add(name);
       results.push({ name, status: 'invalid', reason: 'invalid policy name' });
       continue;
     }
     const validation = validateBackupPolicy(config);
     if (!validation.ok) {
+      seen.add(name);
       // Keep any previously applied task as last-known-good.
       results.push({ name, status: 'invalid', reason: validation.error });
       continue;
     }
-    const hash = createHash('sha256').update(JSON.stringify(config)).digest('hex');
+    if (opts.identity && !policyAppliesToMachine(name, validation.config, opts.identity)) {
+      // Not targeted to this machine: leave `seen` untouched so a previously
+      // applied copy is removed in the cleanup pass below.
+      continue;
+    }
+    seen.add(name);
+    const localConfig = stripPolicyTargeting(validation.config);
+    const hash = createHash('sha256').update(JSON.stringify(localConfig)).digest('hex');
     const existing = state.policies[name];
     if (existing && existing.hash === hash) {
       results.push({ name, status: 'unchanged', task: existing.task, appliedAt: existing.appliedAt });
@@ -152,7 +237,7 @@ export async function applyPolicies(
     try {
       if (!dryRun) {
         fs.mkdirSync(policyDir, { recursive: true });
-        fs.writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`, 'utf-8');
+        fs.writeFileSync(configPath, `${JSON.stringify(localConfig, null, 2)}\n`, 'utf-8');
         await registerTask(task, commandLine, { ...readSchedule(validation.config), overwrite: true });
         const appliedAt = now();
         state.policies[name] = { hash, task, configPath, appliedAt };

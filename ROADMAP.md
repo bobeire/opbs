@@ -990,6 +990,80 @@ to date has shipped; **Investigate** items need spike work first.
   sharing an id, restart persistence, 404/405 dispatch), settings
   (`runActions` load + flag/settings precedence).
 
+### Fleet middle target — 50–500 machines (plan: `docs/fleet-middle-target.md`)
+- ✅ **M1 scalable state**: `fleet serve` now stores authoritative state as
+  one atomic JSON file per machine under `<dataDir>/machines/<sha256>.json`,
+  so a check-in writes only that machine (O(1)) instead of rewriting a
+  whole-fleet file. Hashed filenames make arbitrary machineIds path-safe;
+  corrupt per-machine files are skipped individually. Legacy `checkins.json`
+  is still imported on start for migration, per-machine files win on
+  conflict, and `checkins.json` is rewritten as a compatibility/backup
+  snapshot only on graceful shutdown. Alert evaluation on the check-in path
+  uses the in-memory store; the sweep/public `runAlerts()` reload from disk for
+  time-based staleness and external edits; alert markers persist per machine.
+  CLI serve output names the `machines/` directory. Tests:
+  `fleet-scale.test.ts` (4 tests: 200-machine check-in run in 50-connection
+  batches + restart/token reuse, legacy hydration/override precedence and no
+  legacy rewrite during check-ins, path-separator machineIds, corrupt
+  shard/legacy tolerance).
+- ✅ **M2 operator/security baseline**: separate machine and admin tokens
+  (`fleet serve` generates/loads `server-token.txt` and `admin-token.txt`;
+  check-ins/policy pull/action claims use the machine token, policy push and
+  action queue/list require the admin token; `GET /api/policy` accepts either;
+  library default `adminToken = token` keeps old embedders working; CLI
+  supports `--admin-token`/`--admin-token-file`/`OPBS_FLEET_ADMIN_TOKEN` with
+  `--token` fallback). Optional direct HTTPS via
+  `--tls-cert`/`--tls-key`, with plain-HTTP LAN warning without TLS. Exclusive
+  `<dataDir>/server.lock` prevents two servers sharing a data directory and
+  reclaims dead/corrupt locks. `fleet inspect [--data] [--json]` reports
+  machines/shards/bytes, policies, queued actions, snapshot, lock and token
+  files; documented stop-copy-restart backup procedure. Tests:
+  `fleet-security.test.ts` (6 tests: token separation, library compat, token
+  files, lock/reclaim, HTTPS request round-trip, inspect report).
+- ✅ **M3 restore-to-local-disk assignments + media flow**: new
+  `fleet/restore-assignment.ts` (validation, lifecycle, config build) and
+  server store `restore-assignments.json`; admin endpoints
+  `POST/GET /api/restore`, `DELETE /api/restore/<id>` require the admin token
+  and `acknowledgeDestructive:true` (CLI `--approve`), enforce expiry (max
+  720h, default 24h) and one active assignment per machine; machine endpoints
+  `GET /api/restore/next` (peek, unclaimed), `POST /api/restore/claim`
+  (atomic one-shot claim immediately before writes), `POST /api/restore/report`
+  (completed/failed result). CLI `fleet restore assign|list|revoke|fetch|run`;
+  `run` preflights with the existing restore engine (cloud staging included),
+  prompts `Type RESTORE` or takes `--yes`, claims, restores (`--elevated`
+  in-process on rescue/root), and reports; `--dry-run`/`--config-out`.
+  Passphrase optional (plaintext in restricted server data dir, warned).
+  Media: WinPE `media create --fleet-restore-config <json>` stages
+  `OPBS-fleet-restore.json`; restore.cmd auto-runs `fleet restore run
+  --settings ... --elevated --yes`; relative settings `tokenFile` resolves
+  next to the settings file; example fleet settings on media. Linux rescue
+  script recognizes/auto-runs `OPBS-fleet-restore.json` (`--yes --elevated`,
+  poweroff on success). docs/fleet-middle-target.md includes external
+  PXE/iPXE/UEFI HTTP glue (server stays JSON-only; image bytes on SMB/S3).
+  Tests: `fleet-restore-assignment.test.ts` (7 tests: validation/lifecycle/
+  config mapping + server create/peek/claim/report/token checks/expiry/
+  revoke/failure) and winpe-media template/staging tests.
+- ✅ **M4 site operations**: machine groups in check-ins/settings/CLI
+  (`--group` on `fleet checkin`/`report`; `groups` settings key; validated
+  optional `FleetCheckin.groups`, normalized/deduped; aggregate per-machine
+  `groups` + per-group `groupSummary`). Policy metadata validated in
+  `validateBackupPolicy`: `fleetTarget {groups?, machines?}` (case-insensitive
+  OR semantics, machines matches machineId/hostname) and `fleetRollout
+  {percent 0-100}` (deterministic SHA-256(policy:machineId) bucket); targeting
+  metadata stripped from local job config/hash; `applyPolicies` accepts an
+  `identity` and removes previously applied policies that stop matching; used
+  by checkin auto-apply and `fleet policy apply --machine-id/--group`.
+  Read-only `fleet action ... --group <name>` expands to group members via
+  `/api/fleet` and queues per-machine (existing `--machine *` broadcast kept).
+  Embedded dashboard gains search box, status/group filters, Groups column,
+  per-group summary chips (ok/warning/critical/stale) and shown-count over the
+  existing status chips/auto-refresh. 500-machine soak test added to
+  `fleet-scale.test.ts` (10 batches of 50, groups across five sites, group
+  summary assertions; local dev 5-test file ~8–9 s). New
+  `fleet-targeting.test.ts` (8 tests: metadata validation, target matching,
+  deterministic rollout buckets, apply/remove/strip behavior, report group
+  normalization/validation, aggregate groupSummary, dashboard filter markup,
+  settings/flag groups precedence). Docs/ROADMAP updated.
 
 ### Disk-to-disk clone (selected partitions → another disk)
 - ✅ `CloneEngine` (`imaging/clone-engine.ts`): builds clone jobs exactly like

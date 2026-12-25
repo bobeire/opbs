@@ -40,6 +40,10 @@ export interface MediaCreateOptions {
   /** A restore config (JSON) to pre-seed onto the media as OPBS-restore.json,
    *  so restore.cmd runs it automatically instead of prompting. */
   restoreConfig?: string;
+  /** Fleet machine check-in settings (JSON: server, token/tokenFile, machineId)
+   *  staged as OPBS-fleet-restore.json; restore.cmd then runs
+   *  `fleet restore run --settings ... --elevated --yes` instead of a static config. */
+  fleetRestoreConfig?: string;
   /** Required for USB output (destroys the target drive contents). */
   yesForUsb?: boolean;
   /** Third-party driver directories to inject into the boot.wim via DISM
@@ -309,6 +313,16 @@ export function planRestoreConfigCopy(restoreConfig?: string): PayloadItem | nul
   return { from: restoreConfig, to: 'OPBS-restore.json' };
 }
 
+/**
+ * Stage a fleet restore settings file as `OPBS-fleet-restore.json` in the
+ * payload root so restore.cmd fetches this machine's approved fleet assignment
+ * and runs it (instead of a static OPBS-restore.json config).
+ */
+export function planFleetRestoreConfigCopy(fleetRestoreConfig?: string): PayloadItem | null {
+  if (!fleetRestoreConfig) return null;
+  return { from: fleetRestoreConfig, to: 'OPBS-fleet-restore.json' };
+}
+
 /** Files written into the OPBS payload root from embedded templates. */
 export interface PayloadTextFile {
   name: string;
@@ -385,6 +399,7 @@ export function buildRestoreCmd(): string {
     'set "CFG="',
     'if exist "%~dp0OPBS-restore.json" set CFG=%~dp0OPBS-restore.json',
     'if defined CFG goto :run',
+    'if exist "%~dp0OPBS-fleet-restore.json" goto :fleet',
     'echo  No restore config is staged on this media.',
     'echo  Starting the recovery menu (restore / backup / command prompt / reboot / shut down)...',
     'echo.',
@@ -413,6 +428,19 @@ export function buildRestoreCmd(): string {
     'echo  Type  exit  to come back to the OPBS menu.',
     'cmd',
     'goto :wizard',
+    ':fleet',
+    '"%~dp0node.exe" "%~dp0winpe-entry.js" fleet restore run --settings "%~dp0OPBS-fleet-restore.json" --elevated --yes',
+    'set RC=%ERRORLEVEL%',
+    'echo.',
+    'if not "%RC%"=="0" (',
+    '  echo  Fleet restore finished with error code %RC%.',
+    '  pause',
+    '  exit /b %RC%',
+    ')',
+    'echo  Fleet restore completed successfully.',
+    'pause',
+    'endlocal',
+    'exit /b 0',
     ':run',
     '"%~dp0node.exe" "%~dp0winpe-entry.js" restore "%CFG%" --elevated',
     'set RC=%ERRORLEVEL%',
@@ -463,7 +491,10 @@ export function buildReadme(): string {
     '   target disk and partitions, runs a preflight check (no writes), asks',
     '   you to type RESTORE, and then restores with a live progress line.',
     '   (If OPBS-restore.json is staged on the media, that config runs',
-    '   directly instead of the menu.)',
+    '   directly instead of the menu. If OPBS-fleet-restore.json is staged,',
+    '   the CLI asks the fleet server for this machine\'s approved restore',
+    '   assignment and runs it automatically. Fleet settings file fields:',
+    '   server, token? or tokenFile?, machineId?.)',
     '   Every action returns to the menu, so nothing here is a dead end.',
     '3. Headless / scripted:  node.exe winpe-entry.js restore <config> --elevated',
     '',
@@ -495,6 +526,18 @@ export function payloadTextFiles(): PayloadTextFile[] {
     { name: 'restore.cmd', content: buildRestoreCmd() },
     { name: 'winpe-entry.js', content: buildWinpeEntry() },
     { name: 'OPBS-restore.example.json', content: buildExampleRestoreConfig() },
+    {
+      name: 'OPBS-fleet-restore.example.json',
+      content: JSON.stringify(
+        {
+          server: 'http://fleet-host:8787',
+          tokenFile: 'OPBS-fleet-token.txt',
+          machineId: ''
+        },
+        null,
+        2
+      )
+    },
     { name: 'README.txt', content: buildReadme() }
   ];
 }
@@ -956,6 +999,16 @@ export async function createRecoveryMedia(options: MediaCreateOptions): Promise<
       error: `Restore config not found: ${restoreConfigCopy.from}`
     };
   }
+  const fleetRestoreConfigCopy = planFleetRestoreConfigCopy(options.fleetRestoreConfig);
+  if (fleetRestoreConfigCopy && !fs.existsSync(fleetRestoreConfigCopy.from)) {
+    return {
+      ok: false,
+      format: options.format,
+      output: options.output,
+      arch,
+      error: `Fleet restore settings not found: ${fleetRestoreConfigCopy.from}`
+    };
+  }
 
   for (const driver of options.drivers ?? []) {
     if (!fs.existsSync(driver)) {
@@ -975,7 +1028,8 @@ export async function createRecoveryMedia(options: MediaCreateOptions): Promise<
   const stage = path.join(work, 'build');
   const payloadCopies = [
     ...planPayloadCopies({ nodeExe, distDir, nativeNode, nodeModules: moduleRoots }),
-    ...(restoreConfigCopy ? [restoreConfigCopy] : [])
+    ...(restoreConfigCopy ? [restoreConfigCopy] : []),
+    ...(fleetRestoreConfigCopy ? [fleetRestoreConfigCopy] : [])
   ];
   // Real-file staging: the elevated PowerShell cannot read inside app.asar.
   const stagedCopies = stagePayloadFiles(payloadCopies, path.join(work, 'payload'));
@@ -1180,6 +1234,7 @@ export interface PayloadSmokeOptions {
   distDir?: string;
   nativeNode?: string;
   restoreConfig?: string;
+  fleetRestoreConfig?: string;
 }
 
 export interface PayloadSmokeResult {
@@ -1233,6 +1288,15 @@ export function smokeMediaPayload(options: PayloadSmokeOptions = {}): PayloadSmo
     checks.push(check('restore config', false, restoreConfigCopy.from));
     return { ok: false, error: `Restore config not found: ${restoreConfigCopy.from}`, checks };
   }
+  const fleetRestoreConfigCopy = planFleetRestoreConfigCopy(options.fleetRestoreConfig);
+  if (fleetRestoreConfigCopy && !fs.existsSync(fleetRestoreConfigCopy.from)) {
+    checks.push(check('fleet restore settings', false, fleetRestoreConfigCopy.from));
+    return {
+      ok: false,
+      error: `Fleet restore settings not found: ${fleetRestoreConfigCopy.from}`,
+      checks
+    };
+  }
 
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opbs-winpe-smoke-'));
   const payloadRoot = path.join(root, 'OPBS');
@@ -1241,7 +1305,8 @@ export function smokeMediaPayload(options: PayloadSmokeOptions = {}): PayloadSmo
     fs.mkdirSync(path.join(payloadRoot, 'dist'), { recursive: true });
     const copies = [
       ...planPayloadCopies({ nodeExe, distDir, nativeNode, nodeModules: moduleRoots }),
-      ...(restoreConfigCopy ? [restoreConfigCopy] : [])
+      ...(restoreConfigCopy ? [restoreConfigCopy] : []),
+      ...(fleetRestoreConfigCopy ? [fleetRestoreConfigCopy] : [])
     ];
     for (const item of copies) {
       const dest = path.resolve(payloadRoot, item.to);

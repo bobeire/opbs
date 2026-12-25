@@ -46,6 +46,7 @@ RW_ROOT=/run/opbs-media-rw
 LOG_DIR=/run/opbs-rescue
 LOG_FILE="$LOG_DIR/rescue.log"
 STAGED_MOUNT=""
+STAGED_FLEET_MOUNT=""
 mkdir -p "$MEDIA_ROOT" "$RW_ROOT" "$LOG_DIR"
 : > "$LOG_FILE"
 
@@ -103,6 +104,7 @@ read_line() {
 mount_media() {
   local dev fstype mp dm
   STAGED_MOUNT=""
+  STAGED_FLEET_MOUNT=""
   while read -r dev fstype; do
     [ -n "${dev:-}" ] || continue
     case "$fstype" in
@@ -120,6 +122,9 @@ mount_media() {
       if [ -f "$mp/OPBS-restore.json" ]; then
         STAGED_MOUNT="$mp"
       fi
+      if [ -f "$mp/OPBS-fleet-restore.json" ]; then
+        STAGED_FLEET_MOUNT="$mp"
+      fi
       continue
     fi
     mkdir -p "$mp"
@@ -131,6 +136,9 @@ mount_media() {
       say "OPBS-RESCUE: mounted $dev at $mp"
       if [ -f "$mp/OPBS-restore.json" ]; then
         STAGED_MOUNT="$mp"
+      fi
+      if [ -f "$mp/OPBS-fleet-restore.json" ]; then
+        STAGED_FLEET_MOUNT="$mp"
       fi
     else
       say "OPBS-RESCUE: could not mount $dev (unreadable, busy, or timed out) - skipped"
@@ -145,6 +153,9 @@ mount_media() {
       if [ -f "$mp/OPBS-restore.json" ]; then
         STAGED_MOUNT="$mp"
       fi
+      if [ -f "$mp/OPBS-fleet-restore.json" ]; then
+        STAGED_FLEET_MOUNT="$mp"
+      fi
       continue
     fi
     mkdir -p "$mp"
@@ -153,6 +164,9 @@ mount_media() {
       say "OPBS-RESCUE: mounted decrypted $dm at $mp"
       if [ -f "$mp/OPBS-restore.json" ]; then
         STAGED_MOUNT="$mp"
+      fi
+      if [ -f "$mp/OPBS-fleet-restore.json" ]; then
+        STAGED_FLEET_MOUNT="$mp"
       fi
     else
       say "OPBS-RESCUE: could not mount decrypted $dm - skipped"
@@ -220,6 +234,29 @@ run_staged_restore() {
     return 0
   fi
   say "OPBS-RESCUE-FAIL: restore exited $rc"
+  say "OPBS-RESCUE: visible block devices:"
+  timeout 15 lsblk -rpno NAME,TYPE,SIZE,FSTYPE 2>/dev/null | while IFS= read -r line; do
+    say "  $line"
+  done
+  sync
+  return 1
+}
+
+run_staged_fleet_restore() {
+  local mp="$1"
+  if [ -z "$mp" ] || [ ! -f "$mp/OPBS-fleet-restore.json" ]; then
+    say "OPBS-RESCUE: no OPBS-fleet-restore.json found on attached media"
+    return 1
+  fi
+  say "OPBS-RESCUE: found fleet restore settings on /dev/$(basename "$mp")"
+  opbs fleet restore run --settings "$mp/OPBS-fleet-restore.json" --yes --elevated
+  local rc=$?
+  if [ "$rc" -eq 0 ]; then
+    say "OPBS-RESCUE-OK"
+    sync
+    return 0
+  fi
+  say "OPBS-RESCUE-FAIL: fleet restore exited $rc"
   say "OPBS-RESCUE: visible block devices:"
   timeout 15 lsblk -rpno NAME,TYPE,SIZE,FSTYPE 2>/dev/null | while IFS= read -r line; do
     say "  $line"
@@ -524,6 +561,11 @@ if [ -n "$STAGED_MOUNT" ]; then
     do_shutdown
   fi
   say "OPBS-RESCUE: staged restore failed - opening the rescue menu"
+elif [ -n "$STAGED_FLEET_MOUNT" ]; then
+  if run_staged_fleet_restore "$STAGED_FLEET_MOUNT"; then
+    do_shutdown
+  fi
+  say "OPBS-RESCUE: staged fleet restore failed - opening the rescue menu"
 fi
 
 while :; do

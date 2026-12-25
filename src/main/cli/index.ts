@@ -345,36 +345,45 @@ Commands:
   repo unlock <dir> <image|--all>        Audited escape hatch: append an unlock record and drop
                                          the OS protection so the image can be pruned or
                                          deleted manually. Afterwards run 'repo prune'.
-  fleet report [--dir <dir>]... [--no-media] [--json]
+  fleet report [--dir <dir>]... [--group <name>]... [--no-media] [--json]
                                           Build this machine's fleet check-in: per-destination
                                           backup health (chains, last run, anomalies, restore
                                           drills) plus a SMART disk inventory. Exits 1 when the
                                           derived machine status is critical. Without --dir the
                                           recent backup destinations are scanned.
-  fleet checkin --server <url> [--settings <file>] [--token-file F|--token T] [--dir <dir>]... [--no-media] [--auto-apply] [--policy-dir <dir>] [--run-actions] [--dry-run] [--json]
+  fleet checkin --server <url> [--settings <file>] [--token-file F|--token T] [--dir <dir>]... [--group <name>]... [--no-media] [--auto-apply] [--policy-dir <dir>] [--run-actions] [--dry-run] [--json]
                                           Send the check-in to a fleet server (token also from --settings or
                                           OPBS_FLEET_TOKEN). --settings <file> reads a JSON object
-                                          {server, token?, tokenFile?, dirs?, noMedia?, machineId?,
-                                          autoApply?, policyDir?, runActions?} — flags override the file.
+                                          {server, token?, tokenFile?, dirs?, groups?, noMedia?, machineId?,
+                                          autoApply?, policyDir?, runActions?} - flags override the file.
+                                          --group labels this machine for group-scoped policies and dashboard filters.
                                           --dry-run prints the JSON instead of sending it. With --auto-apply
                                           the machine pulls the server's policies first, applies them
                                           (validate → config file → scheduled backup task) and reports the
                                           result inside the check-in. With --run-actions it first claims any
                                           queued remote actions, runs them (read-only diagnostics, each in a
                                           child process with a timeout) and carries the results back.
-  fleet serve [--host H] [--port N] [--data <dir>] [--token T] [--stale-days N] [--backup-stale-days N] [--webhook <url>] [--alert-sweep-minutes N]
+  fleet serve [--host H] [--port N] [--data <dir>] [--token T] [--admin-token T] [--tls-cert <pem> --tls-key <pem>] [--stale-days N] [--backup-stale-days N] [--webhook <url>] [--alert-sweep-minutes N]
                                           Run the fleet control server (default http://127.0.0.1:8787):
-                                          accepts token-authenticated check-ins, stores them in
-                                          checkins.json and serves the fleet dashboard plus /api/fleet.
-                                          Pass --host 0.0.0.0 to accept check-ins from other machines; the
-                                          bearer token is generated into the data directory on first start.
-                                          Machines go stale after --stale-days (7) without a check-in or
-                                          --backup-stale-days (14, 0 disables) without a backup.
-                                          --webhook <url> POSTs a JSON alert ({text, content, kind, status,
-                                          reasons, hostname, ...} — Slack/Discord-compatible) whenever a
-                                          machine becomes critical/stale or recovers; machines that stopped
-                                          checking in are caught by a sweep every --alert-sweep-minutes
-                                          (default 5, 0 = check-ins only). Failed deliveries retry.
+                                          accepts token-authenticated check-ins, stores one atomic
+                                          state file per machine under machines/ and serves the fleet
+                                          dashboard plus /api/fleet. Machine and admin tokens are
+                                          separate (server-token.txt / admin-token.txt, generated on
+                                          first start): check-ins, policy pulls and action claims use
+                                          the machine token; policy push and action queue/list use the
+                                          admin token. Pass --host 0.0.0.0 to accept check-ins from
+                                          other machines; on a LAN use --tls-cert/--tls-key or a TLS
+                                          reverse proxy. Only one server can use a data directory at a
+                                          time (server.lock). Machines go stale after --stale-days (7)
+                                          without a check-in or --backup-stale-days (14, 0 disables)
+                                          without a backup. --webhook <url> POSTs a JSON alert
+                                          ({text, content, kind, status, reasons, hostname, ...} -
+                                          Slack/Discord-compatible) whenever a machine becomes
+                                          critical/stale or recovers; machines that stopped checking in
+                                          are caught by a sweep every --alert-sweep-minutes (default 5,
+                                          0 = check-ins only). Failed deliveries retry.
+  fleet inspect [--data <dir>] [--json]   Show fleet data-directory diagnostics (machines/shard
+                                          files, policy files, queued actions, snapshot, lock, tokens).
   fleet status --server <url> [--json]    Summarize the fleet from the server: exits 1 when any machine
                                           is critical or has stopped checking in (or backing up).
   fleet policy list --server <url> [--json]
@@ -382,20 +391,38 @@ Commands:
   fleet policy pull --server <url> [--out DIR] [--overwrite] [--json]
                                           Download every policy into DIR (default ./fleet-policies);
                                           existing files are kept unless --overwrite.
-  fleet policy apply --server <url> [--policy-dir DIR] [--dry-run] [--json]
-                                          Pull the policies and apply them here (same reconciliation
-                                          as check-in auto-apply): register/refresh the scheduled
-                                          backup tasks, drop removed ones. --dry-run previews.
+  fleet policy apply --server <url> [--policy-dir DIR] [--machine-id ID] [--group <name>]... [--dry-run] [--json]
+                                          Pull the policies and apply the ones targeted at this machine
+                                          (same reconciliation as check-in auto-apply): register/refresh
+                                          the scheduled backup tasks, drop removed/non-targeted ones.
+                                          --dry-run previews.
   fleet policy push <config.json> --server <url> [--name <name.json>]
-                                          Upload a backup job config as a server-side policy. Drop files
-                                          into <dataDir>/policies/ on the server to publish them.
-  fleet action <verify|scrub|chain|analytics|anomalies|storage-health> --server <url> --machine <id|*> --dir <dir> [--scope newest|all]
-                                          Queue a read-only diagnostic for a machine (or * for every
-                                          known machine). It runs at that machine's next check-in — when
-                                          it has --run-actions — and the result arrives in the check-in
-                                          (failures show up as warning reasons on the dashboard/status).
-                                          Only whitelisted read-only commands can ever be queued.
-  fleet action queue --server <url>      List the pending action queue.
+                                          Upload a backup job config as a server-side policy
+                                          (admin token: --admin-token/--admin-token-file or
+                                          OPBS_FLEET_ADMIN_TOKEN). Drop files into
+                                          <dataDir>/policies/ on the server to publish them.
+                                          Optional policy metadata: fleetTarget {groups?, machines?}
+                                          scopes who may apply it; fleetRollout {percent 0-100}
+                                          gives a deterministic staged rollout.
+  fleet action <verify|scrub|chain|analytics|anomalies|storage-health> --server <url> (--machine <id|*> | --group <name>) --dir <dir> [--scope newest|all]
+                                          Queue a read-only diagnostic for a machine, every known
+                                          machine (*), or every checked-in machine in a group;
+                                          uses the admin token. It runs at each machine's next
+                                          check-in - when it has --run-actions - and the result
+                                          arrives in the check-in (failures show up as warning
+                                          reasons on the dashboard/status). Only whitelisted
+                                          read-only commands can ever be queued.
+  fleet action queue --server <url>      List the pending action queue (admin token).
+  fleet restore assign <machineId> --server <url> --image <path|uri> --disk N --partitions 0,1 --approve [--expires-hours N] [--passphrase-file F] [--layout P:OFF[:SIZE],... --confirm-layout] [--table-scheme gpt|mbr|auto] [--no-write-table] [--acknowledge-same-disk] [--no-verify] [--no-clear-free-space]
+                                          Create an explicitly approved, expiring restore-to-local-disk assignment for one machine (admin token). --approve acknowledges the target disk will be overwritten; at most one active assignment per machine. Passphrase is stored in restore-assignments.json on the server (protect the data dir/use TLS).
+  fleet restore list --server <url> [--json]
+                                          List restore assignments (admin token; passphrases omitted, hasPassphrase flag shown).
+  fleet restore revoke <id> --server <url>
+                                          Revoke an active restore assignment before it is claimed/completed (admin token).
+  fleet restore fetch --server <url> [--settings S|--token-file F|--token T] [--machine-id ID] --out <restore.json> [--overwrite] [--json]
+                                          Fetch this machine's approved restore assignment without claiming it and write a static restore config (for external PXE/scripted glue).
+  fleet restore run --server <url> [--settings S|--token-file F|--token T] [--machine-id ID] [--dry-run] [--yes] [--config-out <restore.json>] [--elevated] [--priority normal|below-normal|idle] [--json]
+                                          Boot-media restore: peek the machine's approved assignment, preflight the image/disk/layout, ask for RESTORE confirmation (or --yes for a pre-approved assignment/media), atomically claim it, restore to the local disk, and report completed/failed back to the server. --elevated runs the restore job in-process (WinPE/Linux rescue).
   health <diskIndex>                     Report SMART/reliability health (no elevation needed).
   media smart [--json]                   SMART health inventory of every physical disk:
                                          temperature, SSD wear, unreliable sectors, read errors.
@@ -417,11 +444,14 @@ Commands:
                                          mkfs.exfat (exfatprogs). The Linux GUI Recovery Media page
                                          offers the same flow.
   media create --iso <out.iso> [--arch amd64|arm64] [--adk <root>] [--node <node.exe>]
-                                         [--restore-config <restore.json>] [--driver <dir,...>] [--script-only]
+                                         [--restore-config <restore.json>] [--fleet-restore-config <fleet.json>] [--driver <dir,...>] [--script-only]
                                          Build an OPBS WinPE recovery ISO (elevated; --script-only writes
                                          the build script and exits so you can run it in an admin shell).
+                                         --fleet-restore-config stages OPBS-fleet-restore.json so
+                                         restore.cmd fetches this machine's approved fleet restore
+                                         assignment and runs it automatically.
   media create --usb <drive> --yes [--arch ...] [--adk <root>] [--node <node.exe>]
-                                         [--restore-config <restore.json>] [--driver <dir,...>] [--script-only]
+                                         [--restore-config <restore.json>] [--fleet-restore-config <fleet.json>] [--driver <dir,...>] [--script-only]
                                          [--dual-partition] [--boot-size-mb N] [--copy-data <path,...>]
                                          Build recovery media on a USB drive (destructive).
                                          --dual-partition (opt-in) repartitions the stick as a small
@@ -3167,6 +3197,7 @@ async function cmdMedia(ctx: CommandContext): Promise<number> {
     const distDir = flagValue(ctx.argv, '--dist');
     const nativeNode = flagValue(ctx.argv, '--native');
     const restoreConfig = flagValue(ctx.argv, '--restore-config');
+    const fleetRestoreConfig = flagValue(ctx.argv, '--fleet-restore-config');
     const drivers = (flagValue(ctx.argv, '--driver') ?? '')
       .split(',')
       .map((s) => s.trim())
@@ -3203,6 +3234,7 @@ async function cmdMedia(ctx: CommandContext): Promise<number> {
       distDir,
       nativeNode,
       restoreConfig,
+      fleetRestoreConfig,
       drivers,
       dualPartition,
       bootSizeMb,
@@ -3238,7 +3270,8 @@ async function cmdMedia(ctx: CommandContext): Promise<number> {
       nodeExe: flagValue(ctx.argv, '--node'),
       distDir: flagValue(ctx.argv, '--dist'),
       nativeNode: flagValue(ctx.argv, '--native'),
-      restoreConfig: flagValue(ctx.argv, '--restore-config')
+      restoreConfig: flagValue(ctx.argv, '--restore-config'),
+      fleetRestoreConfig: flagValue(ctx.argv, '--fleet-restore-config')
     });
     if (ctx.opts.json) {
       console.log(JSON.stringify(result, null, 2));

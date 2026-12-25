@@ -11,6 +11,7 @@ import {
   resolveBundleNodeModules,
   planPayloadCopies,
   planRestoreConfigCopy,
+  planFleetRestoreConfigCopy,
   buildElevatedScript,
   buildDualPartitionLines,
   FAT32_BOOT_LABEL,
@@ -231,6 +232,28 @@ describe('winpe-media', () => {
     });
   });
 
+  describe('planFleetRestoreConfigCopy', () => {
+    it('returns null when no fleet settings are requested', () => {
+      expect(planFleetRestoreConfigCopy()).toBeNull();
+      expect(planFleetRestoreConfigCopy('')).toBeNull();
+    });
+
+    it('stages fleet settings as OPBS-fleet-restore.json in the payload root', () => {
+      const item = planFleetRestoreConfigCopy('C:/fleet.json')!;
+      expect(item).toEqual({ from: 'C:/fleet.json', to: 'OPBS-fleet-restore.json' });
+    });
+
+    it('restore.cmd launches fleet restore run when fleet settings are staged', () => {
+      const s = buildRestoreCmd();
+      expect(s).toContain('if exist "%~dp0OPBS-fleet-restore.json" goto :fleet');
+      expect(s).toContain(
+        'winpe-entry.js" fleet restore run --settings "%~dp0OPBS-fleet-restore.json" --elevated --yes'
+      );
+      expect(s).toContain(':fleet');
+      expect(s.indexOf(':fleet')).toBeGreaterThan(s.indexOf('if exist "%~dp0OPBS-fleet-restore.json"'));
+    });
+  });
+
   describe('templates', () => {
     it('startnet.cmd finds the OPBS payload and launches restore.cmd', () => {
       const s = buildStartnetCmd();
@@ -342,6 +365,7 @@ describe('winpe-media', () => {
       expect(names).toContain('restore.cmd');
       expect(names).toContain('winpe-entry.js');
       expect(names).toContain('OPBS-restore.example.json');
+      expect(names).toContain('OPBS-fleet-restore.example.json');
       expect(names).toContain('README.txt');
       expect(new Set(names).size).toBe(names.length);
     });
