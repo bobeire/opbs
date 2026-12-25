@@ -8,9 +8,8 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: PR #18 (`fix(fleet): trust server clock for restore assignments; test
-  Linux fleet rescue`) squash-merged on top of `624072f`; tag `v1.16.9` at
-  `6784a43`
+- HEAD: PR #19 (`test(linux-rescue): add arm64 fleet restore smoke`)
+  squash-merged on top of `34feffa` (PR #18); tag `v1.16.9` at `6784a43`
 - Version: `1.16.9` in `package.json`; released as `v1.16.9` (latest release
   `v1.16.9`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
@@ -313,8 +312,19 @@ the chat. Update it after each approved commit.
   - GitHub `verify` and `CI` both passed on PR #18: new Linux rescue fleet
     smoke (QEMU/OVMF UEFI, KVM), existing UEFI / UEFI Secure Boot / BIOS /
     interactive-menu / Linux payload / arm64 static smokes, and all gates.
-  - Still pending: physical hardware (real NIC/storage/USB/PXE), arm64
-    fleet-mode smoke (build + static smoke pass), and real-agent soak.
+  - Still pending: physical hardware (real NIC/storage/USB/PXE) and real-agent
+    soak. (Arm64 fleet-mode smoke landed next in PR #19.)
+- Fleet arm64 rescue validation, PR #19 (squash-merged on top of `34feffa`):
+  - `opbs-rescue` waits up to 30 s for an IPv4 default route before the Linux
+    fleet auto-run so slow DHCP cannot race the first fetch; static
+    `OPBS-restore.json` runs do not wait.
+  - `verify.yml` and `release-linux.yml` arm64 jobs now run
+    `qemu-iso-smoke.sh --arch arm64 --fleet` after the static smoke. GitHub
+    `verify` and `CI` both passed on PR #19: native arm64 runner built the
+    Debian live ISO, QEMU/AAVMF UEFI (TCG) arm64 static smoke passed (~2m20s
+    guest run) and fleet smoke passed (~2m26s) with guest claim/report, server
+    completion log, and 32768 target bytes verified at offset 122683392.
+  - Remaining: physical-hardware boot/restore validation and real-agent soak.
 - ReDeploy-style hardware adaptation (plan in `docs/redeploy.md`),
   committed as `3afc683` (pushed to `main`): Phase 1 offline DISM driver
   injection into the
@@ -339,15 +349,16 @@ the chat. Update it after each approved commit.
 - Targeted: `vm-disk.test.ts` (8) + `restore-vhd-job.test.ts` (5) = 13 tests;
   `hardware-adapt.test.ts` (30) + `restore-engine.test.ts` (78) +
   `restore-to-file.test.ts` pass together (109 tests).
-- Fleet tests after M1/M2/M3/M4 + PR #18: 7 existing fleet suites (144) +
+- Fleet tests after M1/M2/M3/M4 + PR #18/#19: 7 existing fleet suites (144) +
   `fleet-scale` (5, incl. 500-machine soak) + `fleet-security` (6) +
   `fleet-restore-assignment` (9) + `fleet-targeting` (8) = 172 tests;
   `winpe-media.test.ts` 52 tests (including fleet settings staging/restore.cmd
   branch); 224 targeted tests together. `bash -n` passes for
   `build-iso.sh`, `qemu-iso-smoke.sh` and `opbs-rescue`. `npm run verify`
-  passes on PR #18 (typechecks, lint, build, i18n/GUI tests, key coverage);
-  GitHub `verify` and `CI` checks passed on PR #18, including the new Linux
-  rescue fleet restore assignment smoke and existing rescue smokes.
+  passes on PR #18 and PR #19 (typechecks, lint, build, i18n/GUI tests, key
+  coverage); GitHub `verify` and `CI` checks passed on PR #18 (Linux rescue
+  fleet restore assignment smoke, amd64) and PR #19 (arm64 static + fleet
+  smokes) with all existing rescue smokes.
 - Targeted Macrium tests pass: `mrimg-format`, `mrimg-v7-sections`,
   `mrimg-v7-split`, `mrimg-browse`, `mrimg-v7-encrypted`, `quicklz`
   (v7 chain suite skipped without local real samples).
@@ -368,10 +379,10 @@ the chat. Update it after each approved commit.
   and M4 (machine groups, `fleetTarget`/`fleetRollout` policy targeting,
   group-scoped read-only actions, dashboard search/status/group filters +
   group summaries, 500-machine soak) are landed on `main` (`979de87`).
-  Restore-assignment VM/CI validation + RTC-skew fix + Linux rescue networking
-  landed via PR #18. Remaining validation: physical-hardware WinPE/Linux
-  rescue + restore-assignment boot, arm64 fleet-mode smoke, and broader
-  real multi-machine hardware/VMs.
+  Restore-assignment VM/CI validation (WinPE BIOS/UEFI, Linux amd64 + arm64
+  UEFI) + RTC-skew fix + Linux rescue networking landed via PR #18 and PR #19.
+  Remaining validation: physical-hardware WinPE/Linux rescue +
+  restore-assignment boot, and broader real multi-machine hardware/VMs.
 - One-click VM disk conversion is landed on `main` (`0402be4`); next
   boot-test a converted image in Hyper-V/VirtualBox (UEFI and BIOS) and on
   real hardware.

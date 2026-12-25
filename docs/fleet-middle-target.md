@@ -4,8 +4,8 @@ Status: **M1 (scalable state), M2 (operator/security baseline), M3
 (restore-to-local-disk assignments + boot-media support) and M4 (group-scoped
 targeting/staged rollout, dashboard filters + group summaries, 500-machine
 soak) are implemented and landed on `main`.** Windows WinPE and Linux rescue
-fleet restore assignments are validated in VMs/CI (see Validation below);
-physical-hardware validation remains pending.
+(amd64 and arm64) fleet restore assignments are validated in VMs/CI (see
+Validation below); physical-hardware validation remains pending.
 
 This is the deliberately scoped middle ground between the current
 single-server fleet control plane and FOG/Clonezilla SE-class mass
@@ -267,12 +267,19 @@ the operator-built media.
   GitHub Actions `verify` CI (PR #18) alongside the existing UEFI, UEFI Secure
   Boot, BIOS, interactive-menu, Linux-payload and arm64 static smoke tests.
   The fleet smoke step is wired into `verify.yml` and `release-linux.yml`.
+- **Linux arm64 rescue fleet restore (CI, QEMU/AAVMF UEFI, TCG).** PR #19
+  adds `qemu-iso-smoke.sh --arch arm64 --fleet` after the static arm64 smoke
+  in `verify.yml` and `release-linux.yml`. On the native arm64 runner the ISO
+  built, the static smoke passed (~2m20s guest run) and the fleet smoke passed
+  (~2m26s) with the same guest claim/report, server completion log and
+  `32768` target-byte checks. `opbs-rescue` waits up to 30 s for an IPv4
+  default route before the fleet auto-run so slow DHCP cannot race the fetch;
+  static `OPBS-restore.json` runs never wait.
 - **Regression coverage.** `fleet-restore-assignment.test.ts` (9 tests)
   includes a fake-server test proving `fleet restore fetch` and `restore run
   --dry-run` accept an active assignment even when its `expiresAt` is already
   in the local past.
-- **Still pending:** physical machines (real NIC/storage/USB/PXE boot),
-  arm64 fleet-mode smoke (arm64 ISO build and static smoke pass), real
+- **Still pending:** physical machines (real NIC/storage/USB/PXE boot), real
   different-hardware validation for ReDeploy/VM-disk features, and a soak
   with real agents rather than synthetic check-ins.
 
@@ -284,7 +291,7 @@ the operator-built media.
 - Operators can see health, publish backup policies, queue read-only
   diagnostics, and run an explicit restore to local disks with result
   verification on at least Windows WinPE and Linux rescue paths. (Validated in
-  VirtualBox BIOS/UEFI WinPE VMs and QEMU/OVMF Linux CI; physical hardware
-  still pending.)
+  VirtualBox BIOS/UEFI WinPE VMs and QEMU/OVMF amd64 + QEMU/AAVMF arm64 Linux
+  CI; physical hardware still pending.)
 - The server runs on a single modest host behind TLS/reverse proxy, with a
   documented backup/restore procedure for its data directory.
