@@ -31,6 +31,7 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import { spawn } from 'child_process';
+import type { HardwareAdaptConfig } from '../imaging/hardware-adapt';
 import { runElevatedPowerShell } from '../utils/elevated';
 import { logger, logDirectory } from '../utils/logger';
 import { readRestoreMarker } from '../utils/restore-marker';
@@ -73,6 +74,8 @@ export interface RecoveryStageConfig {
   verifyBeforeWrite?: boolean;
   clearFreeSpace?: boolean;
   acknowledgeSameDisk?: boolean;
+  /** ReDeploy-style offline hardware adaptation (desktop Restore Wizard). */
+  hardwareAdapt?: HardwareAdaptConfig;
 }
 
 /**
@@ -288,6 +291,24 @@ export function buildRecoveryStartnetCmd(version?: string): string {
   ].join('\r\n');
 }
 
+/** Where the recovery environment finds a driver source copied from a staged restore. */
+export function stagedRecoveryDriverPath(index: number, sourcePath: string): string {
+  return `X:\\OPBS\\OPBS-Drivers\\${index}-${path.basename(sourcePath)}`;
+}
+
+/** Payload copies that stage hardwareAdapt driver folders/files into the WinRE payload. */
+export function recoveryDriverPayloadCopies(config: RecoveryStageConfig): PayloadItem[] {
+  const paths = config.hardwareAdapt?.driverPaths;
+  if (!Array.isArray(paths)) return [];
+  return paths.map((source, index) => {
+    const resolved = path.resolve(source);
+    return {
+      from: resolved,
+      to: `OPBS-Drivers/${index}-${path.basename(resolved)}`
+    };
+  });
+}
+
 /**
  * restore.cmd in the payload root: run the staged restore config through the
  * CLI, then write the result marker at the source volume's root (the freshly
@@ -372,7 +393,17 @@ export function recoveryPayloadTextFiles(config: RecoveryStageConfig): Array<{ n
               }
             : {}),
           verifyBeforeWrite: config.verifyBeforeWrite !== false,
-          clearFreeSpace: config.clearFreeSpace !== false
+          clearFreeSpace: config.clearFreeSpace !== false,
+          ...(config.hardwareAdapt
+            ? {
+                hardwareAdapt: {
+                  ...config.hardwareAdapt,
+                  driverPaths: config.hardwareAdapt.driverPaths.map((source, index) =>
+                    stagedRecoveryDriverPath(index, source)
+                  )
+                }
+              }
+            : {})
         },
         null,
         2
@@ -826,6 +857,13 @@ export async function stageRecoveryRestore(
     if (!Array.isArray(config.targetPartitions) || config.targetPartitions.length === 0) {
       return { ok: false, error: 'No partitions selected.' };
     }
+    if (config.hardwareAdapt) {
+      const { validateDriverSources } = await import('../imaging/hardware-adapt');
+      const driverCheck = validateDriverSources(config.hardwareAdapt.driverPaths);
+      if (!driverCheck.ok) {
+        return { ok: false, error: `Hardware adaptation: ${driverCheck.error}` };
+      }
+    }
 
     const nodeExe = resolveNodeExe();
     if (!nodeExe) {
@@ -836,12 +874,15 @@ export async function stageRecoveryRestore(
           'Node.js runtime from the Recovery Media page (or install Node.js), then retry.'
       };
     }
-    const payloadCopies = planPayloadCopies({
-      nodeExe,
-      distDir: resolveDistDir(),
-      nativeNode: resolveNativeNode(),
-      nodeModules: resolveBundleNodeModules(['fzstd', 'zstdify'])
-    });
+    const payloadCopies = [
+      ...planPayloadCopies({
+        nodeExe,
+        distDir: resolveDistDir(),
+        nativeNode: resolveNativeNode(),
+        nodeModules: resolveBundleNodeModules(['fzstd', 'zstdify'])
+      }),
+      ...recoveryDriverPayloadCopies(config)
+    ];
 
     const work = fs.mkdtempSync(path.join(os.tmpdir(), 'opbs-recovery-'));
     const progressFile = path.join(work, 'progress.txt');

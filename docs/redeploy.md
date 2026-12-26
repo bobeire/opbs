@@ -1,11 +1,13 @@
 # Restore Windows to different hardware (ReDeploy-style adaptation)
 
-Status: **Phases 1–3 started (2026-12-25)**. The opt-in post-restore offline
-driver-injection engine, offline boot-critical service inspection/repair,
-optional PnP `Enum` device-state reset, opt-in bcdboot boot-file refresh and
-restore-job/CLI plumbing are implemented and unit-tested; WinPE/GUI prompts,
-broader `CriticalDeviceDatabase` work and real different-hardware validation
-are still to come.
+Status: **Phases 1-4 implemented (2026-12-26)**. The opt-in post-restore
+offline driver-injection engine, offline boot-critical service inspection/
+repair, optional PnP `Enum` device-state reset, opt-in bcdboot boot-file
+refresh, restore-job/CLI plumbing, WinPE/restore-wizard prompts, optional
+`OPBS-Drivers` folder on media and desktop GUI/Config Builder controls are
+implemented and unit-tested. Broader `CriticalDeviceDatabase` work (if VM
+testing shows a gap) and real different-hardware/VM validation are still to
+come.
 
 This document is the implementation plan for making an OPBS Windows image
 bootable on different hardware, comparable to Macrium Reflect's ReDeploy.
@@ -262,21 +264,43 @@ layout is unambiguous.
   format of `bootPartitionRoot`; existence/implicit-discovery happens during
   post-restore adaptation.
 
-### UX integration (Phase 4)
+### UX integration (Phase 4 - implemented)
 
-- **WinPE restore wizard / recovery media:** a prompt after selecting the
-  image/target: "Prepare restored Windows for different hardware?" with a
-  driver folder path (for example `X:\OPBS-Drivers` or a folder on the data
-  partition) and a clearly separate unsigned-driver choice. `restore.cmd`
-  reads the same `OPBS-restore.json` fields. Optionally scan a standard
-  `OPBS-Drivers` directory on the media.
+- **WinPE restore wizard / recovery media:** after the normal restore options,
+  when running inside WinPE (`isWinPE`) and the image has an NTFS partition,
+  the interactive wizard asks "Prepare restored Windows for different
+  hardware (driver injection)?" (default no). On yes it prompts for one or more
+  driver folders/`.inf` files (comma-separated, defaulting to the standard
+  `OPBS-Drivers` folder next to the payload when present), unsigned-driver
+  permission (default no), boot-critical service repair, offline PnP reset,
+  bcdboot refresh, and firmware mode (if refreshing boot files). The choices
+  are shown on the review screen and carried as `config.hardwareAdapt`.
+  `OPBS_DRIVERS_DIR` can override the standard-folder lookup.
+- **Recovery media:** `media create --driver-folder <dir>` (and the Recovery
+  Media GUI checkbox/folder picker) copies the folder to `OPBS-Drivers\` on
+  the media (validated to contain at least one `.inf` recursively). The
+  existing `--driver` remains separate: it injects drivers into WinPE's
+  `boot.wim`.
+- **Staged recovery / `OPBS-restore.json`:** recovery-stage configs accept and
+  serialize `hardwareAdapt` into the staged `OPBS-restore.json` (validated
+  before staging). Driver folders/`.inf` files are copied into the staged
+  payload (`X:\OPBS\OPBS-Drivers\`) and the staged config points there, so
+  drive-letter changes in WinRE do not break adaptation. `restore.cmd`/the CLI
+  read the same fields, and the WinPE README documents `hardwareAdapt` with
+  relative `..\OPBS-Drivers` paths.
 - **Desktop restore wizard:** an advanced "Adapt restored Windows to new
-  hardware (driver injection)" section with folder picker and warnings; only
-  shown for Windows system restores, with full 11-language catalog coverage.
-- **Media builder:** optional "Include driver folder" copy into
-  `OPBS-Drivers\` on the recovery media (WinPE `--driver` continues to inject
-  drivers into WinPE's `boot.wim`; the two paths are intentionally separate
-  and documented as such).
+  hardware (driver injection)" section is shown in the options step only when
+  restoring from Windows onto a target that includes an NTFS partition (not
+  clone). It offers folder/`.inf` pickers, unsigned-driver warning, boot
+  service repair, bcdboot refresh (firmware/root), PnP reset warning, explicit
+  offline Windows root and per-DISM timeout. The completion screen reports
+  adaptation success (driver source count) or a separate failure message while
+  keeping the disk-restore outcome honest.
+- **Config Builder:** the restore tab exposes the same hardware adaptation
+  editor plus the `hardwareAdapt` JSON round-trip. It also builds the image
+  file target (`targetFile`), `clearFreeSpace`, and backup
+  `allowInconsistentCapture` / `readUnlockedVolumeNoVss` options (app-aware
+  fields were added earlier).
 
 ## Safety and failure rules
 
@@ -341,28 +365,47 @@ layout is unambiguous.
    `x:\Windows\Logs\DISM\dism.log` (and the serial/console log) shows the
    injected packages.
 
-## Current implementation (Phases 1–3)
+## Current implementation (Phases 1-4)
 
-- `src/main/imaging/hardware-adapt.ts` — validation, DISM command building
+- `src/main/imaging/hardware-adapt.ts` - validation, DISM command building
   and execution, restored-volume discovery, temporary `mountvol` drive-letter
   mapping/cleanup, `adaptRestoredWindows` orchestration, INF `AddService`
   parsing, offline SYSTEM hive boot-service inspection, opt-in Start repair,
   opt-in PnP Enum cleanup with hive backup, and opt-in bcdboot boot refresh
   (boot-target discovery, firmware detection, temporary boot-volume mount,
   BCD verification).
-- `src/main/imaging/imaging-job.ts` — `hardwareAdapt` on `RestoreJob`/result.
-- `src/main/imaging/restore-engine.ts` — `hardwareAdapt` config forwarding
+- `src/main/imaging/imaging-job.ts` - `hardwareAdapt` on `RestoreJob`/result.
+- `src/main/imaging/restore-engine.ts` - `hardwareAdapt` config forwarding
   and preflight validation of driver sources/explicit root plus Phase 3 boot
   refresh options.
-- `src/main/helper/job-runner.ts` — post-restore hook in both `.opbs` and
+- `src/main/helper/job-runner.ts` - post-restore hook in both `.opbs` and
   Macrium restore paths; failure is warning + `hardwareAdapt.ok:false`, not a
   silent success.
-- `src/main/cli/index.ts` — `restore --adapt-drivers`, `--adapt-windows-root`,
+- `src/main/cli/index.ts` - `restore --adapt-drivers`, `--adapt-windows-root`,
   `--adapt-allow-unsigned`, `--adapt-repair-boot-services`,
   `--adapt-reset-pnp`, `--adapt-refresh-boot`, `--adapt-boot-firmware`,
-  `--adapt-boot-root`; preflight plan line; result/exit handling.
-- `test/unit/hardware-adapt.test.ts` — 30 unit tests covering the above; the
-  restore-to-file integration test exercises the post-restore failure hook.
+  `--adapt-boot-root`; preflight plan line; result/exit handling. `media
+  create --driver-folder` copies `OPBS-Drivers` onto the media separately
+  from `--driver` (WIM injection).
+- `src/main/cli/restore-wizard.ts` - WinPE restore wizard ReDeploy prompts
+  (driver paths/default `OPBS-Drivers` lookup, unsigned opt-in, boot-service
+  repair, PnP reset, bcdboot refresh/firmware) and review output.
+- `src/main/recovery/winre-recovery.ts` - staged `OPBS-restore.json` carries
+  and validates `hardwareAdapt`; driver sources are copied into the staged
+  WinRE payload and rewritten to `X:\OPBS\OPBS-Drivers\...`; post-restore
+  hardwareAdapt outcome is available in the CLI result.
+- `src/main/utils/winpe-media.ts` - `--driver-folder` validation/staging onto
+  `OPBS-Drivers`, WinPE README `hardwareAdapt` guidance.
+- `src/renderer/lib/hardware-adapt.ts`, `components/HardwareAdaptFields.tsx`,
+  `components/RestoreWizard.tsx`, `components/ConfigBuilder.tsx`,
+  `components/MediaView.tsx` - shared ReDeploy editor (driver folder/.inf
+  pickers, warnings, firmware/root/timeout options), restore completion
+  result reporting, Config Builder restore fields and Recovery Media
+  `Include driver folder` picker, all 11 renderer catalogs updated.
+- `test/unit/hardware-adapt.test.ts` - 30 unit tests covering Phases 1-3;
+  `test/unit/redeploy-gui.test.ts` covers form conversion/round-trip,
+  `OPBS-Drivers` media validation/script copy and staged recovery JSON;
+  `test/unit/restore-wizard.test.ts` covers the WinPE prompt/non-WinPE skip.
 
 ## Next steps
 
@@ -373,6 +416,7 @@ layout is unambiguous.
    model, chipset) to decide whether PnP reset and broader
    `CriticalDeviceDatabase` handling are needed and safe; this finishes the
    Phase 2/3 validation.
-3. Add WinPE recovery wizard prompt + optional `OPBS-Drivers` folder on media;
-   add desktop restore-wizard UI and translations.
-4. Real-hardware validation before claiming ReDeploy-equivalent support.
+3. Real-hardware validation (including Secure Boot on/off) before claiming
+   ReDeploy-equivalent support; also a manual packaged-build visual check of
+   the new restore-wizard/Config Builder/MediaView controls and WinPE ISO
+   boot with an `OPBS-Drivers` folder.

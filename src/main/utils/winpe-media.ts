@@ -49,6 +49,10 @@ export interface MediaCreateOptions {
   /** Third-party driver directories to inject into the boot.wim via DISM
    *  (/Add-Driver /Recurse) before the media image is finalized. */
   drivers?: string[];
+  /** Optional driver folder copied onto the recovery media as
+   *  `OPBS-Drivers\\` (for ReDeploy-style post-restore hardware adaptation).
+   *  This is separate from `drivers`, which injects into WinPE itself. */
+  driverFolder?: string;
   /**
    * Dual-partition USB (opt-in): repartition the stick as a small FAT32 boot
    * partition plus an NTFS data partition on the rest of it. Boot works the
@@ -490,6 +494,10 @@ export function buildReadme(): string {
     '   Restore scans the drives for .opbs images, lets you pick the image,',
     '   target disk and partitions, runs a preflight check (no writes), asks',
     '   you to type RESTORE, and then restores with a live progress line.',
+    '   Inside WinPE it also offers ReDeploy-style hardware adaptation: driver',
+    '   injection from a folder/file (defaults to ..\\OPBS-Drivers next to this',
+    '   OPBS folder when present), with optional boot-service repair, PnP reset,',
+    '   bcdboot refresh and explicit unsigned-driver opt-in.',
     '   (If OPBS-restore.json is staged on the media, that config runs',
     '   directly instead of the menu. If OPBS-fleet-restore.json is staged,',
     '   the CLI asks the fleet server for this machine\'s approved restore',
@@ -506,6 +514,14 @@ export function buildReadme(): string {
     '                        instead of a physical disk (replaces targetDiskIndex)',
     '   targetPartitions   : partition indexes to restore (0 = whole disk)',
     '   passphrase         : passphrase for encrypted images (leave empty if none)',
+    '   hardwareAdapt      : optional ReDeploy-style offline Windows driver',
+    '                        injection after the restore, e.g.',
+    '                        {"driverPaths": ["..\\\\OPBS-Drivers"],',
+    '                         "repairBootCriticalServices": true,',
+    '                         "refreshBootFiles": true}',
+    '                        (relative paths resolve from this OPBS folder; the',
+    '                        media wizard prompts for the same options, and',
+    '                        media create --driver-folder copies OPBS-Drivers here)',
     '',
     'Dry-run the restore without writing anything (validates the image, the',
     'target disk size and the safety gates):',
@@ -716,6 +732,8 @@ export function buildElevatedScript(options: {
   startnetCmd: string;
   yesForUsb: boolean;
   drivers?: string[];
+  /** Staged driver folder to copy to <media>/OPBS-Drivers (ReDeploy drivers). */
+  driverFolderStaged?: string;
   /** Dual-partition USB: FAT32 boot + NTFS data instead of MakeWinPEMedia. */
   dualPartition?: boolean;
   bootSizeMb?: number;
@@ -782,6 +800,14 @@ export function buildElevatedScript(options: {
     const dest = path.join(stage, 'media', 'OPBS', file.name);
     lines.push(
       `[IO.File]::WriteAllText(${psQuote(dest)}, [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(${psQuote(base64(file.content))})))`
+    );
+  }
+  if (options.driverFolderStaged) {
+    const driversDest = path.join(stage, 'media', 'OPBS-Drivers');
+    lines.push(`Write-Step 'Copying OPBS-Drivers to the recovery media...'`);
+    lines.push(`New-Item -ItemType Directory -Force -Path ${psQuote(driversDest)} | Out-Null`);
+    lines.push(
+      `Copy-Item -Path ${psQuote(path.join(options.driverFolderStaged, '*'))} -Destination ${psQuote(driversDest)} -Recurse -Force`
     );
   }
   lines.push('');
@@ -864,6 +890,45 @@ export function buildElevatedScript(options: {
   lines.push('Stop-Transcript -ErrorAction SilentlyContinue | Out-Null');
   lines.push('exit 0');
   return lines.join('\r\n');
+}
+
+/**
+ * Validate the optional `OPBS-Drivers` source folder copied onto recovery
+ * media. It must be a directory containing at least one `.inf` file
+ * (recursively); returns the resolved absolute path.
+ */
+export function validateMediaDriverFolder(
+  folder: string
+): { ok: true; folder: string } | { ok: false; error: string } {
+  const resolved = path.resolve(folder);
+  let stat: fs.Stats;
+  try {
+    stat = fs.statSync(resolved);
+  } catch {
+    return { ok: false, error: `OPBS-Drivers folder not found or not a directory: ${resolved}` };
+  }
+  if (!stat.isDirectory()) {
+    return { ok: false, error: `OPBS-Drivers folder not found or not a directory: ${resolved}` };
+  }
+  let infCount = 0;
+  const scan = (dir: string, depth: number): void => {
+    if (depth > 16 || infCount >= 5000) return;
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (entry.isDirectory()) scan(path.join(dir, entry.name), depth + 1);
+      else if (entry.isFile() && /\.inf$/i.test(entry.name)) infCount++;
+    }
+  };
+  scan(resolved, 0);
+  if (infCount === 0) {
+    return { ok: false, error: `No .inf driver files found in ${resolved}` };
+  }
+  return { ok: true, folder: resolved };
 }
 
 /** Create the recovery media. Requires a UAC confirmation for the ADK steps. */
@@ -1022,6 +1087,21 @@ export async function createRecoveryMedia(options: MediaCreateOptions): Promise<
     }
   }
 
+  let driverFolder: string | undefined;
+  if (options.driverFolder?.trim()) {
+    const checked = validateMediaDriverFolder(options.driverFolder.trim());
+    if (!checked.ok) {
+      return {
+        ok: false,
+        format: options.format,
+        output: options.output,
+        arch,
+        error: checked.error
+      };
+    }
+    driverFolder = checked.folder;
+  }
+
   // `work` holds the build script + result; `stage` is the copype destination
   // and MUST NOT exist beforehand (copype refuses an existing destination).
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'opbs-winpe-'));
@@ -1033,6 +1113,11 @@ export async function createRecoveryMedia(options: MediaCreateOptions): Promise<
   ];
   // Real-file staging: the elevated PowerShell cannot read inside app.asar.
   const stagedCopies = stagePayloadFiles(payloadCopies, path.join(work, 'payload'));
+  let driverFolderStaged: string | undefined;
+  if (driverFolder) {
+    driverFolderStaged = path.join(work, 'payload', 'OPBS-Drivers');
+    copyPath(driverFolder, driverFolderStaged);
+  }
   logger.info(`Building recovery media: ${options.format} → ${options.output} (arch ${arch}, work at ${work})`);
   const script = path.join(work, 'build.ps1');
   fs.writeFileSync(
@@ -1053,6 +1138,7 @@ export async function createRecoveryMedia(options: MediaCreateOptions): Promise<
       startnetCmd: buildStartnetCmd(),
       yesForUsb: options.yesForUsb ?? false,
       drivers: options.drivers ?? [],
+      driverFolderStaged,
       dualPartition: options.dualPartition,
       bootSizeMb: options.bootSizeMb,
       copyToData: options.copyToData

@@ -200,9 +200,18 @@ to date has shipped; **Investigate** items need spike work first.
   boot-file refresh (`--adapt-refresh-boot`, `--adapt-boot-firmware`,
   `--adapt-boot-root`; temporary boot-volume mount, BCD verification), plus
   separate `hardwareAdapt` result + CLI exit semantics and
-  unit/integration coverage. Still planned: broader CriticalDeviceDatabase
-  work if VM testing requires it, WinPE/GUI prompts, driver folder on media,
-  and real different-hardware validation.
+  unit/integration coverage. Phase 4 GUI/UX landed: WinPE restore-wizard
+  ReDeploy prompts (driver paths/default `OPBS-Drivers`, unsigned opt-in,
+  boot-service repair, PnP reset, bcdboot refresh/firmware), desktop Restore
+  Wizard and Config Builder shared hardware-adaptation editor (folder/`.inf`
+  pickers, warnings, completion result reporting; Windows targets only),
+  `media create --driver-folder` + Recovery Media GUI option copying
+  `OPBS-Drivers\` onto media separately from `--driver` WIM injection,
+  staged-recovery `hardwareAdapt` JSON pass-through, all 11 catalogs
+  translated; tests `redeploy-gui.test.ts` + `restore-wizard.test.ts`. Still
+  planned: broader `CriticalDeviceDatabase` work if VM testing requires it,
+  VM/real-hardware different-hardware validation (incl. Secure Boot), and a
+  packaged-build visual/WinPE ISO check with `OPBS-Drivers`.
 - ✅ **One-click VM disk conversion (`vm-disk`)**: converts a whole image into
   a bootable VM disk for any VM app without picking partitions, capacity or a
   target disk. `vm-disk <image> [output.vhdx]` (also Dashboard **Convert to VM

@@ -87,6 +87,10 @@ export interface WizardDeps {
   renderPlan(plan: RestoreJob): string;
   /** Run the restore, streaming progress; must resolve even on failure. */
   execute(config: RestoreJobConfig, onProgress: (p: RestoreJobProgress) => void): Promise<WizardRestoreResult>;
+  /** True when running inside WinPE recovery media (enables ReDeploy prompts). */
+  isWinPE?(): boolean;
+  /** Optional default driver folder lookup (defaults to <media>\OPBS-Drivers). */
+  findDriverFolder?(): string | undefined;
 }
 
 /**
@@ -425,6 +429,90 @@ export async function runRestoreWizard(
       true
     );
 
+    // WinPE recovery media: optional ReDeploy-style offline driver injection
+    // for restored Windows installations. Only offered inside WinPE and when
+    // the image contains an NTFS (Windows) partition; existing flows are
+    // unchanged when the user answers no (the default).
+    let hardwareAdapt: RestoreJobConfig['hardwareAdapt'];
+    const imageHasWindowsPartition = details.partitions.some((p) =>
+      /^ntfs$/i.test((p.fsType || '').trim())
+    );
+    if (deps.isWinPE?.() === true && imageHasWindowsPartition) {
+      const wantAdapt = await askYesNo(
+        io,
+        '  Prepare restored Windows for different hardware (driver injection)? [y/N] > ',
+        false
+      );
+      if (wantAdapt) {
+        const defaultFolder = deps.findDriverFolder?.() ?? findStandardDriverFolder();
+        let driverPaths: string[] = [];
+        for (;;) {
+          const prompt = defaultFolder
+            ? `  Driver folder(s) or .inf file(s), comma-separated [${defaultFolder}] > `
+            : '  Driver folder(s) or .inf file(s), comma-separated > ';
+          const input = (await io.ask(prompt)).trim();
+          if (input.toLowerCase() === 'q') throw new AbortWizard();
+          const raw = input || defaultFolder || '';
+          if (!raw) {
+            io.print('  Enter at least one driver folder or .inf file.');
+            continue;
+          }
+          const paths = raw
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+            .map((p) => path.resolve(p));
+          const missing = paths.filter((p) => !fs.existsSync(p));
+          if (missing.length > 0) {
+            io.print(`  Not found: ${missing.join(', ')}`);
+            continue;
+          }
+          driverPaths = paths;
+          break;
+        }
+        io.print('  Unsigned driver packages are refused unless explicitly allowed.');
+        const allowUnsignedDrivers = await askYesNo(
+          io,
+          '  Allow unsigned driver packages? (not recommended) [y/N] > ',
+          false
+        );
+        const repairBootCriticalServices = await askYesNo(
+          io,
+          '  Repair boot-critical driver service start settings? [y/N] > ',
+          false
+        );
+        const resetPnpDevices = await askYesNo(
+          io,
+          '  Reset offline PnP device state (advanced/experimental)? [y/N] > ',
+          false
+        );
+        const refreshBootFiles = await askYesNo(
+          io,
+          '  Refresh boot files with bcdboot after adaptation? [y/N] > ',
+          false
+        );
+        let bootFirmware: 'uefi' | 'bios' | undefined;
+        if (refreshBootFiles) {
+          const firmware = (await io.ask('  Boot firmware [auto/uefi/bios] (auto) > '))
+            .trim()
+            .toLowerCase();
+          if (firmware === 'q') throw new AbortWizard();
+          if (firmware === 'uefi' || firmware === 'bios') bootFirmware = firmware;
+          else if (firmware && firmware !== 'auto') {
+            io.print('  Unknown firmware; using auto-detection.');
+          }
+        }
+        hardwareAdapt = {
+          driverPaths,
+          ...(allowUnsignedDrivers ? { allowUnsignedDrivers: true } : {}),
+          ...(repairBootCriticalServices ? { repairBootCriticalServices: true } : {}),
+          ...(resetPnpDevices ? { resetPnpDevices: true } : {}),
+          ...(refreshBootFiles ? { refreshBootFiles: true } : {}),
+          ...(bootFirmware ? { bootFirmware } : {})
+        };
+      }
+    }
+
     // [4/4] review + preflight + confirm ------------------------------------
     io.print();
     io.print(style.bold('[4/4] Review and confirm'));
@@ -443,8 +531,17 @@ export async function runRestoreWizard(
       `  Verify write: ${verifyAfterRestore ? 'yes (every written block read back and compared)' : 'no'}`
     );
     io.print(
-      `  Clear free: ${clearFreeSpace ? 'yes (zeroes every block not in the image — slower)' : 'no'}`
+      `  Clear free: ${clearFreeSpace ? 'yes (zeroes every block not in the image - slower)' : 'no'}`
     );
+    if (hardwareAdapt) {
+      io.print(
+        `  Adapt     : Windows drivers from ${hardwareAdapt.driverPaths.join(', ')}` +
+          `${hardwareAdapt.allowUnsignedDrivers ? ' (unsigned allowed)' : ''}` +
+          `${hardwareAdapt.repairBootCriticalServices ? ', repair boot services' : ''}` +
+          `${hardwareAdapt.resetPnpDevices ? ', reset PnP state' : ''}` +
+          `${hardwareAdapt.refreshBootFiles ? `, refresh boot files${hardwareAdapt.bootFirmware ? ` (${hardwareAdapt.bootFirmware})` : ''}` : ''}`
+      );
+    }
     if (passphrase !== undefined) {
       io.print('  Passphrase: set (encrypted image)');
     }
@@ -456,7 +553,8 @@ export async function runRestoreWizard(
       targetPartitions,
       verifyBeforeWrite,
       verifyAfterRestore,
-      clearFreeSpace
+      clearFreeSpace,
+      ...(hardwareAdapt ? { hardwareAdapt } : {})
     };
     if (passphrase !== undefined) {
       config.passphrase = passphrase;
@@ -517,6 +615,26 @@ export async function runRestoreWizard(
     io.print(`  ${style.red('Wizard failed')}: ${errMsg(error)}`);
     return 1;
   }
+}
+
+/**
+ * Locate the standard `OPBS-Drivers` directory alongside the recovery payload
+ * (restore.cmd cd's into <media>\OPBS, so `..\OPBS-Drivers` is the media root).
+ * OPBS_DRIVERS_DIR can override the lookup.
+ */
+export function findStandardDriverFolder(): string | undefined {
+  const explicit = process.env.OPBS_DRIVERS_DIR?.trim();
+  const candidates = [explicit, path.resolve(process.cwd(), '..', 'OPBS-Drivers')].filter(
+    (p): p is string => typeof p === 'string' && p.length > 0
+  );
+  for (const candidate of candidates) {
+    try {
+      if (fs.statSync(candidate).isDirectory()) return candidate;
+    } catch {
+      /* keep looking */
+    }
+  }
+  return undefined;
 }
 
 const SCAN_SKIP_DIRS = new Set([

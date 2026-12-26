@@ -2,12 +2,19 @@ import { useEffect, useState } from 'react';
 import { PassphraseInput } from './PassphraseInput';
 import { confirmReady } from '../lib/passphrase';
 import { AppAwareFields } from './AppAwareFields';
+import { HardwareAdaptFields } from './HardwareAdaptFields';
 import {
   appAwareFieldsFromForm,
   appAwareFormFromConfig,
   defaultAppAwareForm,
   type AppAwareForm
 } from '../lib/app-aware';
+import {
+  defaultHardwareAdaptForm,
+  hardwareAdaptFormFromConfig,
+  hardwareAdaptPayload,
+  type HardwareAdaptForm
+} from '../lib/hardware-adapt';
 import { useI18n } from '../lib/i18n/I18nProvider';
 
 type Tab = 'backup' | 'restore' | 'clone' | 'drill' | 'schedule';
@@ -49,21 +56,25 @@ interface BackupForm {
   baseImagePath: string;
   passphrase: string;
   vssConsistency: 'application' | 'crash';
+  allowInconsistentCapture: boolean;
+  readUnlockedVolumeNoVss: boolean;
 }
 
 interface RestoreForm {
   imagePath: string;
-  targetKind: 'disk' | 'vhd';
+  targetKind: 'disk' | 'vhd' | 'file';
   targetDiskIndex: number | null;
   vhdPath: string;
   vhdSizeGb: number;
   vhdType: 'dynamic' | 'fixed';
+  targetFile: string;
   targetPartitions: number[];
   verifyBeforeWrite: boolean;
   applyDeltas: boolean;
   writePartitionTable: boolean;
   tableScheme: string;
   verifyAfterRestore: boolean;
+  clearFreeSpace: boolean;
   acknowledgeSameDisk: boolean;
   passphrase: string;
   compressionThreads: number;
@@ -140,7 +151,9 @@ const DEFAULT_BACKUP: BackupForm = {
   resume: false,
   baseImagePath: '',
   passphrase: '',
-  vssConsistency: 'application'
+  vssConsistency: 'application',
+  allowInconsistentCapture: false,
+  readUnlockedVolumeNoVss: false
 };
 
 const DEFAULT_RESTORE: RestoreForm = {
@@ -150,12 +163,14 @@ const DEFAULT_RESTORE: RestoreForm = {
   vhdPath: '',
   vhdSizeGb: 64,
   vhdType: 'dynamic',
+  targetFile: '',
   targetPartitions: [],
   verifyBeforeWrite: true,
   applyDeltas: true,
   writePartitionTable: true,
   tableScheme: '',
   verifyAfterRestore: false,
+  clearFreeSpace: true,
   acknowledgeSameDisk: false,
   passphrase: '',
   compressionThreads: 0
@@ -204,6 +219,9 @@ function ConfigBuilder() {
 
   const [backup, setBackup] = useState<BackupForm>(DEFAULT_BACKUP);
   const [appAware, setAppAware] = useState<AppAwareForm>(() => defaultAppAwareForm());
+  const [hardwareAdapt, setHardwareAdapt] = useState<HardwareAdaptForm>(() =>
+    defaultHardwareAdaptForm()
+  );
   const [backupPassphraseConfirm, setBackupPassphraseConfirm] = useState('');
   const [restore, setRestore] = useState<RestoreForm>(DEFAULT_RESTORE);
   const [clone, setClone] = useState<CloneForm>(DEFAULT_CLONE);
@@ -383,7 +401,9 @@ function ConfigBuilder() {
             resume: backup.resume ? true : undefined,
             imageName: backup.imageName.trim(),
             baseImagePath: backup.baseImagePath.trim(),
-            passphrase: backup.passphrase
+            passphrase: backup.passphrase,
+            allowInconsistentCapture: backup.allowInconsistentCapture ? true : undefined,
+            readUnlockedVolumeNoVss: backup.readUnlockedVolumeNoVss ? true : undefined
           })
         };
       case 'restore':
@@ -393,6 +413,7 @@ function ConfigBuilder() {
             kind: 'restore',
             imagePath: restore.imagePath.trim(),
             targetDiskIndex: restore.targetKind === 'disk' ? restore.targetDiskIndex ?? undefined : undefined,
+            targetFile: restore.targetKind === 'file' ? restore.targetFile.trim() : undefined,
             targetVirtualDisk:
               restore.targetKind === 'vhd' && restore.vhdPath.trim()
                 ? {
@@ -408,7 +429,9 @@ function ConfigBuilder() {
             tableScheme: restore.tableScheme,
             compressionThreads: restore.compressionThreads > 0 ? restore.compressionThreads : undefined,
             verifyAfterRestore: restore.verifyAfterRestore ? true : undefined,
+            clearFreeSpace: restore.clearFreeSpace,
             acknowledgeSameDisk: restore.acknowledgeSameDisk ? true : undefined,
+            hardwareAdapt: hardwareAdaptPayload(hardwareAdapt),
             passphrase: restore.passphrase
           })
         };
@@ -479,8 +502,10 @@ function ConfigBuilder() {
       if (!restore.imagePath.trim()) missing.push(t('config.missing.imagePath'));
       if (restore.targetKind === 'disk') {
         if (restore.targetDiskIndex === null) missing.push(t('config.missing.targetDisk'));
-      } else if (!restore.vhdPath.trim()) {
-        missing.push(t('config.missing.virtualDiskFile'));
+      } else if (restore.targetKind === 'vhd') {
+        if (!restore.vhdPath.trim()) missing.push(t('config.missing.virtualDiskFile'));
+      } else if (!restore.targetFile.trim()) {
+        missing.push(t('config.missing.targetFile'));
       }
       if (restore.targetPartitions.length === 0) missing.push(t('config.missing.partitions'));
     } else if (tabKind === 'clone') {
@@ -509,6 +534,10 @@ function ConfigBuilder() {
       delete rest.snapshotHooks;
       delete rest.snapshotAdapter;
       delete rest.databaseScan;
+    }
+    if (tabKind === 'restore') {
+      setHardwareAdapt(hardwareAdaptFormFromConfig(rest.hardwareAdapt));
+      delete rest.hardwareAdapt;
     }
     // A restore config carries its virtual-disk target as targetVirtualDisk -
     // fold it into the form fields and keep it out of the unknown-key extras
@@ -557,7 +586,9 @@ function ConfigBuilder() {
         resume: asBool(rest.resume, prev.resume),
         baseImagePath: asStr(rest.baseImagePath, prev.baseImagePath),
         passphrase: asStr(rest.passphrase, prev.passphrase),
-        vssConsistency: rest.vssConsistency === 'crash' ? 'crash' : 'application'
+        vssConsistency: rest.vssConsistency === 'crash' ? 'crash' : 'application',
+        allowInconsistentCapture: asBool(rest.allowInconsistentCapture, prev.allowInconsistentCapture),
+        readUnlockedVolumeNoVss: asBool(rest.readUnlockedVolumeNoVss, prev.readUnlockedVolumeNoVss)
       }));
       // A loaded config's passphrase is already set — treat it as confirmed.
       setBackupPassphraseConfirm(asStr(rest.passphrase, ''));
@@ -568,17 +599,25 @@ function ConfigBuilder() {
       setRestore((prev) => ({
         ...prev,
         imagePath: asStr(rest.imagePath, prev.imagePath),
-        targetKind: vhdPathParsed ? 'vhd' : rest.targetDiskIndex !== undefined && rest.targetDiskIndex !== null ? 'disk' : prev.targetKind,
+        targetKind: vhdPathParsed
+          ? 'vhd'
+          : typeof rest.targetFile === 'string' && rest.targetFile
+            ? 'file'
+            : rest.targetDiskIndex !== undefined && rest.targetDiskIndex !== null
+              ? 'disk'
+              : prev.targetKind,
         targetDiskIndex: asIndex(rest.targetDiskIndex, prev.targetDiskIndex),
         vhdPath: vhdPathParsed || prev.vhdPath,
         vhdSizeGb: vhdSizeParsed > 0 ? Math.max(1, Math.ceil(vhdSizeParsed / 1024 ** 3)) : prev.vhdSizeGb,
         vhdType: vhdObj && vhdObj.type === 'fixed' ? 'fixed' : vhdObj ? 'dynamic' : prev.vhdType,
+        targetFile: asStr(rest.targetFile, prev.targetFile),
         targetPartitions: asList(rest.targetPartitions, prev.targetPartitions),
         verifyBeforeWrite: asBool(rest.verifyBeforeWrite, prev.verifyBeforeWrite),
         applyDeltas: asBool(rest.applyDeltas, prev.applyDeltas),
         writePartitionTable: asBool(rest.writePartitionTable, prev.writePartitionTable),
         tableScheme: asScheme(rest.tableScheme, prev.tableScheme),
         verifyAfterRestore: asBool(rest.verifyAfterRestore, prev.verifyAfterRestore),
+        clearFreeSpace: asBool(rest.clearFreeSpace, prev.clearFreeSpace),
         acknowledgeSameDisk: asBool(rest.acknowledgeSameDisk, prev.acknowledgeSameDisk),
         passphrase: asStr(rest.passphrase, prev.passphrase),
         compressionThreads: asNum(rest.compressionThreads, prev.compressionThreads)
@@ -839,6 +878,26 @@ function ConfigBuilder() {
             <label className="checkbox-label">
               <input
                 type="checkbox"
+                checked={backup.readUnlockedVolumeNoVss}
+                onChange={(e) =>
+                  setBackup((prev) => ({ ...prev, readUnlockedVolumeNoVss: e.target.checked }))
+                }
+              />
+              {t('config.backup.readUnlockedNoVss')}
+            </label>
+            <label className="checkbox-label">
+              <input
+                type="checkbox"
+                checked={backup.allowInconsistentCapture}
+                onChange={(e) =>
+                  setBackup((prev) => ({ ...prev, allowInconsistentCapture: e.target.checked }))
+                }
+              />
+              {t('config.backup.allowInconsistent')}
+            </label>
+            <label className="checkbox-label">
+              <input
+                type="checkbox"
                 checked={backup.resume}
                 onChange={(e) => setBackup((prev) => ({ ...prev, resume: e.target.checked }))}
               />
@@ -904,18 +963,27 @@ function ConfigBuilder() {
               <select
                 value={restore.targetKind}
                 onChange={(e) =>
-                  setRestore((prev) => ({ ...prev, targetKind: e.target.value === 'vhd' ? 'vhd' : 'disk' }))
+                  setRestore((prev) => ({
+                    ...prev,
+                    targetKind:
+                      e.target.value === 'vhd'
+                        ? 'vhd'
+                        : e.target.value === 'file'
+                          ? 'file'
+                          : 'disk'
+                  }))
                 }
               >
                 <option value="disk">{t('config.restore.physicalDisk')}</option>
                 <option value="vhd">{t('config.restore.virtualDisk')}</option>
+                <option value="file">{t('config.restore.imageFileTarget')}</option>
               </select>
             </div>
 
             {restore.targetKind === 'disk' ? (
               diskSelect(t('config.common.targetDisk'), restore.targetDiskIndex, (i) =>
                 setRestore((prev) => ({ ...prev, targetDiskIndex: i, targetPartitions: [] })))
-            ) : (
+            ) : restore.targetKind === 'vhd' ? (
               <>
                 <div className="builder-row">
                   <label>{t('config.restore.vhdFile')}</label>
@@ -969,6 +1037,30 @@ function ConfigBuilder() {
                   {t('config.restore.sizeHint')}
                 </p>
               </>
+            ) : (
+              <div className="builder-row">
+                <label>{t('config.restore.imageFileTarget')}</label>
+                <div className="path-input">
+                  <input
+                    type="text"
+                    value={restore.targetFile}
+                    placeholder={t('config.restore.imageFilePlaceholder')}
+                    onChange={(e) => setRestore((prev) => ({ ...prev, targetFile: e.target.value }))}
+                  />
+                  <button
+                    className="btn-secondary"
+                    onClick={() =>
+                      void pickSaveFile(
+                        (p) => setRestore((prev) => ({ ...prev, targetFile: p })),
+                        'restore-target.img',
+                        [{ name: t('config.filter.all'), extensions: ['*'] }]
+                      )
+                    }
+                  >
+                    {t('config.common.browse')}
+                  </button>
+                </div>
+              </div>
             )}
 
             <div className="builder-row">
@@ -1083,6 +1175,14 @@ function ConfigBuilder() {
             <label className="checkbox-label">
               <input
                 type="checkbox"
+                checked={restore.clearFreeSpace}
+                onChange={(e) => setRestore((prev) => ({ ...prev, clearFreeSpace: e.target.checked }))}
+              />
+              {t('restore.options.clearFreeSpace')}
+            </label>
+            <label className="checkbox-label">
+              <input
+                type="checkbox"
                 checked={restore.acknowledgeSameDisk}
                 onChange={(e) => setRestore((prev) => ({ ...prev, acknowledgeSameDisk: e.target.checked }))}
               />
@@ -1096,6 +1196,10 @@ function ConfigBuilder() {
                 onChange={(v) => setRestore((prev) => ({ ...prev, passphrase: v }))}
                 ariaLabel={t('config.restore.passphraseAria')}
               />
+            </div>
+
+            <div className="builder-row hardware-adapt-builder">
+              <HardwareAdaptFields value={hardwareAdapt} onChange={setHardwareAdapt} />
             </div>
           </>
         )}

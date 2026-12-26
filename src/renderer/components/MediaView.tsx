@@ -32,6 +32,7 @@ interface MediaCreateOptions {
   arch: 'amd64' | 'arm64';
   output: string;
   restoreConfig?: string;
+  driverFolder?: string;
   yesForUsb?: boolean;
   /** FAT32 boot + NTFS data partition (USB only). */
   dualPartition?: boolean;
@@ -72,6 +73,7 @@ function WindowsMediaView({ onComplete }: MediaViewProps) {
   const [dataFolder, setDataFolder] = useState('');
   const [arch, setArch] = useState('amd64');
   const [restoreConfig, setRestoreConfig] = useState('');
+  const [driverFolder, setDriverFolder] = useState('');
   const [building, setBuilding] = useState(false);
   const [progress, setProgress] = useState('');
   const [result, setResult] = useState<MediaCreateResult | null>(null);
@@ -145,7 +147,8 @@ function WindowsMediaView({ onComplete }: MediaViewProps) {
         format,
         arch: arch as 'amd64' | 'arm64',
         output: format === 'iso' ? isoPath : usbDrive,
-        restoreConfig: restoreConfig || undefined
+        restoreConfig: restoreConfig || undefined,
+        driverFolder: driverFolder.trim() || undefined
       };
       if (format === 'usb') {
         options.yesForUsb = true;
@@ -491,6 +494,32 @@ function WindowsMediaView({ onComplete }: MediaViewProps) {
             <button onClick={handleSelectRestoreConfig}>{t('media.format.browse')}</button>
           </div>
           <p className="field-hint">{t('media.restore.hint')}</p>
+        </div>
+
+        <div className="setting-item">
+          <label>{t('media.driverFolder.title')}</label>
+          <div className="path-input">
+            <input
+              type="text"
+              value={driverFolder}
+              readOnly
+              placeholder={t('media.driverFolder.placeholder')}
+            />
+            <button
+              onClick={async () => {
+                const p = await window.electronAPI.selectDirectory({
+                  title: t('media.driverFolder.title')
+                });
+                if (p) setDriverFolder(p);
+              }}
+            >
+              {t('media.format.browse')}
+            </button>
+            {driverFolder && (
+              <button onClick={() => setDriverFolder('')}>{t('adapt.remove')}</button>
+            )}
+          </div>
+          <p className="field-hint">{t('media.driverFolder.hint')}</p>
         </div>
 
         {error && (

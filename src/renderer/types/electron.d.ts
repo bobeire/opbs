@@ -64,6 +64,7 @@ interface ApiMediaCreateOptions {
   arch: 'amd64' | 'arm64';
   output: string;
   restoreConfig?: string;
+  driverFolder?: string;
   yesForUsb?: boolean;
   /** FAT32 boot + NTFS data partition (USB only). */
   dualPartition?: boolean;
@@ -475,6 +476,17 @@ declare global {
         verifyBeforeWrite?: boolean;
         clearFreeSpace?: boolean;
         acknowledgeSameDisk?: boolean;
+        hardwareAdapt?: {
+          driverPaths: string[];
+          allowUnsignedDrivers?: boolean;
+          repairBootCriticalServices?: boolean;
+          resetPnpDevices?: boolean;
+          refreshBootFiles?: boolean;
+          bootFirmware?: 'uefi' | 'bios';
+          bootPartitionRoot?: string;
+          windowsRoot?: string;
+          timeoutMs?: number;
+        };
       }) => Promise<{
         ok: boolean;
         stagedPath?: string;
