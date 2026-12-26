@@ -1097,11 +1097,22 @@ to date has shipped; **Investigate** items need spike work first.
   Tests: `snapshot-hooks.test.ts` (validation matrix, real hook process
   success/failure/timeout, Windows snapshot ordering, Linux live-capture
   ordering, failure release, post fail/warn, fleet rejection).
-- [ ] **Phase B - built-in adapters**: PostgreSQL single-session
-  `pg_backup_start`/`pg_backup_stop` (or native `pg_basebackup`), MySQL/MariaDB
-  `LOCK INSTANCE FOR BACKUP`/`UNLOCK INSTANCE` in one session, SQLite online
-  backup/WAL checkpoint helper; local-only adapter config and real-DB
-  integration tests.
+- [x] **Phase B - built-in adapters**: local-only `snapshotAdapter`
+  (`postgresql` | `mysql` | `sqlite`; timeout 1-600 s default 60,
+  `onReleaseFailure: fail|warn`; passwords only via `passwordFile`, optional
+  `ssl.caFile`; closed schema, mutually exclusive with `snapshotHooks`).
+  PostgreSQL keeps one connection across `pg_backup_start` /
+  `pg_backup_stop` (or legacy `pg_start_backup`/`pg_stop_backup`); MySQL/MariaDB
+  uses `LOCK INSTANCE FOR BACKUP`/`UNLOCK INSTANCE` or
+  `FLUSH TABLES WITH READ LOCK`/`UNLOCK TABLES`; SQLite (Node 22.5+
+  `node:sqlite`) holds `BEGIN IMMEDIATE` per sorted database and rolls back on
+  release. Drivers lazy-loaded so rescue restore payloads do not need them.
+  `validateBackupPolicy` rejects `snapshotAdapter`. Tests:
+  `snapshot-adapters.test.ts` validation matrix, real SQLite locking tests,
+  job-runner ordering/failure tests, and real PostgreSQL/MySQL integration
+  tests in the `verify.yml` `app-adapters` CI job (`postgres:16`, `mysql:8.0`
+  services; skipped locally when `OPBS_TEST_PG_URL` / `OPBS_TEST_MYSQL_URL`
+  are unset). Multi-volume DB restore/recovery drills remain for Phase C.
 - [ ] **Phase C - reporting, detection and recovery**: warn on known DB files
   captured without hooks, record consistency provenance
   (`vss-writer`/`local-hooks`/`crash-only`) in analytics/check-in, restore

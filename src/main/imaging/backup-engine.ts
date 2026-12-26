@@ -25,6 +25,7 @@ import { FtpStore, resolveFtpConfig, FtpConfig } from '../utils/ftp';
 import { logger } from '../utils/logger';
 import { JobPriority, normalizeJobPriority } from '../utils/process-priority';
 import { validateSnapshotHooks, type SnapshotHooksSpec } from './snapshot-hooks';
+import { validateSnapshotAdapter, type SnapshotAdapterSpec } from './snapshot-adapters';
 
 export interface BackupJobConfig {
   sourceDiskIndex: number;
@@ -87,6 +88,12 @@ export interface BackupJobConfig {
    * Rejected by fleet policy validation; never supplied by the fleet server.
    */
   snapshotHooks?: SnapshotHooksSpec;
+  /**
+   * Local-only built-in capture adapter for non-VSS-aware databases
+   * (docs/app-aware-backup.md Phase B): PostgreSQL, MySQL/MariaDB or SQLite.
+   * Mutually exclusive with snapshotHooks; rejected by fleet policy validation.
+   */
+  snapshotAdapter?: SnapshotAdapterSpec;
   /** Maximum size in bytes for each volume file (0 = no splitting).
    *  Auto-detected from the destination filesystem (FAT32 → 3.9 GB). */
   maxVolumeSize?: number;
@@ -162,12 +169,21 @@ export class ImagingEngine implements BackupCoordinator {
     if (config.passphrase) {
       requireDecryptedSecret(config.passphrase, 'backup passphrase');
     }
+    if (config.snapshotHooks !== undefined && config.snapshotAdapter !== undefined) {
+      throw new Error('Use either snapshotHooks or snapshotAdapter in a backup config, not both.');
+    }
     if (config.snapshotHooks !== undefined) {
       // Fail before enumerating disks or opening any image: a malformed hook
       // must never turn into a capture with the app only half-quiesced.
       const hookValidation = validateSnapshotHooks(config.snapshotHooks);
       if (!hookValidation.ok) {
         throw new Error(`Invalid snapshotHooks: ${hookValidation.error}`);
+      }
+    }
+    if (config.snapshotAdapter !== undefined) {
+      const adapterValidation = validateSnapshotAdapter(config.snapshotAdapter);
+      if (!adapterValidation.ok) {
+        throw new Error(`Invalid snapshotAdapter: ${adapterValidation.error}`);
       }
     }
     const isLinux = this.platform === 'linux';
@@ -542,6 +558,7 @@ export class ImagingEngine implements BackupCoordinator {
       ...(unlockedNoVss ? { readUnlockedVolumeNoVss: true } : {}),
       ...(config.vssConsistency === 'crash' ? { vssConsistency: 'crash' as const } : {}),
       ...(config.snapshotHooks !== undefined ? { snapshotHooks: config.snapshotHooks } : {}),
+      ...(config.snapshotAdapter !== undefined ? { snapshotAdapter: config.snapshotAdapter } : {}),
       ...(useUsnJournal && perPartitionUsn
         ? {
             useUsnJournal: true,

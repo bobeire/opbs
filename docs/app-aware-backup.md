@@ -1,7 +1,8 @@
 # Application-aware snapshots for non-VSS-aware apps
 
-Status: **Phase A implemented** (local pre/post snapshot hooks + job metadata
-+ fleet-policy guard). Phases B and C are planned.
+Status: **Phase A (local pre/post snapshot hooks) and Phase B (built-in
+PostgreSQL / MySQL-MariaDB / SQLite adapters) implemented.** Phase C
+(detection, consistency reporting, restore runbooks) is planned.
 
 This document covers application-consistent capture for applications that do
 not register a Windows VSS writer: PostgreSQL, MySQL/MariaDB, SQLite, MongoDB,
@@ -19,10 +20,10 @@ most custom services, and every live backup on Linux. The key point:
   'application'`) gathers writer metadata, calls `PrepareForBackup`, creates
   one snapshot set for all selected volumes, and calls `BackupComplete`.
   `--vss-crash-consistent` opts out for speed.
-- **Non-VSS-aware apps** currently get only a crash-consistent volume
-  snapshot. Their own crash recovery (WAL/redo/journal) must make the
-  restored files usable. There were no pre/post snapshot hooks before
-  Phase A.
+- **Non-VSS-aware apps** without hooks or an adapter get only a
+  crash-consistent volume snapshot. Their own crash recovery (WAL/redo/journal)
+  must make the restored files usable. Phase A adds local `snapshotHooks` and
+  Phase B adds built-in `snapshotAdapter` quiesce protocols.
 - **Linux** has no VSS at all; live backups are crash-consistent and require
   `allowInconsistentCapture` / `--allow-inconsistent`. Linux rescue media
   also read live (see `docs/linux-rescue.md`).
@@ -238,32 +239,176 @@ backup and keep OPBS for DR/system imaging.
   tests (Windows snapshot, Linux live capture, pre failure, snapshot failure
   release, post fail/warn, live-capture failure release, malformed hook).
 
-## Phase B - built-in adapters (planned)
+## Phase B - built-in adapters (implemented)
 
-Generic hooks are the escape hatch; Phase B adds adapters that implement the
-native protocol correctly without users writing helpers:
+`snapshotAdapter` is the built-in alternative to generic `snapshotHooks`: it
+keeps a database session open across the capture so multi-statement protocols
+(PostgreSQL backup mode, MySQL instance lock, SQLite write transaction) work
+without the user writing a helper. `snapshotAdapter` and `snapshotHooks` are
+**mutually exclusive**; specifying both is rejected before any I/O.
 
-- **PostgreSQL:** a single-session helper (or native `pg_basebackup` mode)
-  that calls `pg_backup_start` before the snapshot and `pg_backup_stop` after
-  it, with connection settings from a protected local config, not policy
-  payloads.
-- **MySQL/MariaDB:** single-session helper using `LOCK INSTANCE FOR BACKUP`
-  / `UNLOCK INSTANCE` around the snapshot (fallback for older servers with a
-  documented safe alternative).
-- **SQLite:** online backup helper (or WAL checkpoint + copy) packaged as an
-  adapter; detect WAL/SHM sidecar requirements.
-- Adapter configuration is explicit, versioned, and validated; adapters are
-  local-only like Phase A hooks and never accepted from fleet policies.
-- Integration tests run real PostgreSQL/MySQL/SQLite instances in containers
-  or VMs, including multi-volume jobs and restore/recovery checks.
+Common fields: `timeoutSeconds` (integer 1-600, default 60, used for
+connect/query/busy timeouts), `onReleaseFailure` (`"fail"` default or
+`"warn"`, same semantics as hooks' `onPostFailure`). Unknown fields are
+rejected. Passwords are **never inline**: `connection.passwordFile` must be an
+absolute path to a protected single-line password file, read by the elevated
+helper at run time and never written into job JSON. Optional
+`connection.ssl` accepts `{ "caFile": "<absolute PEM>", "rejectUnauthorized":
+true|false }` (default verification on, system CAs when `caFile` is omitted).
 
-Open design questions for Phase B:
+All adapters use the same lifecycle as hooks (adapted table):
 
-- Whether adapters ship as built-in TS modules invoking native CLI tools or
-  as separate executable helpers.
+| Scenario | Order |
+| --- | --- |
+| Windows, shadow copy obtained | `adapter.start` → VSS snapshot set frozen → `adapter.release` → capture reads the snapshot |
+| Linux live capture / skip-snapshot / live fallback | `adapter.start` → all source reads complete → `adapter.release` |
+| Start fails | backup aborts before snapshot/capture (`pre: failed`, `post: skipped`); no release is attempted |
+| Snapshot/capture fails after start | `adapter.release` is still attempted; release failure is added as a warning |
+| Release fails on success path | fails the job by default (`post: failed`); `onReleaseFailure: "warn"` keeps the backup with a warning that the app may still be quiesced |
+
+Release runs at most once and always closes any session it opened.
+`JobResult.snapshotAdapter` records `{ type, pre: completed|failed|skipped,
+post: completed|failed|skipped }` (and is absent for jobs without an adapter).
+
+### PostgreSQL
+
+```json
+"snapshotAdapter": {
+  "type": "postgresql",
+  "connection": {
+    "host": "127.0.0.1",
+    "port": 5432,
+    "user": "opbs_backup",
+    "database": "postgres",
+    "passwordFile": "C:\\ProgramData\\OPBS\\pg-backup.pass"
+  },
+  "protocol": "pg15",
+  "timeoutSeconds": 60,
+  "onReleaseFailure": "fail"
+}
+```
+
+- `user` and `database` are required; `host` defaults to `127.0.0.1`, `port`
+  to 5432. `ssl` is optional as described above.
+- `protocol: "pg15"` (default) runs `SELECT pg_backup_start($1, true)`, keeps
+  that connection open across the snapshot/capture, then runs
+  `SELECT * FROM pg_backup_stop()` on the same connection. `protocol:
+  "legacy"` uses `pg_start_backup($1, true, false)` /
+  `pg_stop_backup(false)` for pre-15 servers.
+- The timeout applies to connect, query and server statement timeout
+  (`connectionTimeoutMillis`, `query_timeout`, `statement_timeout`).
+- PostgreSQL backup mode does **not** freeze writes. It marks a consistent
+  backup start and manages WAL retention; the volume snapshot must include the
+  data directory **and** `pg_wal` (and any tablespaces) in one snapshot set so
+  restore can replay WAL. The account needs permission to execute the backup
+  control functions (commonly a superuser or a role granted that function).
+- Requires the `pg` driver (bundled with the full OPBS app; loaded lazily so
+  rescue restore payloads do not need it).
+
+### MySQL / MariaDB
+
+```json
+"snapshotAdapter": {
+  "type": "mysql",
+  "connection": {
+    "host": "127.0.0.1",
+    "port": 3306,
+    "user": "opbs_backup",
+    "database": "mysql",
+    "passwordFile": "C:\\ProgramData\\OPBS\\mysql-backup.pass"
+  },
+  "lockMode": "instance",
+  "timeoutSeconds": 60,
+  "onReleaseFailure": "fail"
+}
+```
+
+- `user` is required; `database` is optional; `host` defaults to `127.0.0.1`,
+  `port` to 3306. On Unix, `connection.socketPath` (absolute) can be used
+  instead of host/port. `ssl` is optional as above.
+- `lockMode: "instance"` (default) runs `LOCK INSTANCE FOR BACKUP` and
+  releases with `UNLOCK INSTANCE` on the same connection. It requires the
+  `BACKUP_ADMIN` privilege (MySQL 8.0+). This blocks DDL and backup-conflicting
+  operations while allowing normal DML; InnoDB redo/WAL plus an atomic volume
+  snapshot provide the consistent recovery point. Use this for InnoDB-heavy
+  MySQL servers.
+- `lockMode: "flush-read-lock"` runs `FLUSH TABLES WITH READ LOCK` and
+  releases with `UNLOCK TABLES` on the same connection. It blocks writes (and
+  commits) from other sessions for the duration - the safer choice for
+  MyISAM/older MariaDB servers where `LOCK INSTANCE FOR BACKUP` is unavailable
+  or not sufficient, at the cost of blocking application writes. The account
+  needs `RELOAD` (and `LOCK TABLES`/SELECT privileges as applicable).
+- Requires the `mysql2` driver (bundled with the full OPBS app; loaded lazily
+  for rescue restore payloads). The same `type: "mysql"` works with MySQL and
+  MariaDB; pick the lock mode the server actually supports.
+
+### SQLite
+
+```json
+"snapshotAdapter": {
+  "type": "sqlite",
+  "databases": [
+    "D:\\apps\\inventory\\inventory.sqlite",
+    "D:\\apps\\billing\\billing.sqlite"
+  ],
+  "timeoutSeconds": 30,
+  "onReleaseFailure": "fail"
+}
+```
+
+- `databases` is a non-empty array of at most 64 unique absolute file paths.
+  Files are locked in sorted path order to avoid deadlocks. Missing files,
+  directories, duplicates and relative paths are rejected.
+- Uses Node's built-in `node:sqlite` (`DatabaseSync`, Node 22.5+; Electron 45
+  ships Node 24) - no external SQLite driver. The CLI under older Node fails
+  with a clear message.
+- For each database: sets `PRAGMA busy_timeout = timeoutMs`, then executes
+  `BEGIN IMMEDIATE` and holds that write transaction across the snapshot/capture.
+  Other writers are blocked (they get `SQLITE_BUSY` after their busy timeout);
+  readers continue and see the pre-transaction state. Release executes
+  `ROLLBACK` (no data is modified) and closes every connection.
+- If a later database fails to open/lock, earlier connections are rolled back
+  and closed before the error is returned. Nothing is created for a missing
+  path.
+- On Linux live captures (and any no-snapshot read) SQLite writers stay
+  blocked for the whole read, which can be long; schedule backups accordingly.
+  With a VSS/atomic snapshot the write transaction is held only until the
+  snapshot freezes. WAL/`-wal`/`-shm` files must be on the captured volume(s).
+- Because SQLite's lock releases automatically if the helper process dies,
+  a crashed helper does not leave the database locked.
+
+### Phase B files, tests and CI
+
+- `src/main/imaging/snapshot-adapters.ts` - config validation/normalization,
+  lazy driver loading, PostgreSQL/MySQL/SQLite sessions.
+- `src/main/helper/job-runner.ts` - shared capture-guard lifecycle for hooks
+  and adapters (outcome metadata, failure release, warning/fail semantics).
+- `src/main/imaging/backup-engine.ts`, `imaging-job.ts` - validation,
+  propagation, result metadata; mutual exclusion with `snapshotHooks`.
+- `src/main/fleet/schema.ts` - rejects both `snapshotHooks` and
+  `snapshotAdapter` in fleet policies.
+- `test/unit/snapshot-adapters.test.ts` - validation matrix, real SQLite
+  locking/rollback/busy/missing-file tests using `node:sqlite`, job-runner
+  ordering/failure tests for adapters, and optional real PostgreSQL/MySQL
+  integration tests driven by `OPBS_TEST_PG_URL` / `OPBS_TEST_MYSQL_URL`
+  (skipped locally when unset).
+- `.github/workflows/verify.yml` `app-adapters` job runs those integration
+  tests against real `postgres:16` and `mysql:8.0` service containers plus
+  SQLite on Node 24. The PostgreSQL test round-trips the backup-mode session
+  on the same connection, checks an independent connection still works, runs
+  a second start/release cycle, and checks a wrong password error does not
+  echo the password; the MySQL test round-trips both lock modes and verifies
+  `flush-read-lock` blocks another session's write until release.
+
+Remaining beyond Phase B: multi-volume database restore/recovery drills and
+real hardware/DB production validation (tracked under Phase C).
+
+Open design questions for later:
+
 - How to discover installed instances safely without scanning arbitrary
   credentials or auto-selecting databases.
-- How to report adapter version/protocol status in check-ins.
+- How to surface adapter/protocol status in check-ins and the dashboard
+  (Phase C).
 
 ## Phase C - reporting, detection and recovery (planned)
 
@@ -280,7 +425,9 @@ Open design questions for Phase B:
 - No fleet distribution of hooks; check-ins report hook outcomes/consistency
   only.
 
-## Validation checklist (Phase A)
+## Validation checklist
+
+Phase A:
 
 1. `npm run verify` passes.
 2. `test/unit/snapshot-hooks.test.ts` passes (validation, real child
@@ -291,3 +438,22 @@ Open design questions for Phase B:
    snapshot and a Linux live capture; verify ordering and result metadata.
 5. Security check: a policy containing `snapshotHooks` is marked invalid by
    fleet auto-apply and never executes a command.
+
+Phase B:
+
+6. `test/unit/snapshot-adapters.test.ts` validation matrix + job-runner
+   adapter lifecycle tests pass (Windows snapshot ordering, Linux live-capture
+   ordering, start failure, snapshot failure release, release fail/warn,
+   malformed adapter, hooks+adapter mutual exclusion, fleet rejection).
+7. Real SQLite tests pass locally and in CI (`node:sqlite` locking, readers
+   allowed, writer blocked, release restores writes, missing/directory
+   rejection, busy-timeout start failure).
+8. `verify.yml` `app-adapters` job passes against real `postgres:16` and
+   `mysql:8.0` service containers: PG backup-mode start/stop round-trips with
+   an independent client still able to connect and a second cycle succeeding;
+   MySQL both lock modes round-trip and `flush-read-lock` blocks another
+   session's write until release.
+9. Still to validate manually/on hardware: PostgreSQL/MySQL backup + restore
+   recovery drills with real data directories/WAL volumes; multi-volume
+   snapshot sets spanning data + WAL; long-running write blocking under
+   `flush-read-lock`/SQLite on Linux live capture.

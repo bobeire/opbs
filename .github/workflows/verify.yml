@@ -228,3 +228,50 @@ jobs:
           name: linux-rescue-iso-arm64-smoke-logs
           path: ${{ runner.temp }}/opbs-rescue-iso-smoke-arm64/opbs-rescue-iso-smoke-*/serial.log
           if-no-files-found: ignore
+
+  app-adapters:
+    # Phase B snapshotAdapter integration: real PostgreSQL 16 + MySQL 8.0
+    # services exercise pg_backup_start/stop and LOCK INSTANCE / FTWRL against
+    # the actual drivers; SQLite runs on the runner's Node 24 node:sqlite.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: opbs
+          POSTGRES_PASSWORD: opbs_test_password
+          POSTGRES_DB: opbs
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U opbs -d opbs"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: opbs_test_password
+          MYSQL_ROOT_HOST: "%"
+          MYSQL_DATABASE: opbs
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -popbs_test_password"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:main
+      - name: Snapshot adapters (SQLite + real PostgreSQL/MySQL)
+        env:
+          OPBS_TEST_PG_URL: postgres://opbs:opbs_test_password@127.0.0.1:5432/opbs
+          OPBS_TEST_MYSQL_URL: mysql://root:opbs_test_password@127.0.0.1:3306/opbs
+        run: npx vitest run test/unit/snapshot-adapters.test.ts
