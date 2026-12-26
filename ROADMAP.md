@@ -1082,6 +1082,31 @@ to date has shipped; **Investigate** items need spike work first.
   offset 122683392). `opbs-rescue` waits up to 30 s for an IPv4 default route
   before the Linux fleet auto-run. Physical-hardware validation remains.
 
+### Application-aware snapshots for non-VSS-aware apps (plan: `docs/app-aware-backup.md`)
+- [x] **Phase A - local pre/post snapshot hooks**: opt-in `snapshotHooks`
+  (`pre`, `post`, `onPostFailure: fail|warn`; absolute command + verbatim args,
+  no shell; optional cwd; timeout 1-600 s default 30). Validated in
+  `ImagingEngine.buildJob` and the helper before any image I/O. Lifecycle:
+  pre → VSS snapshot → post immediately after the snapshot freezes (Windows);
+  pre → live reads → post for Linux/skip-snapshot live captures; pre failure
+  aborts before capture and skips post; snapshot/capture failure still releases
+  post; post failure fails the job by default (`warn` keeps the backup with a
+  warning). `JobResult.snapshotHooks` records completed/failed/skipped.
+  `validateBackupPolicy` rejects `snapshotHooks` (local-only; fleet policies
+  cannot distribute arbitrary commands).
+  Tests: `snapshot-hooks.test.ts` (validation matrix, real hook process
+  success/failure/timeout, Windows snapshot ordering, Linux live-capture
+  ordering, failure release, post fail/warn, fleet rejection).
+- [ ] **Phase B - built-in adapters**: PostgreSQL single-session
+  `pg_backup_start`/`pg_backup_stop` (or native `pg_basebackup`), MySQL/MariaDB
+  `LOCK INSTANCE FOR BACKUP`/`UNLOCK INSTANCE` in one session, SQLite online
+  backup/WAL checkpoint helper; local-only adapter config and real-DB
+  integration tests.
+- [ ] **Phase C - reporting, detection and recovery**: warn on known DB files
+  captured without hooks, record consistency provenance
+  (`vss-writer`/`local-hooks`/`crash-only`) in analytics/check-in, restore
+  drills/runbooks; never distribute hooks via fleet.
+
 ### Disk-to-disk clone (selected partitions → another disk)
 - ✅ `CloneEngine` (`imaging/clone-engine.ts`): builds clone jobs exactly like
   a restore (captured offsets by default, custom `targetLayout`, fresh

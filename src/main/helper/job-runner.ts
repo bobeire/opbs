@@ -52,6 +52,11 @@ import { computeChangedBlockIndices } from '../imaging/usn-tracking';
 import { planNtfsGrow, MAX_METADATA_BYTES } from '../imaging/fs/ntfs-resize';
 import { dirtyVolumeWarning } from '../imaging/fs/ntfs';
 import {
+  validateSnapshotHooks,
+  runSnapshotHook,
+  type SnapshotHooks
+} from '../imaging/snapshot-hooks';
+import {
   readAllocationMap,
   allocationChanged,
   captureChangedMessage,
@@ -177,8 +182,18 @@ export async function runBackupJob(
   const start = Date.now();
   let job: ImagingJob;
   let native: NativeImagingApi;
+  let hooks: SnapshotHooks | null = null;
   try {
     job = readAndConsumeJob<ImagingJob>(jobPath);
+    if (job.snapshotHooks !== undefined) {
+      // Validate before any image file or snapshot work: a malformed hook must
+      // not produce a capture with the app only half-quiesced.
+      const hookValidation = validateSnapshotHooks(job.snapshotHooks);
+      if (!hookValidation.ok) {
+        throw new Error(`Invalid snapshotHooks: ${hookValidation.error}`);
+      }
+      hooks = hookValidation.hooks;
+    }
     // A negative partition index cannot be written to the image: the block
     // index stores it in an unsigned field and only throws after the entire
     // capture has finished. Reject it before any I/O so a job built from a
@@ -307,6 +322,91 @@ export async function runBackupJob(
   };
 
   const isCancelled = (): boolean => fs.existsSync(cancelPath);
+
+  // --- Local pre/post snapshot hooks (Phase A, docs/app-aware-backup.md) ----
+  // `hooks` was validated in setup. Outcomes are recorded on the job result so
+  // a caller can tell app-aware capture apart from a normal backup.
+  let hookQuiesced = false;
+  let hookPostAttempted = false;
+  let hookPreOutcome: 'completed' | 'failed' | 'skipped' = 'skipped';
+  let hookPostOutcome: 'completed' | 'failed' | 'skipped' = 'skipped';
+  const snapshotHookOutcome = (): JobResult['snapshotHooks'] | undefined =>
+    hooks ? { pre: hookPreOutcome, post: hookPostOutcome } : undefined;
+
+  const runPreSnapshotHook = async (): Promise<void> => {
+    if (!hooks) return;
+    progress.currentPartition = 'Running pre-snapshot hook';
+    writeProgress('snapshotting');
+    logger.info(
+      `snapshotHooks: running pre hook "${hooks.pre.command}" ` +
+        `(${hooks.pre.args.length} arg(s), timeout ${hooks.pre.timeoutMs} ms)`
+    );
+    try {
+      await runSnapshotHook(hooks.pre, { phase: 'pre', imagePath: job.imagePath });
+      hookPreOutcome = 'completed';
+      hookQuiesced = true;
+      logger.info('snapshotHooks: pre hook completed');
+    } catch (error) {
+      hookPreOutcome = 'failed';
+      throw new Error(
+        `Pre-snapshot hook failed: ${errorMessage(error)}. The backup was stopped before taking a snapshot.`,
+        { cause: error }
+      );
+    }
+  };
+
+  const runPostSnapshotHook = async (waitPhase: 'snapshotting' | 'reading'): Promise<void> => {
+    if (!hooks || !hookQuiesced || hookPostAttempted) return;
+    hookQuiesced = false;
+    hookPostAttempted = true;
+    progress.currentPartition = 'Running post-snapshot hook';
+    writeProgress(waitPhase);
+    logger.info(
+      `snapshotHooks: running post hook "${hooks.post.command}" ` +
+        `(${hooks.post.args.length} arg(s), timeout ${hooks.post.timeoutMs} ms)`
+    );
+    try {
+      await runSnapshotHook(hooks.post, { phase: 'post', imagePath: job.imagePath });
+      hookPostOutcome = 'completed';
+      logger.info('snapshotHooks: post hook completed');
+    } catch (error) {
+      hookPostOutcome = 'failed';
+      const detail =
+        `Post-snapshot hook failed: ${errorMessage(error)}. ` +
+        `The application may still be quiesced - check it before another backup.`;
+      if (hooks.onPostFailure === 'warn') {
+        logger.error(`${detail} Continuing because snapshotHooks.onPostFailure is "warn".`);
+        warnings.push(`${detail} (Backup continued because snapshotHooks.onPostFailure is "warn".)`);
+        return;
+      }
+      throw new Error(detail, { cause: error });
+    }
+  };
+
+  // Error-path release: never mask the original backup error, but always try
+  // to run the post hook if the pre hook succeeded. A post failure here is a
+  // warning on an already-failing job.
+  const releaseSnapshotHookAfterFailure = async (): Promise<void> => {
+    if (!hooks || !hookQuiesced) return;
+    hookQuiesced = false;
+    hookPostAttempted = true;
+    logger.warn(
+      `snapshotHooks: backup failed after the pre hook; running post hook "${hooks.post.command}" ` +
+        'to release the application'
+    );
+    try {
+      await runSnapshotHook(hooks.post, { phase: 'post', imagePath: job.imagePath });
+      hookPostOutcome = 'completed';
+      logger.info('snapshotHooks: post hook completed after the backup failure');
+    } catch (error) {
+      hookPostOutcome = 'failed';
+      const detail =
+        `Post-snapshot hook failed while releasing the application after a backup error: ${errorMessage(error)}. ` +
+        `The application may still be quiesced - check it.`;
+      logger.error(detail);
+      warnings.push(detail);
+    }
+  };
 
   const snapshotCache = new Map<string, SnapshotHandle>();
 
@@ -746,11 +846,23 @@ export async function runBackupJob(
       }
     }
 
+    // Local application quiesce hook: freezes/drains non-VSS-aware apps just
+    // before the snapshot provider freezes the volume(s) or a live capture starts.
+    if (hooks) {
+      await runPreSnapshotHook();
+    }
+
     try {
       await createSnapshots(job);
     } catch (error) {
       deleteSnapshots();
       throw new Error(`Failed to create VSS snapshot: ${errorMessage(error)}`, { cause: error });
+    }
+
+    if (hooks && snapshotCache.size > 0) {
+      // A shadow copy is frozen now: release the application before the long
+      // capture reads the shadow copies (not after the whole backup).
+      await runPostSnapshotHook('snapshotting');
     }
 
     const unlockedNoVss = job.partitions.filter((p) => p.skipSnapshot);
@@ -1500,6 +1612,11 @@ export async function runBackupJob(
         `other ${seconds(otherMs)}s (${share(otherMs)})`
     );
 
+    // No shadow copy was available (Linux live capture, skip-snapshot volumes
+    // or an explicit live fallback): the application stayed quiesced through
+    // the source reads; release it now, before index/verification work.
+    await runPostSnapshotHook('reading');
+
     // Write the block index at the end of the current volume.
     const indexStartedAt = Date.now();
     writeProgress('writing-index');
@@ -1792,11 +1909,16 @@ export async function runBackupJob(
       incremental: !!job.baseImagePath,
       resumed: isResume,
       parityBuilt: parityWriter !== null,
+      ...(snapshotHookOutcome() ? { snapshotHooks: snapshotHookOutcome()! } : {}),
       warnings
     };
     emitResult(resultPath, result, pipeClient);
     return;
     } catch (error) {
+      // If the app was quiesced and something failed before the post hook ran
+      // (snapshot/capture error, or the post hook itself with 'fail'), release
+      // it now. Never mask the original error; post failure becomes a warning.
+      await releaseSnapshotHookAfterFailure();
       // Stop the sidecar and the async writer before the descriptors go away.
       parityWriter?.abort();
       stopWriter?.();
@@ -1824,6 +1946,7 @@ export async function runBackupJob(
       skippedBlocks,
       incremental: !!job.baseImagePath,
       resumed: isResume,
+      ...(snapshotHookOutcome() ? { snapshotHooks: snapshotHookOutcome()! } : {}),
       warnings
     };
     // Keep the partial image when resume is enabled so a later run can continue
@@ -1844,6 +1967,9 @@ export async function runBackupJob(
     emitResult(resultPath, result, pipeClient);
     return;
   } finally {
+    // Defensive: every path should have released the hook before reaching the
+    // result, but never leave a quiesced application behind on an early exit.
+    await releaseSnapshotHookAfterFailure();
     deleteSnapshots();
     try {
       pool?.stop();

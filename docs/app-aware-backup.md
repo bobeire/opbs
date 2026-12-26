@@ -1,0 +1,293 @@
+# Application-aware snapshots for non-VSS-aware apps
+
+Status: **Phase A implemented** (local pre/post snapshot hooks + job metadata
++ fleet-policy guard). Phases B and C are planned.
+
+This document covers application-consistent capture for applications that do
+not register a Windows VSS writer: PostgreSQL, MySQL/MariaDB, SQLite, MongoDB,
+most custom services, and every live backup on Linux. The key point:
+
+> A VSS snapshot or a live block read only gives a **crash-consistent** copy
+> for an app that does not cooperate. A genuinely application-aware snapshot
+> needs the application's own quiesce/backup protocol. OPBS cannot make an
+> arbitrary database consistent by itself.
+
+## What OPBS already does
+
+- **VSS-aware apps on Windows** (SQL Server, Exchange, etc.) are quiesced by
+  their own VSS writers. The default VSS path (`vssConsistency:
+  'application'`) gathers writer metadata, calls `PrepareForBackup`, creates
+  one snapshot set for all selected volumes, and calls `BackupComplete`.
+  `--vss-crash-consistent` opts out for speed.
+- **Non-VSS-aware apps** currently get only a crash-consistent volume
+  snapshot. Their own crash recovery (WAL/redo/journal) must make the
+  restored files usable. There were no pre/post snapshot hooks before
+  Phase A.
+- **Linux** has no VSS at all; live backups are crash-consistent and require
+  `allowInconsistentCapture` / `--allow-inconsistent`. Linux rescue media
+  also read live (see `docs/linux-rescue.md`).
+
+## Goals and non-goals
+
+Goals:
+
+- Give local administrators an explicit, auditable way to freeze/drain a
+  non-VSS-aware app around the point-in-time capture and release it as soon
+  as possible.
+- Keep the freeze window minimal on Windows: release the app right after the
+  shadow copy is frozen, before the long block copy begins.
+- Keep the app quiesced through the whole read when there is no snapshot
+  (Linux live capture, skip-snapshot volumes, or an accepted live fallback).
+- Fail safely and loudly: an unreleased app must never be silently left
+  frozen by a successful backup.
+- Keep hooks **local-only**: fleet-pushed policies must never be able to
+  deliver arbitrary executable commands to machines.
+
+Non-goals for Phase A:
+
+- Built-in database adapters (PostgreSQL/MySQL/SQLite) - Phase B.
+- Application-aware restore/recovery automation - Phase C and app-native
+  tooling.
+- Making a non-atomic hook into a guarantee: if a hook lies or crashes
+  mid-protocol, OPBS cannot repair the application; it can only report it.
+- Hooks for clone jobs (this document is about backup jobs; clone has its own
+  VSS path).
+- Storing credentials or connection strings in any server-side state.
+
+## Phase A - local snapshot hooks (implemented)
+
+### Configuration
+
+Add `snapshotHooks` to a local backup job JSON (`backup <config.json>`):
+
+```json
+{
+  "kind": "backup",
+  "sourceDiskIndex": 0,
+  "sourcePartitions": [1],
+  "destinationPath": "D:\\Backups",
+  "compressionLevel": 3,
+  "verificationEnabled": true,
+  "snapshotHooks": {
+    "pre": {
+      "command": "C:\\opbs\\hooks\\my-db-quiesce.exe",
+      "args": ["start"],
+      "cwd": "C:\\opbs\\hooks",
+      "timeoutSeconds": 30
+    },
+    "post": {
+      "command": "C:\\opbs\\hooks\\my-db-quiesce.exe",
+      "args": ["stop"],
+      "cwd": "C:\\opbs\\hooks",
+      "timeoutSeconds": 30
+    },
+    "onPostFailure": "fail"
+  }
+}
+```
+
+Fields:
+
+| Field | Meaning |
+| --- | --- |
+| `pre.command` / `post.command` | **Required.** Absolute path to an executable (not a bare name, no PATH lookup). Single line, at most 4096 characters, no NUL. |
+| `pre.args` / `post.args` | Optional string array (max 64 entries, each max 4096 characters, no NUL). Passed verbatim - no shell parsing. |
+| `pre.cwd` / `post.cwd` | Optional absolute working directory. |
+| `pre.timeoutSeconds` / `post.timeoutSeconds` | Integer 1..600; default 30. On timeout the hook process is killed (its process group on POSIX). |
+| `onPostFailure` | `"fail"` (default) or `"warn"`; see failure semantics. |
+
+Both `pre` and `post` are required. A pre-hook without a release hook is
+rejected so a config typo cannot leave an application frozen. Unknown fields
+in `snapshotHooks` or either hook are rejected. Configuration is validated in
+`ImagingEngine.buildJob` before any disk is enumerated, and again by the
+elevated helper (`runBackupJob`) before any image file is created.
+
+### Execution model
+
+Hooks are spawned directly (`spawn(command, args, { shell: false })`) - not
+through `cmd.exe`, PowerShell, or `/bin/sh`. If a script is needed, invoke the
+interpreter explicitly as `command` with the script in `args` (for example
+`powershell.exe -NoProfile -NonInteractive -File ...` on Windows, or
+`/bin/sh` with `-c` on Linux, accepting the quoting/security consequences of
+doing so).
+
+Hooks inherit the environment plus:
+
+- `OPBS_HOOK_PHASE` - `pre` or `post`.
+- `OPBS_IMAGE_PATH` - the image path the backup is being written to.
+
+Stdout and stderr are captured (bounded to 8 KiB) and included in the error
+when the hook fails or times out. Successful hook output is logged neither to
+the job result nor to the dashboard; scripts should write diagnostics to
+their own logs if needed.
+
+### Lifecycle and safety semantics
+
+The helper releases the app at the earliest safe point:
+
+| Scenario | Order |
+| --- | --- |
+| Windows, shadow copy obtained | `pre` → VSS snapshot set frozen → `post` → capture reads the snapshot |
+| Linux live capture | `pre` → all source reads complete → `post` → index/verify/finalize |
+| Windows, no snapshot obtained (skip-snapshot volumes or explicit live fallback) | `pre` → all source reads complete → `post` |
+| Mixed snapshotted and live partitions | `pre` → snapshot set → `post` → reads (live partitions remain crash-consistent and carry their existing warnings) |
+
+Failure rules:
+
+- **Pre hook fails or times out:** the backup stops before the snapshot or
+  capture, creates no image, and does **not** run `post`. Result is
+  `ok:false` with `Pre-snapshot hook failed: ...`. The hook itself owns any
+  partial freeze cleanup when it exits non-zero.
+- **Snapshot or capture fails after a successful pre hook:** `post` is still
+  attempted before cleanup, so the app is not left frozen. A failure of that
+  release is added to the job warnings while the original error remains the
+  job error.
+- **Post hook fails after a successful snapshot/capture:**
+  - `onPostFailure: "fail"` (default): the job fails (`Post-snapshot hook
+    failed: ...`), the image is removed by the normal failed-backup cleanup
+    (unless resume keeps a partial), and the error explicitly warns that the
+    application may still be quiesced.
+  - `onPostFailure: "warn"`: the backup succeeds, the warning stays in
+    `JobResult.warnings`, and the message again says the application may
+    still be quiesced. Use this only when the snapshot is known valid and
+    keeping it is more important than failing the job on a broken release
+    hook.
+- `post` runs at most once per job and only if `pre` succeeded.
+
+On Windows, a crash-consistent VSS snapshot (`--vss-crash-consistent`) still
+releases the app immediately after the snapshot; the snapshot is crash-
+consistent at the VSS level, not app-quiesced. Hooks and VSS writers can be
+combined, but for VSS-aware applications the writer is normally the correct
+quiesce path; do not stack a second freeze unless the app explicitly supports
+it.
+
+### Result metadata
+
+When `snapshotHooks` is configured, `JobResult.snapshotHooks` reports:
+
+```json
+"snapshotHooks": { "pre": "completed", "post": "completed" }
+```
+
+Possible values are `completed`, `failed`, `skipped` for each phase. A
+pre-hook failure yields `{ "pre": "failed", "post": "skipped" }`. Warnings
+from a failed post hook are also included in `warnings`. The field is absent
+for jobs without hooks, so existing results are unchanged.
+
+### Security and fleet policy boundary
+
+- `snapshotHooks` is accepted only in a **local** backup config. Fleet policy
+  validation (`validateBackupPolicy`) rejects any policy containing
+  `snapshotHooks` with `snapshotHooks are local-only and cannot be
+  distributed via fleet policies`. A machine auto-applying policies marks
+  that policy `invalid` and keeps any last-known-good task; a server-stored
+  policy file cannot cause hook execution. Dropping a file directly into the
+  local policy directory does not bypass the check at apply/run time.
+- Commands must be absolute paths; there is no shell, so arguments are not
+  re-parsed and cannot inject shell metacharacters.
+- Hooks run with the helper's privileges - elevated on Windows, root on
+  Linux. Treat a backup config containing hooks as trusted local
+  administrator code, protect it like a scheduled task, and never copy
+  database credentials into `args` if the backup config or job files are
+  readable by less-trusted users. Prefer a helper executable that reads its
+  own protected configuration.
+- Hook logs/output can contain database details; the bounded output is only
+  included in job errors/warnings.
+
+### Application notes
+
+- **PostgreSQL:** `pg_backup_start` and `pg_backup_stop` must run in the
+  **same database session**. Two independent one-shot CLI invocations cannot
+  implement the protocol; use a single helper process that opens the session
+  in `pre`, holds it (or records the backup label) and calls
+  `pg_backup_stop` in `post`. Alternatively, run `pg_basebackup` as the
+  backup mechanism rather than a cold volume snapshot.
+- **MySQL/MariaDB:** `LOCK INSTANCE FOR BACKUP` / `UNLOCK INSTANCE` has the
+  same session-affinity requirement; a helper process held across the
+  snapshot is needed. Plain filesystem copies of InnoDB files are otherwise
+  crash-consistent, not cleanly quiesced.
+- **SQLite:** Use the SQLite online backup API or a WAL checkpoint in a
+  helper, or accept WAL crash recovery from a crash-consistent volume copy.
+  WAL/SHM files must be on the captured volumes.
+- **VSS-aware apps** (SQL Server, Exchange on Windows): keep using their VSS
+  writers. Do not add snapshot hooks unless the vendor documents a custom
+  quiesce protocol.
+- **Multi-volume databases:** put all of the database's data, WAL, and log
+  volumes in one backup job. The Windows VSS path creates one snapshot set
+  for all selected volumes, and hooks wrap that single set. On Linux the hook
+  spans the entire live read of all selected volumes.
+
+A volume image still relies on the application's own startup recovery after
+restore. For databases where the vendor requires a native backup for strict
+consistency or point-in-time recovery, use the native tool as the primary
+backup and keep OPBS for DR/system imaging.
+
+### Phase A files and tests
+
+- `src/main/imaging/snapshot-hooks.ts` - validation, normalization, and
+  shell-free bounded/timeout execution.
+- `src/main/imaging/imaging-job.ts` - `ImagingJob.snapshotHooks` and
+  `JobResult.snapshotHooks`.
+- `src/main/imaging/backup-engine.ts` - early validation and propagation
+  into the job.
+- `src/main/helper/job-runner.ts` - pre/post lifecycle around snapshots and
+  live capture, failure release, warnings.
+- `src/main/fleet/schema.ts` - fleet policy rejection.
+- `test/unit/snapshot-hooks.test.ts` - validation matrix, fleet rejection,
+  real hook process success/failure/timeout, and backup-job ordering/failure
+  tests (Windows snapshot, Linux live capture, pre failure, snapshot failure
+  release, post fail/warn, live-capture failure release, malformed hook).
+
+## Phase B - built-in adapters (planned)
+
+Generic hooks are the escape hatch; Phase B adds adapters that implement the
+native protocol correctly without users writing helpers:
+
+- **PostgreSQL:** a single-session helper (or native `pg_basebackup` mode)
+  that calls `pg_backup_start` before the snapshot and `pg_backup_stop` after
+  it, with connection settings from a protected local config, not policy
+  payloads.
+- **MySQL/MariaDB:** single-session helper using `LOCK INSTANCE FOR BACKUP`
+  / `UNLOCK INSTANCE` around the snapshot (fallback for older servers with a
+  documented safe alternative).
+- **SQLite:** online backup helper (or WAL checkpoint + copy) packaged as an
+  adapter; detect WAL/SHM sidecar requirements.
+- Adapter configuration is explicit, versioned, and validated; adapters are
+  local-only like Phase A hooks and never accepted from fleet policies.
+- Integration tests run real PostgreSQL/MySQL/SQLite instances in containers
+  or VMs, including multi-volume jobs and restore/recovery checks.
+
+Open design questions for Phase B:
+
+- Whether adapters ship as built-in TS modules invoking native CLI tools or
+  as separate executable helpers.
+- How to discover installed instances safely without scanning arbitrary
+  credentials or auto-selecting databases.
+- How to report adapter version/protocol status in check-ins.
+
+## Phase C - reporting, detection and recovery (planned)
+
+- Warn when a crash-consistent capture appears to contain known database
+  files (for example `PG_VERSION`/`pg_wal`, `ib_logfile*`/`ibdata*`,
+  `*.sqlite`/`*.sqlite-wal`) and no hooks/adapter ran.
+- Persist the consistency claim (`vss-writer`, `local-hooks`, `crash-only`)
+  in analytics/check-in data so the dashboard can distinguish
+  application-quiesced images from crash-consistent ones without pretending
+  a generic hook guarantees database correctness.
+- Add restore drills/runbooks for database images (verify, start, run engine
+  consistency checks where available) and document vendor-native backup
+  alternatives.
+- No fleet distribution of hooks; check-ins report hook outcomes/consistency
+  only.
+
+## Validation checklist (Phase A)
+
+1. `npm run verify` passes.
+2. `test/unit/snapshot-hooks.test.ts` passes (validation, real child
+   processes, ordering, failure release, fleet rejection).
+3. Existing backup/job-runner tests remain green (no hooks means unchanged
+   behavior and result shape).
+4. Manual/VM check: a hook script writes `pre`/`post` markers around a VSS
+   snapshot and a Linux live capture; verify ordering and result metadata.
+5. Security check: a policy containing `snapshotHooks` is marked invalid by
+   fleet auto-apply and never executes a command.
