@@ -1,6 +1,7 @@
 import type { JobPriority } from '../utils/process-priority';
 import type { HardwareAdaptConfig, HardwareAdaptResult } from './hardware-adapt';
 import type { SnapshotHooksSpec } from './snapshot-hooks';
+import type { SnapshotAdapterSpec, SnapshotAdapterType } from './snapshot-adapters';
 
 export type ReadSource = 'volume' | 'physical';
 
@@ -207,6 +208,12 @@ export interface ImagingJob {
    */
   snapshotHooks?: SnapshotHooksSpec;
   /**
+   * Built-in local application quiesce adapter (Phase B): PostgreSQL,
+   * MySQL/MariaDB or SQLite. Mutually exclusive with snapshotHooks.
+   * Local-only: rejected by fleet policy validation.
+   */
+  snapshotAdapter?: SnapshotAdapterSpec;
+  /**
    * Recovery-media mode: read unlocked volume devices in their decrypted form
    * without VSS. Every volume-backed partition in the job is marked
    * `skipSnapshot`; no USN tracking is used, and the image is labelled as
@@ -363,6 +370,12 @@ export interface JobResult {
   parityBuilt?: boolean;
   /** Outcome of local `snapshotHooks` when configured for this backup. */
   snapshotHooks?: {
+    pre: 'completed' | 'failed' | 'skipped';
+    post: 'completed' | 'failed' | 'skipped';
+  };
+  /** Outcome of the local built-in `snapshotAdapter` when configured. */
+  snapshotAdapter?: {
+    type: SnapshotAdapterType;
     pre: 'completed' | 'failed' | 'skipped';
     post: 'completed' | 'failed' | 'skipped';
   };

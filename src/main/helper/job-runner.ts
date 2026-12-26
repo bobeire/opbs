@@ -57,6 +57,14 @@ import {
   type SnapshotHooks
 } from '../imaging/snapshot-hooks';
 import {
+  validateSnapshotAdapter,
+  createSnapshotAdapterSession,
+  snapshotAdapterDescription,
+  type SnapshotAdapterConfig,
+  type SnapshotAdapterSession,
+  type SnapshotAdapterSessionFactory
+} from '../imaging/snapshot-adapters';
+import {
   readAllocationMap,
   allocationChanged,
   captureChangedMessage,
@@ -177,14 +185,19 @@ export async function runBackupJob(
   cancelPath: string,
   nativeApi?: NativeImagingApi,
   pipeClient?: import('../utils/pipe-ipc').PipeClient,
-  platform: NodeJS.Platform = process.platform
+  platform: NodeJS.Platform = process.platform,
+  adapterSessionFactory: SnapshotAdapterSessionFactory = createSnapshotAdapterSession
 ): Promise<void> {
   const start = Date.now();
   let job: ImagingJob;
   let native: NativeImagingApi;
   let hooks: SnapshotHooks | null = null;
+  let adapterConfig: SnapshotAdapterConfig | null = null;
   try {
     job = readAndConsumeJob<ImagingJob>(jobPath);
+    if (job.snapshotHooks !== undefined && job.snapshotAdapter !== undefined) {
+      throw new Error('Use either snapshotHooks or snapshotAdapter in a backup job, not both.');
+    }
     if (job.snapshotHooks !== undefined) {
       // Validate before any image file or snapshot work: a malformed hook must
       // not produce a capture with the app only half-quiesced.
@@ -193,6 +206,13 @@ export async function runBackupJob(
         throw new Error(`Invalid snapshotHooks: ${hookValidation.error}`);
       }
       hooks = hookValidation.hooks;
+    }
+    if (job.snapshotAdapter !== undefined) {
+      const adapterValidation = validateSnapshotAdapter(job.snapshotAdapter);
+      if (!adapterValidation.ok) {
+        throw new Error(`Invalid snapshotAdapter: ${adapterValidation.error}`);
+      }
+      adapterConfig = adapterValidation.adapter;
     }
     // A negative partition index cannot be written to the image: the block
     // index stores it in an unsigned field and only throws after the entire
@@ -323,88 +343,186 @@ export async function runBackupJob(
 
   const isCancelled = (): boolean => fs.existsSync(cancelPath);
 
-  // --- Local pre/post snapshot hooks (Phase A, docs/app-aware-backup.md) ----
-  // `hooks` was validated in setup. Outcomes are recorded on the job result so
-  // a caller can tell app-aware capture apart from a normal backup.
-  let hookQuiesced = false;
-  let hookPostAttempted = false;
-  let hookPreOutcome: 'completed' | 'failed' | 'skipped' = 'skipped';
-  let hookPostOutcome: 'completed' | 'failed' | 'skipped' = 'skipped';
-  const snapshotHookOutcome = (): JobResult['snapshotHooks'] | undefined =>
-    hooks ? { pre: hookPreOutcome, post: hookPostOutcome } : undefined;
+  // --- Local capture guards (docs/app-aware-backup.md) ----------------------
+  // Phase A: one-shot snapshotHooks (pre/post commands).
+  // Phase B: built-in snapshotAdapter (PostgreSQL / MySQL / SQLite session).
+  // They are mutually exclusive, validated in setup, and share the same
+  // engage/release lifecycle around the capture point. Outcomes are recorded
+  // on the job result so callers can tell app-aware capture apart.
+  const guardKind: 'hooks' | 'adapter' | null = hooks
+    ? 'hooks'
+    : adapterConfig
+      ? 'adapter'
+      : null;
+  let guardEngaged = false;
+  let guardReleaseAttempted = false;
+  let guardPreOutcome: 'completed' | 'failed' | 'skipped' = 'skipped';
+  let guardPostOutcome: 'completed' | 'failed' | 'skipped' = 'skipped';
+  let adapterSession: SnapshotAdapterSession | null = null;
 
-  const runPreSnapshotHook = async (): Promise<void> => {
-    if (!hooks) return;
-    progress.currentPartition = 'Running pre-snapshot hook';
-    writeProgress('snapshotting');
-    logger.info(
-      `snapshotHooks: running pre hook "${hooks.pre.command}" ` +
-        `(${hooks.pre.args.length} arg(s), timeout ${hooks.pre.timeoutMs} ms)`
-    );
-    try {
-      await runSnapshotHook(hooks.pre, { phase: 'pre', imagePath: job.imagePath });
-      hookPreOutcome = 'completed';
-      hookQuiesced = true;
-      logger.info('snapshotHooks: pre hook completed');
-    } catch (error) {
-      hookPreOutcome = 'failed';
-      throw new Error(
-        `Pre-snapshot hook failed: ${errorMessage(error)}. The backup was stopped before taking a snapshot.`,
-        { cause: error }
+  const guardOutcomes = (): Pick<JobResult, 'snapshotHooks' | 'snapshotAdapter'> => {
+    if (guardKind === 'hooks') {
+      return { snapshotHooks: { pre: guardPreOutcome, post: guardPostOutcome } };
+    }
+    if (guardKind === 'adapter' && adapterConfig) {
+      return {
+        snapshotAdapter: {
+          type: adapterConfig.type,
+          pre: guardPreOutcome,
+          post: guardPostOutcome
+        }
+      };
+    }
+    return {};
+  };
+
+  const engageCaptureGuard = async (): Promise<void> => {
+    if (guardKind === 'hooks' && hooks) {
+      progress.currentPartition = 'Running pre-snapshot hook';
+      writeProgress('snapshotting');
+      logger.info(
+        `snapshotHooks: running pre hook "${hooks.pre.command}" ` +
+          `(${hooks.pre.args.length} arg(s), timeout ${hooks.pre.timeoutMs} ms)`
       );
+      try {
+        await runSnapshotHook(hooks.pre, { phase: 'pre', imagePath: job.imagePath });
+        guardPreOutcome = 'completed';
+        guardEngaged = true;
+        logger.info('snapshotHooks: pre hook completed');
+      } catch (error) {
+        guardPreOutcome = 'failed';
+        throw new Error(
+          `Pre-snapshot hook failed: ${errorMessage(error)}. The backup was stopped before taking a snapshot.`,
+          { cause: error }
+        );
+      }
+      return;
+    }
+    if (guardKind === 'adapter' && adapterConfig) {
+      progress.currentPartition = 'Starting application snapshot adapter';
+      writeProgress('snapshotting');
+      logger.info(
+        `snapshotAdapter: starting ${adapterConfig.type} adapter ` +
+          `(${snapshotAdapterDescription(adapterConfig)}, timeout ${adapterConfig.timeoutMs} ms)`
+      );
+      try {
+        adapterSession = adapterSessionFactory(adapterConfig);
+        await adapterSession.start();
+        guardPreOutcome = 'completed';
+        guardEngaged = true;
+        logger.info(`snapshotAdapter: ${adapterConfig.type} adapter started`);
+      } catch (error) {
+        adapterSession = null;
+        guardPreOutcome = 'failed';
+        throw new Error(
+          `Application snapshot adapter failed to start: ${errorMessage(error)}. ` +
+            `The backup was stopped before taking a snapshot.`,
+          { cause: error }
+        );
+      }
     }
   };
 
-  const runPostSnapshotHook = async (waitPhase: 'snapshotting' | 'reading'): Promise<void> => {
-    if (!hooks || !hookQuiesced || hookPostAttempted) return;
-    hookQuiesced = false;
-    hookPostAttempted = true;
-    progress.currentPartition = 'Running post-snapshot hook';
+  const releaseCaptureGuard = async (waitPhase: 'snapshotting' | 'reading'): Promise<void> => {
+    if (!guardKind || !guardEngaged || guardReleaseAttempted) return;
+    guardEngaged = false;
+    guardReleaseAttempted = true;
+    progress.currentPartition =
+      guardKind === 'adapter' ? 'Releasing application snapshot adapter' : 'Running post-snapshot hook';
     writeProgress(waitPhase);
-    logger.info(
-      `snapshotHooks: running post hook "${hooks.post.command}" ` +
-        `(${hooks.post.args.length} arg(s), timeout ${hooks.post.timeoutMs} ms)`
-    );
-    try {
-      await runSnapshotHook(hooks.post, { phase: 'post', imagePath: job.imagePath });
-      hookPostOutcome = 'completed';
-      logger.info('snapshotHooks: post hook completed');
-    } catch (error) {
-      hookPostOutcome = 'failed';
-      const detail =
-        `Post-snapshot hook failed: ${errorMessage(error)}. ` +
-        `The application may still be quiesced - check it before another backup.`;
-      if (hooks.onPostFailure === 'warn') {
-        logger.error(`${detail} Continuing because snapshotHooks.onPostFailure is "warn".`);
-        warnings.push(`${detail} (Backup continued because snapshotHooks.onPostFailure is "warn".)`);
-        return;
+    if (guardKind === 'hooks' && hooks) {
+      logger.info(
+        `snapshotHooks: running post hook "${hooks.post.command}" ` +
+          `(${hooks.post.args.length} arg(s), timeout ${hooks.post.timeoutMs} ms)`
+      );
+      try {
+        await runSnapshotHook(hooks.post, { phase: 'post', imagePath: job.imagePath });
+        guardPostOutcome = 'completed';
+        logger.info('snapshotHooks: post hook completed');
+      } catch (error) {
+        guardPostOutcome = 'failed';
+        const detail =
+          `Post-snapshot hook failed: ${errorMessage(error)}. ` +
+          `The application may still be quiesced - check it before another backup.`;
+        if (hooks.onPostFailure === 'warn') {
+          logger.error(`${detail} Continuing because snapshotHooks.onPostFailure is "warn".`);
+          warnings.push(`${detail} (Backup continued because snapshotHooks.onPostFailure is "warn".)`);
+          return;
+        }
+        throw new Error(detail, { cause: error });
       }
-      throw new Error(detail, { cause: error });
+      return;
+    }
+    if (guardKind === 'adapter' && adapterConfig) {
+      const session = adapterSession;
+      adapterSession = null;
+      logger.info(`snapshotAdapter: releasing ${adapterConfig.type} adapter`);
+      try {
+        if (session) await session.release();
+        guardPostOutcome = 'completed';
+        logger.info(`snapshotAdapter: ${adapterConfig.type} adapter released`);
+      } catch (error) {
+        guardPostOutcome = 'failed';
+        const detail =
+          `Application snapshot adapter release failed: ${errorMessage(error)}. ` +
+          `The application may still be quiesced - check it before another backup.`;
+        if (adapterConfig.onReleaseFailure === 'warn') {
+          logger.error(`${detail} Continuing because snapshotAdapter.onReleaseFailure is "warn".`);
+          warnings.push(`${detail} (Backup continued because snapshotAdapter.onReleaseFailure is "warn".)`);
+          return;
+        }
+        throw new Error(detail, { cause: error });
+      }
     }
   };
 
   // Error-path release: never mask the original backup error, but always try
-  // to run the post hook if the pre hook succeeded. A post failure here is a
+  // to release the app if the guard was engaged. A release failure here is a
   // warning on an already-failing job.
-  const releaseSnapshotHookAfterFailure = async (): Promise<void> => {
-    if (!hooks || !hookQuiesced) return;
-    hookQuiesced = false;
-    hookPostAttempted = true;
-    logger.warn(
-      `snapshotHooks: backup failed after the pre hook; running post hook "${hooks.post.command}" ` +
-        'to release the application'
-    );
-    try {
-      await runSnapshotHook(hooks.post, { phase: 'post', imagePath: job.imagePath });
-      hookPostOutcome = 'completed';
-      logger.info('snapshotHooks: post hook completed after the backup failure');
-    } catch (error) {
-      hookPostOutcome = 'failed';
-      const detail =
-        `Post-snapshot hook failed while releasing the application after a backup error: ${errorMessage(error)}. ` +
-        `The application may still be quiesced - check it.`;
-      logger.error(detail);
-      warnings.push(detail);
+  const releaseCaptureGuardAfterFailure = async (): Promise<void> => {
+    if (!guardKind || !guardEngaged) return;
+    guardEngaged = false;
+    guardReleaseAttempted = true;
+    if (guardKind === 'hooks' && hooks) {
+      logger.warn(
+        `snapshotHooks: backup failed after the pre hook; running post hook "${hooks.post.command}" ` +
+          'to release the application'
+      );
+      try {
+        await runSnapshotHook(hooks.post, { phase: 'post', imagePath: job.imagePath });
+        guardPostOutcome = 'completed';
+        logger.info('snapshotHooks: post hook completed after the backup failure');
+      } catch (error) {
+        guardPostOutcome = 'failed';
+        const detail =
+          `Post-snapshot hook failed while releasing the application after a backup error: ${errorMessage(error)}. ` +
+          `The application may still be quiesced - check it.`;
+        logger.error(detail);
+        warnings.push(detail);
+      }
+      return;
+    }
+    if (guardKind === 'adapter' && adapterConfig) {
+      const session = adapterSession;
+      adapterSession = null;
+      logger.warn(
+        `snapshotAdapter: backup failed after the adapter started; releasing ${adapterConfig.type} ` +
+          'to release the application'
+      );
+      try {
+        if (session) await session.release();
+        guardPostOutcome = 'completed';
+        logger.info(
+          `snapshotAdapter: ${adapterConfig.type} adapter released after the backup failure`
+        );
+      } catch (error) {
+        guardPostOutcome = 'failed';
+        const detail =
+          `Application snapshot adapter release failed while releasing the application after a backup error: ` +
+          `${errorMessage(error)}. The application may still be quiesced - check it.`;
+        logger.error(detail);
+        warnings.push(detail);
+      }
     }
   };
 
@@ -846,11 +964,10 @@ export async function runBackupJob(
       }
     }
 
-    // Local application quiesce hook: freezes/drains non-VSS-aware apps just
-    // before the snapshot provider freezes the volume(s) or a live capture starts.
-    if (hooks) {
-      await runPreSnapshotHook();
-    }
+    // Local capture guard (Phase A snapshotHooks or Phase B snapshotAdapter):
+    // freezes/drains non-VSS-aware apps just before the snapshot provider
+    // freezes the volume(s) or a live capture starts.
+    await engageCaptureGuard();
 
     try {
       await createSnapshots(job);
@@ -859,10 +976,10 @@ export async function runBackupJob(
       throw new Error(`Failed to create VSS snapshot: ${errorMessage(error)}`, { cause: error });
     }
 
-    if (hooks && snapshotCache.size > 0) {
+    if (snapshotCache.size > 0) {
       // A shadow copy is frozen now: release the application before the long
       // capture reads the shadow copies (not after the whole backup).
-      await runPostSnapshotHook('snapshotting');
+      await releaseCaptureGuard('snapshotting');
     }
 
     const unlockedNoVss = job.partitions.filter((p) => p.skipSnapshot);
@@ -1615,7 +1732,7 @@ export async function runBackupJob(
     // No shadow copy was available (Linux live capture, skip-snapshot volumes
     // or an explicit live fallback): the application stayed quiesced through
     // the source reads; release it now, before index/verification work.
-    await runPostSnapshotHook('reading');
+    await releaseCaptureGuard('reading');
 
     // Write the block index at the end of the current volume.
     const indexStartedAt = Date.now();
@@ -1909,16 +2026,16 @@ export async function runBackupJob(
       incremental: !!job.baseImagePath,
       resumed: isResume,
       parityBuilt: parityWriter !== null,
-      ...(snapshotHookOutcome() ? { snapshotHooks: snapshotHookOutcome()! } : {}),
+      ...guardOutcomes(),
       warnings
     };
     emitResult(resultPath, result, pipeClient);
     return;
     } catch (error) {
-      // If the app was quiesced and something failed before the post hook ran
-      // (snapshot/capture error, or the post hook itself with 'fail'), release
-      // it now. Never mask the original error; post failure becomes a warning.
-      await releaseSnapshotHookAfterFailure();
+      // If the app was quiesced and something failed before the release ran
+      // (snapshot/capture error, or release itself with 'fail'), release it now.
+      // Never mask the original error; release failure becomes a warning.
+      await releaseCaptureGuardAfterFailure();
       // Stop the sidecar and the async writer before the descriptors go away.
       parityWriter?.abort();
       stopWriter?.();
@@ -1946,7 +2063,7 @@ export async function runBackupJob(
       skippedBlocks,
       incremental: !!job.baseImagePath,
       resumed: isResume,
-      ...(snapshotHookOutcome() ? { snapshotHooks: snapshotHookOutcome()! } : {}),
+      ...guardOutcomes(),
       warnings
     };
     // Keep the partial image when resume is enabled so a later run can continue
@@ -1967,9 +2084,9 @@ export async function runBackupJob(
     emitResult(resultPath, result, pipeClient);
     return;
   } finally {
-    // Defensive: every path should have released the hook before reaching the
+    // Defensive: every path should have released the guard before reaching the
     // result, but never leave a quiesced application behind on an early exit.
-    await releaseSnapshotHookAfterFailure();
+    await releaseCaptureGuardAfterFailure();
     deleteSnapshots();
     try {
       pool?.stop();

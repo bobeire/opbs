@@ -210,6 +210,52 @@ describe('ImagingEngine', () => {
       expect(enumerator.getPartitions).toHaveBeenCalledTimes(1);
     });
 
+    it('validates snapshotAdapter early, carries it into the job, and rejects mixing with hooks', async () => {
+      const adapter = {
+        type: 'sqlite' as const,
+        databases: [path.join(dir, 'app.sqlite')],
+        timeoutSeconds: 20
+      };
+      const enumerator = createFakeEnumerator();
+      const job = await new ImagingEngine(enumerator).buildJob({
+        sourceDiskIndex: 0,
+        sourcePartitions: [0, 2],
+        destinationPath: dir,
+        compressionLevel: 0,
+        verificationEnabled: false,
+        snapshotAdapter: adapter
+      });
+      expect(job.snapshotAdapter).toEqual(adapter);
+
+      const malformed = new ImagingEngine(enumerator);
+      await expect(
+        malformed.buildJob({
+          sourceDiskIndex: 0,
+          sourcePartitions: [0, 2],
+          destinationPath: dir,
+          compressionLevel: 0,
+          verificationEnabled: false,
+          snapshotAdapter: { type: 'postgresql', connection: { user: 'u' } } as never
+        })
+      ).rejects.toThrow(/Invalid snapshotAdapter/);
+      await expect(
+        malformed.buildJob({
+          sourceDiskIndex: 0,
+          sourcePartitions: [0, 2],
+          destinationPath: dir,
+          compressionLevel: 0,
+          verificationEnabled: false,
+          snapshotAdapter: adapter,
+          snapshotHooks: {
+            pre: { command: process.execPath },
+            post: { command: process.execPath }
+          }
+        })
+      ).rejects.toThrow(/either snapshotHooks or snapshotAdapter.*not both/);
+      // Rejected before enumerating disks (still exactly one call from above).
+      expect(enumerator.getPartitions).toHaveBeenCalledTimes(1);
+    });
+
     it('refuses an undecryptable saved passphrase before touching anything', async () => {
       // A stored passphrase that could not be decrypted arrives as its enc:v1:
       // blob. Used as a passphrase it would encrypt the image with a key nobody

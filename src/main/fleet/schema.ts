@@ -313,10 +313,11 @@ export function validateBackupPolicy(
       error: `only backup jobs can be auto-applied (kind must be "backup" or absent, got ${JSON.stringify(value.kind)})`
     };
   }
-  if (value.snapshotHooks !== undefined) {
+  if (value.snapshotHooks !== undefined || value.snapshotAdapter !== undefined) {
+    const field = value.snapshotHooks !== undefined ? 'snapshotHooks' : 'snapshotAdapter';
     return {
       ok: false,
-      error: 'snapshotHooks are local-only and cannot be distributed via fleet policies'
+      error: `${field} is local-only and cannot be distributed via fleet policies`
     };
   }
   if (!isInteger(value.sourceDiskIndex) || value.sourceDiskIndex < 0) {

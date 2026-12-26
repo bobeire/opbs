@@ -207,6 +207,9 @@ Commands:
                            Local app quiesce hooks: optional "snapshotHooks" in the config
                            ({pre, post, onPostFailure}) run an absolute command+args (no shell)
                            before/after the snapshot; local-only, rejected in fleet policies.
+                           Built-in local "snapshotAdapter" (postgresql/mysql/sqlite) holds the
+                           database's own quiesce session across the snapshot; passwords come
+                           from passwordFile, never policy payloads; local-only as well.
   restore <config.json> [--elevated] [--threads N] [--priority normal|below-normal|idle] [--layout P:OFF[:SIZE],...] [--table-scheme gpt|mbr|auto] [--confirm-layout] [--no-write-table] [--acknowledge-same-disk] [--adapt-drivers <dir,...> [--adapt-windows-root <path>] [--adapt-allow-unsigned] [--adapt-repair-boot-services] [--adapt-reset-pnp] [--adapt-refresh-boot [--adapt-boot-firmware uefi|bios] [--adapt-boot-root <path>]]]] Run a restore job (config as JSON file; imagePath accepts .opbs, .mrimgx, and .mrimg).
                                      --adapt-drivers injects offline Windows storage/chipset/NIC drivers after the restore (DISM /Add-Driver; ReDeploy-style hardware adaptation).
                                      --adapt-refresh-boot refreshes the restored ESP/system partition boot files with bcdboot after adaptation (uses the restored ESP/system partition or --adapt-boot-root).
