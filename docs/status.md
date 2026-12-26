@@ -8,8 +8,9 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `f230079` (`chore: release 1.17.0`, tag `v1.17.0`) on top of
-  `a54ff5b` (PR #24, Phase C3); previous tag `v1.16.9` at `6784a43`
+- HEAD: PR #25 (`feat(gui): expose app-aware capture settings and capture
+  result panel`) squash-merged on top of `acef538`; tag `v1.17.0` at
+  `f230079`; previous tag `v1.16.9` at `6784a43`
 - Version: `1.17.0` in `package.json`; released as `v1.17.0` (latest release
   `v1.17.0`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
@@ -543,6 +544,24 @@ the chat. Update it after each approved commit.
   - Still pending: production validation (multi-terabyte DBs, custom
     tablespaces/redo paths, MariaDB variants, long-running write load) and a
     real GUI run showing source provenance.
+- App-aware desktop GUI, PR #25 (squash-merged on top of `acef538`):
+  - New `src/renderer/lib/app-aware.ts` + `AppAwareFields.tsx` shared editor,
+    wired into Backup Wizard / Schedules Advanced options and Config Builder
+    Backup Advanced options: database scan (common/image/off), quiesce guard
+    (none/built-in PostgreSQL-MySQL-SQLite adapter/custom pre+post hooks),
+    adapter host/port/user/database/passwordFile (path only)/MySQL lock
+    mode/SQLite paths/timeout/release policy, hooks command/one-arg-per-line
+    args/cwd/timeout/post-failure policy, local-only hint.
+  - Persisted through backup profiles, scheduled backups and unattended
+    Windows task configs (`settings-manager`, `task-scheduler`, `scheduler`);
+    Config Builder round-trips hand-written JSON incl. adapter protocol/
+    socketPath/SSL extras. 40 new i18n keys in all 11 renderer catalogs; CSS.
+  - Backup Wizard completion panel shows source consistency provenance and all
+    result warnings (database footprint warnings, hook/adapter release
+    failures); `startBackup` renderer typing updated.
+  - Tests: `app-aware-gui.test.ts` (7) + affected suites 118 passed / 2
+    skipped; `npm run verify` passed; PR #25 verify, CI (incl. app-recovery
+    and app-adapters), gates and all Linux rescue jobs green.
 - ReDeploy-style hardware adaptation (plan in `docs/redeploy.md`),
   committed as `3afc683` (pushed to `main`): Phase 1 offline DISM driver
   injection into the
@@ -609,6 +628,10 @@ the chat. Update it after each approved commit.
   passes on PR #24; GitHub `verify`, `CI` (incl. new `app-recovery` Docker
   PostgreSQL/MySQL recovery job and `app-adapters`), `gates` and all Linux
   rescue jobs passed on PR #24.
+- App-aware desktop GUI (PR #25): new `app-aware-gui.test.ts` (7 tests) +
+  affected suites 118 passed / 2 skipped locally; `npm run verify` passes on
+  PR #25; GitHub `verify`, `CI` (incl. `app-recovery`, `app-adapters`),
+  `gates` and all Linux rescue jobs passed on PR #25.
 - Targeted Macrium tests pass: `mrimg-format`, `mrimg-v7-sections`,
   `mrimg-v7-split`, `mrimg-browse`, `mrimg-v7-encrypted`, `quicklz`
   (v7 chain suite skipped without local real samples).

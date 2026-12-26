@@ -9,6 +9,9 @@ import { RestoreManager } from './restore/manager';
 import { BackupScheduler } from './backup/scheduler';
 import { SettingsManager, normalizeInterfaceMode } from './utils/settings-manager';
 import type { JobPriority } from './utils/process-priority';
+import type { SnapshotHooksSpec } from './imaging/snapshot-hooks';
+import type { SnapshotAdapterSpec } from './imaging/snapshot-adapters';
+import type { DatabaseScanMode } from './backup/database-footprints';
 import { logger } from './utils/logger';
 import { initAutoUpdater, checkForUpdates, quitAndInstall } from './utils/auto-updater';
 import { discoverNetworkMachines, enumerateShares, testNetworkDestination } from './utils/network';
@@ -898,6 +901,10 @@ interface UnattendedBackupSchedule {
   usnFullScanThreshold?: number;
   vssConsistency?: 'application' | 'crash';
   passphrase?: string;
+  /** Local-only app-aware capture fields. */
+  snapshotHooks?: SnapshotHooksSpec;
+  snapshotAdapter?: SnapshotAdapterSpec;
+  databaseScan?: DatabaseScanMode;
   /** CPU priority written into the unattended job config (default normal). */
   priority?: JobPriority;
 }

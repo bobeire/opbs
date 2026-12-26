@@ -2,6 +2,16 @@ import { useState, useEffect, useRef } from 'react';
 import { PassphraseInput } from './PassphraseInput';
 import { confirmReady } from '../lib/passphrase';
 import { backupFailureHint } from './backup-failure-hint';
+import { AppAwareFields } from './AppAwareFields';
+import {
+  appAwareFieldsFromForm,
+  appAwareFormFromConfig,
+  defaultAppAwareForm,
+  formatCaptureConsistency,
+  type AppAwareForm,
+  type AppAwarePayload,
+  type BackupResultSummary
+} from '../lib/app-aware';
 import { useI18n } from '../lib/i18n/I18nProvider';
 import type { MessageKey } from '../lib/i18n/catalog';
 
@@ -39,7 +49,7 @@ function isRecoveryType(type: string): boolean {
   return normalized === 'numericalpassword' || normalized === 'recoverypassword';
 }
 
-interface BackupConfig {
+interface BackupConfig extends AppAwarePayload {
   sourceDiskIndex: number;
   sourcePartitions: number[];
   sourceVirtualDisk?: string;
@@ -69,7 +79,7 @@ interface BackupConfig {
 /** A saved backup profile (settings.backupProfiles entry / addBackupProfile
  *  result). Field shapes mirror the BackupProfile the settings manager stores;
  *  `resume` is round-tripped by the wizard on top of that. */
-interface BackupProfile {
+interface BackupProfile extends AppAwarePayload {
   id: string;
   name: string;
   sourceDiskIndex: number;
@@ -210,6 +220,8 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
   const [usedBlocksOnly, setUsedBlocksOnly] = useState(true);
   const [allowInconsistentCapture, setAllowInconsistentCapture] = useState(false);
   const [vssConsistency, setVssConsistency] = useState<'application' | 'crash'>('application');
+  const [appAware, setAppAware] = useState<AppAwareForm>(() => defaultAppAwareForm());
+  const [resultSummaries, setResultSummaries] = useState<BackupResultSummary[]>([]);
 
   const [snapshotFailure, setSnapshotFailure] = useState<'busy' | 'unsupported' | null>(null);
   const [useUsnJournal, setUseUsnJournal] = useState(true);
@@ -517,6 +529,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
     setUsedBlocksOnly(profile.usedBlocksOnly ?? true);
     setAllowInconsistentCapture(profile.allowInconsistentCapture ?? false);
     setVssConsistency(profile.vssConsistency ?? 'application');
+    setAppAware(appAwareFormFromConfig(profile));
 
     setUseUsnJournal(profile.useUsnJournal ?? true);
     setUsnThresholdPct(
@@ -600,7 +613,8 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
         : {}),
       ...(resumeEnabled ? { resume: true } : {}),
       ...(passphrase.trim() ? { passphrase: passphrase.trim() } : {}),
-      ...(repoDir ? { repoDir, repoLockDays } : {})
+      ...(repoDir ? { repoDir, repoLockDays } : {}),
+      ...appAwareFieldsFromForm(appAware)
     };
     const created = await window.electronAPI.addBackupProfile(payload);
     if (created) {
@@ -626,6 +640,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
     setProgress(null);
     setRepoNote(null);
     setRepoWarn(null);
+    setResultSummaries([]);
 
     // The retry button passes this explicitly because React state updates are
     // asynchronous: reading allowInconsistentCapture right after setState
@@ -651,10 +666,20 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
         : {}),
       ...(passphrase.trim() ? { passphrase: passphrase.trim() } : {}),
       ...(resumeEnabled ? { resume: true } : {}),
-      ...(repoDir ? { repoDir, repoLockDays } : {})
+      ...(repoDir ? { repoDir, repoLockDays } : {}),
+      ...appAwareFieldsFromForm(appAware)
     };
 
     const trackResult = (result: Awaited<ReturnType<typeof window.electronAPI.startBackup>>) => {
+      if (!result) return;
+      setResultSummaries((prev) => [
+        ...prev,
+        {
+          imagePath: result.imagePath,
+          consistency: result.consistency,
+          warnings: result.warnings ?? []
+        }
+      ]);
       const parts: string[] = [];
       if (result?.repoRecord) {
         parts.push(
@@ -1221,6 +1246,8 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
 
                   </div>
                 )}
+
+                <AppAwareFields value={appAware} onChange={setAppAware} />
               </details>
               
               <div className="option-group">
@@ -1643,7 +1670,33 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
               {repoNote && <p>✓ {repoNote}</p>}
             </div>
             {repoWarn && <div className="error-message">{repoWarn}</div>}
-            
+            {resultSummaries.length > 0 && (
+              <div className="backup-result-panel">
+                <h3>{t('backup.result.title')}</h3>
+                {resultSummaries.map((summary, i) => (
+                  <div key={i}>
+                    {summary.consistency && (
+                      <p>
+                        {t('backup.result.consistency', {
+                          consistency: formatCaptureConsistency(summary.consistency)
+                        })}
+                      </p>
+                    )}
+                    {summary.warnings.length > 0 && (
+                      <div className="warning-box">
+                        <h4>{t('backup.result.warnings')}</h4>
+                        <ul>
+                          {summary.warnings.map((warning, j) => (
+                            <li key={j}>{warning}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
             <div className="wizard-actions">
               {progress?.imagePath && onViewImage && (
                 <button

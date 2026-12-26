@@ -2952,3 +2952,77 @@ body {
 .file-backup-progress .field-hint {
   margin: 8px 0 0;
 }
+
+/* App-aware capture fields (Backup Wizard, Schedules, Config Builder). */
+.app-aware-fields {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.app-aware-fields > h3 {
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+.app-aware-fields .setting-item {
+  margin-bottom: 0;
+}
+
+.app-aware-fields .setting-item > input[type="text"],
+.app-aware-fields .setting-item > input[type="number"],
+.app-aware-fields .setting-item > select,
+.app-aware-fields .setting-item > textarea {
+  width: 100%;
+  max-width: 520px;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  background-color: var(--bg-color);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  color: var(--text-color);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.app-aware-fields textarea {
+  resize: vertical;
+  font-family: Consolas, 'Courier New', monospace;
+}
+
+.app-aware-fields .app-aware-hook {
+  border-left: 3px solid var(--border-color);
+  padding-left: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.app-aware-fields .app-aware-hook h4 {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.backup-result-panel {
+  margin-top: 16px;
+}
+
+.backup-result-panel h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.backup-result-panel .warning-box {
+  text-align: left;
+}
+
+.backup-result-panel .warning-box h4 {
+  margin: 0 0 6px;
+  font-size: 0.9rem;
+}
+
+.backup-result-panel .warning-box ul {
+  margin: 0;
+  padding-left: 18px;
+}
