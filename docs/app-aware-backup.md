@@ -394,10 +394,11 @@ post: completed|failed|skipped }` (and is absent for jobs without an adapter).
   (skipped locally when unset).
 - `.github/workflows/verify.yml` `app-adapters` job runs those integration
   tests against real `postgres:16` and `mysql:8.0` service containers plus
-  SQLite on Node 24. The PostgreSQL test checks `pg_is_in_backup()` is true
-  during the session and false after release (and that a wrong password error
-  does not echo the password); the MySQL test round-trips both lock modes and
-  verifies `flush-read-lock` blocks another session's write until release.
+  SQLite on Node 24. The PostgreSQL test round-trips the backup-mode session
+  on the same connection, checks an independent connection still works, runs
+  a second start/release cycle, and checks a wrong password error does not
+  echo the password; the MySQL test round-trips both lock modes and verifies
+  `flush-read-lock` blocks another session's write until release.
 
 Remaining beyond Phase B: multi-volume database restore/recovery drills and
 real hardware/DB production validation (tracked under Phase C).
@@ -448,9 +449,10 @@ Phase B:
    allowed, writer blocked, release restores writes, missing/directory
    rejection, busy-timeout start failure).
 8. `verify.yml` `app-adapters` job passes against real `postgres:16` and
-   `mysql:8.0` service containers: PG backup mode is active during the session
-   and inactive after release; MySQL both lock modes round-trip and
-   `flush-read-lock` blocks another session's write until release.
+   `mysql:8.0` service containers: PG backup-mode start/stop round-trips with
+   an independent client still able to connect and a second cycle succeeding;
+   MySQL both lock modes round-trip and `flush-read-lock` blocks another
+   session's write until release.
 9. Still to validate manually/on hardware: PostgreSQL/MySQL backup + restore
    recovery drills with real data directories/WAL volumes; multi-volume
    snapshot sets spanning data + WAL; long-running write blocking under

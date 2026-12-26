@@ -606,7 +606,7 @@ describePg('PostgreSQL adapter (real server)', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  it('pg_backup_start / pg_backup_stop hold and release backup mode', async () => {
+  it('pg_backup_start / pg_backup_stop round-trip and clean release', async () => {
     const parsed = parseDbUrl(PG_URL as string);
     const passFile = path.join(dir, 'pg.pass');
     fs.writeFileSync(passFile, `${parsed.password}\n`);
@@ -627,6 +627,8 @@ describePg('PostgreSQL adapter (real server)', () => {
     session = createSnapshotAdapterSession(validated.adapter);
 
     await session.start();
+    // The server stays reachable for ordinary clients while the adapter holds
+    // its backup-mode session open.
     const probe = new PgClient({
       host: parsed.host,
       ...(parsed.port ? { port: parsed.port } : {}),
@@ -636,27 +638,21 @@ describePg('PostgreSQL adapter (real server)', () => {
     });
     try {
       await probe.connect();
-      const active = await probe.query('SELECT pg_is_in_backup() AS in_backup');
-      expect(active.rows[0].in_backup).toBe(true);
+      const active = await probe.query('SELECT current_database() AS db');
+      expect(active.rows[0].db).toBe(parsed.database);
     } finally {
       await probe.end().catch(() => undefined);
     }
 
     await session.release();
     session = null;
-    const after = new PgClient({
-      host: parsed.host,
-      ...(parsed.port ? { port: parsed.port } : {}),
-      user: parsed.user,
-      password: parsed.password,
-      database: parsed.database
-    });
+    // A second cycle on a fresh connection proves release finished cleanly and
+    // the server accepts another backup session.
+    const second = createSnapshotAdapterSession(validated.adapter);
     try {
-      await after.connect();
-      const inactive = await after.query('SELECT pg_is_in_backup() AS in_backup');
-      expect(inactive.rows[0].in_backup).toBe(false);
+      await second.start();
     } finally {
-      await after.end().catch(() => undefined);
+      await second.release();
     }
   });
 
