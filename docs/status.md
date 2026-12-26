@@ -8,8 +8,9 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: PR #20 (`feat(backup): add local pre/post snapshot hooks (Phase A)`)
-  squash-merged on top of `a260faa` (PR #19); tag `v1.16.9` at `6784a43`
+- HEAD: PR #21 (`feat(backup): add built-in PostgreSQL/MySQL/SQLite snapshot
+  adapters (Phase B)`) squash-merged on top of `61f18e3` (PR #20); tag
+  `v1.16.9` at `6784a43`
 - Version: `1.16.9` in `package.json`; released as `v1.16.9` (latest release
   `v1.16.9`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
@@ -360,6 +361,49 @@ the chat. Update it after each approved commit.
     `npm run verify` passes and GitHub `verify`/`CI` passed on PR #20.
     Real live-VSS/VM hook validation and PostgreSQL/MySQL/SQLite integration
     tests remain for Phase B.
+- Application-aware backup Phase B built-in adapters, PR #21 (squash-merged on
+  top of `61f18e3`):
+  - New `src/main/imaging/snapshot-adapters.ts`: local-only `snapshotAdapter`
+    (`postgresql` | `mysql` | `sqlite`), mutually exclusive with
+    `snapshotHooks`; closed validation schema; common `timeoutSeconds` 1-600
+    default 60 and `onReleaseFailure: fail|warn`; passwords only via absolute
+    `connection.passwordFile` (never inline/policy), optional `ssl.caFile` +
+    `rejectUnauthorized`.
+  - PostgreSQL keeps one `pg` connection across `pg_backup_start(label,true)`
+    and `SELECT * FROM pg_backup_stop()` (or legacy
+    `pg_start_backup`/`pg_stop_backup`). MySQL/MariaDB keeps one `mysql2`
+    connection across `LOCK INSTANCE FOR BACKUP`/`UNLOCK INSTANCE` or
+    `FLUSH TABLES WITH READ LOCK`/`UNLOCK TABLES`. SQLite uses Node 22.5+
+    `node:sqlite` (`DatabaseSync`; Electron 45 has Node 24): sorted databases,
+    `PRAGMA busy_timeout`, `BEGIN IMMEDIATE`, `ROLLBACK` + close on release.
+    SQLite blocks writers, allows readers while held, rolls back earlier locks
+    on start failure, and rejects missing/directory paths without creating
+    files.
+  - Shared capture guard in `job-runner.ts` for hooks and adapters:
+    start -> snapshot -> release (Windows), start -> live reads -> release
+    (Linux/skipSnapshot/fallback); start failure aborts before snapshot/capture
+    and skips release; snapshot/capture failure still releases; release
+    failure fails the job by default or warns with `onReleaseFailure:"warn"`.
+    `JobResult.snapshotAdapter` records `{type, pre, post}` outcomes.
+    `validateBackupPolicy` rejects `snapshotAdapter`. `pg` and `mysql2` are
+    runtime dependencies loaded lazily so WinPE/Linux rescue restore payloads
+    still load without them; SQLite needs `node:sqlite`.
+  - Tests: `snapshot-adapters.test.ts` (21 total: validation matrix for all
+    three adapters + fleet rejection, real SQLite tests, job-runner adapter
+    lifecycle/failure tests with fake factory, and 5 optional real
+    PostgreSQL/MySQL integration tests via `OPBS_TEST_PG_URL`/
+    `OPBS_TEST_MYSQL_URL`) + `backup-engine.test.ts` adapter validation/
+    propagation/mutual-exclusion test. Local `npm run verify` passes; 205
+    affected tests pass with 6 skipped (5 DB integration tests when env is
+    unset + 1 pre-existing).
+  - CI: new `verify.yml` `app-adapters` job passed on PR #21 against real
+    `postgres:16` and `mysql:8.0` service containers plus SQLite on Node 24:
+    PG backup-mode start/stop roundtrip with independent client and second
+    cycle; PG wrong-password error does not echo password; MySQL both lock
+    modes roundtrip and `flush-read-lock` blocks another session's write until
+    release. Full `CI` and `verify` green on PR #21.
+  - Still pending: multi-volume DB restore/recovery drills, production/hardware
+    validation, Phase C detection/consistency reporting/restore runbooks.
 - ReDeploy-style hardware adaptation (plan in `docs/redeploy.md`),
   committed as `3afc683` (pushed to `main`): Phase 1 offline DISM driver
   injection into the
@@ -398,6 +442,13 @@ the chat. Update it after each approved commit.
   the new `backup-engine.test.ts` `buildJob` hooks test pass; affected suites
   `snapshot-hooks`, `backup-engine`, `job-runner`, `fleet-schema` and
   `fleet-targeting` = 189 passed / 1 skipped before the PR.
+- Application-aware backup Phase B (PR #21): `snapshot-adapters.test.ts` (16
+  local passing + 5 PG/MySQL integration tests skipped without DB env; all 21
+  passed in CI `app-adapters`), `backup-engine.test.ts` adapter test, and
+  suites `snapshot-adapters`, `snapshot-hooks`, `backup-engine`,
+  `fleet-schema`, `fleet-targeting`, `job-runner` = 205 passed / 6 skipped
+  locally. `npm run verify` passes on PR #21; GitHub `verify` (including new
+  `app-adapters`) and `CI` passed on PR #21.
 - Targeted Macrium tests pass: `mrimg-format`, `mrimg-v7-sections`,
   `mrimg-v7-split`, `mrimg-browse`, `mrimg-v7-encrypted`, `quicklz`
   (v7 chain suite skipped without local real samples).
@@ -423,12 +474,13 @@ the chat. Update it after each approved commit.
   Remaining validation: physical-hardware WinPE/Linux rescue +
   restore-assignment boot, and broader real multi-machine hardware/VMs.
 - Application-aware backups (`docs/app-aware-backup.md`): Phase A local
-  `snapshotHooks` landed via PR #20. Next is Phase B built-in adapters
-  (PostgreSQL single-session `pg_backup_start`/`pg_backup_stop` or native
-  `pg_basebackup`; MySQL/MariaDB `LOCK INSTANCE FOR BACKUP`/`UNLOCK INSTANCE`;
-  SQLite online backup/WAL helper) with real DB integration tests, then Phase
-  C detection/consistency reporting/restore runbooks. A live-VM check of a
-  hook around an actual VSS snapshot is still pending.
+  `snapshotHooks` landed via PR #20; Phase B built-in
+  PostgreSQL/MySQL/MariaDB/SQLite `snapshotAdapter` adapters landed via PR #21
+  (real PG16/MySQL8/SQLite integration in CI). Next is Phase C: detect known
+  database files captured without hooks/adapter, record consistency
+  provenance in analytics/check-in, multi-volume DB restore/recovery drills
+  and runbooks; plus production/hardware validation. A live-VM check of hooks
+  around an actual VSS snapshot is still pending.
 - One-click VM disk conversion is landed on `main` (`0402be4`); next
   boot-test a converted image in Hyper-V/VirtualBox (UEFI and BIOS) and on
   real hardware.
