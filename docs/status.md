@@ -1,6 +1,6 @@
 # OPBS status
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 Use this file to resume work in a fresh session: it is the durable state, not
 the chat. Update it after each approved commit.
@@ -8,8 +8,8 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: PR #19 (`test(linux-rescue): add arm64 fleet restore smoke`)
-  squash-merged on top of `34feffa` (PR #18); tag `v1.16.9` at `6784a43`
+- HEAD: PR #20 (`feat(backup): add local pre/post snapshot hooks (Phase A)`)
+  squash-merged on top of `a260faa` (PR #19); tag `v1.16.9` at `6784a43`
 - Version: `1.16.9` in `package.json`; released as `v1.16.9` (latest release
   `v1.16.9`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
@@ -325,6 +325,41 @@ the chat. Update it after each approved commit.
     guest run) and fleet smoke passed (~2m26s) with guest claim/report, server
     completion log, and 32768 target bytes verified at offset 122683392.
   - Remaining: physical-hardware boot/restore validation and real-agent soak.
+- Application-aware backup Phase A + plan, PR #20 (squash-merged on top of
+  `a260faa`):
+  - `docs/app-aware-backup.md` documents the problem (VSS writers only cover
+    VSS-aware apps), Phase A local hooks, database protocol notes
+    (PostgreSQL same-session `pg_backup_start`/`pg_backup_stop`, MySQL/MariaDB
+    same-session `LOCK INSTANCE FOR BACKUP`, SQLite online backup/WAL),
+    security/fleet boundary, and Phases B (built-in adapters) and C
+    (detection/reporting/recovery). ROADMAP has the phased entry with Phase A
+    checked.
+  - Local-only `snapshotHooks` in backup job configs: `pre`/`post` (both
+    required), absolute `command` + verbatim `args` (no shell), optional
+    absolute `cwd`, `timeoutSeconds` integer 1-600 (default 30), and
+    `onPostFailure: fail|warn` (default fail). Validated in
+    `ImagingEngine.buildJob` and again in the helper before any image I/O.
+  - Lifecycle: Windows snapshotted jobs run `pre -> VSS snapshot -> post ->
+    capture reads shadow copy` (released immediately after freeze); Linux live
+    captures / skipSnapshot / live fallback run `pre -> live reads -> post`.
+    Pre failure aborts before snapshot/capture and skips post; snapshot/capture
+    failure still runs post to release the app; post failure fails the job by
+    default and warns that the app may still be quiesced (`warn` keeps the
+    backup with that warning). `JobResult.snapshotHooks` records
+    completed/failed/skipped; post runs at most once after a successful pre.
+    Timeouts kill the hook (POSIX process group); stdout/stderr capped at 8 KiB
+    in errors; hooks receive `OPBS_HOOK_PHASE` and `OPBS_IMAGE_PATH`.
+  - `validateBackupPolicy` rejects `snapshotHooks` (local-only; fleet policies
+    cannot deliver arbitrary commands). CLI backup help mentions the field.
+  - Tests: `snapshot-hooks.test.ts` (15: validation matrix, fleet rejection,
+    real child-process success/non-zero/timeout/ENOENT, Windows snapshot
+    ordering, Linux live-capture ordering, pre-fail abort/no post,
+    snapshot-failure release, post fail default, post fail warn, Linux
+    capture-failure release, malformed hooks rejected before I/O) +
+    `backup-engine.test.ts` buildJob validation/propagation test.
+    `npm run verify` passes and GitHub `verify`/`CI` passed on PR #20.
+    Real live-VSS/VM hook validation and PostgreSQL/MySQL/SQLite integration
+    tests remain for Phase B.
 - ReDeploy-style hardware adaptation (plan in `docs/redeploy.md`),
   committed as `3afc683` (pushed to `main`): Phase 1 offline DISM driver
   injection into the
@@ -355,10 +390,14 @@ the chat. Update it after each approved commit.
   `winpe-media.test.ts` 52 tests (including fleet settings staging/restore.cmd
   branch); 224 targeted tests together. `bash -n` passes for
   `build-iso.sh`, `qemu-iso-smoke.sh` and `opbs-rescue`. `npm run verify`
-  passes on PR #18 and PR #19 (typechecks, lint, build, i18n/GUI tests, key
-  coverage); GitHub `verify` and `CI` checks passed on PR #18 (Linux rescue
-  fleet restore assignment smoke, amd64) and PR #19 (arm64 static + fleet
-  smokes) with all existing rescue smokes.
+  passes on PR #18, PR #19 and PR #20 (typechecks, lint, build, i18n/GUI
+  tests, key coverage); GitHub `verify` and `CI` checks passed on PR #18
+  (Linux rescue fleet restore assignment smoke, amd64), PR #19 (arm64 static +
+  fleet smokes) and PR #20 (Phase A hooks) with all existing rescue smokes.
+- Application-aware backup Phase A: `snapshot-hooks.test.ts` (15 tests) and
+  the new `backup-engine.test.ts` `buildJob` hooks test pass; affected suites
+  `snapshot-hooks`, `backup-engine`, `job-runner`, `fleet-schema` and
+  `fleet-targeting` = 189 passed / 1 skipped before the PR.
 - Targeted Macrium tests pass: `mrimg-format`, `mrimg-v7-sections`,
   `mrimg-v7-split`, `mrimg-browse`, `mrimg-v7-encrypted`, `quicklz`
   (v7 chain suite skipped without local real samples).
@@ -383,6 +422,13 @@ the chat. Update it after each approved commit.
   UEFI) + RTC-skew fix + Linux rescue networking landed via PR #18 and PR #19.
   Remaining validation: physical-hardware WinPE/Linux rescue +
   restore-assignment boot, and broader real multi-machine hardware/VMs.
+- Application-aware backups (`docs/app-aware-backup.md`): Phase A local
+  `snapshotHooks` landed via PR #20. Next is Phase B built-in adapters
+  (PostgreSQL single-session `pg_backup_start`/`pg_backup_stop` or native
+  `pg_basebackup`; MySQL/MariaDB `LOCK INSTANCE FOR BACKUP`/`UNLOCK INSTANCE`;
+  SQLite online backup/WAL helper) with real DB integration tests, then Phase
+  C detection/consistency reporting/restore runbooks. A live-VM check of a
+  hook around an actual VSS snapshot is still pending.
 - One-click VM disk conversion is landed on `main` (`0402be4`); next
   boot-test a converted image in Hyper-V/VirtualBox (UEFI and BIOS) and on
   real hardware.
