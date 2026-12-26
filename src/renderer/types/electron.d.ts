@@ -120,6 +120,15 @@ declare global {
         error?: string;
         imagePath?: string;
         warnings?: string[];
+        consistency?: {
+          mode: string;
+          adapter?: string;
+          snapshottedPartitions?: number;
+          livePartitions?: number;
+        };
+        databaseFootprints?: Array<{ kind: string; source: string; evidence: string }>;
+        snapshotHooks?: { pre: string; post: string };
+        snapshotAdapter?: { type: string; pre: string; post: string };
         repoRecord?: { image: string; lockUntil: string };
         repoAnchor?: { target: string; seq: number; anchoredAt: string };
       } | undefined>;

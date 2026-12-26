@@ -602,6 +602,31 @@ remain the recommended primary backup for point-in-time recovery).
   check-ins report provenance (`lastBackupConsistency`,
   `lastBackupFootprints`) and outcomes (drill history) only.
 
+## Desktop GUI
+
+- **Backup Wizard** (Advanced options), the **Schedules** editor (Advanced options) and
+  **Config Builder > Backup > Advanced options** include an *App-aware capture*
+  editor:
+  - Database footprint detection: `common` (default), `image` (deep NTFS
+    scan) or `off`.
+  - Database quiesce guard: none, built-in adapter (`PostgreSQL` / `MySQL /
+    MariaDB` / `SQLite` with host/port/user/database/password file/lock mode/
+    timeout/on-release failure) or custom pre/post hooks (absolute command,
+    one arg per line, optional cwd, timeout, post-failure policy).
+  - Passwords are never entered into the job: the adapter's `passwordFile`
+    field only names an absolute local file read by the helper. Hooks and
+    adapters stay local-only; fleet policies still reject them.
+- Backup profiles and scheduled backups (including the unattended Windows
+  task config) persist these fields. Config Builder also round-trips
+  hand-written `snapshotHooks`/`snapshotAdapter`/`databaseScan` keys loaded
+  from existing JSON.
+- The **Backup Wizard completion panel** shows the capture consistency
+  provenance (`mode`, adapter/live counts) and the result's warnings - including
+  Phase C2 database footprint warnings and hook/adapter release failures - so
+  the operator sees them immediately instead of only in logs/notifications.
+  The **Restore Wizard completion panel** shows the source capture provenance
+  (Phase C3). The fleet web dashboard remains the cross-machine view.
+
 ## Validation checklist
 
 Phase A:
@@ -668,6 +693,12 @@ Phase C3:
 18. Still to validate manually: production multi-terabyte databases, custom
     tablespace/redo paths, MariaDB variants and long-running write load during
     capture; restore wizard display on a real GUI run with provenance present.
+19. Desktop GUI exposure: Backup Wizard / Schedules / Config Builder render the
+    app-aware capture editor and persist its fields through profiles and
+    scheduled/unattended jobs; Backup Wizard completion shows consistency and
+    warnings (incl. footprint warnings). Covered by
+    `test/unit/app-aware-gui.test.ts` conversion/round-trip tests and the GUI
+    click-through build; still needs a manual visual pass in a packaged build.
 
 Phase C1:
 

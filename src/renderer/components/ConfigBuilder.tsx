@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
 import { PassphraseInput } from './PassphraseInput';
 import { confirmReady } from '../lib/passphrase';
+import { AppAwareFields } from './AppAwareFields';
+import {
+  appAwareFieldsFromForm,
+  appAwareFormFromConfig,
+  defaultAppAwareForm,
+  type AppAwareForm
+} from '../lib/app-aware';
 import { useI18n } from '../lib/i18n/I18nProvider';
 
 type Tab = 'backup' | 'restore' | 'clone' | 'drill' | 'schedule';
@@ -196,6 +203,7 @@ function ConfigBuilder() {
   } | null>(null);
 
   const [backup, setBackup] = useState<BackupForm>(DEFAULT_BACKUP);
+  const [appAware, setAppAware] = useState<AppAwareForm>(() => defaultAppAwareForm());
   const [backupPassphraseConfirm, setBackupPassphraseConfirm] = useState('');
   const [restore, setRestore] = useState<RestoreForm>(DEFAULT_RESTORE);
   const [clone, setClone] = useState<CloneForm>(DEFAULT_CLONE);
@@ -357,6 +365,7 @@ function ConfigBuilder() {
       case 'backup':
         return {
           ...ex,
+          ...appAwareFieldsFromForm(appAware),
           ...compact({
             kind: 'backup',
             sourceDiskIndex: backup.sourceDiskIndex ?? undefined,
@@ -495,7 +504,13 @@ function ConfigBuilder() {
   const applyParsed = (tabKind: Tab, parsed: Record<string, unknown>): void => {
     const rest: Record<string, unknown> = { ...parsed };
     delete rest.kind;
-    // A restore config carries its virtual-disk target as targetVirtualDisk —
+    if (tabKind === 'backup') {
+      setAppAware(appAwareFormFromConfig(rest));
+      delete rest.snapshotHooks;
+      delete rest.snapshotAdapter;
+      delete rest.databaseScan;
+    }
+    // A restore config carries its virtual-disk target as targetVirtualDisk -
     // fold it into the form fields and keep it out of the unknown-key extras
     // (buildObject regenerates it from the form, so no stale copy can linger).
     let parsedVhd: Record<string, unknown> | null = null;
@@ -780,6 +795,7 @@ function ConfigBuilder() {
                     </select>
                   </div>
                 </div>
+                <AppAwareFields value={appAware} onChange={setAppAware} />
               </details>
             </div>
 

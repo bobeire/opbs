@@ -7,6 +7,9 @@ import { ErrorReportingConfig } from './error-reporter';
 import { encryptSecret, decryptSecret, isSecretEncrypted } from './secret-store';
 import { logger } from './logger';
 import { JobPriority, normalizeJobPriority } from './process-priority';
+import type { SnapshotHooksSpec } from '../imaging/snapshot-hooks';
+import type { SnapshotAdapterSpec } from '../imaging/snapshot-adapters';
+import type { DatabaseScanMode } from '../backup/database-footprints';
 
 export interface AppSettings {
   defaultCompression: number;
@@ -245,6 +248,10 @@ export interface ScheduledBackup {
   retentionKeepDeltasPerFull?: number;
   /** Never delete images newer than this many days for this schedule. */
   retentionDays?: number;
+  /** Local-only app-aware capture fields (see docs/app-aware-backup.md). */
+  snapshotHooks?: SnapshotHooksSpec;
+  snapshotAdapter?: SnapshotAdapterSpec;
+  databaseScan?: DatabaseScanMode;
   /** Whether this schedule has a registered Windows Task Scheduler entry
    *  for unattended execution (no UAC prompt). */
   unattended?: boolean;
@@ -278,6 +285,10 @@ export interface BackupProfile {
   /** Immutable repository destination (images journaled + write-protected). */
   repoDir?: string;
   repoLockDays?: number;
+  /** Local-only app-aware capture fields (see docs/app-aware-backup.md). */
+  snapshotHooks?: SnapshotHooksSpec;
+  snapshotAdapter?: SnapshotAdapterSpec;
+  databaseScan?: DatabaseScanMode;
 }
 
 /** Only the opt-in value is accepted; everything else means Advanced. */

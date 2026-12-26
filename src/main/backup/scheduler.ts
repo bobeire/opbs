@@ -1136,6 +1136,9 @@ export class BackupScheduler {
         : {}),
       ...(baseImagePath ? { baseImagePath } : {}),
       ...(config.passphrase ? { passphrase: config.passphrase } : {}),
+      ...(config.snapshotHooks ? { snapshotHooks: config.snapshotHooks } : {}),
+      ...(config.snapshotAdapter ? { snapshotAdapter: config.snapshotAdapter } : {}),
+      ...(config.databaseScan ? { databaseScan: config.databaseScan } : {}),
       priority: settings.jobPriority
     };
 

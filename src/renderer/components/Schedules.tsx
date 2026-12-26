@@ -1,6 +1,14 @@
 import { useState, useEffect } from 'react';
 import { PassphraseInput } from './PassphraseInput';
 import { confirmReady } from '../lib/passphrase';
+import { AppAwareFields } from './AppAwareFields';
+import {
+  appAwareFieldsFromForm,
+  appAwareFormFromConfig,
+  defaultAppAwareForm,
+  type AppAwareForm,
+  type AppAwarePayload
+} from '../lib/app-aware';
 import { useI18n } from '../lib/i18n/I18nProvider';
 import {
   buildCronFromFriendly,
@@ -8,7 +16,7 @@ import {
   describeCron
 } from '../lib/schedule-helpers';
 
-interface ScheduledBackup {
+interface ScheduledBackup extends AppAwarePayload {
   id: string;
   name: string;
   cronExpression: string;
@@ -72,6 +80,7 @@ interface ScheduleForm {
   retentionKeepDeltasPerFull: number;
   retentionDays: number;
   unattended: boolean;
+  appAware: AppAwareForm;
 }
 
 interface DiskInfo {
@@ -104,7 +113,7 @@ interface ScheduleDefaults {
 }
 
 /** Config handed to startBackup when a scheduled backup is run on demand. */
-interface RunBackupConfig {
+interface RunBackupConfig extends AppAwarePayload {
   sourceDiskIndex: number;
   sourcePartitions: number[];
   destinationPath: string;
@@ -234,7 +243,8 @@ function Schedules() {
     retentionKeepFull: defaults.keepFull,
     retentionKeepDeltasPerFull: defaults.keepDeltasPerFull,
     retentionDays: defaults.retentionDays,
-    unattended: false
+    unattended: false,
+    appAware: defaultAppAwareForm()
   });
 
   const openNewSchedule = () => {
@@ -278,7 +288,8 @@ function Schedules() {
       retentionKeepFull: job.retentionKeepFull ?? base.retentionKeepFull,
       retentionKeepDeltasPerFull: job.retentionKeepDeltasPerFull ?? base.retentionKeepDeltasPerFull,
       retentionDays: job.retentionDays ?? base.retentionDays,
-      unattended: job.unattended ?? false
+      unattended: job.unattended ?? false,
+      appAware: appAwareFormFromConfig(job)
     });
   };
 
@@ -437,6 +448,7 @@ function Schedules() {
       maxRetries: scheduleForm.maxRetries,
       retryDelayMinutes: scheduleForm.retryDelayMinutes,
       ...(scheduleForm.passphrase.trim() ? { passphrase: scheduleForm.passphrase.trim() } : {}),
+      ...appAwareFieldsFromForm(scheduleForm.appAware),
       retentionApplied: scheduleForm.retentionApplied,
       ...(scheduleForm.retentionApplied
         ? {
@@ -503,7 +515,10 @@ function Schedules() {
       verificationEnabled: job.verificationEnabled,
       ...(job.allowInconsistentCapture ? { allowInconsistentCapture: true } : {}),
       ...(job.vssConsistency === 'crash' ? { vssConsistency: 'crash' } : {}),
-      ...(job.passphrase ? { passphrase: job.passphrase } : {})
+      ...(job.passphrase ? { passphrase: job.passphrase } : {}),
+      ...(job.snapshotHooks ? { snapshotHooks: job.snapshotHooks } : {}),
+      ...(job.snapshotAdapter ? { snapshotAdapter: job.snapshotAdapter } : {}),
+      ...(job.databaseScan ? { databaseScan: job.databaseScan } : {})
     };
     if (job.incremental) {
       try {
@@ -859,6 +874,11 @@ function Schedules() {
                 {t('schedules.form.vssHint')}
               </p>
             </div>
+
+            <AppAwareFields
+              value={scheduleForm.appAware}
+              onChange={(appAware) => setScheduleForm({ ...scheduleForm, appAware })}
+            />
           </details>
 
           <div className="setting-item">
