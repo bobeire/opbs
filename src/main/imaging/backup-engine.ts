@@ -24,6 +24,7 @@ import { SftpStore, resolveSftpConfig, SftpConfig } from '../utils/sftp';
 import { FtpStore, resolveFtpConfig, FtpConfig } from '../utils/ftp';
 import { logger } from '../utils/logger';
 import { JobPriority, normalizeJobPriority } from '../utils/process-priority';
+import { validateSnapshotHooks, type SnapshotHooksSpec } from './snapshot-hooks';
 
 export interface BackupJobConfig {
   sourceDiskIndex: number;
@@ -80,6 +81,12 @@ export interface BackupJobConfig {
    * 'crash' skips writer engagement for a faster crash-consistent snapshot.
    */
   vssConsistency?: 'application' | 'crash';
+  /**
+   * Local-only pre/post capture hooks for non-VSS-aware applications
+   * (docs/app-aware-backup.md Phase A). Requires both `pre` and `post`.
+   * Rejected by fleet policy validation; never supplied by the fleet server.
+   */
+  snapshotHooks?: SnapshotHooksSpec;
   /** Maximum size in bytes for each volume file (0 = no splitting).
    *  Auto-detected from the destination filesystem (FAT32 → 3.9 GB). */
   maxVolumeSize?: number;
@@ -154,6 +161,14 @@ export class ImagingEngine implements BackupCoordinator {
     // anything is enumerated or written.
     if (config.passphrase) {
       requireDecryptedSecret(config.passphrase, 'backup passphrase');
+    }
+    if (config.snapshotHooks !== undefined) {
+      // Fail before enumerating disks or opening any image: a malformed hook
+      // must never turn into a capture with the app only half-quiesced.
+      const hookValidation = validateSnapshotHooks(config.snapshotHooks);
+      if (!hookValidation.ok) {
+        throw new Error(`Invalid snapshotHooks: ${hookValidation.error}`);
+      }
     }
     const isLinux = this.platform === 'linux';
     if (isLinux && !config.allowInconsistentCapture && !config.readUnlockedVolumeNoVss) {
@@ -526,6 +541,7 @@ export class ImagingEngine implements BackupCoordinator {
       ...(config.allowInconsistentCapture ? { allowInconsistentCapture: true } : {}),
       ...(unlockedNoVss ? { readUnlockedVolumeNoVss: true } : {}),
       ...(config.vssConsistency === 'crash' ? { vssConsistency: 'crash' as const } : {}),
+      ...(config.snapshotHooks !== undefined ? { snapshotHooks: config.snapshotHooks } : {}),
       ...(useUsnJournal && perPartitionUsn
         ? {
             useUsnJournal: true,

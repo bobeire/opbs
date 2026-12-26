@@ -1,5 +1,6 @@
 import type { JobPriority } from '../utils/process-priority';
 import type { HardwareAdaptConfig, HardwareAdaptResult } from './hardware-adapt';
+import type { SnapshotHooksSpec } from './snapshot-hooks';
 
 export type ReadSource = 'volume' | 'physical';
 
@@ -199,6 +200,13 @@ export interface ImagingJob {
    */
   vssConsistency?: VssConsistency;
   /**
+   * Local application quiesce hooks (Phase A, docs/app-aware-backup.md):
+   * `pre` runs before the snapshot/live capture, `post` releases the app
+   * after the snapshot freezes (Windows) or after the live read completes.
+   * Local-only: fleet policy validation rejects configs containing this field.
+   */
+  snapshotHooks?: SnapshotHooksSpec;
+  /**
    * Recovery-media mode: read unlocked volume devices in their decrypted form
    * without VSS. Every volume-backed partition in the job is marked
    * `skipSnapshot`; no USN tracking is used, and the image is labelled as
@@ -353,6 +361,11 @@ export interface JobResult {
   resumed?: boolean;
   /** The helper already wrote the `.opar` parity sidecar during capture. */
   parityBuilt?: boolean;
+  /** Outcome of local `snapshotHooks` when configured for this backup. */
+  snapshotHooks?: {
+    pre: 'completed' | 'failed' | 'skipped';
+    post: 'completed' | 'failed' | 'skipped';
+  };
   warnings: string[];
   /** Set when the image was journaled into an immutable repository. */
   repoRecord?: { image: string; lockUntil: string };

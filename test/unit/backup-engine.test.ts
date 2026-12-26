@@ -175,6 +175,41 @@ describe('ImagingEngine', () => {
   });
 
   describe('buildJob', () => {
+    it('validates snapshotHooks early and carries them into the backup job', async () => {
+      const hooks = {
+        pre: { command: process.execPath, args: ['-e', '0'], timeoutSeconds: 10 },
+        post: { command: process.execPath, args: ['-e', '0'], timeoutSeconds: 10 },
+        onPostFailure: 'warn' as const
+      };
+      const enumerator = createFakeEnumerator();
+      const job = await new ImagingEngine(enumerator).buildJob({
+        sourceDiskIndex: 0,
+        sourcePartitions: [0, 2],
+        destinationPath: dir,
+        compressionLevel: 0,
+        verificationEnabled: false,
+        snapshotHooks: hooks
+      });
+      expect(job.snapshotHooks).toEqual(hooks);
+
+      const malformed = new ImagingEngine(enumerator);
+      await expect(
+        malformed.buildJob({
+          sourceDiskIndex: 0,
+          sourcePartitions: [0, 2],
+          destinationPath: dir,
+          compressionLevel: 0,
+          verificationEnabled: false,
+          snapshotHooks: {
+            pre: { command: 'relative-hook.exe' },
+            post: { command: process.execPath }
+          } as never
+        })
+      ).rejects.toThrow(/Invalid snapshotHooks/);
+      // Rejected before enumerating disks (still exactly one call from above).
+      expect(enumerator.getPartitions).toHaveBeenCalledTimes(1);
+    });
+
     it('refuses an undecryptable saved passphrase before touching anything', async () => {
       // A stored passphrase that could not be decrypted arrives as its enc:v1:
       // blob. Used as a passphrase it would encrypt the image with a key nobody
