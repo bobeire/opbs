@@ -67,6 +67,37 @@ describe('cached image file descriptors', () => {
     mrimgFormat.closeImageFds();
     expect(mrimgFormat.cachedImageFdPaths()).toEqual([]);
   });
+
+  it('bounds the descriptor cache and evicts the least recently used part', () => {
+    const cap = mrimgFormat.MAX_CACHED_IMAGE_FDS;
+    const partsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opbs-mrimg-parts-'));
+    try {
+      const parts: string[] = [];
+      for (let i = 0; i < cap + 2; i++) {
+        const part = path.join(partsDir, `backup-00-${String(i).padStart(2, '0')}.mrimg`);
+        fs.writeFileSync(part, Buffer.alloc(16, i & 0xff));
+        parts.push(part);
+      }
+      for (let i = 0; i < cap; i++) mrimgFormat.readImageFileRange(parts[i], 0, 4);
+      expect(mrimgFormat.cachedImageFdPaths()).toHaveLength(cap);
+
+      // Touching part 0 makes it the most recently used; adding part `cap`
+      // must evict part 1 (not part 0).
+      mrimgFormat.readImageFileRange(parts[0], 0, 4);
+      mrimgFormat.readImageFileRange(parts[cap], 0, 4);
+      expect(mrimgFormat.cachedImageFdPaths()).toHaveLength(cap);
+      expect(mrimgFormat.cachedImageFdPaths()).not.toContain(parts[1]);
+      expect(mrimgFormat.cachedImageFdPaths()).toContain(parts[0]);
+      expect(mrimgFormat.cachedImageFdPaths()).toContain(parts[cap]);
+
+      mrimgFormat.readImageFileRange(parts[cap + 1], 0, 4);
+      expect(mrimgFormat.cachedImageFdPaths()).toHaveLength(cap);
+      expect(mrimgFormat.cachedImageFdPaths()).not.toContain(parts[2]);
+    } finally {
+      mrimgFormat.closeImageFds();
+      fs.rmSync(partsDir, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('MacriumPartitionReader block cache', () => {

@@ -29,6 +29,8 @@ export {
   MR_V7_DELTA_FLAGS,
   closeImageFds,
   closeImageFdsExcept,
+  cachedImageFdPaths,
+  MAX_CACHED_IMAGE_FDS,
   clearMacriumInfoCache
 } from './mrimg-format';
 export {

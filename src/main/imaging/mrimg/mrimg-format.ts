@@ -29,22 +29,49 @@ import {
  * Cached read-only file descriptors for image files. Opening/closing the file
  * on every block read dominates browse latency for large images; keeping the
  * fd open makes repeated reads fast.
+ *
+ * The cache is bounded (least-recently-used entries are closed first): a
+ * Reflect 7/8 split set can have well over a hundred part files, and keeping
+ * one descriptor per part open on a USB drive held every part file open at
+ * once (issue #17). A small recency window keeps browsing fast without
+ * pinning the whole set open.
  */
 const fdCache = new Map<string, number>();
 
+/** Maximum number of image file descriptors kept open at once. */
+export const MAX_CACHED_IMAGE_FDS = 16;
+
+function closeFd(fd: number): void {
+  try {
+    fs.closeSync(fd);
+  } catch {
+    /* already closed */
+  }
+}
+
 function getCachedFd(imagePath: string): number {
   const existing = fdCache.get(imagePath);
-  if (existing !== undefined) return existing;
+  if (existing !== undefined) {
+    // Refresh recency: Map preserves insertion order, so re-insert at the end.
+    fdCache.delete(imagePath);
+    fdCache.set(imagePath, existing);
+    return existing;
+  }
   const fd = fs.openSync(imagePath, 'r');
   fdCache.set(imagePath, fd);
+  while (fdCache.size > MAX_CACHED_IMAGE_FDS) {
+    const oldest = fdCache.keys().next();
+    if (oldest.done) break;
+    const oldFd = fdCache.get(oldest.value);
+    fdCache.delete(oldest.value);
+    if (oldFd !== undefined) closeFd(oldFd);
+  }
   return fd;
 }
 
 /** Close all cached image file descriptors (call when browsing ends). */
 export function closeImageFds(): void {
-  for (const fd of fdCache.values()) {
-    try { fs.closeSync(fd); } catch { /* already closed */ }
-  }
+  for (const fd of fdCache.values()) closeFd(fd);
   fdCache.clear();
 }
 
@@ -57,7 +84,7 @@ export function closeImageFds(): void {
 export function closeImageFdsExcept(keepPath: string): void {
   for (const [imagePath, fd] of fdCache) {
     if (imagePath === keepPath) continue;
-    try { fs.closeSync(fd); } catch { /* already closed */ }
+    closeFd(fd);
     fdCache.delete(imagePath);
   }
 }
