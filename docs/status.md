@@ -8,9 +8,9 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: PR #21 (`feat(backup): add built-in PostgreSQL/MySQL/SQLite snapshot
-  adapters (Phase B)`) squash-merged on top of `61f18e3` (PR #20); tag
-  `v1.16.9` at `6784a43`
+- HEAD: PR #22 (`feat(backup): report backup consistency provenance (Phase
+  C1)`) squash-merged on top of `c70f264` (PR #21); tag `v1.16.9` at
+  `6784a43`
 - Version: `1.16.9` in `package.json`; released as `v1.16.9` (latest release
   `v1.16.9`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
@@ -403,7 +403,37 @@ the chat. Update it after each approved commit.
     modes roundtrip and `flush-read-lock` blocks another session's write until
     release. Full `CI` and `verify` green on PR #21.
   - Still pending: multi-volume DB restore/recovery drills, production/hardware
-    validation, Phase C detection/consistency reporting/restore runbooks.
+    validation, Phase C2/C3 detection and restore runbooks.
+- Application-aware backup Phase C1 consistency provenance, PR #22
+  (squash-merged on top of `c70f264`):
+  - New `src/main/backup/consistency.ts`: `BackupConsistency` (`mode`:
+    `vss-writers` | `vss-crash` | `local-hooks` | `snapshot-adapter` |
+    `mixed` | `live-crash`, optional `adapter` only for `snapshot-adapter`,
+    non-negative `snapshottedPartitions`/`livePartitions` counts), validation
+    and `formatBackupConsistency` (`snapshot-adapter:<type>`, `(N live)`).
+  - `job-runner.ts` derives `JobResult.consistency` after capture: guard
+    modes when hooks/adapters pre completed; VSS writer/crash when all
+    partitions frozen by VSS; `mixed` when some snapshotted + some live with
+    no guard; `live-crash` when none frozen. Hook/adapter pre/post outcomes
+    remain in `snapshotHooks`/`snapshotAdapter`. Reporting only - no status,
+    alert, warning, or policy changes.
+  - `backup-analytics.ts` persists optional `consistency` per entry
+    (`opbs-analytics.json`; old entries remain valid). `buildFleetReport`
+    copies the newest valid entry to optional `lastBackupConsistency` (legacy
+    or malformed -> null); `fleet/schema.ts` validates it when present (older
+    agents/check-ins without it accepted). Dashboard adds a **Consistency**
+    column (label + live count suffix + partition-count tooltip + good/sub/
+    warn colours); `fleet status` appends `, consistency <label>` when present.
+  - Tests: new `backup-consistency.test.ts` (9: validation, labels,
+    check-in valid/optional/null/invalid, analytics + fleet report mapping +
+    legacy null, dashboard markup, job-runner `vss-writers`, `vss-crash`,
+    `mixed`, `live-crash`) plus `local-hooks`/`snapshot-adapter` provenance
+    assertions with counts in hook/adapter tests. Local `npm run verify`
+    passes; 181 affected tests pass with 5 optional PG/MySQL tests skipped.
+    PR #22 `CI` and `verify` (including `app-adapters`) green.
+  - Still pending: C2 database footprint detection, C3 restore drills/
+    runbooks, manual dashboard/`fleet status` check with mixed legacy/new
+    agents.
 - ReDeploy-style hardware adaptation (plan in `docs/redeploy.md`),
   committed as `3afc683` (pushed to `main`): Phase 1 offline DISM driver
   injection into the
@@ -449,6 +479,13 @@ the chat. Update it after each approved commit.
   `fleet-schema`, `fleet-targeting`, `job-runner` = 205 passed / 6 skipped
   locally. `npm run verify` passes on PR #21; GitHub `verify` (including new
   `app-adapters`) and `CI` passed on PR #21.
+- Application-aware backup Phase C1 (PR #22): new `backup-consistency.test.ts`
+  (9 tests) + provenance assertions in hook/adapter tests; affected suites
+  `backup-consistency`, `snapshot-hooks`, `snapshot-adapters`, `fleet-report`,
+  `fleet-schema`, `fleet-targeting`, `fleet-server`, `backup-analytics`,
+  `backup-engine` = 181 passed / 5 skipped (optional PG/MySQL tests) locally.
+  `npm run verify` passes on PR #22; GitHub `verify` (incl. `app-adapters`)
+  and `CI` passed on PR #22.
 - Targeted Macrium tests pass: `mrimg-format`, `mrimg-v7-sections`,
   `mrimg-v7-split`, `mrimg-browse`, `mrimg-v7-encrypted`, `quicklz`
   (v7 chain suite skipped without local real samples).
@@ -476,11 +513,13 @@ the chat. Update it after each approved commit.
 - Application-aware backups (`docs/app-aware-backup.md`): Phase A local
   `snapshotHooks` landed via PR #20; Phase B built-in
   PostgreSQL/MySQL/MariaDB/SQLite `snapshotAdapter` adapters landed via PR #21
-  (real PG16/MySQL8/SQLite integration in CI). Next is Phase C: detect known
-  database files captured without hooks/adapter, record consistency
-  provenance in analytics/check-in, multi-volume DB restore/recovery drills
-  and runbooks; plus production/hardware validation. A live-VM check of hooks
-  around an actual VSS snapshot is still pending.
+  (real PG16/MySQL8/SQLite integration in CI); Phase C1 consistency provenance
+  (`JobResult.consistency`, analytics, fleet check-in `lastBackupConsistency`,
+  dashboard column, `fleet status` suffix) landed via PR #22. Next is Phase
+  C2 (detect known database files captured without hooks/adapter), then C3
+  multi-volume DB restore/recovery drills and runbooks; plus production/
+  hardware validation. A live-VM check of hooks around an actual VSS snapshot
+  is still pending.
 - One-click VM disk conversion is landed on `main` (`0402be4`); next
   boot-test a converted image in Hyper-V/VirtualBox (UEFI and BIOS) and on
   real hardware.
