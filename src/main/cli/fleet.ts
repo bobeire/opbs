@@ -5,6 +5,7 @@ import { flagValue, flagValues } from './flags';
 import type { CommandContext } from './index';
 import { buildFleetReport } from '../fleet/report';
 import { deriveMachineStatus, FleetCheckin, lastBackupAt, FLEET_ACTION_NAMES, validateActionRequest, fleetMachineId } from '../fleet/schema';
+import { formatBackupConsistency } from '../backup/consistency';
 import {
   sendCheckin,
   fetchFleet,
@@ -270,9 +271,12 @@ function printReportSummary(checkin: FleetCheckin): void {
       dest.drillTotal > 0
         ? `drills ${dest.drillTotal - dest.drillFailed}/${dest.drillTotal} passed (last ${fmtAge(dest.drillLastAt)}${dest.drillLastOk === false ? ', FAILED' : ''})`
         : 'never drilled';
+    const consistency = dest.lastBackupConsistency
+      ? `, consistency ${formatBackupConsistency(dest.lastBackupConsistency)}`
+      : '';
     console.log(
       `  ${dest.directory}: ${dest.imageCount} image(s), ${chains}, last backup ${fmtAge(dest.lastBackupAt)}` +
-        `${dest.lastBackupBytes != null ? ` (${fmtBytes(dest.lastBackupBytes)} written)` : ''}, ${anomalies}, ${drills}`
+        `${dest.lastBackupBytes != null ? ` (${fmtBytes(dest.lastBackupBytes)} written)` : ''}, ${anomalies}, ${drills}${consistency}`
     );
   }
   if (checkin.media.length > 0) {

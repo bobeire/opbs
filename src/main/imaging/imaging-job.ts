@@ -2,6 +2,7 @@ import type { JobPriority } from '../utils/process-priority';
 import type { HardwareAdaptConfig, HardwareAdaptResult } from './hardware-adapt';
 import type { SnapshotHooksSpec } from './snapshot-hooks';
 import type { SnapshotAdapterSpec, SnapshotAdapterType } from './snapshot-adapters';
+import type { BackupConsistency } from '../backup/consistency';
 
 export type ReadSource = 'volume' | 'physical';
 
@@ -379,6 +380,8 @@ export interface JobResult {
     pre: 'completed' | 'failed' | 'skipped';
     post: 'completed' | 'failed' | 'skipped';
   };
+  /** How this backup's source capture was coordinated (Phase C1 provenance). */
+  consistency?: BackupConsistency;
   warnings: string[];
   /** Set when the image was journaled into an immutable repository. */
   repoRecord?: { image: string; lockUntil: string };

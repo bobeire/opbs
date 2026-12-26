@@ -1,8 +1,9 @@
 # Application-aware snapshots for non-VSS-aware apps
 
-Status: **Phase A (local pre/post snapshot hooks) and Phase B (built-in
-PostgreSQL / MySQL-MariaDB / SQLite adapters) implemented.** Phase C
-(detection, consistency reporting, restore runbooks) is planned.
+Status: **Phase A (local pre/post snapshot hooks), Phase B (built-in
+PostgreSQL / MySQL-MariaDB / SQLite adapters) and Phase C1 (consistency
+provenance reporting) implemented.** Phase C2 (database footprint detection)
+and C3 (restore runbooks/drills) are planned.
 
 This document covers application-consistent capture for applications that do
 not register a Windows VSS writer: PostgreSQL, MySQL/MariaDB, SQLite, MongoDB,
@@ -410,20 +411,85 @@ Open design questions for later:
 - How to surface adapter/protocol status in check-ins and the dashboard
   (Phase C).
 
-## Phase C - reporting, detection and recovery (planned)
+## Phase C - reporting, detection and recovery
 
-- Warn when a crash-consistent capture appears to contain known database
-  files (for example `PG_VERSION`/`pg_wal`, `ib_logfile*`/`ibdata*`,
-  `*.sqlite`/`*.sqlite-wal`) and no hooks/adapter ran.
-- Persist the consistency claim (`vss-writer`, `local-hooks`, `crash-only`)
-  in analytics/check-in data so the dashboard can distinguish
-  application-quiesced images from crash-consistent ones without pretending
-  a generic hook guarantees database correctness.
-- Add restore drills/runbooks for database images (verify, start, run engine
-  consistency checks where available) and document vendor-native backup
-  alternatives.
-- No fleet distribution of hooks; check-ins report hook outcomes/consistency
-  only.
+### C1 - consistency provenance (implemented)
+
+Every backup result now records how its source capture was coordinated:
+
+```json
+"consistency": {
+  "mode": "snapshot-adapter",
+  "adapter": "postgresql",
+  "snapshottedPartitions": 2,
+  "livePartitions": 0
+}
+```
+
+`mode` is one of:
+
+| Mode | Meaning |
+| --- | --- |
+| `vss-writers` | Windows VSS application-consistent snapshot set (writers engaged), no local hook/adapter. |
+| `vss-crash` | Windows VSS crash-consistent snapshot (`vssConsistency: "crash"`), no local hook/adapter. |
+| `local-hooks` | Phase A `snapshotHooks` pre hook completed; post outcome remains in `JobResult.snapshotHooks`. |
+| `snapshot-adapter` | Phase B `snapshotAdapter` started (with `adapter`: `postgresql` / `mysql` / `sqlite`); release outcome remains in `JobResult.snapshotAdapter`. |
+| `mixed` | No hook/adapter guard; some partitions captured from VSS snapshots and others read live. |
+| `live-crash` | No snapshot and no guard (Linux live capture, skip-snapshot volumes, or full live fallback). |
+
+`snapshottedPartitions`/`livePartitions` count the selected partitions read
+from a frozen shadow copy versus read live. A guard mode with
+`livePartitions > 0` (for example hooks/adapters on a Linux live capture, or a
+partial VSS fallback) stays visibly flagged. `adapter` is present only for
+`snapshot-adapter`. The field is reporting only: it does not alter backup
+status, alerts, warnings, or fleet policy enforcement (hooks/adapters remain
+local-only and rejected in policies).
+
+Where it is surfaced:
+
+- **`JobResult.consistency`** (helper result / CLI `--json`).
+- **`opbs-analytics.json`**: each analytics entry carries the optional
+  `consistency` object; older entries without it remain valid.
+- **Fleet check-in**: `destinations[].lastBackupConsistency` is the newest
+  analytics entry's provenance, or `null` when the entry predates C1 or is
+  malformed. The field is optional in the check-in schema (older agents and
+  stored check-ins keep working).
+- **Dashboard**: a **Consistency** column shows the newest backup's label
+  (`snapshot-adapter:postgresql`, `local-hooks`, `vss-writers`, `vss-crash`,
+  `mixed (N live)`, `live-crash (N live)`), coloured good for hook/adapter,
+  muted for `vss-writers`, warning for crash/mixed modes, with a tooltip
+  showing partition counts.
+- **CLI `fleet status`**: appends `, consistency <label>` to each destination
+  line when present.
+
+Tests: `test/unit/backup-consistency.test.ts` covers validation, labels,
+check-in validation (valid/optional/invalid), analytics + fleet report
+mapping (including legacy entries -> `null`), dashboard markup, and job-runner
+provenance for `vss-writers`, `vss-crash`, `mixed` and `live-crash`;
+`snapshot-hooks.test.ts` and `snapshot-adapters.test.ts` assert
+`local-hooks` and `snapshot-adapter` provenance with live/snapshot counts.
+
+### C2 - database footprint detection (planned)
+
+- Warn when a capture with no hook/adapter (or a crash-only provenance)
+  appears to contain known database files (`PG_VERSION`/`pg_wal`,
+  `ibdata*`/`ib_logfile*`, `*.sqlite`/`-wal`).
+- Cheap bounded checks (common service/data paths) are preferred over a full
+  MFT scan per backup; an opt-in deeper image scan can cover custom locations.
+- Detection warnings must not claim the backup is unusable; they point to
+  `snapshotHooks`/`snapshotAdapter`.
+
+### C3 - restore drills and runbooks (planned)
+
+- Multi-volume database restore/recovery tests (data + WAL/redo/log volumes
+  captured in one snapshot set; PostgreSQL WAL replay, MySQL/InnoDB recovery,
+  SQLite WAL recovery).
+- Persist consistency provenance through restore/drill reporting where useful.
+- Restore-runbook docs and operator guidance per adapter; native database
+  backups remain the recommended primary backup where the vendor requires
+  point-in-time recovery.
+- No fleet distribution of hooks/adapters; check-ins report provenance and
+  outcomes only.
 
 ## Validation checklist
 
@@ -457,3 +523,14 @@ Phase B:
    recovery drills with real data directories/WAL volumes; multi-volume
    snapshot sets spanning data + WAL; long-running write blocking under
    `flush-read-lock`/SQLite on Linux live capture.
+
+Phase C1:
+
+10. `test/unit/backup-consistency.test.ts` passes: provenance validation,
+    labels, check-in validation, analytics/fleet-report mapping (legacy ->
+    `null`), dashboard column, and job-runner modes `vss-writers`,
+    `vss-crash`, `mixed`, `live-crash`.
+11. Hook/adapter tests assert `local-hooks` / `snapshot-adapter` provenance
+    with the right snapshot/live partition counts.
+12. Still to validate manually: dashboard rendering with a real 500-machine
+    fleet including mixed legacy/new agents, and CLI `fleet status` output.

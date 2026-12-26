@@ -1113,10 +1113,29 @@ to date has shipped; **Investigate** items need spike work first.
   tests in the `verify.yml` `app-adapters` CI job (`postgres:16`, `mysql:8.0`
   services; skipped locally when `OPBS_TEST_PG_URL` / `OPBS_TEST_MYSQL_URL`
   are unset). Multi-volume DB restore/recovery drills remain for Phase C.
-- [ ] **Phase C - reporting, detection and recovery**: warn on known DB files
-  captured without hooks, record consistency provenance
-  (`vss-writer`/`local-hooks`/`crash-only`) in analytics/check-in, restore
-  drills/runbooks; never distribute hooks via fleet.
+- [ ] **Phase C - reporting, detection and recovery** (C1 done; C2/C3 open):
+  - [x] **C1 consistency provenance**: new `src/main/backup/consistency.ts`
+    (`BackupConsistency`: mode `vss-writers|vss-crash|local-hooks|
+    snapshot-adapter|mixed|live-crash`, adapter for snapshot-adapter,
+    snapshotted/live partition counts; validation + `formatBackupConsistency`).
+    `JobResult.consistency` is derived in `job-runner.ts` after capture;
+    `opbs-analytics.json` entries persist optional `consistency`; fleet
+    check-in destinations expose optional `lastBackupConsistency` (newest
+    valid analytics entry, else null; schema-validated); dashboard gains a
+    Consistency column (labels, live suffix, tooltip counts, colours) and
+    `fleet status` appends `consistency <label>`. Reporting only: no status,
+    alert, or policy changes (hooks/adapters still local-only). Tests:
+    `backup-consistency.test.ts` (validation/labels/check-in/analytics+fleet
+    report/legacy->null/dashboard; job-runner modes vss-writers, vss-crash,
+    mixed, live-crash) plus `local-hooks` and `snapshot-adapter` provenance
+    assertions in hook/adapter tests.
+  - [ ] **C2 footprint detection**: warn on known DB files
+    (`PG_VERSION`/`pg_wal`, `ibdata*`/`ib_logfile*`, `*.sqlite`/`-wal`)
+    captured without hooks/adapter or with crash-only provenance; bounded
+    probes, opt-in deeper scan.
+  - [ ] **C3 restore drills/runbooks**: multi-volume data+WAL/redo recovery
+    tests (PostgreSQL replay, InnoDB, SQLite WAL), restore runbooks; never
+    distribute hooks/adapters via fleet.
 
 ### Disk-to-disk clone (selected partitions → another disk)
 - ✅ `CloneEngine` (`imaging/clone-engine.ts`): builds clone jobs exactly like

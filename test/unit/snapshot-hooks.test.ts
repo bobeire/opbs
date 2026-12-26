@@ -292,6 +292,11 @@ describe('snapshot hooks in backup jobs', () => {
     const result = readResult();
     expect(result.ok).toBe(true);
     expect(result.snapshotHooks).toEqual({ pre: 'completed', post: 'completed' });
+    expect(result.consistency).toEqual({
+      mode: 'local-hooks',
+      snapshottedPartitions: 1,
+      livePartitions: 0
+    });
     const seen = events();
     expect(seen.slice(0, 3)).toEqual(['pre', 'snapshot', 'post']);
     expect(seen).toContain('read');
@@ -308,6 +313,11 @@ describe('snapshot hooks in backup jobs', () => {
     expect(result.ok).toBe(true);
     expect(result.snapshotsCreated).toBe(0);
     expect(result.snapshotHooks).toEqual({ pre: 'completed', post: 'completed' });
+    expect(result.consistency).toEqual({
+      mode: 'local-hooks',
+      snapshottedPartitions: 0,
+      livePartitions: 1
+    });
     const seen = events();
     expect(seen[0]).toBe('pre');
     expect(seen[seen.length - 1]).toBe('post');

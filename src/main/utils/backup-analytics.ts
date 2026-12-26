@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { scanBackupDirectory, groupIntoChains } from '../backup/retention';
 import { readImageInfo, FLAG_INCREMENTAL } from '../imaging/image-format';
+import type { BackupConsistency } from '../backup/consistency';
 
 export interface BackupAnalyticsEntry {
   imagePath: string;
@@ -16,6 +17,8 @@ export interface BackupAnalyticsEntry {
   compressionRatio: number;
   durationMs: number;
   speedMBs: number;
+  /** Phase C1 provenance for this capture (absent in older analytics files). */
+  consistency?: BackupConsistency;
 }
 
 export interface ChainInsight {
@@ -199,6 +202,7 @@ export function recordBackupAnalytics(
     skippedBlocks?: number;
     incremental?: boolean;
     durationMs: number;
+    consistency?: BackupConsistency;
   }
 ): void {
   const totalBlocks = (() => {
@@ -223,6 +227,7 @@ export function recordBackupAnalytics(
     incremental: result.incremental ?? false,
     compressionRatio,
     durationMs: result.durationMs,
-    speedMBs
+    speedMBs,
+    ...(result.consistency ? { consistency: result.consistency } : {})
   });
 }

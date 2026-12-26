@@ -119,6 +119,26 @@ export const FLEET_DASHBOARD_HTML = `<!DOCTYPE html>
     });
     return age(newest);
   }
+  function consistency(checkin) {
+    var newestAt = null, newest = null;
+    checkin.destinations.forEach(function (d) {
+      if (d.lastBackupAt != null && (newestAt === null || d.lastBackupAt > newestAt)) {
+        newestAt = d.lastBackupAt;
+        newest = d.lastBackupConsistency || null;
+      }
+    });
+    if (!newest || !newest.mode) return '<span class="sub">unknown</span>';
+    var label = newest.mode === 'snapshot-adapter'
+      ? 'snapshot-adapter:' + (newest.adapter || 'unknown')
+      : newest.mode;
+    if (newest.livePartitions > 0) label += ' (' + newest.livePartitions + ' live)';
+    var title = newest.snapshottedPartitions + ' snapshot partition(s), ' +
+      newest.livePartitions + ' live partition(s)';
+    var cls = 'warn';
+    if (newest.mode === 'local-hooks' || newest.mode === 'snapshot-adapter') cls = 'good';
+    else if (newest.mode === 'vss-writers') cls = 'sub';
+    return '<span class="' + cls + '" title="' + esc(title) + '">' + esc(label) + '</span>';
+  }
   function chains(checkin) {
     var total = 0, broken = 0;
     checkin.destinations.forEach(function (d) { total += d.chainCount; broken += d.brokenChains; });
@@ -256,6 +276,7 @@ export const FLEET_DASHBOARD_HTML = `<!DOCTYPE html>
           '<td>' + (machineGroups.length ? machineGroups.map(esc).join(', ') : '<span class="sub">&mdash;</span>') + '</td>' +
           '<td>' + age(m.receivedAt) + '</td>' +
           '<td>' + backupAge(c) + '</td>' +
+          '<td>' + consistency(c) + '</td>' +
           '<td>' + chains(c) + '</td>' +
           '<td>' + anomalies(c) + '</td>' +
           '<td>' + drills(c) + '</td>' +
@@ -265,7 +286,7 @@ export const FLEET_DASHBOARD_HTML = `<!DOCTYPE html>
       }).join('');
       main.innerHTML = '<table><thead><tr>' +
         '<th>Status</th><th>Machine</th><th>Groups</th><th>Last check-in</th><th>Last backup</th>' +
-        '<th>Chains</th><th>Anomalies</th><th>Drills</th><th>Media</th><th>Policies</th>' +
+        '<th>Consistency</th><th>Chains</th><th>Anomalies</th><th>Drills</th><th>Media</th><th>Policies</th>' +
         '</tr></thead><tbody>' + rows + '</tbody></table>';
     }
     document.getElementById('foot').textContent =

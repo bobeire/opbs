@@ -64,6 +64,7 @@ import {
   type SnapshotAdapterSession,
   type SnapshotAdapterSessionFactory
 } from '../imaging/snapshot-adapters';
+import type { BackupConsistency } from '../backup/consistency';
 import {
   readAllocationMap,
   allocationChanged,
@@ -527,6 +528,40 @@ export async function runBackupJob(
   };
 
   const snapshotCache = new Map<string, SnapshotHandle>();
+
+  // Phase C1 provenance: classify how this capture was coordinated. Reporting
+  // only - it does not affect status, warnings, or policy enforcement.
+  const computeBackupConsistency = (): BackupConsistency => {
+    let snapshottedPartitions = 0;
+    for (const p of job.partitions) {
+      if (p.readSource === 'volume' && p.volumeDevicePath && snapshotCache.has(p.volumeDevicePath)) {
+        snapshottedPartitions++;
+      }
+    }
+    const livePartitions = job.partitions.length - snapshottedPartitions;
+    if (guardKind === 'adapter' && adapterConfig && guardPreOutcome === 'completed') {
+      return {
+        mode: 'snapshot-adapter',
+        adapter: adapterConfig.type,
+        snapshottedPartitions,
+        livePartitions
+      };
+    }
+    if (guardKind === 'hooks' && guardPreOutcome === 'completed') {
+      return { mode: 'local-hooks', snapshottedPartitions, livePartitions };
+    }
+    if (snapshottedPartitions > 0 && livePartitions === 0) {
+      return {
+        mode: job.vssConsistency === 'crash' ? 'vss-crash' : 'vss-writers',
+        snapshottedPartitions,
+        livePartitions
+      };
+    }
+    if (snapshottedPartitions > 0 && livePartitions > 0) {
+      return { mode: 'mixed', snapshottedPartitions, livePartitions };
+    }
+    return { mode: 'live-crash', snapshottedPartitions: 0, livePartitions };
+  };
 
   const createSnapshots = async (job2: ImagingJob): Promise<void> => {
     // Collect the volumes first, then snapshot them as ONE set. Per-volume
@@ -2027,6 +2062,7 @@ export async function runBackupJob(
       resumed: isResume,
       parityBuilt: parityWriter !== null,
       ...guardOutcomes(),
+      consistency: computeBackupConsistency(),
       warnings
     };
     emitResult(resultPath, result, pipeClient);
@@ -2064,6 +2100,7 @@ export async function runBackupJob(
       incremental: !!job.baseImagePath,
       resumed: isResume,
       ...guardOutcomes(),
+      consistency: computeBackupConsistency(),
       warnings
     };
     // Keep the partial image when resume is enabled so a later run can continue

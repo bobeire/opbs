@@ -9,6 +9,7 @@
  * breaking change signal.
  */
 import { createHash } from 'crypto';
+import { backupConsistencyError, type BackupConsistency } from '../backup/consistency';
 
 export const FLEET_SCHEMA_VERSION = 1;
 
@@ -25,6 +26,8 @@ export interface FleetDestinationReport {
   lastBackupImage: string | null;
   lastBackupBytes: number | null;
   lastBackupIncremental: boolean | null;
+  /** Phase C1 capture provenance of the newest backup (null when unknown/old agent). */
+  lastBackupConsistency?: BackupConsistency | null;
   anomalyOk: boolean;
   criticalAnomalies: number;
   warningAnomalies: number;
@@ -168,6 +171,13 @@ function validateDestination(value: unknown, index: number): string | null {
   }
   if (value.lastBackupIncremental !== null && typeof value.lastBackupIncremental !== 'boolean') {
     return `destinations[${index}].lastBackupIncremental is not a boolean or null`;
+  }
+  if (value.lastBackupConsistency !== undefined && value.lastBackupConsistency !== null) {
+    const consistencyError = backupConsistencyError(
+      value.lastBackupConsistency,
+      `destinations[${index}].lastBackupConsistency`
+    );
+    if (consistencyError) return consistencyError;
   }
   if (typeof value.anomalyOk !== 'boolean') return `destinations[${index}].anomalyOk is not a boolean`;
   if (value.drillLastAt !== null && !isNumber(value.drillLastAt)) {
