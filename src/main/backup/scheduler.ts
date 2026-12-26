@@ -19,6 +19,7 @@ import { cloudStoreFromLocation } from '../utils/cloud-store';
 import { cloudStoreOptionsFrom } from '../utils/cloud-profiles';
 import { summarizeImage } from '../imaging/restore-engine';
 import { recordDrillResult } from '../utils/drill-history';
+import { backupConsistencyError, type BackupConsistency } from '../backup/consistency';
 import { recordMigrateDrillResult } from '../utils/migrate-drill-history';
 import { buildMigrateArgs } from '../imaging/migrate/cli-runner';
 import { tryNotify } from '../utils/notify';
@@ -627,10 +628,16 @@ export class BackupScheduler {
               note?: string;
             }>;
             durationMs: number;
+            sourceConsistency?: BackupConsistency;
           };
+          const sourceConsistency =
+            result.sourceConsistency !== undefined &&
+            backupConsistencyError(result.sourceConsistency) === null
+              ? result.sourceConsistency
+              : undefined;
 
           // Report against the ORIGINAL image (path or cloud URI), never the
-          // staged temp path — the temp dir is removed just below.
+          // staged temp path - the temp dir is removed just below.
           if (!result.ok || !result.validated) {
             // Log the raw failure text (logs stay English) but translate the
             // generic fallbacks that reach the notification body.
@@ -643,7 +650,13 @@ export class BackupScheduler {
             logger.warn(
               `Restore drill FAILED for ${drillSource}: ${rawReasons || (result.ok ? 'filesystem validation failed' : 'restore failed')}`
             );
-            recordDrillResult(drillSource, { ok: false, failures: result.failures ?? [], targetDiskIndex: config.targetDiskIndex, durationMs: result.durationMs });
+            recordDrillResult(drillSource, {
+              ok: false,
+              failures: result.failures ?? [],
+              targetDiskIndex: config.targetDiskIndex,
+              durationMs: result.durationMs,
+              ...(sourceConsistency ? { sourceConsistency } : {})
+            });
 
             this.drillFailures.record(false);
             if (config.notifyOnFailure && this.drillFailures.shouldAlert(config.alertAfter ?? 2)) {
@@ -661,7 +674,8 @@ export class BackupScheduler {
               ok: true,
               targetDiskIndex: config.targetDiskIndex,
               partitionsValidated: validatedCount,
-              durationMs: result.durationMs
+              durationMs: result.durationMs,
+              ...(sourceConsistency ? { sourceConsistency } : {})
             });
             this.drillFailures.record(true);
             await this.notify('success', path.basename(drillSource), dir, 0);

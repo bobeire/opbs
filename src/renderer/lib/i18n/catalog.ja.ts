@@ -1026,6 +1026,8 @@ export const ja: PartialMessageCatalog = {
   'dashboard.message.copied': '{count} 件のイメージ ファイルを {dir} へコピーしました',
   'dashboard.error.unknown': '不明なエラー',
 
+  'restore.complete.sourceConsistency': '取得元: {consistency}',
+
   // Config Builder
   'config.title': '構成ビルダー',
   'config.intro.before': 'ヘッドレス CLI（',

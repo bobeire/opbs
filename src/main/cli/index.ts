@@ -5,7 +5,7 @@ import { execFileSync } from 'child_process';
 import { DiskEnumerator } from '../utils/disk-enumerator';
 import { ImagingEngine } from '../imaging/backup-engine';
 import type { BackupJobConfig } from '../imaging/backup-engine';
-import { RestoreEngine } from '../imaging/restore-engine';
+import { RestoreEngine, resolveRestoreSourceConsistency } from '../imaging/restore-engine';
 import { defaultVmDiskOutputPath, planVmDiskConversion } from '../imaging/vm-disk';
 import { CloneEngine } from '../imaging/clone-engine';
 import { summarizeImage } from '../imaging/restore-engine';
@@ -16,6 +16,11 @@ import { checkDiskHealth } from '../utils/disk-health';
 import { registerScheduledTask, removeScheduledTask, listScheduledTasks } from '../utils/task-scheduler';
 import { decryptSecret, isSecretEncrypted } from '../utils/secret-store';
 import { isJobPriority, type JobPriority } from '../utils/process-priority';
+import {
+  backupConsistencyError,
+  formatBackupConsistency,
+  type BackupConsistency
+} from '../backup/consistency';
 import { dispatchHelperJob } from '../helper/job-runner';
 import { createStyle } from './console-style';
 import type { BackupWizardDeps, RecoveryMenuDeps, WizardDeps } from './restore-wizard';
@@ -1224,7 +1229,14 @@ async function cmdRestore(ctx: CommandContext): Promise<number> {
     });
     if (!ctx.opts.json) {
       process.stdout.write('\n');
-      console.log(result.ok ? `Restore OK (${formatBytes(result.bytesWritten)})` : `Restore FAILED: ${result.error}`);
+      console.log(
+        result.ok
+          ? `Restore OK (${formatBytes(result.bytesWritten)})` +
+              (result.sourceConsistency
+                ? `; source backup consistency: ${formatBackupConsistency(result.sourceConsistency)}`
+                : '')
+          : `Restore FAILED: ${result.error}`
+      );
       if (result.hardwareAdapt) {
         if (result.hardwareAdapt.ok) {
           console.log(
@@ -1788,6 +1800,8 @@ interface DrillOutput {
   }>;
   /** Partitions with no filesystem to check (MSR, vendor reserved, non-Windows). */
   skipped?: number;
+  /** Phase C3: capture provenance of the drilled source image (when known). */
+  sourceConsistency?: BackupConsistency;
   durationMs: number;
 }
 
@@ -1867,6 +1881,12 @@ async function cmdDrill(ctx: CommandContext): Promise<number> {
   // Cloud drill configs stage the chain to a temp dir (like cmdRestore); the
   // ORIGINAL URI is what gets reported so drill history keeps a durable label.
   const reportedImagePath = String(config.imagePath);
+  const knownSourceConsistency = isCloudImageLocation(reportedImagePath)
+    ? undefined
+    : resolveRestoreSourceConsistency({
+        imagePath: reportedImagePath,
+        applyDeltas: config.applyDeltas
+      });
   let staged: StagedCloudImage | undefined;
   if (isCloudImageLocation(reportedImagePath)) {
     if (!ctx.opts.json) console.error(`Staging cloud image ${reportedImagePath}…`);
@@ -1886,12 +1906,18 @@ async function cmdDrill(ctx: CommandContext): Promise<number> {
       note?: string;
     }>;
     drill?: { ok: boolean; failures?: string[] };
+    sourceConsistency?: BackupConsistency;
   }): number => {
     const restored = result.ok;
     const validated = restored && result.drill?.ok === true;
     const failures = result.drill?.failures ?? (result.ok ? [] : [result.error ?? 'restore failed']);
     const validatedCount = (result.fsValidation ?? []).filter((p) => p.ok && !p.skipped).length;
     const skippedCount = (result.fsValidation ?? []).filter((p) => p.skipped).length;
+    const sourceConsistency =
+      result.sourceConsistency !== undefined &&
+      backupConsistencyError(result.sourceConsistency) === null
+        ? result.sourceConsistency
+        : knownSourceConsistency;
     const output: DrillOutput = {
       ok: restored && validated,
       restored,
@@ -1900,8 +1926,12 @@ async function cmdDrill(ctx: CommandContext): Promise<number> {
       imagePath: reportedImagePath,
       fsValidation: result.fsValidation,
       skipped: skippedCount > 0 ? skippedCount : undefined,
+      ...(sourceConsistency ? { sourceConsistency } : {}),
       durationMs: Date.now() - started
     };
+    const consistencyNote = sourceConsistency
+      ? `; source backup consistency: ${formatBackupConsistency(sourceConsistency)}`
+      : '';
     if (jsonOutPath) {
       fs.writeFileSync(jsonOutPath, JSON.stringify(output, null, 2));
     }
@@ -1910,12 +1940,12 @@ async function cmdDrill(ctx: CommandContext): Promise<number> {
     } else if (restored && validated) {
       const skippedNote = skippedCount > 0 ? `, skipped ${skippedCount} with no filesystem` : '';
       console.log(
-        `Drill PASSED: ${path.basename(reportedImagePath)} restored to disk ${config.targetDiskIndex} and validated ${validatedCount} partition(s)${skippedNote}`
+        `Drill PASSED: ${path.basename(reportedImagePath)} restored to disk ${config.targetDiskIndex} and validated ${validatedCount} partition(s)${skippedNote}${consistencyNote}`
       );
     } else if (restored) {
-      console.error(`Drill FAILED: filesystem validation error(s): ${failures.join('; ')}`);
+      console.error(`Drill FAILED: filesystem validation error(s): ${failures.join('; ')}${consistencyNote}`);
     } else {
-      console.error(`Drill FAILED: restore error: ${result.error}`);
+      console.error(`Drill FAILED: restore error: ${result.error}${consistencyNote}`);
     }
     return restored && validated ? 0 : 1;
   };

@@ -1030,6 +1030,8 @@ export const ga: PartialMessageCatalog = {
   'dashboard.message.copied': 'Cóipeáladh {count} comhad íomhá chuig {dir}',
   'dashboard.error.unknown': 'earráid anaithnid',
 
+  'restore.complete.sourceConsistency': 'Gabháil foinse: {consistency}',
+
   // Config Builder
   'config.title': 'Tógálaí cumraíochta',
   'config.intro.before': 'Cruthaigh comhaid chumraíochta tasc don CLI gan chomhéadan (',

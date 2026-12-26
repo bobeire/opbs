@@ -3319,6 +3319,7 @@ export async function runRestoreJob(
               failures: fsValidation.filter((c) => !c.ok).map((c) => `${c.label}: ${c.error ?? 'validation failed'}`)
             }
           : undefined,
+      ...(job.sourceConsistency ? { sourceConsistency: job.sourceConsistency } : {}),
       ...(hardwareAdapt ? { hardwareAdapt } : {})
     };
     fs.writeFileSync(resultPath, JSON.stringify(result));
@@ -3337,7 +3338,8 @@ export async function runRestoreJob(
       verifiedBeforeWrite,
       warnings,
       freeBlocksCleared: freeBlocksCleared > 0 ? freeBlocksCleared : undefined,
-      fsValidation: fsValidation.length > 0 ? fsValidation : undefined
+      fsValidation: fsValidation.length > 0 ? fsValidation : undefined,
+      ...(job.sourceConsistency ? { sourceConsistency: job.sourceConsistency } : {})
     };
     fs.writeFileSync(resultPath, JSON.stringify(result));
   } finally {
@@ -3821,6 +3823,7 @@ async function runMacriumRestoreJob(
               failures: fsValidation.filter((c) => !c.ok).map((c) => `${c.label}: ${c.error ?? 'validation failed'}`)
             }
           : undefined,
+      ...(job.sourceConsistency ? { sourceConsistency: job.sourceConsistency } : {}),
       ...(hardwareAdapt ? { hardwareAdapt } : {})
     });
   } catch (error) {
@@ -3837,7 +3840,8 @@ async function runMacriumRestoreJob(
       targetsRestored,
       verifiedBeforeWrite: false,
       warnings,
-      fsValidation: fsValidation.length > 0 ? fsValidation : undefined
+      fsValidation: fsValidation.length > 0 ? fsValidation : undefined,
+      ...(job.sourceConsistency ? { sourceConsistency: job.sourceConsistency } : {})
     });
   } finally {
     try {

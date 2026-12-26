@@ -2,8 +2,10 @@
 
 Status: **Phase A (local pre/post snapshot hooks), Phase B (built-in
 PostgreSQL / MySQL-MariaDB / SQLite adapters), Phase C1 (consistency
-provenance reporting) and Phase C2 (database footprint detection)
-implemented.** Phase C3 (restore runbooks/drills) is planned.
+provenance reporting), Phase C2 (database footprint detection) and Phase C3
+(multi-volume recovery drills, restore provenance and runbooks)
+implemented.** See `docs/app-aware-restore-runbooks.md` for operator
+runbooks.
 
 This document covers application-consistent capture for applications that do
 not register a Windows VSS writer: PostgreSQL, MySQL/MariaDB, SQLite, MongoDB,
@@ -560,17 +562,45 @@ check-ins, policy `databaseScan`), synthetic NTFS volumes and `.opbs` images
 custom-location image scan, invalid config rejection, and
 analytics/fleet/dashboard surfacing.
 
-### C3 - restore drills and runbooks (planned)
+### C3 - restore drills and runbooks (implemented)
 
-- Multi-volume database restore/recovery tests (data + WAL/redo/log volumes
-  captured in one snapshot set; PostgreSQL WAL replay, MySQL/InnoDB recovery,
-  SQLite WAL recovery).
-- Persist consistency provenance through restore/drill reporting where useful.
-- Restore-runbook docs and operator guidance per adapter; native database
-  backups remain the recommended primary backup where the vendor requires
-  point-in-time recovery.
-- No fleet distribution of hooks/adapters; check-ins report provenance and
-  outcomes only.
+Operator runbooks: **`docs/app-aware-restore-runbooks.md`** (general
+pre-restore checklist plus per-adapter PostgreSQL WAL replay, MySQL/MariaDB
+InnoDB recovery and SQLite WAL recovery procedures; native database backups
+remain the recommended primary backup for point-in-time recovery).
+
+- **Restore/drill provenance**: `resolveRestoreSourceConsistency` /
+  `readImageConsistency` resolve the newest applied source image's Phase C1
+  provenance from `opbs-analytics.json`. `RestoreJob.sourceConsistency` is set
+  by `RestoreEngine.buildJob` and copied into `RestoreJobResult` by the helper
+  (success and failure). `DrillOutput` (`drill --json` / `--json-out`),
+  `opbs-drill-history.json` (`DrillRecord.sourceConsistency`) and scheduled
+  drill records persist it; CLI human output appends the source backup
+  consistency, and the restore wizard completion summary shows *Source
+  capture: ...* (all 11 renderer languages). Reporting only - missing or
+  malformed provenance never affects restore/drill behavior.
+- **Multi-volume recovery tests** (`test/unit/app-aware-recovery.test.ts`):
+  - Probe/delta provenance, `RestoreEngine.buildJob` -> helper result, drill
+    history persistence.
+  - Real SQLite WAL recovery: a live WAL-mode database (auto-checkpoint off,
+    committed rows in `-wal`) is captured as two partitions (data + WAL) in
+    one job guarded by the real `sqlite` snapshot adapter, restored through
+    `runRestoreJob` into separate target files, and reopened with `node:sqlite`
+    to verify WAL replay; the data-volume-only control loses the uncheckpointed
+    rows.
+  - Docker-gated real recovery drills (`OPBS_TEST_DOCKER_DB=1`, CI
+    `verify.yml` `app-recovery` job): PostgreSQL 16 with data and `pg_wal` on
+    separate volumes, snapshotted under `pg_backup_start`/`pg_backup_stop`
+    (non-exclusive backup: no `backup_label` in the live PGDATA) and restored
+    into fresh volumes with the stale `postmaster.pid` removed (and any stale
+    `backup_label`/`tablespace_map` stripped), verifying WAL replay of rows
+    committed after the start checkpoint; MySQL 8.0 with data and
+    `innodb_log_group_home_dir` redo on separate volumes, snapshotted under
+    `LOCK INSTANCE FOR BACKUP`, restored with stale pid files removed and
+    verified for InnoDB crash recovery of committed rows.
+- **No fleet distribution**: hooks/adapters remain rejected in fleet policies;
+  check-ins report provenance (`lastBackupConsistency`,
+  `lastBackupFootprints`) and outcomes (drill history) only.
 
 ## Validation checklist
 
@@ -619,6 +649,25 @@ Phase C2:
     real Windows volumes + VSS snapshots (`Program Files`, `ProgramData`,
     `Users`), Linux mounts including separate `/home` and `/var`, and a large
     encrypted full vs incremental chain in `"image"` mode.
+
+Phase C3:
+
+15. `test/unit/app-aware-recovery.test.ts` passes locally: restore/drill
+    provenance (analytics lookup, delta selection, `buildJob` ->
+    `RestoreJobResult.sourceConsistency`, drill history) and real SQLite WAL
+    multi-volume backup/restore recovery (data + `-wal` volumes in one
+    adapter-guarded job; data-only negative control).
+16. CI `verify.yml` `app-recovery` job passes with `OPBS_TEST_DOCKER_DB=1`:
+    real PostgreSQL 16 WAL replay and MySQL 8.0 InnoDB recovery from restored
+    data + WAL/redo volumes.
+17. Restore runbooks (`docs/app-aware-restore-runbooks.md`) cover per-adapter
+    pre-restore checks, multi-volume restore order, PostgreSQL stale
+    `postmaster.pid`/`backup_label` removal and WAL replay, MySQL redo
+    recovery/pid cleanup and MyISAM repair, SQLite `-wal` recovery, provenance
+    reporting and the native-PITR recommendation.
+18. Still to validate manually: production multi-terabyte databases, custom
+    tablespace/redo paths, MariaDB variants and long-running write load during
+    capture; restore wizard display on a real GUI run with provenance present.
 
 Phase C1:
 

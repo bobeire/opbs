@@ -1113,7 +1113,7 @@ to date has shipped; **Investigate** items need spike work first.
   tests in the `verify.yml` `app-adapters` CI job (`postgres:16`, `mysql:8.0`
   services; skipped locally when `OPBS_TEST_PG_URL` / `OPBS_TEST_MYSQL_URL`
   are unset). Multi-volume DB restore/recovery drills remain for Phase C.
-- [ ] **Phase C - reporting, detection and recovery** (C1/C2 done; C3 open):
+- [x] **Phase C - reporting, detection and recovery** (C1/C2/C3 done):
   - [x] **C1 consistency provenance**: new `src/main/backup/consistency.ts`
     (`BackupConsistency`: mode `vss-writers|vss-crash|local-hooks|
     snapshot-adapter|mixed|live-crash`, adapter for snapshot-adapter,
@@ -1148,9 +1148,24 @@ to date has shipped; **Investigate** items need spike work first.
     (15; markers, budgets, Linux probe mapping, warning text, check-in/policy
     validation, synthetic NTFS/`.opbs` plain+encrypted image scans, job-runner
     suppression and image scan, analytics/fleet/dashboard).
-  - [ ] **C3 restore drills/runbooks**: multi-volume data+WAL/redo recovery
-    tests (PostgreSQL replay, InnoDB, SQLite WAL), restore runbooks; never
-    distribute hooks/adapters via fleet.
+  - [x] **C3 restore drills/runbooks**: new
+    `docs/app-aware-restore-runbooks.md` (pre-restore checklist; PostgreSQL
+    stale `postmaster.pid`/`backup_label` handling and WAL replay, MySQL InnoDB
+    redo recovery/pid cleanup and MyISAM repair, SQLite `-wal` recovery;
+    native PITR backups remain recommended for PITR; fleet boundary).
+    Restore/drill provenance: `readImageConsistency` reads the
+    newest chain image's Phase C1 provenance from analytics;
+    `RestoreEngine.buildJob` sets `RestoreJob.sourceConsistency`, helper copies
+    it to `RestoreJobResult` (success/failure), CLI restore prints it, drill
+    `--json`/`--json-out` + `opbs-drill-history.json`
+    (`DrillRecord.sourceConsistency`) persist it, scheduled drills record it,
+    and the restore wizard completion screen shows it in all 11 languages.
+    Tests:
+    `test/unit/app-aware-recovery.test.ts` (provenance + real SQLite WAL
+    multi-volume backup/restore recovery locally; opt-in Docker PG16 data+WAL
+    replay and MySQL8 data+redo recovery in new `verify.yml` `app-recovery`
+    job; data-only negative control). Reporting only - no fleet distribution
+    of hooks/adapters; check-ins keep reporting provenance/outcomes.
 
 ### Disk-to-disk clone (selected partitions → another disk)
 - ✅ `CloneEngine` (`imaging/clone-engine.ts`): builds clone jobs exactly like

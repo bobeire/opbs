@@ -113,6 +113,25 @@ interface RestoreResultSummary {
   warnings?: string[];
   freeBlocksCleared?: number;
   drill?: { ok: boolean; failures?: string[] };
+  sourceConsistency?: {
+    mode: string;
+    adapter?: string;
+    livePartitions?: number;
+  };
+}
+
+function formatSourceConsistency(consistency: {
+  mode: string;
+  adapter?: string;
+  livePartitions?: number;
+}): string {
+  const label =
+    consistency.mode === 'snapshot-adapter'
+      ? `snapshot-adapter:${consistency.adapter ?? 'unknown'}`
+      : consistency.mode;
+  return consistency.livePartitions && consistency.livePartitions > 0
+    ? `${label} (${consistency.livePartitions} live)`
+    : label;
 }
 
 type WizardStep = 'select_image' | 'select_target' | 'options' | 'progress' | 'complete' | 'error';
@@ -1620,6 +1639,13 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
               {typeof restoreResult?.freeBlocksCleared === 'number' && restoreResult.freeBlocksCleared > 0 && (
                 <p>
                   {t('restore.complete.cleared', { count: restoreResult.freeBlocksCleared })}
+                </p>
+              )}
+              {restoreResult?.sourceConsistency && (
+                <p>
+                  {t('restore.complete.sourceConsistency', {
+                    consistency: formatSourceConsistency(restoreResult.sourceConsistency)
+                  })}
                 </p>
               )}
               {!needsReboot && (

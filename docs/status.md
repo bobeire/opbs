@@ -8,8 +8,8 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: PR #23 (`feat(backup): detect database footprints in unguarded
-  backups (Phase C2)`) squash-merged on top of `b8f094e` (PR #22); tag
+- HEAD: PR #24 (`feat(backup): add app-aware recovery drills and restore
+  provenance (Phase C3)`) squash-merged on top of `7d17d76` (PR #23); tag
   `v1.16.9` at `6784a43`
 - Version: `1.16.9` in `package.json`; released as `v1.16.9` (latest release
   `v1.16.9`)
@@ -474,6 +474,62 @@ the chat. Update it after each approved commit.
   - Still pending: C3 restore drills/runbooks; manual validation of probes
     against real Windows VSS snapshots and Linux separate mounts, plus large
     encrypted incremental `"image"` chains.
+- Application-aware backup Phase C3 restore drills/runbooks and restore
+  provenance, PR #24 (squash-merged on top of `7d17d76`):
+  - Provenance: `readImageConsistency()` reads the newest source image's
+    Phase C1 provenance from `opbs-analytics.json` (validating it; missing,
+    malformed or legacy entries ignored);
+    `resolveRestoreSourceConsistency()` selects the newest applied delta
+    (explicit `applyDeltas` array) or the resolved chain tip.
+    `RestoreEngine.buildJob` sets `RestoreJob.sourceConsistency`; the helper
+    copies it to `RestoreJobResult` on success and failure; CLI restore prints
+    it, `drill --json`/`--json-out` includes it (with a pre-staging lookup so
+    local reports keep it), scheduled drills persist it into
+    `opbs-drill-history.json` (`DrillRecord.sourceConsistency`), and the
+    restore wizard completion step shows *Source capture: ...* (one new key
+    in all 11 renderer catalogs). Reporting only - no restore/drill behavior
+    change.
+  - New `docs/app-aware-restore-runbooks.md`: pre-restore checklist
+    (verify/fscheck, provenance check, stop service, restore all data+WAL/
+    redo+tablespace volumes from the same chain), PostgreSQL runbook
+    (non-exclusive `pg_backup_start/stop`, stale `postmaster.pid` removal,
+    stale `backup_label`/`tablespace_map` handling, WAL replay, PITR caveat),
+    MySQL/MariaDB runbook (`innodb_log_group_home_dir` / `#innodb_redo` /
+    `ib_logfile*`, stale pid cleanup, automatic InnoDB recovery, MyISAM repair,
+    forced-recovery warning), SQLite runbook (`-wal` restore, stale `-shm`
+    rebuild, integrity check/checkpoint), native-PITR recommendation and fleet
+    boundary (hooks/adapters stay local-only; check-ins report provenance/
+    outcomes only).
+  - Tests: new `test/unit/app-aware-recovery.test.ts` (4 provenance tests:
+    analytics lookup/legacy/malformed, delta/full resolution, buildJob ->
+    helper result success, drill-history persistence; 1 real SQLite WAL
+    multi-volume test: WAL-mode DB with committed rows in `-wal` captured as
+    data + WAL partitions in one real sqlite-adapter-guarded backup job,
+    restored through `runRestoreJob` into separate files and reopened with
+    `node:sqlite` to verify WAL replay + integrity_check; data-only negative
+    control loses the uncheckpointed rows; 2 Docker-gated drills).
+  - CI: new `verify.yml` `app-recovery` job runs the suite with
+    `OPBS_TEST_DOCKER_DB=1` on ubuntu-latest. PostgreSQL 16 source with data
+    and `POSTGRES_INITDB_WALDIR=/var/lib/pgwal` on separate host dirs, rows
+    committed after `pg_backup_start(fast)`, both dirs snapshotted under the
+    real PostgreSQL adapter (`pg_backup_start/stop`), restored to fresh dirs
+    with stale `postmaster.pid`/any stale label removed, restored server
+    verified for WAL replay; MySQL 8.0 source with data dir and
+    `--innodb-log-group-home-dir=/var/lib/mysql-redo` on separate dirs,
+    snapshotted under `LOCK INSTANCE FOR BACKUP`, restored to fresh dirs with
+    stale pid files removed, restored server verified for InnoDB crash
+    recovery of committed rows. `app-recovery` passed on PR #24 (1m26s);
+    `verify`, `CI` (incl. `app-adapters`), `gates` and all Linux rescue jobs
+    green.
+  - Local: `npm run verify` passed; new suite 5 passed / 2 Docker-gated
+    skipped; affected suites (`app-aware-recovery`, `backup-consistency`,
+    `restore-engine`, `restore-wizard`, `restore-vhd-job`, `job-runner`,
+    `fleet-report`, `fleet-schema`, `storage-health`, `drill-pick`,
+    `drill-validation`, `scheduler-permanent-failure`) = 296 passed /
+    3 skipped.
+  - Still pending: production validation (multi-terabyte DBs, custom
+    tablespaces/redo paths, MariaDB variants, long-running write load) and a
+    real GUI run showing source provenance.
 - ReDeploy-style hardware adaptation (plan in `docs/redeploy.md`),
   committed as `3afc683` (pushed to `main`): Phase 1 offline DISM driver
   injection into the
@@ -534,6 +590,12 @@ the chat. Update it after each approved commit.
   = 235 passed / 5 skipped; `job-runner.test.ts` 76 passed / 1 skipped.
   `npm run verify` passes on PR #23; GitHub `verify`, `CI` (incl.
   `app-adapters`), `gates` and all Linux rescue jobs passed on PR #23.
+- Application-aware backup Phase C3 (PR #24): new
+  `app-aware-recovery.test.ts` (5 local tests + 2 Docker-gated recovery
+  drills); affected suites 296 passed / 3 skipped locally; `npm run verify`
+  passes on PR #24; GitHub `verify`, `CI` (incl. new `app-recovery` Docker
+  PostgreSQL/MySQL recovery job and `app-adapters`), `gates` and all Linux
+  rescue jobs passed on PR #24.
 - Targeted Macrium tests pass: `mrimg-format`, `mrimg-v7-sections`,
   `mrimg-v7-split`, `mrimg-browse`, `mrimg-v7-encrypted`, `quicklz`
   (v7 chain suite skipped without local real samples).
@@ -566,11 +628,14 @@ the chat. Update it after each approved commit.
   dashboard column, `fleet status` suffix) landed via PR #22; Phase C2
   database footprint detection (`databaseScan` off/common/image, bounded
   common-path probes + opt-in NTFS image scan, `JobResult.databaseFootprints`,
-  warnings, analytics/check-in/dashboard/CLI reporting) landed via PR #23.
-  Next is Phase C3 multi-volume DB restore/recovery drills and runbooks; plus
-  production/hardware validation (including probes against real VSS snapshots
-  and Linux separate mounts) and the still-pending live-VM hook check around a
-  real VSS snapshot.
+  warnings, analytics/check-in/dashboard/CLI reporting) landed via PR #23;
+  Phase C3 restore provenance (`sourceConsistency` in restore/drill results,
+  drill history and wizard), multi-volume SQLite/PostgreSQL/MySQL recovery
+  tests (Docker PG16 WAL replay + MySQL8 InnoDB recovery in `app-recovery` CI)
+  and `docs/app-aware-restore-runbooks.md` landed via PR #24. All Phase A-C
+  implementation is on `main`; remaining work is production/hardware
+  validation (real VSS snapshot probes, Linux separate mounts, real
+  multi-terabyte DB recovery, live-VM hook check around a real VSS snapshot).
 - One-click VM disk conversion is landed on `main` (`0402be4`); next
   boot-test a converted image in Hyper-V/VirtualBox (UEFI and BIOS) and on
   real hardware.

@@ -275,3 +275,24 @@ jobs:
           OPBS_TEST_PG_URL: postgres://opbs:opbs_test_password@127.0.0.1:5432/opbs
           OPBS_TEST_MYSQL_URL: mysql://root:opbs_test_password@127.0.0.1:3306/opbs
         run: npx vitest run test/unit/snapshot-adapters.test.ts
+
+  app-recovery:
+    # Phase C3 recovery drills: SQLite WAL runs on Node 24 node:sqlite; the
+    # PostgreSQL/MySQL tests start dedicated postgres:16 and mysql:8.0
+    # containers with data and WAL/redo on separate volumes, snapshot both
+    # under the built-in adapter guard, restore them into fresh volumes, and
+    # verify crash recovery (PostgreSQL WAL replay, InnoDB redo recovery).
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:main
+      - name: App-aware recovery drills (SQLite WAL + real PostgreSQL/MySQL)
+        env:
+          OPBS_TEST_DOCKER_DB: '1'
+        run: npx vitest run test/unit/app-aware-recovery.test.ts
