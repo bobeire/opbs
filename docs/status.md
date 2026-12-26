@@ -8,8 +8,9 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `9cb7821` (`chore: release 1.18.0`) on top of `1df2850` (PR #27,
-  browse image handle cleanup); tag `v1.18.0` at `9cb7821`; previous tags
+- HEAD: `40c3402` (PR #28, `chore(winget): update manifests to 1.18.0`)
+  on top of `19112bc` (`docs(status): record v1.18.0 release`) and `9cb7821`
+  (`chore: release 1.18.0`); tag `v1.18.0` at `9cb7821`; previous tags
   `v1.17.0` at `f230079`, `v1.16.9` at `6784a43`
 - Version: `1.18.0` in `package.json`; released as `v1.18.0` (latest release
   `v1.18.0`)
@@ -17,6 +18,15 @@ the chat. Update it after each approved commit.
 
 ## Done
 
+- Winget manifests updated to `1.18.0` (PR #28, `40c3402`): installer URL,
+  SHA-256 matching the published release asset digest, release date
+  2026-12-26, stable ProductCode; `winget/README.md` validates a temp folder
+  of the three YAMLs because `winget validate --manifest winget` rejects the
+  repo README. `winget validate` passed. Upstream new-package PR opened:
+  https://github.com/microsoft/winget-pkgs/pull/518334 (`New package:
+  RHITCS.OPBS version 1.18.0`, fork branch `bobeire:rhitcs-opbs-1.18.0`) -
+  awaiting winget-pkgs bot/CLA review (earlier PRs #452913 and #477099 were
+  closed unmerged, so the package is not in winget-pkgs yet).
 - `v1.18.0` released (release commit `9cb7821`, annotated tag `v1.18.0`):
   11 assets published to the GitHub release - Windows NSIS/portable/ZIP,
   `latest.yml` and blockmap (unsigned local build), Linux AppImage/deb and
@@ -748,8 +758,12 @@ the chat. Update it after each approved commit.
 - Test the Linux ISO-to-USB writer on a real USB stick from the GUI and CLI.
 - Still need real Linux hardware validation of the rescue `[5]` backup path
   and real-disk restore GUI support.
-- Winget manifests are at 1.7.0; update them to the current release (`1.18.0`)
-  and open the winget-pkgs PR.
+- Winget: upstream new-package PR
+  https://github.com/microsoft/winget-pkgs/pull/518334 (`RHITCS.OPBS`
+  1.18.0) is open on `bobeire:rhitcs-opbs-1.18.0`; follow bot/CLA review.
+  Old PRs #452913/#477099 were closed unmerged and the package is not yet in
+  winget-pkgs, so future releases need to update this open PR/new package
+  submission rather than a version bump PR.
 - All translations should still get a native speaker's review before they are
   considered final.
 
