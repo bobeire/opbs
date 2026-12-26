@@ -19,7 +19,16 @@ Validated locally with `winget validate --manifest winget`.
    `RHITCS.OPBS.installer.yaml` also update `InstallerUrl`,
    `InstallerSha256` (uppercase hex) and `ReleaseDate`.
 
-3. `winget validate --manifest winget`
+3. Validate the three YAML manifests in a directory containing only them
+   (`winget validate --manifest winget` fails because of this README.md):
+
+   ```powershell
+   $tmp = Join-Path $env:TEMP "opbs-winget-validate"
+   Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+   New-Item -ItemType Directory -Path $tmp | Out-Null
+   Copy-Item winget/RHITCS.OPBS*.yaml $tmp
+   winget validate --manifest $tmp
+   ```
 
 4. Copy the three files into a winget-pkgs fork under
    `manifests/r/RHITCS/OPBS/<version>/` and open a PR (see below).
