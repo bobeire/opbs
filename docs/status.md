@@ -11,12 +11,23 @@ the chat. Update it after each approved commit.
 - HEAD: PR #24 (`feat(backup): add app-aware recovery drills and restore
   provenance (Phase C3)`) squash-merged on top of `7d17d76` (PR #23); tag
   `v1.16.9` at `6784a43`
-- Version: `1.16.9` in `package.json`; released as `v1.16.9` (latest release
+- Version: `1.17.0` in `package.json`; preparing `v1.17.0` (latest release
   `v1.16.9`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
+- `v1.17.0` release (release commit on `main`): bundles Fleet M1-M4
+  (50-500 machine state, separate machine/admin tokens, optional HTTPS, data
+  lock, `fleet inspect`, restore assignments, groups/targeting/rollout,
+  dashboard filters, 500-machine soak), Linux rescue fixes (RTC-skew expiry
+  fix, systemd-networkd/resolved networking, arm64 rescue ISO workflow,
+  IPv4 default-route wait) and amd64/arm64 rescue ISOs, ReDeploy Phases 1-3,
+  one-click VM disk conversion, and app-aware backups Phases A/B/C1/C2/C3
+  (local `snapshotHooks`, built-in PostgreSQL/MySQL/SQLite `snapshotAdapter`s,
+  consistency provenance, database footprint detection, restore/drill
+  provenance, multi-volume recovery drills and restore runbooks), plus the
+  `1.17.0` version bump.
 - Renderer i18n extraction complete (one area per commit).
 - Main-process i18n extraction complete (`0d9d7f3`): separate
   `src/main/i18n/` catalog because `tsconfig.main.json` pins `rootDir`.
@@ -647,16 +658,16 @@ the chat. Update it after each approved commit.
 - ReDeploy Phase 4: WinPE restore wizard prompt + optional `OPBS-Drivers`
   folder on media, desktop restore-wizard UI with all 11 languages; then
   real-hardware validation (Secure Boot on/off).
-- Linux rescue data-partition / arm64 ISO / fuse3 changes are on `main` but
-  not yet in a release; next release should publish both amd64 and arm64
-  rescue ISOs.
-- Issue #17 Macrium v7 split-image routing shipped in `v1.16.9`; awaiting the
-  reporter's validation against the real 125-part set (not available locally).
+- Linux rescue data-partition / arm64 ISO / fuse3 changes shipped in
+  `v1.17.0` (both amd64 and arm64 rescue ISOs are published with the release).
+- Issue #17 Macrium v7 split-image routing shipped in `v1.16.9` (still in
+  `v1.17.0`); awaiting the reporter's validation against the real 125-part set
+  (not available locally).
 - Test the Linux ISO-to-USB writer on a real USB stick from the GUI and CLI.
 - Still need real Linux hardware validation of the rescue `[5]` backup path
   and real-disk restore GUI support.
-- Winget manifests are at 1.7.0; update them to the current release and open
-  the winget-pkgs PR.
+- Winget manifests are at 1.7.0; update them to the current release (`1.17.0`)
+  and open the winget-pkgs PR.
 - All translations should still get a native speaker's review before they are
   considered final.
 
