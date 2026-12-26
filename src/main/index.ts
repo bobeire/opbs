@@ -38,7 +38,7 @@ import { readMigrateDrillHistory } from './utils/migrate-drill-history';
 import { readImageInfo, verifyImage, CIPHER_NONE, clearImageInfoCache } from './imaging/image-format';
 import { openAnyBrowse as fsOpenBrowseAny, listDirectory, detectPartitionFilesystem, BrowseSession, ExtractProblem } from './imaging/fs/file-browse';
 import { runExtractionInWorker, RunningExtraction } from './imaging/fs/extract-runner';
-import { detectMacriumFormat, readMacriumImage, macriumJobKey, closeImageFds, closeImageFdsExcept, clearMacriumInfoCache } from './imaging/mrimg';
+import { detectMacriumFormat, readMacriumImage, macriumJobKey, closeImageFds, closeImageFdsExcept, cachedImageFdPaths, clearMacriumInfoCache } from './imaging/mrimg';
 import { locateAdk, peArchForProcess } from './utils/adk';
 import { createRecoveryMedia, resolveNodeExe, MediaCreateOptions } from './utils/winpe-media';
 import {
@@ -352,6 +352,31 @@ function logMemory(context: string): void {
   const usage = process.memoryUsage();
   const mb = (bytes: number): string => (bytes / 1024 / 1024).toFixed(1);
   logger.info(`Memory ${context}: heap ${mb(usage.heapUsed)} MB, rss ${mb(usage.rss)} MB`);
+}
+
+/**
+ * Release every image handle and parse cache held by the GUI process.
+ *
+ * Usually the Browse view's unmount calls browse-close, but closing the window
+ * while an image is open never runs that renderer cleanup. On Windows an open
+ * USB-drive file handle blocks "Safely Remove Hardware" (issue #17), so the
+ * main process releases its own handles explicitly when the window closes /
+ * the app quits (and before a new backup), rather than relying on the renderer
+ * or process teardown.
+ */
+function releaseBrowseResources(context: string): void {
+  const openImageFds = cachedImageFdPaths();
+  browseSessions.clear();
+  closeImageFds();
+  clearMacriumInfoCache();
+  clearImageInfoCache();
+  if (openImageFds.length > 0) {
+    logger.info(
+      `Released ${openImageFds.length} cached image handle(s) (${context}): ` +
+        openImageFds.map((p) => path.basename(p)).join(', ')
+    );
+  }
+  logMemory(context);
 }
 
 /** Refuse a partition that has nothing in it, with a message the user can act on. */
@@ -830,9 +855,16 @@ function main(): void {
 
   app.on('window-all-closed', () => {
     scheduler.stopAll();
+    // The renderer's Browse-view unmount hook does not run when the window is
+    // closed, so release cached image handles here as well.
+    releaseBrowseResources('window closed');
     if (process.platform !== 'darwin') {
       app.quit();
     }
+  });
+
+  app.on('will-quit', () => {
+    releaseBrowseResources('app quit');
   });
 
   // Crash visibility: when a renderer or utility process dies, the log used to
@@ -991,8 +1023,7 @@ function setupIpcHandlers(): void {
             : config;
     // A new backup rewrites an image path that may already have a browse
     // session / image-info cache pointing at the old content.
-    browseSessions.clear();
-    clearImageInfoCache();
+    releaseBrowseResources('backup start');
     const result = await backupManager.startBackup(merged);
     if (repoSession && result.ok) {
       let journaled = false;
@@ -2349,11 +2380,7 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
   });
 
   ipcMain.handle('browse-close', async () => {
-    browseSessions.clear();
-    closeImageFds();
-    clearMacriumInfoCache();
-    clearImageInfoCache();
-    logMemory('browse close');
+    releaseBrowseResources('browse close');
   });
 
   // Read-only WinFsp mounts of image partitions (elevated helper)
