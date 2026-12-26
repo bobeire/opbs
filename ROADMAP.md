@@ -1113,7 +1113,7 @@ to date has shipped; **Investigate** items need spike work first.
   tests in the `verify.yml` `app-adapters` CI job (`postgres:16`, `mysql:8.0`
   services; skipped locally when `OPBS_TEST_PG_URL` / `OPBS_TEST_MYSQL_URL`
   are unset). Multi-volume DB restore/recovery drills remain for Phase C.
-- [ ] **Phase C - reporting, detection and recovery** (C1 done; C2/C3 open):
+- [ ] **Phase C - reporting, detection and recovery** (C1/C2 done; C3 open):
   - [x] **C1 consistency provenance**: new `src/main/backup/consistency.ts`
     (`BackupConsistency`: mode `vss-writers|vss-crash|local-hooks|
     snapshot-adapter|mixed|live-crash`, adapter for snapshot-adapter,
@@ -1129,10 +1129,25 @@ to date has shipped; **Investigate** items need spike work first.
     report/legacy->null/dashboard; job-runner modes vss-writers, vss-crash,
     mixed, live-crash) plus `local-hooks` and `snapshot-adapter` provenance
     assertions in hook/adapter tests.
-  - [ ] **C2 footprint detection**: warn on known DB files
-    (`PG_VERSION`/`pg_wal`, `ibdata*`/`ib_logfile*`, `*.sqlite`/`-wal`)
-    captured without hooks/adapter or with crash-only provenance; bounded
-    probes, opt-in deeper scan.
+  - [x] **C2 footprint detection**: new `src/main/backup/database-footprints.ts`
+    detects PostgreSQL (`PG_VERSION`/`pg_wal`), MySQL/MariaDB (`ibdata*`/
+    `ib_logfile*`/`mysql.ibd`) and SQLite (`*.sqlite`/`*.sqlite3`/header `.db`
+    and `-wal` sidecars) via bounded common-path BFS per captured source
+    (Windows VSS snapshot/drive, Linux mount-aware probes; 1,200 dirs/12,000
+    entries/depth 6/32 footprints), plus opt-in `databaseScan: "image"` NTFS MFT
+    walk of the final image chain (current key for encrypted full images;
+    encrypted incremental chains skip with a note). `databaseScan:
+    off|common|image` (default common) validated in backup-engine/job-runner/
+    fleet policy and propagated in `ImagingJob`; `lsblk` mountpoints carried on
+    partitions. Runs only without an engaged hook/adapter guard; best-effort
+    warnings never fail the backup and say the image is crash-consistent, not
+    unusable, pointing to `snapshotHooks`/`snapshotAdapter`.
+    `JobResult.databaseFootprints`, optional analytics `databaseFootprints`,
+    optional check-in `lastBackupFootprints`, Consistency column `DB: kinds`
+    suffix and `fleet status` suffix. Tests: `database-footprints.test.ts`
+    (15; markers, budgets, Linux probe mapping, warning text, check-in/policy
+    validation, synthetic NTFS/`.opbs` plain+encrypted image scans, job-runner
+    suppression and image scan, analytics/fleet/dashboard).
   - [ ] **C3 restore drills/runbooks**: multi-volume data+WAL/redo recovery
     tests (PostgreSQL replay, InnoDB, SQLite WAL), restore runbooks; never
     distribute hooks/adapters via fleet.

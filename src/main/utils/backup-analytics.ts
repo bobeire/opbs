@@ -4,6 +4,7 @@ import * as path from 'path';
 import { scanBackupDirectory, groupIntoChains } from '../backup/retention';
 import { readImageInfo, FLAG_INCREMENTAL } from '../imaging/image-format';
 import type { BackupConsistency } from '../backup/consistency';
+import type { DatabaseFootprintHit } from '../backup/database-footprints';
 
 export interface BackupAnalyticsEntry {
   imagePath: string;
@@ -19,6 +20,8 @@ export interface BackupAnalyticsEntry {
   speedMBs: number;
   /** Phase C1 provenance for this capture (absent in older analytics files). */
   consistency?: BackupConsistency;
+  /** Phase C2 database footprints detected without a hook/adapter guard. */
+  databaseFootprints?: DatabaseFootprintHit[];
 }
 
 export interface ChainInsight {
@@ -203,6 +206,7 @@ export function recordBackupAnalytics(
     incremental?: boolean;
     durationMs: number;
     consistency?: BackupConsistency;
+    databaseFootprints?: DatabaseFootprintHit[];
   }
 ): void {
   const totalBlocks = (() => {
@@ -228,6 +232,9 @@ export function recordBackupAnalytics(
     compressionRatio,
     durationMs: result.durationMs,
     speedMBs,
-    ...(result.consistency ? { consistency: result.consistency } : {})
+    ...(result.consistency ? { consistency: result.consistency } : {}),
+    ...(result.databaseFootprints && result.databaseFootprints.length > 0
+      ? { databaseFootprints: result.databaseFootprints }
+      : {})
   });
 }

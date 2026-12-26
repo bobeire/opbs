@@ -274,9 +274,12 @@ function printReportSummary(checkin: FleetCheckin): void {
     const consistency = dest.lastBackupConsistency
       ? `, consistency ${formatBackupConsistency(dest.lastBackupConsistency)}`
       : '';
+    const footprints = dest.lastBackupFootprints?.length
+      ? `, database footprints ${[...new Set(dest.lastBackupFootprints.map((f) => f.kind))].join('/')} (${dest.lastBackupFootprints.length})`
+      : '';
     console.log(
       `  ${dest.directory}: ${dest.imageCount} image(s), ${chains}, last backup ${fmtAge(dest.lastBackupAt)}` +
-        `${dest.lastBackupBytes != null ? ` (${fmtBytes(dest.lastBackupBytes)} written)` : ''}, ${anomalies}, ${drills}${consistency}`
+        `${dest.lastBackupBytes != null ? ` (${fmtBytes(dest.lastBackupBytes)} written)` : ''}, ${anomalies}, ${drills}${consistency}${footprints}`
     );
   }
   if (checkin.media.length > 0) {

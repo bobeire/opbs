@@ -8,9 +8,9 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: PR #22 (`feat(backup): report backup consistency provenance (Phase
-  C1)`) squash-merged on top of `c70f264` (PR #21); tag `v1.16.9` at
-  `6784a43`
+- HEAD: PR #23 (`feat(backup): detect database footprints in unguarded
+  backups (Phase C2)`) squash-merged on top of `b8f094e` (PR #22); tag
+  `v1.16.9` at `6784a43`
 - Version: `1.16.9` in `package.json`; released as `v1.16.9` (latest release
   `v1.16.9`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
@@ -434,6 +434,46 @@ the chat. Update it after each approved commit.
   - Still pending: C2 database footprint detection, C3 restore drills/
     runbooks, manual dashboard/`fleet status` check with mixed legacy/new
     agents.
+- Application-aware backup Phase C2 database footprint detection, PR #23
+  (squash-merged on top of `b8f094e`):
+  - New `src/main/backup/database-footprints.ts` detects PostgreSQL
+    (`PG_VERSION`/`pg_wal`), MySQL/MariaDB (`ibdata*`/`ib_logfile*`/
+    `mysql.ibd`) and SQLite (`*.sqlite`/`*.sqlite3`, header-validated `.db`,
+    `-wal` sidecars without double-counting the main DB) through bounded
+    common-path probes (1,200 dirs / 12,000 entries / depth 6 / 32 footprints;
+    skip `node_modules`, `.git`, `WinSxS`, etc.) and an opt-in `"image"` scan
+    of the final image chain's NTFS MFT (current job key for encrypted full
+    images; encrypted incremental chains skip with a note; non-NTFS skipped).
+  - `databaseScan: "off" | "common" | "image"` (default `common`) validated in
+    `backup-engine.ts`/`job-runner.ts` and accepted by `validateBackupPolicy`;
+    `ImagingJob.databaseScan` propagates it. `lsblk` mountpoints now carried on
+    partitions; Linux probes map mount-aware (`/`, `/home`, `/var`, other
+    mounted roots) while Windows probes read the active VSS snapshot device
+    (else drive letter). Runs after a successful capture only when no
+    hook/adapter pre-guard completed; best-effort warnings never fail the
+    backup.
+  - Output: `JobResult.databaseFootprints` (`kind`/`source`/`evidence`) plus
+    warnings that say the image is only crash-consistent for that database,
+    may need crash recovery, is **not unusable**, and point to local
+    `snapshotHooks`/`snapshotAdapter` (or native DB backups); optional
+    analytics `databaseFootprints`; optional check-in
+    `lastBackupFootprints` (newest valid non-empty entry else null);
+    dashboard Consistency column suffix `· DB: kinds` with warning colour and
+    tooltip; `fleet status` appends `, database footprints <kinds> (<count>)`.
+    Reporting only - no status/alert/policy-enforcement change.
+  - Docs: `docs/app-aware-backup.md` Phase C2 section + validation checklist;
+    `ROADMAP.md` C2 checked. Tests: new `database-footprints.test.ts` (15:
+    markers incl. `-wal`/`ibdata2`/`pg_wal`-only, budgets/skips, Linux probe
+    mapping, warning text/grouping, footprint/check-in/policy validation,
+    synthetic NTFS + `.opbs` images incl. encrypted, job-runner `off`/hook
+    suppression + invalid-config rejection + `"image"` custom-location scan,
+    analytics/fleet/dashboard). Local `npm run verify` passed; 18 affected
+    suites 235 passed / 5 skipped; `job-runner.test.ts` 76 passed / 1 skipped.
+    PR #23 `verify`, `CI` (including `app-adapters` with real PG16/MySQL8 and
+    both rescue ISO jobs) all green.
+  - Still pending: C3 restore drills/runbooks; manual validation of probes
+    against real Windows VSS snapshots and Linux separate mounts, plus large
+    encrypted incremental `"image"` chains.
 - ReDeploy-style hardware adaptation (plan in `docs/redeploy.md`),
   committed as `3afc683` (pushed to `main`): Phase 1 offline DISM driver
   injection into the
@@ -486,6 +526,14 @@ the chat. Update it after each approved commit.
   `backup-engine` = 181 passed / 5 skipped (optional PG/MySQL tests) locally.
   `npm run verify` passes on PR #22; GitHub `verify` (incl. `app-adapters`)
   and `CI` passed on PR #22.
+- Application-aware backup Phase C2 (PR #23): new
+  `database-footprints.test.ts` (15 tests); affected suites (analytics,
+  backup-engine/consistency/failure-hint/vhd, capture-consistency,
+  database-footprints, disk-enumerator + Linux/volumes, fleet
+  action/alerts/policy/report/schema, linux-backup, snapshot-hooks/adapters)
+  = 235 passed / 5 skipped; `job-runner.test.ts` 76 passed / 1 skipped.
+  `npm run verify` passes on PR #23; GitHub `verify`, `CI` (incl.
+  `app-adapters`), `gates` and all Linux rescue jobs passed on PR #23.
 - Targeted Macrium tests pass: `mrimg-format`, `mrimg-v7-sections`,
   `mrimg-v7-split`, `mrimg-browse`, `mrimg-v7-encrypted`, `quicklz`
   (v7 chain suite skipped without local real samples).
@@ -515,11 +563,14 @@ the chat. Update it after each approved commit.
   PostgreSQL/MySQL/MariaDB/SQLite `snapshotAdapter` adapters landed via PR #21
   (real PG16/MySQL8/SQLite integration in CI); Phase C1 consistency provenance
   (`JobResult.consistency`, analytics, fleet check-in `lastBackupConsistency`,
-  dashboard column, `fleet status` suffix) landed via PR #22. Next is Phase
-  C2 (detect known database files captured without hooks/adapter), then C3
-  multi-volume DB restore/recovery drills and runbooks; plus production/
-  hardware validation. A live-VM check of hooks around an actual VSS snapshot
-  is still pending.
+  dashboard column, `fleet status` suffix) landed via PR #22; Phase C2
+  database footprint detection (`databaseScan` off/common/image, bounded
+  common-path probes + opt-in NTFS image scan, `JobResult.databaseFootprints`,
+  warnings, analytics/check-in/dashboard/CLI reporting) landed via PR #23.
+  Next is Phase C3 multi-volume DB restore/recovery drills and runbooks; plus
+  production/hardware validation (including probes against real VSS snapshots
+  and Linux separate mounts) and the still-pending live-VM hook check around a
+  real VSS snapshot.
 - One-click VM disk conversion is landed on `main` (`0402be4`); next
   boot-test a converted image in Hyper-V/VirtualBox (UEFI and BIOS) and on
   real hardware.

@@ -66,6 +66,16 @@ import {
 } from '../imaging/snapshot-adapters';
 import type { BackupConsistency } from '../backup/consistency';
 import {
+  databaseFootprintWarnings,
+  isDatabaseScanMode,
+  commonDatabaseProbeDirs,
+  linuxProbeDirsForMount,
+  scanDirectoryForDatabases,
+  scanImageForDatabases,
+  MAX_DATABASE_FOOTPRINTS,
+  type DatabaseFootprintHit
+} from '../backup/database-footprints';
+import {
   readAllocationMap,
   allocationChanged,
   captureChangedMessage,
@@ -97,6 +107,7 @@ import {
 import { adaptRestoredWindows, type HardwareAdaptResult } from '../imaging/hardware-adapt';
 import {
   ImagingJob,
+  ImagingPartition,
   JobProgress,
   JobResult,
   RestoreJob,
@@ -214,6 +225,9 @@ export async function runBackupJob(
         throw new Error(`Invalid snapshotAdapter: ${adapterValidation.error}`);
       }
       adapterConfig = adapterValidation.adapter;
+    }
+    if (job.databaseScan !== undefined && !isDatabaseScanMode(job.databaseScan)) {
+      throw new Error('Invalid databaseScan: must be "off", "common" or "image"');
     }
     // A negative partition index cannot be written to the image: the block
     // index stores it in an unsigned field and only throws after the entire
@@ -561,6 +575,113 @@ export async function runBackupJob(
       return { mode: 'mixed', snapshottedPartitions, livePartitions };
     }
     return { mode: 'live-crash', snapshottedPartitions: 0, livePartitions };
+  };
+
+  // Phase C2: database footprint detection. Skipped when a hook/adapter guard
+  // was engaged (the app was already quiesced) or databaseScan is 'off'.
+  const captureGuardHandledDatabases = (): boolean =>
+    (guardKind === 'hooks' || guardKind === 'adapter') && guardPreOutcome === 'completed';
+
+  const partitionSourceLabel = (p: ImagingPartition): string => {
+    if (p.driveLetter) return `${p.driveLetter}:`;
+    if (p.mountPoint) return p.mountPoint;
+    return p.label || `partition ${p.partitionIndex}`;
+  };
+
+  const databaseScanRoots = (): Array<{
+    root: string;
+    source: string;
+    probeDirs: string[];
+  }> => {
+    const roots: Array<{ root: string; source: string; probeDirs: string[] }> = [];
+    const seen = new Set<string>();
+    const windowsProbeDirs = commonDatabaseProbeDirs('win32');
+    for (const p of job.partitions) {
+      let root = '';
+      let probeDirs: string[];
+      if (platform === 'win32') {
+        const snap = p.volumeDevicePath ? snapshotCache.get(p.volumeDevicePath) : undefined;
+        if (snap?.devicePath) root = snap.devicePath;
+        else if (p.driveLetter) root = `${p.driveLetter}:\\`;
+        probeDirs = windowsProbeDirs;
+      } else {
+        if (!p.mountPoint) continue;
+        root = p.mountPoint;
+        // Linux probes are absolute paths on a running system: map them to
+        // paths inside this partition's mountpoint (/home, /var, /, ...).
+        probeDirs = linuxProbeDirsForMount(root);
+      }
+      if (!root) continue;
+      const key = platform === 'win32' ? root.toLowerCase() : root;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      roots.push({ root, source: partitionSourceLabel(p), probeDirs });
+    }
+    return roots;
+  };
+
+  const detectDatabaseFootprints = (): {
+    footprints: DatabaseFootprintHit[];
+    warnings: string[];
+  } => {
+    const mode = job.databaseScan ?? 'common';
+    if (mode === 'off' || captureGuardHandledDatabases()) {
+      return { footprints: [], warnings: [] };
+    }
+    const footprints: DatabaseFootprintHit[] = [];
+    const notes: string[] = [];
+    const seen = new Set<string>();
+    const addFootprint = (hit: DatabaseFootprintHit): void => {
+      if (footprints.length >= MAX_DATABASE_FOOTPRINTS) return;
+      const key = `${hit.kind}\0${hit.source}\0${hit.evidence}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      footprints.push(hit);
+    };
+    for (const { root, source, probeDirs } of databaseScanRoots()) {
+      if (footprints.length >= MAX_DATABASE_FOOTPRINTS) break;
+      try {
+        const scan = scanDirectoryForDatabases(root, { probeDirs });
+        if (scan.truncated) {
+          logger.info(
+            `Database footprint probe hit its search budget on ${source}; results may be partial.`
+          );
+        }
+        for (const found of scan.footprints) addFootprint({ ...found, source });
+      } catch (error) {
+        logger.warn(`Database footprint probe failed for ${source}: ${errorMessage(error)}`);
+      }
+    }
+    if (mode === 'image' && footprints.length < MAX_DATABASE_FOOTPRINTS) {
+      try {
+        const scan = scanImageForDatabases(job.imagePath, { encryptionKey: cipher?.key });
+        if (scan.note) notes.push(`Database image scan skipped: ${scan.note}.`);
+        if (scan.truncated) {
+          notes.push(
+            'Database image scan stopped at its footprint cap; additional locations may not have been checked.'
+          );
+        }
+        const labels = new Map(
+          job.partitions.map((p) => [p.partitionIndex, partitionSourceLabel(p)])
+        );
+        for (const found of scan.footprints) {
+          addFootprint({
+            kind: found.kind,
+            evidence: found.evidence,
+            source: labels.get(found.partitionIndex) ?? `partition ${found.partitionIndex}`
+          });
+        }
+      } catch (error) {
+        notes.push(`Database image scan failed: ${errorMessage(error)}.`);
+      }
+    }
+    const warnings = [...databaseFootprintWarnings(footprints), ...notes];
+    if (footprints.length > 0) {
+      logger.warn(
+        `Database footprints detected without a quiesce guard: ${footprints.length} finding(s)`
+      );
+    }
+    return { footprints, warnings };
   };
 
   const createSnapshots = async (job2: ImagingJob): Promise<void> => {
@@ -2048,6 +2169,27 @@ export async function runBackupJob(
       );
     }
 
+    // Phase C2: warn about known database files captured without a guard.
+    // Detection is best-effort and read-only; it never fails the backup.
+    let databaseFootprints: DatabaseFootprintHit[] = [];
+    if ((job.databaseScan ?? 'common') !== 'off' && !captureGuardHandledDatabases()) {
+      const detectionStartedAt = Date.now();
+      try {
+        const detection = detectDatabaseFootprints();
+        databaseFootprints = detection.footprints;
+        warnings.push(...detection.warnings);
+      } catch (error) {
+        const detail = `Database footprint detection failed: ${errorMessage(error)}`;
+        logger.warn(`${detail}. The backup itself is complete.`);
+        warnings.push(`${detail}. The backup itself is complete.`);
+      }
+      if (databaseFootprints.length > 0) {
+        logger.info(
+          `Timing: database footprint detection ${((Date.now() - detectionStartedAt) / 1000).toFixed(1)}s (${databaseFootprints.length} finding(s))`
+        );
+      }
+    }
+
     const result: JobResult = {
       ok: true,
       imagePath: job.imagePath,
@@ -2063,6 +2205,7 @@ export async function runBackupJob(
       parityBuilt: parityWriter !== null,
       ...guardOutcomes(),
       consistency: computeBackupConsistency(),
+      ...(databaseFootprints.length > 0 ? { databaseFootprints } : {}),
       warnings
     };
     emitResult(resultPath, result, pipeClient);

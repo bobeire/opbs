@@ -120,23 +120,44 @@ export const FLEET_DASHBOARD_HTML = `<!DOCTYPE html>
     return age(newest);
   }
   function consistency(checkin) {
-    var newestAt = null, newest = null;
+    var newestAt = null, newestDest = null;
     checkin.destinations.forEach(function (d) {
       if (d.lastBackupAt != null && (newestAt === null || d.lastBackupAt > newestAt)) {
         newestAt = d.lastBackupAt;
-        newest = d.lastBackupConsistency || null;
+        newestDest = d;
       }
     });
-    if (!newest || !newest.mode) return '<span class="sub">unknown</span>';
-    var label = newest.mode === 'snapshot-adapter'
-      ? 'snapshot-adapter:' + (newest.adapter || 'unknown')
-      : newest.mode;
-    if (newest.livePartitions > 0) label += ' (' + newest.livePartitions + ' live)';
-    var title = newest.snapshottedPartitions + ' snapshot partition(s), ' +
-      newest.livePartitions + ' live partition(s)';
+    var newest = newestDest && newestDest.lastBackupConsistency ? newestDest.lastBackupConsistency : null;
+    var footprints = newestDest && Array.isArray(newestDest.lastBackupFootprints) ? newestDest.lastBackupFootprints : [];
+    if ((!newest || !newest.mode) && footprints.length === 0) return '<span class="sub">unknown</span>';
+    var label = 'consistency unknown';
+    var title = '';
+    if (newest && newest.mode) {
+      label = newest.mode === 'snapshot-adapter'
+        ? 'snapshot-adapter:' + (newest.adapter || 'unknown')
+        : newest.mode;
+      if (newest.livePartitions > 0) label += ' (' + newest.livePartitions + ' live)';
+      title = newest.snapshottedPartitions + ' snapshot partition(s), ' +
+        newest.livePartitions + ' live partition(s)';
+    }
+    if (footprints.length > 0) {
+      var kinds = [];
+      footprints.forEach(function (f) {
+        var k = f && f.kind ? f.kind : '?';
+        if (kinds.indexOf(k) === -1) kinds.push(k);
+      });
+      label += ' &middot; DB: ' + kinds.join('/');
+      var evidence = footprints.slice(0, 3).map(function (f) {
+        return f && f.evidence ? (f.source ? f.source + ':' : '') + f.evidence : '?';
+      }).join(', ');
+      title += (title ? '; ' : '') + 'database footprints without hook/adapter: ' + evidence +
+        (footprints.length > 3 ? ' (+' + (footprints.length - 3) + ' more)' : '');
+    }
     var cls = 'warn';
-    if (newest.mode === 'local-hooks' || newest.mode === 'snapshot-adapter') cls = 'good';
-    else if (newest.mode === 'vss-writers') cls = 'sub';
+    if (footprints.length === 0) {
+      if (newest && (newest.mode === 'local-hooks' || newest.mode === 'snapshot-adapter')) cls = 'good';
+      else if (newest && newest.mode === 'vss-writers') cls = 'sub';
+    }
     return '<span class="' + cls + '" title="' + esc(title) + '">' + esc(label) + '</span>';
   }
   function chains(checkin) {

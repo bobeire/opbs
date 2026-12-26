@@ -26,6 +26,7 @@ import { logger } from '../utils/logger';
 import { JobPriority, normalizeJobPriority } from '../utils/process-priority';
 import { validateSnapshotHooks, type SnapshotHooksSpec } from './snapshot-hooks';
 import { validateSnapshotAdapter, type SnapshotAdapterSpec } from './snapshot-adapters';
+import { isDatabaseScanMode, type DatabaseScanMode } from '../backup/database-footprints';
 
 export interface BackupJobConfig {
   sourceDiskIndex: number;
@@ -94,6 +95,8 @@ export interface BackupJobConfig {
    * Mutually exclusive with snapshotHooks; rejected by fleet policy validation.
    */
   snapshotAdapter?: SnapshotAdapterSpec;
+  /** Database footprint detection mode: 'common' (default), 'image' (deep), 'off'. */
+  databaseScan?: DatabaseScanMode;
   /** Maximum size in bytes for each volume file (0 = no splitting).
    *  Auto-detected from the destination filesystem (FAT32 → 3.9 GB). */
   maxVolumeSize?: number;
@@ -186,6 +189,9 @@ export class ImagingEngine implements BackupCoordinator {
         throw new Error(`Invalid snapshotAdapter: ${adapterValidation.error}`);
       }
     }
+    if (config.databaseScan !== undefined && !isDatabaseScanMode(config.databaseScan)) {
+      throw new Error('Invalid databaseScan: must be "off", "common" or "image"');
+    }
     const isLinux = this.platform === 'linux';
     if (isLinux && !config.allowInconsistentCapture && !config.readUnlockedVolumeNoVss) {
       throw new Error(
@@ -267,6 +273,7 @@ export class ImagingEngine implements BackupCoordinator {
           readSource,
           ...(readSource === 'volume' && volumeDevicePath ? { volumeDevicePath } : {}),
           diskDevicePath,
+          ...(part.mountPoint ? { mountPoint: part.mountPoint } : {}),
           ...(part.driveLetter ? { driveLetter: part.driveLetter } : {}),
           ...(part.guid && part.diskGuid ? { gptPartitionGuid: part.guid, gptDiskGuid: part.diskGuid } : {}),
           ...(part.mbrDiskSignature ? { mbrDiskSignature: part.mbrDiskSignature } : {})
@@ -559,6 +566,7 @@ export class ImagingEngine implements BackupCoordinator {
       ...(config.vssConsistency === 'crash' ? { vssConsistency: 'crash' as const } : {}),
       ...(config.snapshotHooks !== undefined ? { snapshotHooks: config.snapshotHooks } : {}),
       ...(config.snapshotAdapter !== undefined ? { snapshotAdapter: config.snapshotAdapter } : {}),
+      ...(config.databaseScan !== undefined ? { databaseScan: config.databaseScan } : {}),
       ...(useUsnJournal && perPartitionUsn
         ? {
             useUsnJournal: true,
