@@ -458,14 +458,19 @@ Commands:
                                          mkfs.exfat (exfatprogs). The Linux GUI Recovery Media page
                                          offers the same flow.
   media create --iso <out.iso> [--arch amd64|arm64] [--adk <root>] [--node <node.exe>]
-                                         [--restore-config <restore.json>] [--fleet-restore-config <fleet.json>] [--driver <dir,...>] [--script-only]
+                                         [--restore-config <restore.json>] [--fleet-restore-config <fleet.json>] [--driver <dir,...>]
+                                         [--driver-folder <dir>] [--script-only]
                                          Build an OPBS WinPE recovery ISO (elevated; --script-only writes
                                          the build script and exits so you can run it in an admin shell).
                                          --fleet-restore-config stages OPBS-fleet-restore.json so
                                          restore.cmd fetches this machine's approved fleet restore
                                          assignment and runs it automatically.
+                                         --driver injects drivers into the WinPE boot.wim itself;
+                                         --driver-folder copies a driver folder to OPBS-Drivers on the
+                                         media for post-restore ReDeploy-style Windows adaptation.
   media create --usb <drive> --yes [--arch ...] [--adk <root>] [--node <node.exe>]
-                                         [--restore-config <restore.json>] [--fleet-restore-config <fleet.json>] [--driver <dir,...>] [--script-only]
+                                         [--restore-config <restore.json>] [--fleet-restore-config <fleet.json>] [--driver <dir,...>]
+                                         [--driver-folder <dir>] [--script-only]
                                          [--dual-partition] [--boot-size-mb N] [--copy-data <path,...>]
                                          Build recovery media on a USB drive (destructive).
                                          --dual-partition (opt-in) repartitions the stick as a small
@@ -1509,6 +1514,7 @@ async function cmdWizard(ctx: CommandContext): Promise<number> {
     askPowerNow,
     createConsoleIO,
     scanDrivesForImages,
+    findStandardDriverFolder,
     SHELL_EXIT_CODE
   } = await import('./restore-wizard');
   const { hasRecoveryProtector, isWinPE, listBitlockerStatus } = await import('../utils/bitlocker');
@@ -1607,7 +1613,9 @@ async function cmdWizard(ctx: CommandContext): Promise<number> {
       })),
     preflight: (config) => restoreEngine.buildJob(config),
     renderPlan: (plan) => renderRestorePlan(plan),
-    execute: (config, onProgress) => executeWizardRestore(config, onProgress)
+    execute: (config, onProgress) => executeWizardRestore(config, onProgress),
+    isWinPE: () => isWinPE(),
+    findDriverFolder: () => findStandardDriverFolder()
   };
   const backupWizardDeps: BackupWizardDeps = {
     getDisks: async () =>
@@ -3241,6 +3249,7 @@ async function cmdMedia(ctx: CommandContext): Promise<number> {
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
+    const driverFolder = flagValue(ctx.argv, '--driver-folder');
     const dualPartition = ctx.argv.includes('--dual-partition');
     const bootSizeMbRaw = flagValue(ctx.argv, '--boot-size-mb');
     let bootSizeMb: number | undefined;
@@ -3275,6 +3284,7 @@ async function cmdMedia(ctx: CommandContext): Promise<number> {
       restoreConfig,
       fleetRestoreConfig,
       drivers,
+      driverFolder,
       dualPartition,
       bootSizeMb,
       copyToData,

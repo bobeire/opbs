@@ -1,6 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { PassphraseInput } from './PassphraseInput';
+import { HardwareAdaptFields } from './HardwareAdaptFields';
 import { restorePassphraseOption } from '../lib/restore-passphrase';
+import {
+  defaultHardwareAdaptForm,
+  hardwareAdaptPayload,
+  type HardwareAdaptForm
+} from '../lib/hardware-adapt';
 import {
   buildRestoreTargetLayout,
   friendlyRestorePlacementError,
@@ -118,6 +124,12 @@ interface RestoreResultSummary {
     adapter?: string;
     livePartitions?: number;
   };
+  hardwareAdapt?: {
+    ok: boolean;
+    error?: string;
+    drivers?: Array<{ path: string; ok: boolean }>;
+    warnings?: string[];
+  };
 }
 
 function formatSourceConsistency(consistency: {
@@ -190,6 +202,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
   const [placementOffsets, setPlacementOffsets] = useState<Record<number, string>>({});
   const [applyDeltas, setApplyDeltas] = useState(true);
   const [clearFreeSpace, setClearFreeSpace] = useState(true);
+  const [adaptForm, setAdaptForm] = useState<HardwareAdaptForm>(() => defaultHardwareAdaptForm());
   const [passphrase, setPassphrase] = useState('');
   // Debounced value actually sent to the image reader/preflight. Typing must
   // not derive a 262k-iteration key or swap out the input on every character.
@@ -299,6 +312,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
         setAppliedPassphrase('');
         setPartitionSizesGb({});
         setPlacementOffsets({});
+        setAdaptForm(defaultHardwareAdaptForm());
       }
     });
     return () => {
@@ -493,6 +507,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
         setAppliedPassphrase('');
         setPartitionSizesGb({});
         setPlacementOffsets({});
+        setAdaptForm(defaultHardwareAdaptForm());
         setImagePath(result.imagePath);
         setCloudProgress(null);
       } else {
@@ -522,6 +537,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
       setAppliedPassphrase('');
       setPartitionSizesGb({});
       setPlacementOffsets({});
+      setAdaptForm(defaultHardwareAdaptForm());
       setImagePath(path);
     }
   };
@@ -549,6 +565,18 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
         ? vhdPath.trim() !== ''
         : targetFilePath.trim() !== '';
 
+  // Hardware adaptation (ReDeploy) is offered only when restoring onto a
+  // Windows target from Windows: the desktop wizard cannot service the running
+  // Windows installation, but offline system restores (other disk, VHD, or
+  // after-reboot staging) can inject drivers. Linux never shows this section.
+  const windowsTarget =
+    !isClone &&
+    window.electronAPI.platform === 'win32' &&
+    !!imageInfo &&
+    targetPartitions.some((index) =>
+      imageInfo.partitions.some((p) => p.index === index && /ntfs/i.test(p.fsType ?? ''))
+    );
+
   // Enter (or the Check button) skips the debounce for users who have already
   // finished typing and want the preflight to run now.
   const applyPassphraseNow = () => setAppliedPassphrase(passphrase.trim());
@@ -560,6 +588,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
 
     try {
       const targetLayout = buildTargetLayout();
+      const hardwareAdapt = windowsTarget ? hardwareAdaptPayload(adaptForm) : undefined;
       const result = (await window.electronAPI.startRestore({
         imagePath,
         targetPartitions,
@@ -569,6 +598,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
         ...(targetLayout
           ? { targetLayout, acknowledgeLayout: true, acknowledgeSameDisk: true }
           : {}),
+        ...(hardwareAdapt ? { hardwareAdapt } : {}),
         ...(targetKind === 'vhd'
           ? {
               targetVirtualDisk: {
@@ -612,6 +642,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
     setRecoveryPanelOpen(true);
     try {
       const targetLayout = buildTargetLayout();
+      const hardwareAdapt = windowsTarget ? hardwareAdaptPayload(adaptForm) : undefined;
       const result = await window.electronAPI.recoveryStage({
         imagePath,
         targetDiskIndex,
@@ -620,6 +651,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
         clearFreeSpace,
         ...restorePassphraseOption(appliedPassphrase),
         ...(targetLayout ? { targetLayout, acknowledgeLayout: true } : {}),
+        ...(hardwareAdapt ? { hardwareAdapt } : {}),
         acknowledgeSameDisk: true
       });
       if (result.ok) {
@@ -1427,6 +1459,12 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                   </p>
                 </div>
               )}
+
+              {windowsTarget && (
+                <div className="option-group hardware-adapt-group">
+                  <HardwareAdaptFields value={adaptForm} onChange={setAdaptForm} />
+                </div>
+              )}
             </div>
             
             {destructiveAckNeeded && (
@@ -1647,6 +1685,23 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                     consistency: formatSourceConsistency(restoreResult.sourceConsistency)
                   })}
                 </p>
+              )}
+              {restoreResult?.hardwareAdapt && (
+                restoreResult.hardwareAdapt.ok ? (
+                  <p className="success-message">
+                    {t('adapt.resultOk', {
+                      count: restoreResult.hardwareAdapt.drivers?.length ?? 0
+                    })}
+                  </p>
+                ) : (
+                  <div className="error-message">
+                    <p>
+                      {t('adapt.resultFailed', {
+                        error: restoreResult.hardwareAdapt.error ?? ''
+                      })}
+                    </p>
+                  </div>
+                )
               )}
               {!needsReboot && (
                 <p className="warning-text">

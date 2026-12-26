@@ -8,9 +8,10 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: PR #25 (`feat(gui): expose app-aware capture settings and capture
-  result panel`) squash-merged on top of `acef538`; tag `v1.17.0` at
-  `f230079`; previous tag `v1.16.9` at `6784a43`
+- HEAD: PR #26 (`feat(restore): add ReDeploy GUI, WinPE prompts and
+  media driver folder`) squash-merged on top of `cd00549` (PR #25, app-aware
+  desktop GUI); tag `v1.17.0` at `f230079`; previous tag `v1.16.9` at
+  `6784a43`
 - Version: `1.17.0` in `package.json`; released as `v1.17.0` (latest release
   `v1.17.0`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
@@ -562,6 +563,41 @@ the chat. Update it after each approved commit.
   - Tests: `app-aware-gui.test.ts` (7) + affected suites 118 passed / 2
     skipped; `npm run verify` passed; PR #25 verify, CI (incl. app-recovery
     and app-adapters), gates and all Linux rescue jobs green.
+- ReDeploy Phase 4 GUI/UX, PR #26 (squash-merged on top of `cd00549`):
+  - New `src/renderer/lib/hardware-adapt.ts` + `HardwareAdaptFields.tsx`
+    shared editor: driver folder/.inf pickers, unsigned-driver warning,
+    boot-service repair, PnP-reset warning, bcdboot refresh with firmware/boot
+    root, explicit offline Windows root, DISM timeout.
+  - Restore Wizard: adaptation section only for Windows restores targeting an
+    NTFS partition (not clone); passes `hardwareAdapt` to normal restore and
+    after-reboot staged recovery; completion panel reports adaptation success
+    (driver source count) or a separate failure with disk-restore outcome kept.
+  - Config Builder: restore-tab hardware adaptation editor, `clearFreeSpace`,
+    raw image-file target (`targetFile`), and backup `allowInconsistentCapture`
+    / `readUnlockedVolumeNoVss`; app-aware fields came in PR #25. Audit:
+    feature-level buildable options covered; advanced JSON/CLI-only fields
+    remain (`targetLayout`, table GUID/type overrides, `vmDiskConvert`,
+    `validateAfterWrite`, backup `sourceVirtualDisk`/`maxVolumeSize`/
+    `blockSize`/`repoDir`/`repoLockDays`/`priority`).
+  - WinPE restore wizard: inside WinPE + NTFS image prompts for hardware
+    adaptation (default media `OPBS-Drivers` lookup / `OPBS_DRIVERS_DIR`),
+    unsigned opt-in, boot-service repair, PnP reset, bcdboot refresh/firmware;
+    review summary and hardwareAdapt passed to restore.
+  - Staged recovery: validates `hardwareAdapt`, copies driver sources into the
+    staged payload and rewrites `OPBS-restore.json` paths to
+    `X:\OPBS\OPBS-Drivers\...`; media builder `media create --driver-folder`
+    + Recovery Media GUI folder picker copy a validated (`.inf` recursive)
+    folder to `OPBS-Drivers\` on the media, separate from `--driver` WIM
+    injection; WinPE README documents `hardwareAdapt`.
+  - 29 new i18n keys in all 11 catalogs, CSS, docs (`docs/redeploy.md`,
+    `ROADMAP.md`, `README.md`). Tests: new `redeploy-gui.test.ts` (6),
+    WinPE wizard prompt tests in `restore-wizard.test.ts`, affected suites
+    8 files / 283 passed; `npm run verify` passed (renderer 1973/1973, main
+    78/78, GUI click-through green); PR #26 CI green.
+  - Still pending: VM/VHD DISM+registry+PnP-reset+bcdboot integration and
+    hardware-change matrix, real-hardware Secure Boot on/off validation,
+    packaged-build visual/WinPE ISO check with OPBS-Drivers, and broader
+    CriticalDeviceDatabase work if VM testing shows a gap.
 - ReDeploy-style hardware adaptation (plan in `docs/redeploy.md`),
   committed as `3afc683` (pushed to `main`): Phase 1 offline DISM driver
   injection into the
@@ -632,6 +668,10 @@ the chat. Update it after each approved commit.
   affected suites 118 passed / 2 skipped locally; `npm run verify` passes on
   PR #25; GitHub `verify`, `CI` (incl. `app-recovery`, `app-adapters`),
   `gates` and all Linux rescue jobs passed on PR #25.
+- ReDeploy Phase 4 GUI (PR #26): new `redeploy-gui.test.ts` (6 tests) + 2
+  WinPE restore-wizard tests; affected suites 8 files / 283 passed locally;
+  `npm run verify` passes on PR #26; GitHub `verify`, `CI`, `gates` and all
+  Linux rescue jobs passed on PR #26.
 - Targeted Macrium tests pass: `mrimg-format`, `mrimg-v7-sections`,
   `mrimg-v7-split`, `mrimg-browse`, `mrimg-v7-encrypted`, `quicklz`
   (v7 chain suite skipped without local real samples).
@@ -675,14 +715,13 @@ the chat. Update it after each approved commit.
 - One-click VM disk conversion is landed on `main` (`0402be4`); next
   boot-test a converted image in Hyper-V/VirtualBox (UEFI and BIOS) and on
   real hardware.
-- ReDeploy Phases 1–3 are landed on `main` (`3afc683`); next is VM/VHD
-  validation, then Phase 4 WinPE/GUI prompts.
+- ReDeploy Phases 1-3 landed on `main` (`3afc683`) and Phase 4 GUI/WinPE/
+  media-folder UX landed via PR #26 (`docs/redeploy.md`); next is VM/VHD
+  validation and real-hardware validation (Secure Boot on/off), including a
+  packaged-build visual/WinPE ISO check with `OPBS-Drivers`.
 - ReDeploy validation: disposable Windows VM/VHD DISM + registry + PnP-reset +
   bcdboot integration, then the hardware-change matrix (SATA/NVMe/virtio bus,
   NIC model, chipset); decide on broader `CriticalDeviceDatabase` handling.
-- ReDeploy Phase 4: WinPE restore wizard prompt + optional `OPBS-Drivers`
-  folder on media, desktop restore-wizard UI with all 11 languages; then
-  real-hardware validation (Secure Boot on/off).
 - Linux rescue data-partition / arm64 ISO / fuse3 changes shipped in
   `v1.17.0` (both amd64 and arm64 rescue ISOs are published with the release).
 - Issue #17 Macrium v7 split-image routing shipped in `v1.16.9` (still in

@@ -393,6 +393,75 @@ describe('runRestoreWizard', () => {
     expect(text()).toContain('No disks found');
     expect(deps.execute).not.toHaveBeenCalled();
   });
+
+  it('prompts for ReDeploy hardware adaptation inside WinPE and passes hardwareAdapt', async () => {
+    const driverDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opbs-wizard-drivers-'));
+    try {
+      const { io, prompts, text } = fakeIO([
+        '1',
+        '0',
+        '',
+        '',
+        '',
+        '',
+        'y',
+        driverDir,
+        'y',
+        'y',
+        'n',
+        'y',
+        'uefi',
+        'RESTORE'
+      ]);
+      const deps = makeDeps({
+        isWinPE: () => true,
+        findDriverFolder: () => driverDir
+      });
+
+      const code = await runRestoreWizard(io, deps);
+
+      expect(code).toBe(0);
+      expect(deps.execute).toHaveBeenCalledWith(
+        expect.objectContaining({
+          hardwareAdapt: {
+            driverPaths: [path.resolve(driverDir)],
+            allowUnsignedDrivers: true,
+            repairBootCriticalServices: true,
+            refreshBootFiles: true,
+            bootFirmware: 'uefi'
+          }
+        }),
+        expect.any(Function)
+      );
+      expect(prompts.join('\n')).toContain('Prepare restored Windows for different hardware');
+      expect(prompts.join('\n')).toContain(`Driver folder(s) or .inf file(s), comma-separated [${driverDir}]`);
+      expect(prompts.join('\n')).toContain('Allow unsigned driver packages');
+      expect(text()).toContain(`Adapt     : Windows drivers from ${path.resolve(driverDir)}`);
+      expect(text()).toContain('unsigned allowed');
+    } finally {
+      fs.rmSync(driverDir, { recursive: true, force: true });
+    }
+  });
+
+  it('does not ask about hardware adaptation outside WinPE or for non-Windows images', async () => {
+    const { io, prompts } = fakeIO(['1', '0', '', '', '', '', 'RESTORE']);
+    const deps = makeDeps({ isWinPE: () => false });
+    expect(await runRestoreWizard(io, deps)).toBe(0);
+    expect(prompts.join('\n')).not.toContain('different hardware');
+
+    const { io: io2, prompts: prompts2 } = fakeIO(['1', '0', '', '', '', '', 'RESTORE']);
+    const linuxDeps = makeDeps({
+      isWinPE: () => true,
+      describeImage: vi.fn(async () => ({
+        encrypted: false,
+        incremental: false,
+        totalSize: 4_000_000_000,
+        partitions: [{ index: 0, size: 4_000_000_000, fsType: 'ext4' }]
+      }))
+    });
+    expect(await runRestoreWizard(io2, linuxDeps)).toBe(0);
+    expect(prompts2.join('\n')).not.toContain('different hardware');
+  });
 });
 
 describe('scanDrivesForImages', () => {
