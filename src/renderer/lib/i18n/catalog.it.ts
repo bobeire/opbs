@@ -1027,6 +1027,8 @@ export const it: PartialMessageCatalog = {
   'dashboard.message.copied': 'Copiati {count} file immagine in {dir}',
   'dashboard.error.unknown': 'errore sconosciuto',
 
+  'restore.complete.sourceConsistency': 'Acquisizione di origine: {consistency}',
+
   // Config builder
   'config.title': 'Generatore di configurazione',
   'config.intro.before': 'Crea file di configurazione dei processi per la CLI senza interfaccia (',

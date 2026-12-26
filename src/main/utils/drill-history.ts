@@ -1,6 +1,7 @@
 import { writeFileAtomic } from './atomic-write';
 import * as fs from 'fs';
 import * as path from 'path';
+import type { BackupConsistency } from '../backup/consistency';
 
 export interface DrillRecord {
   imagePath: string;
@@ -10,6 +11,8 @@ export interface DrillRecord {
   targetDiskIndex?: number;
   partitionsValidated?: number;
   durationMs?: number;
+  /** Phase C3: capture provenance of the drilled source image (when known). */
+  sourceConsistency?: BackupConsistency;
 }
 
 const DRILL_HISTORY_NAME = 'opbs-drill-history.json';

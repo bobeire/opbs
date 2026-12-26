@@ -1014,6 +1014,8 @@ export const en = {
   'restore.complete.warnings': 'Warnings',
   'restore.complete.drillFailures': 'Restore drill reported failures',
 
+  'restore.complete.sourceConsistency': 'Source capture: {consistency}',
+
   // Config Builder
   'config.title': 'Config Builder',
   'config.intro.before': 'Build job configuration files for the headless CLI (',

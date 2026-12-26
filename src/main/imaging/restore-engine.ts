@@ -26,6 +26,8 @@ import {
   MacriumAesVariant
 } from './mrimg';
 import { RestoreJob, RestoreJobProgress, RestoreJobResult, RestoreTarget, JobEncryption } from './imaging-job';
+import type { BackupConsistency } from '../backup/consistency';
+import { readImageConsistency } from '../utils/backup-analytics';
 import {
   normalizeOfflineRoot,
   validateDriverSources,
@@ -339,6 +341,31 @@ function forwardConfigToHelper(config: RestoreJobConfig): RestoreJobConfig {
   return forwarded;
 }
 
+/**
+ * Phase C3: resolve the capture provenance of a restore config's newest
+ * source image without opening the image chain's data. Used by the CLI drill
+ * path for its `--json-out`/history record and as a fallback when a result
+ * does not carry `sourceConsistency` (e.g. a cloud-staged temp copy).
+ */
+export function resolveRestoreSourceConsistency(
+  config: Pick<RestoreJobConfig, 'imagePath' | 'applyDeltas'>
+): BackupConsistency | undefined {
+  try {
+    if (detectMacriumFormat(config.imagePath) !== null) return undefined;
+    let chain: string[];
+    if (Array.isArray(config.applyDeltas)) {
+      chain = [config.imagePath, ...config.applyDeltas];
+    } else if (config.applyDeltas === false) {
+      chain = [config.imagePath];
+    } else {
+      chain = resolveImageChain(config.imagePath);
+    }
+    return readImageConsistency(chain[chain.length - 1] ?? config.imagePath);
+  } catch {
+    return undefined;
+  }
+}
+
 export class RestoreEngine implements RestoreCoordinator {
   private current: LaunchedRestoreJob | null = null;
 
@@ -405,6 +432,12 @@ export class RestoreEngine implements RestoreCoordinator {
     }
 
     const source = isMacrium ? macriumRestoreSource(config) : opbsRestoreSource(config, chain);
+    // Phase C3: carry the newest source image's capture provenance (read from
+    // the backup analytics beside the image) into the restore job/result.
+    // Reporting only - a missing/invalid entry never affects the restore.
+    const sourceConsistency = source.isMacrium
+      ? undefined
+      : readImageConsistency(chain[chain.length - 1] ?? config.imagePath);
     // Password-protected Reflect X image: hand the elevated helper the derived
     // key, never the passphrase. `macriumRestoreSource` already parsed with it,
     // so the key map holds the verified material (or the caller supplied the
@@ -928,6 +961,7 @@ export class RestoreEngine implements RestoreCoordinator {
       applyDeltas: chain.slice(1),
       encryption,
       sourceEncryption,
+      ...(sourceConsistency ? { sourceConsistency } : {}),
       macriumKey,
       compressionThreads,
       writeTable,

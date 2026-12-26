@@ -1100,6 +1100,8 @@ export const es: PartialMessageCatalog = {
   'dashboard.message.copied': '{count} archivo(s) de imagen copiados a {dir}',
   'dashboard.error.unknown': 'error desconocido',
 
+  'restore.complete.sourceConsistency': 'Captura de origen: {consistency}',
+
   // Config Builder
   'config.title': 'Asistente de configuración',
   'config.intro.before': 'Cree archivos de configuración de trabajos para la CLI sin interfaz (',

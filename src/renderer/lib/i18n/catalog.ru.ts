@@ -1027,6 +1027,8 @@ export const ru: PartialMessageCatalog = {
   'dashboard.message.copied': 'Скопировано файлов образа в {dir}: {count}',
   'dashboard.error.unknown': 'неизвестная ошибка',
 
+  'restore.complete.sourceConsistency': 'Исходный снимок: {consistency}',
+
   // Config Builder
   'config.title': 'Конструктор конфигураций',
   'config.intro.before': 'Создавайте файлы конфигурации заданий для CLI без интерфейса (',

@@ -266,6 +266,13 @@ export interface RestoreJob {
    */
   sourceEncryption?: Array<JobEncryption & { imagePath: string }>;
   /**
+   * Phase C3: capture provenance of the newest source image in the restore
+   * chain, read from its backup analytics. Reporting only (no restore
+   * behavior change); absent for Macrium images or when no provenance is on
+   * disk (older backups, cloud-staged copies).
+   */
+  sourceConsistency?: BackupConsistency;
+  /**
    * Macrium Reflect X key material for a password-protected image: the
    * PBKDF2-derived key (hex) plus Macrium's AES variant code (10/12/14). The
    * elevated helper receives this instead of the passphrase, and the key never
@@ -436,6 +443,12 @@ export interface RestoreJobResult {
   }>;
   /** Aggregate restore-drill outcome. */
   drill?: { ok: boolean; failures: string[] };
+  /**
+   * Phase C3: capture provenance of the restored source backup, carried from
+   * the restore job/analytics for restore/drill reporting. Absent when
+   * unknown (older backups, Macrium, cloud-staged copies).
+   */
+  sourceConsistency?: BackupConsistency;
   /**
    * Post-restore hardware adaptation outcome when `RestoreJob.hardwareAdapt`
    * was requested. The restore result can be `ok:true` while adaptation fails;

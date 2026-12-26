@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { scanBackupDirectory, groupIntoChains } from '../backup/retention';
 import { readImageInfo, FLAG_INCREMENTAL } from '../imaging/image-format';
-import type { BackupConsistency } from '../backup/consistency';
+import { backupConsistencyError, type BackupConsistency } from '../backup/consistency';
 import type { DatabaseFootprintHit } from '../backup/database-footprints';
 
 export interface BackupAnalyticsEntry {
@@ -63,6 +63,35 @@ export function readAnalytics(dir: string): BackupAnalyticsEntry[] {
   } catch {
     return [];
   }
+}
+
+/**
+ * Read the Phase C1 capture provenance recorded for an image. Best-effort:
+ * analytics live next to the image (destination directory) and older or
+ * cloud-staged images may have none. Only a valid `consistency` object is
+ * returned; malformed entries are ignored.
+ */
+export function readImageConsistency(imagePath: string): BackupConsistency | undefined {
+  const dir = path.dirname(imagePath);
+  const resolved = path.resolve(imagePath);
+  for (const entry of readAnalytics(dir)) {
+    if (!entry || typeof entry !== 'object' || typeof entry.imagePath !== 'string') continue;
+    const entryPath = entry.imagePath;
+    const sameImage =
+      entryPath === imagePath ||
+      (() => {
+        try {
+          return path.resolve(entryPath) === resolved || path.resolve(dir, entryPath) === resolved;
+        } catch {
+          return false;
+        }
+      })();
+    if (!sameImage) continue;
+    if (entry.consistency !== undefined && backupConsistencyError(entry.consistency) === null) {
+      return entry.consistency;
+    }
+  }
+  return undefined;
 }
 
 export function recordAnalytics(dir: string, entry: BackupAnalyticsEntry): void {

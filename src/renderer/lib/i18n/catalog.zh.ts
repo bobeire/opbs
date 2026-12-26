@@ -989,6 +989,8 @@ export const zh: PartialMessageCatalog = {
   'dashboard.message.copied': '已将 {count} 个镜像文件复制到 {dir}',
   'dashboard.error.unknown': '未知错误',
 
+  'restore.complete.sourceConsistency': '来源捕获：{consistency}',
+
   // Config Builder
   'config.title': '配置生成器',
   'config.intro.before': '为无界面 CLI（',

@@ -1101,6 +1101,8 @@ export const de: PartialMessageCatalog = {
   'dashboard.message.copied': '{count} Imagedatei(en) nach {dir} kopiert',
   'dashboard.error.unknown': 'unbekannter Fehler',
 
+  'restore.complete.sourceConsistency': 'Quellaufnahme: {consistency}',
+
   // Config Builder
   'config.title': 'Konfigurationsassistent',
   'config.intro.before': 'Erstellen Sie Auftragskonfigurationsdateien für die CLI ohne Oberfläche (',
