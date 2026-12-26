@@ -8,16 +8,20 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: PR #26 (`feat(restore): add ReDeploy GUI, WinPE prompts and
-  media driver folder`) squash-merged on top of `cd00549` (PR #25, app-aware
-  desktop GUI); tag `v1.17.0` at `f230079`; previous tag `v1.16.9` at
-  `6784a43`
-- Version: `1.17.0` in `package.json`; released as `v1.17.0` (latest release
+- HEAD: PR #27 (`fix(browse): release image handles on quit and bound
+  split-set fd cache`) squash-merged on top of `36baea8` (PR #26, ReDeploy
+  Phase 4 GUI); previous tags `v1.17.0` at `f230079`, `v1.16.9` at `6784a43`
+- Version: `1.18.0` in `package.json`; preparing `v1.18.0` (latest release
   `v1.17.0`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
+- `v1.18.0` release (release commit on `main`): app-aware backup controls in
+  the desktop GUI (PR #25), ReDeploy Phase 4 hardware-adaptation GUI/WinPE
+  prompts/`OPBS-Drivers` media folder (PR #26), and browse image-handle
+  cleanup on quit plus bounded split-set descriptor cache (PR #27), plus the
+  `1.18.0` version bump; builds remain unsigned.
 - `v1.17.0` released (commit `f230079`, annotated tag `v1.17.0`): Windows
   NSIS/portable, Linux AppImage/deb, amd64 and arm64 rescue ISOs and SHA-256
   sums published to the GitHub release; `release-linux` tag workflow green.
@@ -708,29 +712,31 @@ the chat. Update it after each approved commit.
   Phase C3 restore provenance (`sourceConsistency` in restore/drill results,
   drill history and wizard), multi-volume SQLite/PostgreSQL/MySQL recovery
   tests (Docker PG16 WAL replay + MySQL8 InnoDB recovery in `app-recovery` CI)
-  and `docs/app-aware-restore-runbooks.md` landed via PR #24. All Phase A-C
-  implementation is on `main`; remaining work is production/hardware
+  and `docs/app-aware-restore-runbooks.md` landed via PR #24; app-aware
+  desktop GUI controls and result panel landed via PR #25 (`v1.18.0`). All
+  Phase A-C implementation is on `main`; remaining work is production/hardware
   validation (real VSS snapshot probes, Linux separate mounts, real
   multi-terabyte DB recovery, live-VM hook check around a real VSS snapshot).
 - One-click VM disk conversion is landed on `main` (`0402be4`); next
   boot-test a converted image in Hyper-V/VirtualBox (UEFI and BIOS) and on
   real hardware.
 - ReDeploy Phases 1-3 landed on `main` (`3afc683`) and Phase 4 GUI/WinPE/
-  media-folder UX landed via PR #26 (`docs/redeploy.md`); next is VM/VHD
-  validation and real-hardware validation (Secure Boot on/off), including a
-  packaged-build visual/WinPE ISO check with `OPBS-Drivers`.
+  media-folder UX landed via PR #26 (`v1.18.0`, `docs/redeploy.md`); next is
+  VM/VHD validation and real-hardware validation (Secure Boot on/off),
+  including a packaged-build visual/WinPE ISO check with `OPBS-Drivers`.
 - ReDeploy validation: disposable Windows VM/VHD DISM + registry + PnP-reset +
   bcdboot integration, then the hardware-change matrix (SATA/NVMe/virtio bus,
   NIC model, chipset); decide on broader `CriticalDeviceDatabase` handling.
 - Linux rescue data-partition / arm64 ISO / fuse3 changes shipped in
   `v1.17.0` (both amd64 and arm64 rescue ISOs are published with the release).
-- Issue #17 Macrium v7 split-image routing shipped in `v1.16.9` (still in
-  `v1.17.0`); awaiting the reporter's validation against the real 125-part set
-  (not available locally).
+- Issue #17 Macrium v7 split-image routing shipped in `v1.16.9` and browse
+  handle cleanup (quit release + bounded split-set fd cache) shipped in
+  `v1.18.0`; awaiting the reporter's validation against the real 125-part set
+  and elevated handle check on USB eject (not available locally).
 - Test the Linux ISO-to-USB writer on a real USB stick from the GUI and CLI.
 - Still need real Linux hardware validation of the rescue `[5]` backup path
   and real-disk restore GUI support.
-- Winget manifests are at 1.7.0; update them to the current release (`1.17.0`)
+- Winget manifests are at 1.7.0; update them to the current release (`1.18.0`)
   and open the winget-pkgs PR.
 - All translations should still get a native speaker's review before they are
   considered final.
