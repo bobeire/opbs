@@ -1,9 +1,9 @@
 # Application-aware snapshots for non-VSS-aware apps
 
 Status: **Phase A (local pre/post snapshot hooks), Phase B (built-in
-PostgreSQL / MySQL-MariaDB / SQLite adapters) and Phase C1 (consistency
-provenance reporting) implemented.** Phase C2 (database footprint detection)
-and C3 (restore runbooks/drills) are planned.
+PostgreSQL / MySQL-MariaDB / SQLite adapters), Phase C1 (consistency
+provenance reporting) and Phase C2 (database footprint detection)
+implemented.** Phase C3 (restore runbooks/drills) is planned.
 
 This document covers application-consistent capture for applications that do
 not register a Windows VSS writer: PostgreSQL, MySQL/MariaDB, SQLite, MongoDB,
@@ -469,15 +469,96 @@ provenance for `vss-writers`, `vss-crash`, `mixed` and `live-crash`;
 `snapshot-hooks.test.ts` and `snapshot-adapters.test.ts` assert
 `local-hooks` and `snapshot-adapter` provenance with live/snapshot counts.
 
-### C2 - database footprint detection (planned)
+### C2 - database footprint detection (implemented)
 
-- Warn when a capture with no hook/adapter (or a crash-only provenance)
-  appears to contain known database files (`PG_VERSION`/`pg_wal`,
-  `ibdata*`/`ib_logfile*`, `*.sqlite`/`-wal`).
-- Cheap bounded checks (common service/data paths) are preferred over a full
-  MFT scan per backup; an opt-in deeper image scan can cover custom locations.
-- Detection warnings must not claim the backup is unusable; they point to
-  `snapshotHooks`/`snapshotAdapter`.
+`databaseScan` is an optional backup config field (accepted in local configs
+and fleet policies; it never executes anything):
+
+| Value | Behaviour |
+| --- | --- |
+| `"common"` (default) | Bounded probes of common service/data paths on each captured source volume. |
+| `"image"` | `"common"` plus an opt-in deep scan of the final image's NTFS MFT, covering custom locations. |
+| `"off"` | No detection. |
+
+Any other value is rejected before I/O by `backup-engine.ts` and
+`job-runner.ts`; `validateBackupPolicy` accepts the same three values.
+`ImagingJob.databaseScan` carries the mode to the helper.
+
+When it runs: after a successful capture, and only when no `snapshotHooks` /
+`snapshotAdapter` pre-guard completed (a guarded capture is assumed to be
+application-aware and skips detection). Unguarded/crash-only provenance
+(`vss-writers`, `vss-crash`, `mixed`, `live-crash`) is scanned. Detection is
+read-only and best-effort: a failed probe or optional image scan becomes a
+warning and never fails the backup.
+
+Markers:
+
+- **PostgreSQL**: a `PG_VERSION` file or a `pg_wal` directory (each is
+  specific to a PostgreSQL data directory; no sibling layout is required).
+- **MySQL/MariaDB**: `ibdata*`, `ib_logfile*` or `mysql.ibd`.
+- **SQLite**: `*.sqlite`/`*.sqlite3`, `*.db` whose first 16 bytes carry the
+  `SQLite format 3\0` header magic, and `-wal` sidecars (`*.sqlite-wal`,
+  `*.sqlite3-wal`, or `<base>-wal` where `<base>` is a SQLite database or
+  carries the header magic). A WAL beside a main database already reported is
+  not counted twice.
+
+Common probes (`"common"`):
+
+- **Windows** source volumes: the active VSS snapshot device when available
+  (the exact frozen point in time), else the drive letter. Probe dirs include
+  `PostgreSQL`, `Program Files/PostgreSQL`, `ProgramData/MySQL`,
+  `Program Files/MariaDB`, `xampp/mysql`, `wamp/bin/mysql`, `data`,
+  `databases` and `Users`.
+- **Linux**: only partitions with an `lsblk` `mountPoint` are probed, with
+  the probe paths mapped relative to that partition (`/` gets the full list,
+  `/home` probes the mount root, `/var` probes `lib/postgresql`,
+  `lib/mysql`, ...; other mounts such as `/mnt/root` get the common relative
+  list). Probe dirs include `var/lib/postgresql`, `etc/postgresql`,
+  `var/lib/mysql`, `var/lib/mariadb`, `var/lib/sqlite3`, `opt`, `srv`,
+  `data`, `databases` and `home`. Unmounted partitions, custom directories on
+  non-NTFS filesystems, and non-NTFS image partitions are not deep-scanned.
+- Each probe is a bounded BFS: at most 1,200 directories, 12,000 entries,
+  depth 6 and 32 footprints across the backup. `node_modules`, `.git`,
+  `WinSxS`, `WindowsApps`, `$Recycle.Bin` and `System Volume Information`
+  are skipped.
+- **`"image"`**: after capture, `scanImageForDatabases` walks the final image
+  chain's NTFS MFT and reports each hit's partition index mapped to its source
+  label. An encrypted full image works with the current job's derived key; an
+  encrypted incremental chain (base-image keys are unknown to the post-capture
+  scan) is skipped with a warning note. Non-NTFS partitions are skipped
+  silently. The image scan is opt-in because a full MFT walk costs time on
+  large volumes; it reads the final image, not the live source.
+
+Reporting:
+
+- **`JobResult.databaseFootprints`** is
+  `{ kind: 'postgresql'|'mysql'|'sqlite', source, evidence }[]` (`evidence` is
+  a forward-slash relative path in the source volume/partition); it is absent
+  when there are no findings. Hits also add one warning per `(source, kind)`
+  listing up to three evidence paths and the total count. The warning says
+  the image is only crash-consistent for that database, **may need crash
+  recovery - it is not unusable**, and points to local
+  `snapshotHooks`/`snapshotAdapter` (or the database's native backup for
+  point-in-time consistency). It never changes backup status or fails the job.
+- **`opbs-analytics.json`**: entries persist optional `databaseFootprints`.
+- **Fleet check-in**: `destinations[].lastBackupFootprints` is the newest
+  analytics entry's valid non-empty footprints, else `null`; optional in the
+  schema (older agents and stored check-ins remain valid). Reporting only: no
+  status, alert, or policy-enforcement change.
+- **Dashboard**: the Consistency column appends ` · DB: kinds` for the newest
+  backup and uses the warning colour while footprints are present, with a
+  tooltip listing source/evidence (up to three plus count).
+- **CLI `fleet status`**: appends
+  `, database footprints <kinds> (<count>)` when present.
+
+Recovery drills/runbooks for the detected databases remain Phase C3. Tests:
+`test/unit/database-footprints.test.ts` covers marker detection (PostgreSQL,
+MySQL/MariaDB, SQLite including `-wal`), probe budgets/skips, Linux
+mount-aware probe mapping, warning text/grouping, validation (footprints,
+check-ins, policy `databaseScan`), synthetic NTFS volumes and `.opbs` images
+(unencrypted and encrypted), job-runner suppression (`off`, engaged hooks),
+custom-location image scan, invalid config rejection, and
+analytics/fleet/dashboard surfacing.
 
 ### C3 - restore drills and runbooks (planned)
 
@@ -523,6 +604,21 @@ Phase B:
    recovery drills with real data directories/WAL volumes; multi-volume
    snapshot sets spanning data + WAL; long-running write blocking under
    `flush-read-lock`/SQLite on Linux live capture.
+
+Phase C2:
+
+13. `test/unit/database-footprints.test.ts` passes: marker detection
+    (`PG_VERSION`/`pg_wal`, `ibdata*`/`ib_logfile*`/`mysql.ibd`,
+    `*.sqlite`/`-wal` and SQLite-header `.db`), budgets/skips, Linux
+    mount-aware probes, honest warning text, check-in/policy validation,
+    synthetic NTFS volumes and `.opbs` images (plain/encrypted), job-runner
+    suppression (`off`, engaged hooks), opt-in `"image"` scan of custom
+    locations, invalid-config rejection, and analytics/fleet/dashboard
+    surfacing.
+14. Still to validate manually: probe budget/timing and marker hits against
+    real Windows volumes + VSS snapshots (`Program Files`, `ProgramData`,
+    `Users`), Linux mounts including separate `/home` and `/var`, and a large
+    encrypted full vs incremental chain in `"image"` mode.
 
 Phase C1:
 

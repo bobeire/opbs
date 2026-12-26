@@ -3,6 +3,7 @@ import type { HardwareAdaptConfig, HardwareAdaptResult } from './hardware-adapt'
 import type { SnapshotHooksSpec } from './snapshot-hooks';
 import type { SnapshotAdapterSpec, SnapshotAdapterType } from './snapshot-adapters';
 import type { BackupConsistency } from '../backup/consistency';
+import type { DatabaseFootprintHit, DatabaseScanMode } from '../backup/database-footprints';
 
 export type ReadSource = 'volume' | 'physical';
 
@@ -85,6 +86,8 @@ export interface ImagingPartition {
   volumeDevicePath?: string;
   /** Kernel/device path of the whole disk (Linux: /dev/sda; Windows: \\\\.\\PhysicalDriveN). */
   diskDevicePath?: string;
+  /** Linux mountpoint when the partition was mounted during buildJob (read-only probes). */
+  mountPoint?: string;
   /** Source drive letter when the partition has one (BitLocker key capture
    *  matches encrypted volumes to job partitions by letter). */
   driveLetter?: string;
@@ -214,6 +217,12 @@ export interface ImagingJob {
    * Local-only: rejected by fleet policy validation.
    */
   snapshotAdapter?: SnapshotAdapterSpec;
+  /**
+   * Database footprint detection mode (Phase C2): 'common' (default) probes
+   * common per-volume install/data paths; 'image' also walks the final
+   * image's NTFS MFT (deeper, opt-in); 'off' disables detection.
+   */
+  databaseScan?: DatabaseScanMode;
   /**
    * Recovery-media mode: read unlocked volume devices in their decrypted form
    * without VSS. Every volume-backed partition in the job is marked
@@ -382,6 +391,8 @@ export interface JobResult {
   };
   /** How this backup's source capture was coordinated (Phase C1 provenance). */
   consistency?: BackupConsistency;
+  /** Database files seen without a hook/adapter (Phase C2 warnings). */
+  databaseFootprints?: DatabaseFootprintHit[];
   warnings: string[];
   /** Set when the image was journaled into an immutable repository. */
   repoRecord?: { image: string; lockUntil: string };

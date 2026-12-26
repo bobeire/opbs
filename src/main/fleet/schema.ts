@@ -10,6 +10,11 @@
  */
 import { createHash } from 'crypto';
 import { backupConsistencyError, type BackupConsistency } from '../backup/consistency';
+import {
+  isDatabaseScanMode,
+  validateDatabaseFootprintHits,
+  type DatabaseFootprintHit
+} from '../backup/database-footprints';
 
 export const FLEET_SCHEMA_VERSION = 1;
 
@@ -28,6 +33,8 @@ export interface FleetDestinationReport {
   lastBackupIncremental: boolean | null;
   /** Phase C1 capture provenance of the newest backup (null when unknown/old agent). */
   lastBackupConsistency?: BackupConsistency | null;
+  /** Phase C2 database footprints seen without a hook/adapter (null when none/old agent). */
+  lastBackupFootprints?: DatabaseFootprintHit[] | null;
   anomalyOk: boolean;
   criticalAnomalies: number;
   warningAnomalies: number;
@@ -178,6 +185,13 @@ function validateDestination(value: unknown, index: number): string | null {
       `destinations[${index}].lastBackupConsistency`
     );
     if (consistencyError) return consistencyError;
+  }
+  if (value.lastBackupFootprints !== undefined && value.lastBackupFootprints !== null) {
+    const footprintError = validateDatabaseFootprintHits(
+      value.lastBackupFootprints,
+      `destinations[${index}].lastBackupFootprints`
+    );
+    if (footprintError) return footprintError;
   }
   if (typeof value.anomalyOk !== 'boolean') return `destinations[${index}].anomalyOk is not a boolean`;
   if (value.drillLastAt !== null && !isNumber(value.drillLastAt)) {
@@ -354,6 +368,9 @@ export function validateBackupPolicy(
   }
   if (value.verificationEnabled !== undefined && typeof value.verificationEnabled !== 'boolean') {
     return { ok: false, error: 'verificationEnabled must be a boolean' };
+  }
+  if (value.databaseScan !== undefined && !isDatabaseScanMode(value.databaseScan)) {
+    return { ok: false, error: 'databaseScan must be "off", "common" or "image"' };
   }
   if (value.fleetSchedule !== undefined) {
     if (!isRecord(value.fleetSchedule)) return { ok: false, error: 'fleetSchedule must be an object' };

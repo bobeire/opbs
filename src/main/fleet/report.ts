@@ -10,6 +10,7 @@ import { buildChainHealthReport } from '../backup/chain-health';
 import { detectAnomalies } from '../backup/anomaly-detect';
 import { readAnalytics } from '../utils/backup-analytics';
 import { backupConsistencyError } from '../backup/consistency';
+import { validateDatabaseFootprintHits } from '../backup/database-footprints';
 import { readDrillHistory } from '../utils/drill-history';
 import { inventoryMediaHealth, MediaInventoryEntry } from '../utils/media-health';
 import {
@@ -47,6 +48,7 @@ function buildDestinationReport(dir: string): FleetDestinationReport {
     lastBackupBytes: null,
     lastBackupIncremental: null,
     lastBackupConsistency: null,
+    lastBackupFootprints: null,
     anomalyOk: true,
     criticalAnomalies: 0,
     warningAnomalies: 0,
@@ -84,6 +86,12 @@ function buildDestinationReport(dir: string): FleetDestinationReport {
     report.lastBackupConsistency =
       newest.consistency !== undefined && backupConsistencyError(newest.consistency) === null
         ? newest.consistency
+        : null;
+    report.lastBackupFootprints =
+      newest.databaseFootprints !== undefined &&
+      newest.databaseFootprints.length > 0 &&
+      validateDatabaseFootprintHits(newest.databaseFootprints) === null
+        ? newest.databaseFootprints
         : null;
   }
 

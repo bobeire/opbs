@@ -176,6 +176,7 @@ export function parseLsblk(json: unknown): DiskInfo[] {
             type: 0,
             devicePath: child.name,
             driveLetter: null,
+            ...(mount && mount.startsWith('/') ? { mountPoint: mount } : {}),
             label: child.label ?? '',
             fsType: child.fstype ?? 'Unknown',
             usedSpace: 0,
@@ -243,6 +244,8 @@ export interface PartitionInfo {
   /** Kernel device path (Linux, e.g. /dev/nvme0n1p2); absent on Windows. */
   devicePath?: string;
   driveLetter?: string | null;
+  /** Linux mountpoint when mounted (not carried on Windows). */
+  mountPoint?: string;
   label?: string;
   fsType?: string;
   usedSpace?: number;
