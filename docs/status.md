@@ -8,20 +8,32 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: PR #27 (`fix(browse): release image handles on quit and bound
-  split-set fd cache`) squash-merged on top of `36baea8` (PR #26, ReDeploy
-  Phase 4 GUI); previous tags `v1.17.0` at `f230079`, `v1.16.9` at `6784a43`
-- Version: `1.18.0` in `package.json`; preparing `v1.18.0` (latest release
-  `v1.17.0`)
+- HEAD: `9cb7821` (`chore: release 1.18.0`) on top of `1df2850` (PR #27,
+  browse image handle cleanup); tag `v1.18.0` at `9cb7821`; previous tags
+  `v1.17.0` at `f230079`, `v1.16.9` at `6784a43`
+- Version: `1.18.0` in `package.json`; released as `v1.18.0` (latest release
+  `v1.18.0`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
-- `v1.18.0` release (release commit on `main`): app-aware backup controls in
-  the desktop GUI (PR #25), ReDeploy Phase 4 hardware-adaptation GUI/WinPE
-  prompts/`OPBS-Drivers` media folder (PR #26), and browse image-handle
-  cleanup on quit plus bounded split-set descriptor cache (PR #27), plus the
-  `1.18.0` version bump; builds remain unsigned.
+- `v1.18.0` released (release commit `9cb7821`, annotated tag `v1.18.0`):
+  11 assets published to the GitHub release - Windows NSIS/portable/ZIP,
+  `latest.yml` and blockmap (unsigned local build), Linux AppImage/deb and
+  `latest-linux.yml` (tag workflow `release-linux`), amd64 and arm64 rescue
+  ISOs and `OPBS-Rescue-SHA256SUMS`; CI and verify on the release commit green.
+  Bundles app-aware backup controls in the desktop GUI (PR #25), ReDeploy
+  Phase 4 hardware-adaptation GUI/WinPE prompts/`OPBS-Drivers` media folder
+  (PR #26), and browse image-handle cleanup on quit plus bounded split-set
+  descriptor cache (PR #27), plus the `1.18.0` version bump; builds remain
+  unsigned. Publishing note: electron-builder's parallel Windows publish
+  raced `release-linux` and created a duplicate GitHub release for the tag
+  (Linux `softprops/action-gh-release` failed with `tag_name already_exists`);
+  fixed by keeping release id 498823469, uploading the blockmap there, deleting
+  the duplicate, and rerunning the failed Linux jobs. For the next release,
+  avoid two release creators racing (e.g. run Windows `--publish never` and
+  upload assets to the release `release-linux` creates, or delete/merge any
+  duplicate before rerunning Linux).
 - `v1.17.0` released (commit `f230079`, annotated tag `v1.17.0`): Windows
   NSIS/portable, Linux AppImage/deb, amd64 and arm64 rescue ISOs and SHA-256
   sums published to the GitHub release; `release-linux` tag workflow green.
