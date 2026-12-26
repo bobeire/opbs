@@ -9,6 +9,7 @@ import * as os from 'os';
 import { buildChainHealthReport } from '../backup/chain-health';
 import { detectAnomalies } from '../backup/anomaly-detect';
 import { readAnalytics } from '../utils/backup-analytics';
+import { backupConsistencyError } from '../backup/consistency';
 import { readDrillHistory } from '../utils/drill-history';
 import { inventoryMediaHealth, MediaInventoryEntry } from '../utils/media-health';
 import {
@@ -45,6 +46,7 @@ function buildDestinationReport(dir: string): FleetDestinationReport {
     lastBackupImage: null,
     lastBackupBytes: null,
     lastBackupIncremental: null,
+    lastBackupConsistency: null,
     anomalyOk: true,
     criticalAnomalies: 0,
     warningAnomalies: 0,
@@ -79,6 +81,10 @@ function buildDestinationReport(dir: string): FleetDestinationReport {
     report.lastBackupImage = newest.imagePath;
     report.lastBackupBytes = newest.bytesWritten;
     report.lastBackupIncremental = newest.incremental;
+    report.lastBackupConsistency =
+      newest.consistency !== undefined && backupConsistencyError(newest.consistency) === null
+        ? newest.consistency
+        : null;
   }
 
   try {

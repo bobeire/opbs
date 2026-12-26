@@ -431,6 +431,12 @@ describe('snapshotAdapter in backup jobs', () => {
     const result = readResult();
     expect(result.ok).toBe(true);
     expect(result.snapshotAdapter).toEqual({ type: 'sqlite', pre: 'completed', post: 'completed' });
+    expect(result.consistency).toEqual({
+      mode: 'snapshot-adapter',
+      adapter: 'sqlite',
+      snapshottedPartitions: 1,
+      livePartitions: 0
+    });
     const seen = events();
     expect(seen.slice(0, 3)).toEqual(['start', 'snapshot', 'release']);
     expect(seen).toContain('read');
@@ -446,6 +452,12 @@ describe('snapshotAdapter in backup jobs', () => {
     const result = readResult();
     expect(result.ok).toBe(true);
     expect(result.snapshotAdapter).toEqual({ type: 'sqlite', pre: 'completed', post: 'completed' });
+    expect(result.consistency).toEqual({
+      mode: 'snapshot-adapter',
+      adapter: 'sqlite',
+      snapshottedPartitions: 0,
+      livePartitions: 1
+    });
     const seen = events();
     expect(seen[0]).toBe('start');
     expect(seen[seen.length - 1]).toBe('release');
