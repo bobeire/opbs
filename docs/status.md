@@ -8,16 +8,18 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: PR #24 (`feat(backup): add app-aware recovery drills and restore
-  provenance (Phase C3)`) squash-merged on top of `7d17d76` (PR #23); tag
-  `v1.16.9` at `6784a43`
-- Version: `1.17.0` in `package.json`; preparing `v1.17.0` (latest release
-  `v1.16.9`)
+- HEAD: `f230079` (`chore: release 1.17.0`, tag `v1.17.0`) on top of
+  `a54ff5b` (PR #24, Phase C3); previous tag `v1.16.9` at `6784a43`
+- Version: `1.17.0` in `package.json`; released as `v1.17.0` (latest release
+  `v1.17.0`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
-- `v1.17.0` release (release commit on `main`): bundles Fleet M1-M4
+- `v1.17.0` released (commit `f230079`, annotated tag `v1.17.0`): Windows
+  NSIS/portable, Linux AppImage/deb, amd64 and arm64 rescue ISOs and SHA-256
+  sums published to the GitHub release; `release-linux` tag workflow green.
+  Bundles Fleet M1-M4
   (50-500 machine state, separate machine/admin tokens, optional HTTPS, data
   lock, `fleet inspect`, restore assignments, groups/targeting/rollout,
   dashboard filters, 500-machine soak), Linux rescue fixes (RTC-skew expiry
