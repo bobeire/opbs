@@ -1073,7 +1073,10 @@ export function readMacriumV7Image(
   const fileSize = fs.statSync(indexPath).size;
   const trailer = readFileRange(indexPath, fileSize - MRIMG_V7_TRAILER_SIZE, MRIMG_V7_TRAILER_SIZE);
   const metaOff = Number(trailer.readBigUInt64LE(6));
-  if (!(metaOff > 0 && metaOff < fileSize - MRIMG_V7_TRAILER_SIZE)) {
+  // Macrium can start the metadata at file offset 0 when a split set's final
+  // part carries only the footer/index section and no data blocks (observed
+  // with a fresh full DVD-size split in issue #17: metaOff=0, file ~207 MB).
+  if (!(metaOff >= 0 && metaOff < fileSize - MRIMG_V7_TRAILER_SIZE)) {
     throw new Error(`Invalid .mrimg metadata offset in ${indexPath}.`);
   }
 
