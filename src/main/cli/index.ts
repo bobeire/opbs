@@ -36,6 +36,8 @@ import { detectMacriumFormat, readMacriumImage, readMacriumImageSummary, macrium
 import { SftpStore } from '../utils/sftp';
 import { FtpStore } from '../utils/ftp';
 import { WebDavStore } from '../utils/webdav';
+import { OneDriveStore } from '../utils/onedrive';
+import { GDriveStore } from '../utils/gdrive';
 import { isNonFilesystemLocation } from '../utils/location';
 import { cloudStoreFromLocation } from '../utils/cloud-store';
 import { materializeImageFromCloud, isCloudImageLocation, type StagedCloudImage } from '../imaging/cloud-restore';
@@ -3727,7 +3729,13 @@ async function cmdStore(ctx: CommandContext): Promise<number> {
 
   if (action === 'put' && store && file) {
     const key = file.includes('/') ? path.basename(file) : file;
-    if (store instanceof SftpStore || store instanceof FtpStore || store instanceof WebDavStore) {
+    if (
+      store instanceof SftpStore ||
+      store instanceof FtpStore ||
+      store instanceof WebDavStore ||
+      store instanceof OneDriveStore ||
+      store instanceof GDriveStore
+    ) {
       await store.uploadFile(file, key);
     } else {
       const data = fs.readFileSync(file);

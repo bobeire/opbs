@@ -51,7 +51,9 @@ export function isNonFilesystemLocation(location: string): boolean {
     l.startsWith('ftp://') ||
     l.startsWith('ftps://') ||
     l.startsWith('webdav://') ||
-    l.startsWith('webdavs://')
+    l.startsWith('webdavs://') ||
+    l.startsWith('onedrive://') ||
+    l.startsWith('gdrive://')
   );
 }
 

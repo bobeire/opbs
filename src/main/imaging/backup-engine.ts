@@ -23,6 +23,8 @@ import { S3Store, resolveS3Config, buildObjectLock, S3Config } from '../utils/s3
 import { SftpStore, resolveSftpConfig, SftpConfig } from '../utils/sftp';
 import { FtpStore, resolveFtpConfig, FtpConfig } from '../utils/ftp';
 import { WebDavStore, resolveWebDavConfig, WebDavConfig } from '../utils/webdav';
+import { OneDriveStore, resolveOneDriveConfig, type OneDriveProfileSettings, type OneDriveConfig } from '../utils/onedrive';
+import { GDriveStore, resolveGDriveConfig, type GDriveProfileSettings, type GDriveConfig } from '../utils/gdrive';
 import { logger } from '../utils/logger';
 import { JobPriority, normalizeJobPriority } from '../utils/process-priority';
 import { validateSnapshotHooks, type SnapshotHooksSpec } from './snapshot-hooks';
@@ -112,6 +114,8 @@ export interface BackupJobConfig {
   /** Cloud WebDAV profile (host/port/user/password/TLS) for webdav:// or
    *  webdavs:// destinations. The destination URI still determines the path. */
   webdavProfile?: Partial<WebDavConfig>;
+  oneDriveProfile?: Partial<OneDriveProfileSettings>;
+  gDriveProfile?: Partial<GDriveProfileSettings>;
   /** When set, an interrupted backup to a local filesystem destination is
    *  continued from the partial image already present at the target path
    *  instead of starting fresh. Completed partitions are kept and the run
@@ -412,12 +416,14 @@ export class ImagingEngine implements BackupCoordinator {
         config.destinationPath.startsWith('sftp://') ||
         config.destinationPath.startsWith('ftp://') ||
         config.destinationPath.startsWith('webdav://') ||
-        config.destinationPath.startsWith('webdavs://')
+        config.destinationPath.startsWith('webdavs://') ||
+        config.destinationPath.startsWith('onedrive://') ||
+        config.destinationPath.startsWith('gdrive://')
       ) {
         streamTempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opbs-stream-'));
       } else {
         throw new Error(
-          `Destination '${config.destinationPath}' is not a filesystem path; S3, SFTP, FTP and WebDAV are supported`
+          `Destination '${config.destinationPath}' is not a filesystem path; S3, SFTP, FTP, WebDAV, OneDrive and Google Drive are supported`
         );
       }
     }
@@ -632,6 +638,18 @@ export class ImagingEngine implements BackupCoordinator {
         (config.destinationPath.startsWith('webdav://') || config.destinationPath.startsWith('webdavs://'))
       ) {
         await this.uploadImageToWebDav(config.destinationPath, result.imagePath, config.webdavProfile);
+      } else if (result.ok && config.destinationPath.startsWith('onedrive://')) {
+        await this.uploadImageToCloudStore(
+          'OneDrive',
+          resolveOneDriveConfig(config.oneDriveProfile, config.destinationPath),
+          result.imagePath
+        );
+      } else if (result.ok && config.destinationPath.startsWith('gdrive://')) {
+        await this.uploadImageToCloudStore(
+          'Google Drive',
+          resolveGDriveConfig(config.gDriveProfile, config.destinationPath),
+          result.imagePath
+        );
       }
       return result;
     } finally {
@@ -764,6 +782,31 @@ export class ImagingEngine implements BackupCoordinator {
     logger.info(
       `Uploading ${imagePath} to ${config.scheme}://${config.host}${config.remotePath ? '/' + config.remotePath : ''}/${key}`
     );
+    await store.uploadFile(imagePath, key);
+    await this.uploadBitlockerSidecar(imagePath, (localPath, remoteKey) => store.uploadFile(localPath, remoteKey));
+    try {
+      fs.rmSync(path.dirname(imagePath), { recursive: true, force: true });
+    } catch {
+      /* best-effort temp cleanup */
+    }
+  }
+
+  /** Upload a locally-written image to OneDrive or Google Drive and clean up. */
+  private async uploadImageToCloudStore(
+    provider: string,
+    config: OneDriveConfig | GDriveConfig,
+    imagePath: string
+  ): Promise<void> {
+    if ('tenant' in config) {
+      if (!config.clientId || !config.refreshToken) {
+        throw new Error('OneDrive is not signed in (configure the client ID and Sign in, or set OPBS_ONEDRIVE_CLIENT_ID / OPBS_ONEDRIVE_REFRESH_TOKEN)');
+      }
+    } else if (!config.clientId || !config.clientSecret || !config.refreshToken) {
+      throw new Error('Google Drive is not signed in (configure the client ID/secret and Sign in, or set OPBS_GDRIVE_CLIENT_ID / OPBS_GDRIVE_CLIENT_SECRET / OPBS_GDRIVE_REFRESH_TOKEN)');
+    }
+    const store = 'tenant' in config ? new OneDriveStore({ config }) : new GDriveStore({ config });
+    const key = path.basename(imagePath);
+    logger.info(`Uploading ${imagePath} to ${provider} (${config.remotePath ? config.remotePath + '/' : ''}${key})`);
     await store.uploadFile(imagePath, key);
     await this.uploadBitlockerSidecar(imagePath, (localPath, remoteKey) => store.uploadFile(localPath, remoteKey));
     try {

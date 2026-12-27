@@ -55,6 +55,9 @@ import { S3Store, resolveS3Config, buildObjectLock } from './utils/s3';
 import { SftpStore, resolveSftpConfig } from './utils/sftp';
 import { FtpStore, resolveFtpConfig } from './utils/ftp';
 import { WebDavStore, resolveWebDavConfig } from './utils/webdav';
+import { OneDriveStore, resolveOneDriveConfig, signInOneDrive } from './utils/onedrive';
+import { GDriveStore, resolveGDriveConfig, signInGDrive } from './utils/gdrive';
+import { oneDriveProfileFrom, gDriveProfileFrom } from './utils/cloud-profiles';
 import { getRecentDestinations, addRecentDestination } from './utils/recent';
 import { destinationHealth } from './utils/destination-health';
 import { normalizeBackupLocation, isNonFilesystemLocation } from './utils/location';
@@ -467,6 +470,14 @@ function webdavProfileFromSettings() {
     password: webdav.password || undefined,
     remotePath: webdav.remotePath
   };
+}
+
+function oneDriveProfileFromSettings() {
+  return oneDriveProfileFrom(settingsManager.getSettings());
+}
+
+function gDriveProfileFromSettings() {
+  return gDriveProfileFrom(settingsManager.getSettings());
 }
 
 function runAsHelper(args: string[], pipeName?: string): void {
@@ -1019,7 +1030,7 @@ function setupIpcHandlers(): void {
       // misconfiguration (the repository wins); the wizard may legitimately
       // set destinationPath equal to an s3:// repository target.
       const dest = typeof config?.destinationPath === 'string' ? config.destinationPath : '';
-      if (/^(s3|sftp|ftps?|webdavs?):\/\//i.test(dest) && dest !== repoTarget) {
+      if (/^(s3|sftp|ftps?|webdavs?|onedrive|gdrive):\/\//i.test(dest) && dest !== repoTarget) {
         throw new Error(
           `Cannot combine a repository with a cloud destination — the repository already stores its images (${repoTarget}).`
         );
@@ -1036,7 +1047,11 @@ function setupIpcHandlers(): void {
             ? { ...config, ftpProfile: ftpProfileFromSettings() }
             : config?.destinationPath?.startsWith('webdav://') || config?.destinationPath?.startsWith('webdavs://')
               ? { ...config, webdavProfile: webdavProfileFromSettings() }
-              : config;
+              : config?.destinationPath?.startsWith('onedrive://')
+                ? { ...config, oneDriveProfile: oneDriveProfileFromSettings() }
+                : config?.destinationPath?.startsWith('gdrive://')
+                  ? { ...config, gDriveProfile: gDriveProfileFromSettings() }
+                  : config;
     // A new backup rewrites an image path that may already have a browse
     // session / image-info cache pointing at the old content.
     releaseBrowseResources('backup start');
@@ -1284,7 +1299,10 @@ function setupIpcHandlers(): void {
   ipcMain.handle('fetch-cloud-image', async (_, uri: string) => {
     const clean = String(uri ?? '').trim();
     if (!clean || !isCloudImageLocation(clean)) {
-      return { ok: false, error: 'Enter a cloud image URI (s3://, sftp://, ftp://, webdav:// or webdavs://).' };
+      return {
+        ok: false,
+        error: 'Enter a cloud image URI (s3://, sftp://, ftp://, webdav://, webdavs://, onedrive:// or gdrive://).'
+      };
     }
     try {
       const staged = await materializeImageFromCloud(clean, {
@@ -1292,7 +1310,9 @@ function setupIpcHandlers(): void {
           s3Profile: s3ProfileFromSettings(),
           sftpProfile: sftpProfileFromSettings(),
           ftpProfile: ftpProfileFromSettings(),
-          webdavProfile: webdavProfileFromSettings()
+          webdavProfile: webdavProfileFromSettings(),
+          oneDriveProfile: oneDriveProfileFromSettings(),
+          gDriveProfile: gDriveProfileFromSettings()
         },
         onProgress: (progress) => mainWindow?.webContents.send('cloud-download-progress', progress)
       });
@@ -1982,7 +2002,9 @@ function setupIpcHandlers(): void {
           s3Profile: s3ProfileFromSettings() ?? undefined,
           sftpProfile: sftpProfileFromSettings() ?? undefined,
           ftpProfile: ftpProfileFromSettings() ?? undefined,
-          webdavProfile: webdavProfileFromSettings() ?? undefined
+          webdavProfile: webdavProfileFromSettings() ?? undefined,
+          oneDriveProfile: oneDriveProfileFromSettings() ?? undefined,
+          gDriveProfile: gDriveProfileFromSettings() ?? undefined
         },
         shouldCancel: () => compactCancelRequested,
         onProgress: (progress: CompactProgress) => {
@@ -2122,14 +2144,18 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
       const profileSftp = sftpProfileFromSettings();
       const profileFtp = ftpProfileFromSettings();
       const profileWebdav = webdavProfileFromSettings();
+      const profileOneDrive = settingsManager.getSettings().cloud?.onedrive;
+      const profileGDrive = settingsManager.getSettings().cloud?.gdrive;
       const useS3 = !!(profileS3?.accessKeyId && profileS3.bucket);
       const useSftp = !!(profileSftp?.host && profileSftp.username);
       const useFtp = !!(profileFtp?.host && profileFtp.username);
       const useWebdav = !!(profileWebdav?.host && profileWebdav.username && profileWebdav.password);
-      if (!useS3 && !useSftp && !useFtp && !useWebdav) {
+      const useOneDrive = !!(profileOneDrive?.clientId && profileOneDrive.refreshToken);
+      const useGDrive = !!(profileGDrive?.clientId && profileGDrive.clientSecret && profileGDrive.refreshToken);
+      if (!useS3 && !useSftp && !useFtp && !useWebdav && !useOneDrive && !useGDrive) {
         return {
           ok: false,
-          error: 'No cloud profile configured. Set S3, SFTP, FTP or WebDAV credentials in Settings.'
+          error: 'No cloud profile configured. Set S3, SFTP, FTP, WebDAV, OneDrive or Google Drive credentials in Settings.'
         };
       }
       const uploaded: string[] = [];
@@ -2168,6 +2194,26 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
         const store = new WebDavStore({
           config: resolveWebDavConfig(profileWebdav, `${scheme}://${profileWebdav!.host}`)
         });
+        for (const item of chain) {
+          if (!fs.existsSync(item)) continue;
+          const key = path.basename(item);
+          await store.uploadFile(item, key);
+          uploaded.push(key);
+        }
+      }
+      if (useOneDrive) {
+        const store = new OneDriveStore({
+          config: resolveOneDriveConfig(profileOneDrive, 'onedrive://')
+        });
+        for (const item of chain) {
+          if (!fs.existsSync(item)) continue;
+          const key = path.basename(item);
+          await store.uploadFile(item, key);
+          uploaded.push(key);
+        }
+      }
+      if (useGDrive) {
+        const store = new GDriveStore({ config: resolveGDriveConfig(profileGDrive, 'gdrive://') });
         for (const item of chain) {
           if (!fs.existsSync(item)) continue;
           const key = path.basename(item);
@@ -2799,6 +2845,92 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
       const store = new FtpStore({ config });
       const keys = await store.list();
       return { ok: true, count: keys.length, secure: config.secure };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Connection failed' };
+    }
+  });
+
+  // Cloud OneDrive / Google Drive OAuth sign-in (user-supplied client IDs)
+  ipcMain.handle('signin-onedrive', async (_, opts: { clientId?: string; tenant?: string; remotePath?: string } = {}) => {
+    try {
+      const clientId = String(opts.clientId ?? '').trim();
+      const tenant = String(opts.tenant ?? '').trim() || 'common';
+      const remotePath = String(opts.remotePath ?? '').trim();
+      const result = await signInOneDrive({ clientId, tenant, openUrl: (url) => shell.openExternal(url) });
+      const s = settingsManager.getSettings();
+      settingsManager.updateSettings({
+        cloud: {
+          ...s.cloud,
+          onedrive: {
+            ...s.cloud.onedrive,
+            clientId,
+            tenant,
+            remotePath: remotePath || s.cloud.onedrive.remotePath,
+            refreshToken: result.refreshToken,
+            account: result.account
+          }
+        }
+      });
+      return { ok: true, account: result.account };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'OneDrive sign-in failed' };
+    }
+  });
+  ipcMain.handle('signout-onedrive', async () => {
+    const s = settingsManager.getSettings();
+    settingsManager.updateSettings({
+      cloud: { ...s.cloud, onedrive: { ...s.cloud.onedrive, refreshToken: '', account: '' } }
+    });
+    return { ok: true };
+  });
+  ipcMain.handle('verify-onedrive', async () => {
+    try {
+      const config = resolveOneDriveConfig(oneDriveProfileFromSettings(), 'onedrive://');
+      if (!config.clientId || !config.refreshToken) throw new Error('OneDrive is not signed in');
+      const keys = await new OneDriveStore({ config }).list();
+      return { ok: true, count: keys.length };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Connection failed' };
+    }
+  });
+  ipcMain.handle('signin-gdrive', async (_, opts: { clientId?: string; clientSecret?: string; remotePath?: string } = {}) => {
+    try {
+      const clientId = String(opts.clientId ?? '').trim();
+      const clientSecret = String(opts.clientSecret ?? '').trim();
+      const remotePath = String(opts.remotePath ?? '').trim();
+      const result = await signInGDrive({ clientId, clientSecret, openUrl: (url) => shell.openExternal(url) });
+      const s = settingsManager.getSettings();
+      settingsManager.updateSettings({
+        cloud: {
+          ...s.cloud,
+          gdrive: {
+            ...s.cloud.gdrive,
+            clientId,
+            clientSecret,
+            remotePath: remotePath || s.cloud.gdrive.remotePath,
+            refreshToken: result.refreshToken,
+            account: result.account
+          }
+        }
+      });
+      return { ok: true, account: result.account };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Google Drive sign-in failed' };
+    }
+  });
+  ipcMain.handle('signout-gdrive', async () => {
+    const s = settingsManager.getSettings();
+    settingsManager.updateSettings({
+      cloud: { ...s.cloud, gdrive: { ...s.cloud.gdrive, refreshToken: '', account: '' } }
+    });
+    return { ok: true };
+  });
+  ipcMain.handle('verify-gdrive', async () => {
+    try {
+      const config = resolveGDriveConfig(gDriveProfileFromSettings(), 'gdrive://');
+      if (!config.clientId || !config.clientSecret || !config.refreshToken) throw new Error('Google Drive is not signed in');
+      const keys = await new GDriveStore({ config }).list();
+      return { ok: true, count: keys.length };
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : 'Connection failed' };
     }

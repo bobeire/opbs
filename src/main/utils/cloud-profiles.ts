@@ -4,6 +4,8 @@ import type { S3Config } from './s3';
 import type { SftpConfig } from './sftp';
 import type { FtpConfig } from './ftp';
 import type { WebDavConfig } from './webdav';
+import type { OneDriveConfig } from './onedrive';
+import type { GDriveConfig } from './gdrive';
 
 /** The app's Settings → Cloud (S3) entry as a store-client profile. */
 export function s3ProfileFrom(settings: AppSettings): Partial<S3Config> | undefined {
@@ -64,16 +66,46 @@ export function webdavProfileFrom(settings: AppSettings): Partial<WebDavConfig> 
   };
 }
 
+/** The app's Settings → Cloud (OneDrive) entry as a store-client profile. */
+export function oneDriveProfileFrom(settings: AppSettings): Partial<OneDriveConfig> | undefined {
+  const p = settings.cloud?.onedrive;
+  if (!p) return undefined;
+  return {
+    clientId: p.clientId,
+    tenant: p.tenant,
+    remotePath: p.remotePath,
+    refreshToken: p.refreshToken,
+    account: p.account
+  };
+}
+
+/** The app's Settings → Cloud (Google Drive) entry as a store-client profile. */
+export function gDriveProfileFrom(settings: AppSettings): Partial<GDriveConfig> | undefined {
+  const p = settings.cloud?.gdrive;
+  if (!p) return undefined;
+  return {
+    clientId: p.clientId,
+    clientSecret: p.clientSecret,
+    remotePath: p.remotePath,
+    refreshToken: p.refreshToken,
+    account: p.account
+  };
+}
+
 /** Store-client credential options for whichever cloud profiles are configured. */
 export function cloudStoreOptionsFrom(settings: AppSettings): CloudStoreOptions {
   const s3Profile = s3ProfileFrom(settings);
   const sftpProfile = sftpProfileFrom(settings);
   const ftpProfile = ftpProfileFrom(settings);
   const webdavProfile = webdavProfileFrom(settings);
+  const oneDriveProfile = oneDriveProfileFrom(settings);
+  const gDriveProfile = gDriveProfileFrom(settings);
   return {
     ...(s3Profile ? { s3Profile } : {}),
     ...(sftpProfile ? { sftpProfile } : {}),
     ...(ftpProfile ? { ftpProfile } : {}),
-    ...(webdavProfile ? { webdavProfile } : {})
+    ...(webdavProfile ? { webdavProfile } : {}),
+    ...(oneDriveProfile ? { oneDriveProfile } : {}),
+    ...(gDriveProfile ? { gDriveProfile } : {})
   };
 }

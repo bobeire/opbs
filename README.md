@@ -151,7 +151,15 @@ Scope of this policy: [opbs.rhitcs.com/code-signing.html](https://opbs.rhitcs.co
   (Basic auth with app passwords, `WEBDAV_USER`/`WEBDAV_PASSWORD` env vars or
   the Settings cloud profile) for Nextcloud/ownCloud/pCloud/NAS servers.
   Backup, restore-from-cloud, compact, prune and `store` commands accept the
-  same cloud URIs.
+  same cloud URIs. OneDrive (`onedrive://folder`) and Google Drive
+  (`gdrive://folder`) use your own OAuth desktop client: enter the client ID
+  (and secret for Google) in Settings → Cloud (OneDrive / Google Drive) and
+  click **Sign in** (browser loopback flow); headless CLI runs can supply
+  `OPBS_ONEDRIVE_CLIENT_ID` / `OPBS_ONEDRIVE_REFRESH_TOKEN` and
+  `OPBS_GDRIVE_CLIENT_ID` / `OPBS_GDRIVE_CLIENT_SECRET` /
+  `OPBS_GDRIVE_REFRESH_TOKEN`. OneDrive stores files in the app folder;
+  Google Drive uses the `drive.file` scope. Refresh tokens and the Google
+  client secret are encrypted at rest in settings.
 - **Headless CLI**: run backups/restores/verification/pruning from a script or task scheduler
 - **Simple wizard UI**: step-by-step backup and restore workflows
 - **Interface languages**: English is the base catalog; German, Spanish,
