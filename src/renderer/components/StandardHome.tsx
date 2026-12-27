@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../lib/i18n/I18nProvider';
+import ThreeTwoOneWizard from './ThreeTwoOneWizard';
 
 /** The subset of the i18n `t` function the module-level helper needs. */
 type Translate = ReturnType<typeof useI18n>['t'];
@@ -42,6 +43,7 @@ function StandardHome({ onNavigate, onLoaded }: StandardHomeProps) {
   const [destinationSummary, setDestinationSummary] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [listUnavailable, setListUnavailable] = useState(false);
+  const [show321, setShow321] = useState(false);
   const notifiedLoaded = useRef(false);
 
   useEffect(() => {
@@ -131,6 +133,11 @@ function StandardHome({ onNavigate, onLoaded }: StandardHomeProps) {
           <span className="standard-action-arrow" aria-hidden="true">→</span>
         </button>
       </div>
+
+      <div className="standard-actions">
+        <button className="btn-primary" onClick={() => setShow321(true)}>{t('wizard321.open')}</button>
+      </div>
+      {show321 && <ThreeTwoOneWizard onClose={() => setShow321(false)} />}
 
       <section className="standard-status">
         <h2>{t('home.overview.title')}</h2>

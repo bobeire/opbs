@@ -3087,3 +3087,65 @@ body {
 .hardware-adapt-builder {
   margin-top: 16px;
 }
+
+/* 3-2-1 backup wizard modal */
+.three-two-one-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+.three-two-one-modal {
+  width: min(720px, 92vw);
+  max-height: 88vh;
+  overflow: auto;
+  background: var(--card-bg);
+  color: var(--text-color);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+.three-two-one-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+.three-two-one-head h2 { margin: 0 0 6px; }
+.three-two-one-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 18px;
+  font-size: 0.85rem;
+}
+.three-two-one-steps span {
+  padding: 4px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  opacity: 0.65;
+}
+.three-two-one-steps span.active { opacity: 1; border-color: var(--primary-color); color: var(--primary-color); font-weight: 600; }
+.three-two-one-steps span.done { opacity: 1; }
+.three-two-one-body .setting-item { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.three-two-one-body input[type="text"],
+.three-two-one-body input[type="password"],
+.three-two-one-body input[type="time"],
+.three-two-one-body select {
+  padding: 8px 10px;
+  background: var(--bg-color);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  color: var(--text-color);
+  font: inherit;
+}
+.three-two-one-path { display: flex; gap: 8px; }
+.three-two-one-path input { flex: 1; }
+.three-two-one-partitions, .three-two-one-days { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+.three-two-one-review { display: flex; gap: 14px; flex-wrap: wrap; margin: 12px 0; font-weight: 600; }
+.three-two-one-review .ok { color: var(--success-color, #22c55e); }
+.three-two-one-review .bad { color: var(--danger-color, #ef4444); }
