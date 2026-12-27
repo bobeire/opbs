@@ -8,17 +8,39 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `5b716c5` (PR #30, `feat(cloud): add S3-compatible presets and
-  WebDAV destinations`) on top of `602bd61` (`docs(status): record v1.18.1
-  release`), `61431ea` (`chore: release 1.18.1`) and `bad7e71`; tags
-  `v1.18.1` at `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at `f230079`,
-  `v1.16.9` at `6784a43`
+- HEAD: `797e76a` (PR #32, `feat(ui): add guided 3-2-1 backup rule
+  wizard`) on top of `a810016` (PR #31, OneDrive + Google Drive OAuth),
+  `50a4852` (PR #30 docs), `5b716c5` (PR #30 presets/WebDAV), `602bd61`,
+  `61431ea` (`chore: release 1.18.1`); tags `v1.18.1` at `61431ea`,
+  `v1.18.0` at `9cb7821`, `v1.17.0` at `f230079`, `v1.16.9` at `6784a43`
 - Version: `1.18.1` in `package.json`; released as `v1.18.1` (latest release
   `v1.18.1`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
+- OneDrive + Google Drive OAuth destinations (PR #31, `a810016`, after
+  `v1.18.1`): `utils/oauth.ts` PKCE + loopback listener; `onedrive://folder`
+  (Entra public client, `Files.ReadWrite.AppFolder`, app folder, resumable
+  uploads) and `gdrive://folder` (Desktop OAuth client, `drive.file`,
+  resumable uploads, folder cache); user-supplied client IDs/secrets in
+  Settings with env fallbacks (`OPBS_ONEDRIVE_*`, `OPBS_GDRIVE_*`), refresh
+  tokens + Google secret encrypted at rest, Sign in/Sign out/Test Connection
+  UI, wired into cloud-store/profiles, backup upload + sidecar,
+  restore-from-cloud, compact, prune, `store` CLI, upload-to-cloud; 16 new
+  i18n keys ×11; `cloud-oauth.test.ts` (6). `npm run verify` / PR #31 checks
+  green after rerunning the QEMU/OVMF flake (`linux-rescue-iso`).
+- 3-2-1 backup rule wizard (PR #32, `797e76a`): `renderer/lib/three-two-one.ts`
+  destination classifier + evaluator (3 copies / 2 media / 1 offsite, warnings
+  for same source disk, duplicate destination, same media, local offsite,
+  missing destinations), `ThreeTwoOneWizard.tsx` (source disk/partitions +
+  optional passphrase, on-site folder, off-site cloud/network URI or
+  removable-drive-offsite checkbox, schedule frequency/time/weekdays/name
+  prefix, live checklist, creates two scheduled backups via
+  `addScheduledBackup`), opened from Advanced Dashboard and Standard Home;
+  modal CSS; `three-two-one.test.ts` (3). 48 new renderer keys present in all
+  11 catalogs but currently English base text only (translations pending);
+  `npm run verify` / PR #32 checks green after rerunning the QEMU/OVMF flake.
 - Cloud destinations phase 1-2 (PR #30, `5b716c5`, after `v1.18.1`):
   Settings → Cloud (S3) provider presets (AWS, Backblaze B2, Cloudflare R2,
   Wasabi, DigitalOcean Spaces, custom MinIO/Ceph) fill endpoint/region/path
@@ -800,12 +822,10 @@ the chat. Update it after each approved commit.
 - Test the Linux ISO-to-USB writer on a real USB stick from the GUI and CLI.
 - Still need real Linux hardware validation of the rescue `[5]` backup path
   and real-disk restore GUI support.
-- Cloud destinations phase 3-4 (approved, next branch): add OneDrive and
-  Google Drive OAuth backends (`onedrive://`, `gdrive://`) using
-  user-supplied client IDs in Settings with env fallbacks
-  (`OPBS_ONEDRIVE_CLIENT_ID`, `OPBS_GDRIVE_CLIENT_ID`/`..._SECRET`) and an
-  OAuth loopback sign-in flow (PKCE) with refresh tokens encrypted at rest;
-  no embedded provider app credentials. Not yet implemented.
+- Cloud destinations phase 3-4 COMPLETE (PR #31) and 3-2-1 wizard COMPLETE
+  (PR #32); next is the next release (version to be approved) and manual
+  real-provider validation of OneDrive/Google OAuth with user-supplied client
+  IDs; 3-2-1 wizard strings need translation into the 10 non-English catalogs.
 - Winget: upstream new-package PR
   https://github.com/microsoft/winget-pkgs/pull/518334 (`RHITCS.OPBS`
   1.18.0) is open on `bobeire:rhitcs-opbs-1.18.0` with all validation checks
