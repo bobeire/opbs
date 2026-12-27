@@ -1,6 +1,6 @@
 # OPBS status
 
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 Use this file to resume work in a fresh session: it is the durable state, not
 the chat. Update it after each approved commit.
@@ -8,25 +8,38 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `40c3402` (PR #28, `chore(winget): update manifests to 1.18.0`)
-  on top of `19112bc` (`docs(status): record v1.18.0 release`) and `9cb7821`
-  (`chore: release 1.18.0`); tag `v1.18.0` at `9cb7821`; previous tags
-  `v1.17.0` at `f230079`, `v1.16.9` at `6784a43`
+- HEAD: `fc695e8` (PR #29, `fix(mrimg): read split sets with a
+  metadata-only final part`) on top of `cc84ccc` (`docs(status): record
+  winget 1.18.0 manifests and upstream PR`), `40c3402` (PR #28, winget
+  manifests 1.18.0), `19112bc` and `9cb7821` (`chore: release 1.18.0`); tag
+  `v1.18.0` at `9cb7821`; previous tags `v1.17.0` at `f230079`, `v1.16.9` at
+  `6784a43`
 - Version: `1.18.0` in `package.json`; released as `v1.18.0` (latest release
   `v1.18.0`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
+- Issue #17 fresh 126-part split set (PR #29, `fc695e8`, after `v1.18.0`):
+  Macrium can put the footer/index in a metadata-only final part (reporter
+  probe: part 125 len 207,332,437, trailer magic valid, `metaOff=0`), which
+  `readMacriumV7Image` rejected with "Invalid .mrimg metadata offset".
+  Validation now accepts `metaOff >= 0`; new synthetic index-only-final-part
+  fixture covers full parse, opening from last part, summary and block
+  routing. Targeted Macrium suites 30 passed / 2 skipped; `npm run verify`
+  and all PR #29 checks green. Reply posted on issue #17; pending reporter
+  retest and next release.
 - Winget manifests updated to `1.18.0` (PR #28, `40c3402`): installer URL,
   SHA-256 matching the published release asset digest, release date
   2026-12-26, stable ProductCode; `winget/README.md` validates a temp folder
   of the three YAMLs because `winget validate --manifest winget` rejects the
-  repo README. `winget validate` passed. Upstream new-package PR opened:
+  repo README. `winget validate` passed. Upstream new-package PR:
   https://github.com/microsoft/winget-pkgs/pull/518334 (`New package:
   RHITCS.OPBS version 1.18.0`, fork branch `bobeire:rhitcs-opbs-1.18.0`) -
-  awaiting winget-pkgs bot/CLA review (earlier PRs #452913 and #477099 were
-  closed unmerged, so the package is not in winget-pkgs yet).
+  all winget-pkgs validation checks passed (`Validation-Completed`,
+  `Azure-Pipeline-Passed`, `New-Package`), awaiting winget-pkgs maintainer
+  merge (earlier PRs #452913 and #477099 were closed unmerged, so the
+  package is not in winget-pkgs yet).
 - `v1.18.0` released (release commit `9cb7821`, annotated tag `v1.18.0`):
   11 assets published to the GitHub release - Windows NSIS/portable/ZIP,
   `latest.yml` and blockmap (unsigned local build), Linux AppImage/deb and
@@ -751,10 +764,12 @@ the chat. Update it after each approved commit.
   NIC model, chipset); decide on broader `CriticalDeviceDatabase` handling.
 - Linux rescue data-partition / arm64 ISO / fuse3 changes shipped in
   `v1.17.0` (both amd64 and arm64 rescue ISOs are published with the release).
-- Issue #17 Macrium v7 split-image routing shipped in `v1.16.9` and browse
+- Issue #17 Macrium v7 split-image routing shipped in `v1.16.9`, browse
   handle cleanup (quit release + bounded split-set fd cache) shipped in
-  `v1.18.0`; awaiting the reporter's validation against the real 125-part set
-  and elevated handle check on USB eject (not available locally).
+  `v1.18.0`, and metadata-only final-part support (`metaOff=0`, 126-part
+  fresh set) landed in PR #29 (`fc695e8`, not yet released); awaiting the
+  reporter's retest on the 126-part set and elevated handle check on USB
+  eject (not available locally).
 - Test the Linux ISO-to-USB writer on a real USB stick from the GUI and CLI.
 - Still need real Linux hardware validation of the rescue `[5]` backup path
   and real-disk restore GUI support.
