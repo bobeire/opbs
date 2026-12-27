@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useI18n } from '../lib/i18n/I18nProvider';
 import { PassphraseInput } from './PassphraseInput';
+import ThreeTwoOneWizard from './ThreeTwoOneWizard';
 
 interface RecentBackup {
   id: string;
@@ -156,6 +157,7 @@ interface DashboardProps {
 function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
   const { t } = useI18n();
   const [backups, setBackups] = useState<RecentBackup[]>([]);
+  const [show321, setShow321] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -575,10 +577,13 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
         <button className="btn-secondary btn-small" onClick={() => onNavigate('disks')}>
           🔧 {t('dashboard.actions.diskTools')}
         </button>
+        <button className="btn-primary btn-small" onClick={() => setShow321(true)}>{t('wizard321.open')}</button>
         <span className="dashboard-actions-note">
           {t('dashboard.actions.note')}
         </span>
       </div>
+
+      {show321 && <ThreeTwoOneWizard onClose={() => setShow321(false)} />}
 
       {winfspMissing && (
         <div className="dashboard-banner">
