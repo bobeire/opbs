@@ -8,16 +8,23 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `797e76a` (PR #32, `feat(ui): add guided 3-2-1 backup rule
-  wizard`) on top of `a810016` (PR #31, OneDrive + Google Drive OAuth),
-  `50a4852` (PR #30 docs), `5b716c5` (PR #30 presets/WebDAV), `602bd61`,
-  `61431ea` (`chore: release 1.18.1`); tags `v1.18.1` at `61431ea`,
-  `v1.18.0` at `9cb7821`, `v1.17.0` at `f230079`, `v1.16.9` at `6784a43`
-- Version: `1.18.1` in `package.json`; released as `v1.18.1` (latest release
+- HEAD: `d06f161` (`docs(status): record OAuth destinations and 3-2-1 wizard
+  (PR #31, #32)`) on top of `797e76a` (PR #32, 3-2-1 wizard), `a810016`
+  (PR #31, OneDrive + Google Drive OAuth), `50a4852`/`5b716c5` (PR #30),
+  `602bd61`/`61431ea` (`v1.18.1`); tags `v1.18.1` at `61431ea`, `v1.18.0`
+  at `9cb7821`, `v1.17.0` at `f230079`, `v1.16.9` at `6784a43`
+- Version: `1.19.0` in `package.json`; preparing `v1.19.0` (latest release
   `v1.18.1`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
+
+- `v1.19.0` release (release commit on `main`): bundles S3-compatible
+  provider presets + WebDAV destinations (PR #30), OneDrive + Google Drive
+  OAuth destinations with user-supplied client IDs (PR #31), and the guided
+  3-2-1 backup rule wizard (PR #32); builds remain unsigned. 3-2-1 wizard
+  strings are English base text in all 11 catalogs (translations pending);
+  OneDrive/Google Drive need user-supplied OAuth client credentials.
 
 - OneDrive + Google Drive OAuth destinations (PR #31, `a810016`, after
   `v1.18.1`): `utils/oauth.ts` PKCE + loopback listener; `onedrive://folder`
