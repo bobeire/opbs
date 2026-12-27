@@ -8,21 +8,31 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `bad7e71` (`docs(status): record split-set metadata-only final part
-  fix (PR #29)`) on top of `fc695e8` (PR #29, `fix(mrimg): read split sets
-  with a metadata-only final part`), `cc84ccc`, `40c3402` (PR #28, winget
-  1.18.0), `19112bc` and `9cb7821` (`chore: release 1.18.0`); tags `v1.18.0`
-  at `9cb7821`, `v1.17.0` at `f230079`; previous tag `v1.16.9` at `6784a43`
-- Version: `1.18.1` in `package.json`; preparing `v1.18.1` (latest release
-  `v1.18.0`)
+- HEAD: `61431ea` (`chore: release 1.18.1`) on top of `bad7e71`
+  (`docs(status)`) and `fc695e8` (PR #29, `fix(mrimg): read split sets with a
+  metadata-only final part`); tag `v1.18.1` at `61431ea`; previous tags
+  `v1.18.0` at `9cb7821`, `v1.17.0` at `f230079`, `v1.16.9` at `6784a43`
+- Version: `1.18.1` in `package.json`; released as `v1.18.1` (latest release
+  `v1.18.1`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
-- `v1.18.1` release (patch, release commit on `main`): fixes browsing and
-  restoring fresh Macrium Reflect 7/8 split sets whose final part is
-  metadata/index-only (`metaOff=0`, issue #17, PR #29). No other feature
-  changes; builds remain unsigned.
+- `v1.18.1` released (release commit `61431ea`, annotated tag `v1.18.1`):
+  11 assets published to the GitHub release - Windows NSIS/portable/ZIP,
+  `latest.yml`, blockmap (unsigned local build), Linux AppImage/deb and
+  `latest-linux.yml`, amd64 and arm64 rescue ISOs and `OPBS-Rescue-SHA256SUMS`
+  (checksums match asset digests); CI and verify on the release commit green;
+  `release-linux` green after rerunning the known QEMU/OVMF Secure Boot flake.
+  Patch release fixing browsing/restoring fresh Macrium Reflect 7/8 split sets
+  whose final part is metadata/index-only (`metaOff=0`, issue #17, PR #29); no
+  other feature changes, builds unsigned. Note: `gh release upload` turned
+  spaces in the Windows names into dots, so the three space-bearing assets
+  were renamed via the releases/assets API to `OPBS-Setup-1.18.1.exe`,
+  `OPBS-Setup-1.18.1.exe.blockmap` and `OPBS-1.18.1.exe`; for future releases
+  upload with hyphenated filenames or rename immediately. Windows was built
+  with `--publish never` and uploaded to the release `release-linux` created,
+  avoiding the v1.18.0 duplicate-release race.
 - Issue #17 fresh 126-part split set (PR #29, `fc695e8`, after `v1.18.0`):
   Macrium can put the footer/index in a metadata-only final part (reporter
   probe: part 125 len 207,332,437, trailer magic valid, `metaOff=0`), which
@@ -30,8 +40,8 @@ the chat. Update it after each approved commit.
   Validation now accepts `metaOff >= 0`; new synthetic index-only-final-part
   fixture covers full parse, opening from last part, summary and block
   routing. Targeted Macrium suites 30 passed / 2 skipped; `npm run verify`
-  and all PR #29 checks green. Reply posted on issue #17; pending reporter
-  retest and next release.
+  and all PR #29 checks green. Reply posted on issue #17; released in
+  `v1.18.1`; pending reporter retest.
 - Winget manifests updated to `1.18.0` (PR #28, `40c3402`): installer URL,
   SHA-256 matching the published release asset digest, release date
   2026-12-26, stable ProductCode; `winget/README.md` validates a temp folder
@@ -770,8 +780,8 @@ the chat. Update it after each approved commit.
 - Issue #17 Macrium v7 split-image routing shipped in `v1.16.9`, browse
   handle cleanup (quit release + bounded split-set fd cache) shipped in
   `v1.18.0`, and metadata-only final-part support (`metaOff=0`, 126-part
-  fresh set) landed in PR #29 (`fc695e8`) and ships in `v1.18.1`; awaiting the
-  reporter's retest on the 126-part set and elevated handle check on USB
+  fresh set) landed in PR #29 (`fc695e8`) and shipped in `v1.18.1`; awaiting
+  the reporter's retest on the 126-part set and elevated handle check on USB
   eject (not available locally).
 - Test the Linux ISO-to-USB writer on a real USB stick from the GUI and CLI.
 - Still need real Linux hardware validation of the rescue `[5]` backup path
@@ -779,10 +789,11 @@ the chat. Update it after each approved commit.
 - Winget: upstream new-package PR
   https://github.com/microsoft/winget-pkgs/pull/518334 (`RHITCS.OPBS`
   1.18.0) is open on `bobeire:rhitcs-opbs-1.18.0` with all validation checks
-  passed, awaiting winget-pkgs maintainer merge; it still points at 1.18.0,
-  so after v1.18.1 update the manifests and PR (or open a 1.18.1 version
-  update if 1.18.0 is merged first). Old PRs #452913/#477099 were closed
-  unmerged and the package is not yet in winget-pkgs.
+  passed, awaiting winget-pkgs maintainer merge; `v1.18.1` is now the latest
+  release, so update winget manifests to 1.18.1 and the upstream PR (if
+  1.18.0 is merged first, open a 1.18.1 version-update PR). Old PRs
+  #452913/#477099 were closed unmerged and the package is not yet in
+  winget-pkgs.
 - All translations should still get a native speaker's review before they are
   considered final.
 
