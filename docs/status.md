@@ -8,16 +8,30 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `61431ea` (`chore: release 1.18.1`) on top of `bad7e71`
-  (`docs(status)`) and `fc695e8` (PR #29, `fix(mrimg): read split sets with a
-  metadata-only final part`); tag `v1.18.1` at `61431ea`; previous tags
-  `v1.18.0` at `9cb7821`, `v1.17.0` at `f230079`, `v1.16.9` at `6784a43`
+- HEAD: `5b716c5` (PR #30, `feat(cloud): add S3-compatible presets and
+  WebDAV destinations`) on top of `602bd61` (`docs(status): record v1.18.1
+  release`), `61431ea` (`chore: release 1.18.1`) and `bad7e71`; tags
+  `v1.18.1` at `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at `f230079`,
+  `v1.16.9` at `6784a43`
 - Version: `1.18.1` in `package.json`; released as `v1.18.1` (latest release
   `v1.18.1`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
+- Cloud destinations phase 1-2 (PR #30, `5b716c5`, after `v1.18.1`):
+  Settings → Cloud (S3) provider presets (AWS, Backblaze B2, Cloudflare R2,
+  Wasabi, DigitalOcean Spaces, custom MinIO/Ceph) fill endpoint/region/path
+  style (`provider` persisted, 8 new i18n keys ×11, `cloud-providers` tests);
+  dependency-free WebDAV backend `src/main/utils/webdav.ts` (`webdav://` /
+  `webdavs://`, Basic auth, MKCOL, streamed PUT, GET/Range, streamed download,
+  DELETE, recursive PROPFIND listing; `WEBDAV_USER`/`WEBDAV_PASSWORD` env
+  fallback) wired into cloud-store/profiles, encrypted settings, backup upload
+  + BitLocker sidecar, restore-from-cloud, compact, prune, `store` CLI,
+  dashboard upload-to-cloud, `verify-webdav`, Settings WebDAV section and
+  hints in all 11 catalogs. Tests `webdav.test.ts` (6, local mock DAV server)
+  + `cloud-providers.test.ts` (3) + updated `backup-engine.test.ts`; targeted
+  6 files / 73 passed, `npm run verify` and all PR #30 checks green.
 - `v1.18.1` released (release commit `61431ea`, annotated tag `v1.18.1`):
   11 assets published to the GitHub release - Windows NSIS/portable/ZIP,
   `latest.yml`, blockmap (unsigned local build), Linux AppImage/deb and
@@ -786,6 +800,12 @@ the chat. Update it after each approved commit.
 - Test the Linux ISO-to-USB writer on a real USB stick from the GUI and CLI.
 - Still need real Linux hardware validation of the rescue `[5]` backup path
   and real-disk restore GUI support.
+- Cloud destinations phase 3-4 (approved, next branch): add OneDrive and
+  Google Drive OAuth backends (`onedrive://`, `gdrive://`) using
+  user-supplied client IDs in Settings with env fallbacks
+  (`OPBS_ONEDRIVE_CLIENT_ID`, `OPBS_GDRIVE_CLIENT_ID`/`..._SECRET`) and an
+  OAuth loopback sign-in flow (PKCE) with refresh tokens encrypted at rest;
+  no embedded provider app credentials. Not yet implemented.
 - Winget: upstream new-package PR
   https://github.com/microsoft/winget-pkgs/pull/518334 (`RHITCS.OPBS`
   1.18.0) is open on `bobeire:rhitcs-opbs-1.18.0` with all validation checks
