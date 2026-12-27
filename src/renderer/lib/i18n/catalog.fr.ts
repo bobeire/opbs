@@ -326,6 +326,14 @@ export const fr: PartialMessageCatalog = {
     '. L’URI de destination dans l’assistant de sauvegarde détermine toujours le bucket et le préfixe écrits ; le profil ici fournit les clés d’accès, la région et le point de terminaison. Toute variable d’environnement ',
   'settings.s3.helpAfter':
     ' est prioritaire lorsqu’elle est définie.',
+  'settings.s3.provider': 'Fournisseur compatible S3 :',
+  'settings.s3.providerAws': 'Amazon S3',
+  'settings.s3.providerBackblaze': 'Backblaze B2',
+  'settings.s3.providerR2': 'Cloudflare R2',
+  'settings.s3.providerWasabi': 'Wasabi',
+  'settings.s3.providerDigitalOcean': 'DigitalOcean Spaces',
+  'settings.s3.providerCustom': 'Autre fournisseur compatible S3 (MinIO, Ceph, point de terminaison personnalisé)',
+  'settings.s3.providerHint': 'Le choix d’un fournisseur remplit son point de terminaison, sa région et le style de chemin habituels. Remplacez les espaces réservés comme <account-id> et ajustez la région à votre compte.',
   'settings.s3.region': 'Région :',
   'settings.s3.regionPlaceholder': 'us-east-1',
   'settings.s3.endpoint': 'Point de terminaison (facultatif, personnalisé/compatible S3) :',
@@ -383,6 +391,14 @@ export const fr: PartialMessageCatalog = {
   'settings.ftp.secureImplicit': 'TLS implicite (port 990)',
   'settings.ftp.securePlain': 'FTP simple (non chiffré)',
   'settings.ftp.passwordAria': 'Mot de passe FTP',
+
+  'settings.webdav.title': 'Cloud (WebDAV)',
+  'settings.webdav.helpBefore': 'Identifiants et dossier pour les destinations ',
+  'settings.webdav.helpMid': '. L’URI de destination de l’assistant détermine l’hôte et le chemin ; ce profil fournit les identifiants, un chemin de repli et le mode TLS. ',
+  'settings.webdav.helpAfter': ' Les variables d’environnement ont priorité lorsqu’elles sont définies. Utilisez un mot de passe d’application si votre fournisseur le permet.',
+  'settings.webdav.secure': 'Utiliser HTTPS (webdavs://)',
+  'settings.webdav.remotePathPlaceholder': 'remote.php/dav/files/me/OPBS',
+  'settings.webdav.passwordAria': 'Mot de passe WebDAV',
 
   'settings.notifications.title': 'Notifications',
   'settings.notifications.enable': 'Activer les notifications',
@@ -761,7 +777,7 @@ export const fr: PartialMessageCatalog = {
 
   'restore.image.label': 'Fichier image de sauvegarde :',
   'restore.image.selectPlaceholder': 'Sélectionnez un fichier image...',
-  'restore.image.cloudLabel': 'Récupérer depuis le cloud (s3://, sftp://, ftp://)',
+  'restore.image.cloudLabel': 'Récupérer depuis le cloud (s3://, sftp://, ftp://, webdavs://)',
   'restore.image.fetching': 'Récupération…',
   'restore.image.fetch': 'Récupérer',
   'restore.image.downloading':

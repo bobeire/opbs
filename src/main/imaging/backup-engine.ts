@@ -22,6 +22,7 @@ import { normalizeBackupLocation, isNonFilesystemLocation, detectFilesystemType,
 import { S3Store, resolveS3Config, buildObjectLock, S3Config } from '../utils/s3';
 import { SftpStore, resolveSftpConfig, SftpConfig } from '../utils/sftp';
 import { FtpStore, resolveFtpConfig, FtpConfig } from '../utils/ftp';
+import { WebDavStore, resolveWebDavConfig, WebDavConfig } from '../utils/webdav';
 import { logger } from '../utils/logger';
 import { JobPriority, normalizeJobPriority } from '../utils/process-priority';
 import { validateSnapshotHooks, type SnapshotHooksSpec } from './snapshot-hooks';
@@ -108,6 +109,9 @@ export interface BackupJobConfig {
   /** Cloud FTP/FTPS profile (host/port/user/password/TLS mode) for ftp://
    *  destinations. The destination URI still determines the remote path. */
   ftpProfile?: Partial<FtpConfig>;
+  /** Cloud WebDAV profile (host/port/user/password/TLS) for webdav:// or
+   *  webdavs:// destinations. The destination URI still determines the path. */
+  webdavProfile?: Partial<WebDavConfig>;
   /** When set, an interrupted backup to a local filesystem destination is
    *  continued from the partial image already present at the target path
    *  instead of starting fresh. Completed partitions are kept and the run
@@ -403,11 +407,17 @@ export class ImagingEngine implements BackupCoordinator {
     // dir, then upload it after the job completes.
     let streamTempDir: string | undefined;
     if (isNonFilesystemLocation(config.destinationPath)) {
-      if (config.destinationPath.startsWith('s3://') || config.destinationPath.startsWith('sftp://') || config.destinationPath.startsWith('ftp://')) {
+      if (
+        config.destinationPath.startsWith('s3://') ||
+        config.destinationPath.startsWith('sftp://') ||
+        config.destinationPath.startsWith('ftp://') ||
+        config.destinationPath.startsWith('webdav://') ||
+        config.destinationPath.startsWith('webdavs://')
+      ) {
         streamTempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opbs-stream-'));
       } else {
         throw new Error(
-          `Destination '${config.destinationPath}' is not a filesystem path; S3, SFTP and FTP are supported`
+          `Destination '${config.destinationPath}' is not a filesystem path; S3, SFTP, FTP and WebDAV are supported`
         );
       }
     }
@@ -617,6 +627,11 @@ export class ImagingEngine implements BackupCoordinator {
         await this.uploadImageToSftp(config.destinationPath, result.imagePath, config.sftpProfile);
       } else if (result.ok && config.destinationPath.startsWith('ftp://')) {
         await this.uploadImageToFtp(config.destinationPath, result.imagePath, config.ftpProfile);
+      } else if (
+        result.ok &&
+        (config.destinationPath.startsWith('webdav://') || config.destinationPath.startsWith('webdavs://'))
+      ) {
+        await this.uploadImageToWebDav(config.destinationPath, result.imagePath, config.webdavProfile);
       }
       return result;
     } finally {
@@ -720,6 +735,35 @@ export class ImagingEngine implements BackupCoordinator {
     const store = new FtpStore({ config });
     const key = path.basename(imagePath);
     logger.info(`Uploading ${imagePath} to ftp://${config.host}${config.remotePath ? '/' + config.remotePath : ''}/${key} (${config.secure})`);
+    await store.uploadFile(imagePath, key);
+    await this.uploadBitlockerSidecar(imagePath, (localPath, remoteKey) => store.uploadFile(localPath, remoteKey));
+    try {
+      fs.rmSync(path.dirname(imagePath), { recursive: true, force: true });
+    } catch {
+      /* best-effort temp cleanup */
+    }
+  }
+
+  /** Upload a locally-written image to WebDAV and remove the temp directory. */
+  private async uploadImageToWebDav(
+    uri: string,
+    imagePath: string,
+    profile?: Partial<WebDavConfig>
+  ): Promise<void> {
+    const config = resolveWebDavConfig(profile, uri);
+    if (!config.host) {
+      throw new Error(
+        'WebDAV destination requires a host (set the cloud profile in Settings or use webdavs://user@host/path)'
+      );
+    }
+    if (!config.username || !config.password) {
+      throw new Error('WebDAV credentials are required (set the cloud profile in Settings or WEBDAV_USER/WEBDAV_PASSWORD)');
+    }
+    const store = new WebDavStore({ config });
+    const key = path.basename(imagePath);
+    logger.info(
+      `Uploading ${imagePath} to ${config.scheme}://${config.host}${config.remotePath ? '/' + config.remotePath : ''}/${key}`
+    );
     await store.uploadFile(imagePath, key);
     await this.uploadBitlockerSidecar(imagePath, (localPath, remoteKey) => store.uploadFile(localPath, remoteKey));
     try {

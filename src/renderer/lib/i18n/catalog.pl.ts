@@ -323,6 +323,14 @@ export const pl: PartialMessageCatalog = {
   'settings.s3.helpMid':
     '. Docelowy URI w kreatorze kopii nadal określa zapisywany zasobnik i prefiks; profil tutaj dostarcza klucze dostępu, region i punkt końcowy. Wszelkie zmienne środowiskowe ',
   'settings.s3.helpAfter': ' mają pierwszeństwo, gdy są ustawione.',
+  'settings.s3.provider': 'Dostawca zgodny z S3:',
+  'settings.s3.providerAws': 'Amazon S3',
+  'settings.s3.providerBackblaze': 'Backblaze B2',
+  'settings.s3.providerR2': 'Cloudflare R2',
+  'settings.s3.providerWasabi': 'Wasabi',
+  'settings.s3.providerDigitalOcean': 'DigitalOcean Spaces',
+  'settings.s3.providerCustom': 'Inny zgodny z S3 (MinIO, Ceph, własny punkt końcowy)',
+  'settings.s3.providerHint': 'Wybór dostawcy uzupełnia zwykły punkt końcowy, region i ustawienie stylu ścieżki. Zamień symbole zastępcze, np. <account-id>, i dostosuj region do swojego konta.',
   'settings.s3.region': 'Region:',
   'settings.s3.regionPlaceholder': 'us-east-1',
   'settings.s3.endpoint': 'Punkt końcowy (opcjonalnie, własny/zgodny z S3):',
@@ -380,6 +388,14 @@ export const pl: PartialMessageCatalog = {
   'settings.ftp.secureImplicit': 'Niejawne TLS (port 990)',
   'settings.ftp.securePlain': 'Zwykły FTP (bez szyfrowania)',
   'settings.ftp.passwordAria': 'Hasło FTP',
+
+  'settings.webdav.title': 'Chmura (WebDAV)',
+  'settings.webdav.helpBefore': 'Poświadczenia i folder dla ',
+  'settings.webdav.helpMid': '. Identyfikator URI z kreatora określa host i ścieżkę; ten profil dostarcza poświadczenia, ścieżkę zapasową i tryb TLS. ',
+  'settings.webdav.helpAfter': ' Zmienne środowiskowe mają pierwszeństwo, jeśli są ustawione. Użyj hasła aplikacji, jeśli dostawca je obsługuje.',
+  'settings.webdav.secure': 'Używaj HTTPS (webdavs://)',
+  'settings.webdav.remotePathPlaceholder': 'remote.php/dav/files/me/OPBS',
+  'settings.webdav.passwordAria': 'Hasło WebDAV',
 
   'settings.notifications.title': 'Powiadomienia',
   'settings.notifications.enable': 'Włącz powiadomienia',
@@ -729,7 +745,7 @@ export const pl: PartialMessageCatalog = {
 
   'restore.image.label': 'Plik obrazu kopii:',
   'restore.image.selectPlaceholder': 'Wybierz plik obrazu...',
-  'restore.image.cloudLabel': 'Pobierz z chmury (s3://, sftp://, ftp://)',
+  'restore.image.cloudLabel': 'Pobierz z chmury (s3://, sftp://, ftp://, webdavs://)',
   'restore.image.fetching': 'Pobieranie…',
   'restore.image.fetch': 'Pobierz',
   'restore.image.downloading': 'Pobieranie {file} ({fileIndex}/{fileCount}) — {percent}% ({done} z {total})',

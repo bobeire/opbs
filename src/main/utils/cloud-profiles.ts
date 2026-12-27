@@ -3,6 +3,7 @@ import type { CloudStoreOptions } from './cloud-store';
 import type { S3Config } from './s3';
 import type { SftpConfig } from './sftp';
 import type { FtpConfig } from './ftp';
+import type { WebDavConfig } from './webdav';
 
 /** The app's Settings → Cloud (S3) entry as a store-client profile. */
 export function s3ProfileFrom(settings: AppSettings): Partial<S3Config> | undefined {
@@ -49,14 +50,30 @@ export function ftpProfileFrom(settings: AppSettings): Partial<FtpConfig> | unde
   };
 }
 
+/** The app's Settings → Cloud (WebDAV) entry as a store-client profile. */
+export function webdavProfileFrom(settings: AppSettings): Partial<WebDavConfig> | undefined {
+  const webdav = settings.cloud?.webdav;
+  if (!webdav) return undefined;
+  return {
+    scheme: webdav.secure ? 'webdavs' : 'webdav',
+    host: webdav.host,
+    port: webdav.port,
+    username: webdav.username,
+    password: webdav.password || undefined,
+    remotePath: webdav.remotePath
+  };
+}
+
 /** Store-client credential options for whichever cloud profiles are configured. */
 export function cloudStoreOptionsFrom(settings: AppSettings): CloudStoreOptions {
   const s3Profile = s3ProfileFrom(settings);
   const sftpProfile = sftpProfileFrom(settings);
   const ftpProfile = ftpProfileFrom(settings);
+  const webdavProfile = webdavProfileFrom(settings);
   return {
     ...(s3Profile ? { s3Profile } : {}),
     ...(sftpProfile ? { sftpProfile } : {}),
-    ...(ftpProfile ? { ftpProfile } : {})
+    ...(ftpProfile ? { ftpProfile } : {}),
+    ...(webdavProfile ? { webdavProfile } : {})
   };
 }

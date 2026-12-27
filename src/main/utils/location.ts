@@ -45,7 +45,14 @@ export function normalizeBackupLocation(location: string): string {
  *  streaming backend rather than direct fs access. */
 export function isNonFilesystemLocation(location: string): boolean {
   const l = (location || '').trim().toLowerCase();
-  return l.startsWith('s3://') || l.startsWith('sftp://') || l.startsWith('ftp://') || l.startsWith('ftps://');
+  return (
+    l.startsWith('s3://') ||
+    l.startsWith('sftp://') ||
+    l.startsWith('ftp://') ||
+    l.startsWith('ftps://') ||
+    l.startsWith('webdav://') ||
+    l.startsWith('webdavs://')
+  );
 }
 
 /**

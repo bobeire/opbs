@@ -325,6 +325,14 @@ export const ru: PartialMessageCatalog = {
   'settings.s3.helpMid':
     '. URI назначения в мастере копирования по-прежнему определяет, в какой бакет и с каким префиксом выполняется запись; профиль здесь задаёт ключи доступа, регион и конечную точку. Любые переменные среды ',
   'settings.s3.helpAfter': ' имеют приоритет, если заданы.',
+  'settings.s3.provider': 'Поставщик, совместимый с S3:',
+  'settings.s3.providerAws': 'Amazon S3',
+  'settings.s3.providerBackblaze': 'Backblaze B2',
+  'settings.s3.providerR2': 'Cloudflare R2',
+  'settings.s3.providerWasabi': 'Wasabi',
+  'settings.s3.providerDigitalOcean': 'DigitalOcean Spaces',
+  'settings.s3.providerCustom': 'Другой S3-совместимый (MinIO, Ceph, свой endpoint)',
+  'settings.s3.providerHint': 'При выборе поставщика заполняются его обычные конечная точка, регион и стиль пути. Замените заполнители вроде <account-id> и укажите регион вашей учётной записи.',
   'settings.s3.region': 'Регион:',
   'settings.s3.regionPlaceholder': 'us-east-1',
   'settings.s3.endpoint': 'Конечная точка (необязательно, собственная/совместимая с S3):',
@@ -382,6 +390,14 @@ export const ru: PartialMessageCatalog = {
   'settings.ftp.secureImplicit': 'Неявный TLS (порт 990)',
   'settings.ftp.securePlain': 'Обычный FTP (без шифрования)',
   'settings.ftp.passwordAria': 'Пароль FTP',
+
+  'settings.webdav.title': 'Облако (WebDAV)',
+  'settings.webdav.helpBefore': 'Учётные данные и папка для ',
+  'settings.webdav.helpMid': '. URI назначения в мастере определяет хост и путь; этот профиль задаёт учётные данные, запасной путь и режим TLS. ',
+  'settings.webdav.helpAfter': ' Переменные окружения имеют приоритет, если заданы. Используйте пароль приложения, если провайдер это поддерживает.',
+  'settings.webdav.secure': 'Использовать HTTPS (webdavs://)',
+  'settings.webdav.remotePathPlaceholder': 'remote.php/dav/files/me/OPBS',
+  'settings.webdav.passwordAria': 'Пароль WebDAV',
 
   'settings.notifications.title': 'Уведомления',
   'settings.notifications.enable': 'Включить уведомления',
@@ -731,7 +747,7 @@ export const ru: PartialMessageCatalog = {
 
   'restore.image.label': 'Файл образа копии:',
   'restore.image.selectPlaceholder': 'Выберите файл образа...',
-  'restore.image.cloudLabel': 'Получить из облака (s3://, sftp://, ftp://)',
+  'restore.image.cloudLabel': 'Получить из облака (s3://, sftp://, ftp://, webdavs://)',
   'restore.image.fetching': 'Получение…',
   'restore.image.fetch': 'Получить',
   'restore.image.downloading': 'Загрузка {file} ({fileIndex}/{fileCount}) — {percent}% ({done} из {total})',

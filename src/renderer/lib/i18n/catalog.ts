@@ -247,6 +247,14 @@ export const en = {
     ' destinations. The destination URI in the backup wizard still determines which bucket and prefix are written; the profile here supplies the access keys, region and endpoint. Any ',
   'settings.s3.helpAfter':
     ' environment variables take precedence when set.',
+  'settings.s3.provider': 'S3-compatible provider:',
+  'settings.s3.providerAws': 'Amazon S3',
+  'settings.s3.providerBackblaze': 'Backblaze B2',
+  'settings.s3.providerR2': 'Cloudflare R2',
+  'settings.s3.providerWasabi': 'Wasabi',
+  'settings.s3.providerDigitalOcean': 'DigitalOcean Spaces',
+  'settings.s3.providerCustom': 'Other S3-compatible (MinIO, Ceph, custom endpoint)',
+  'settings.s3.providerHint': 'Choosing a provider fills in its usual endpoint, region and path-style setting. Replace placeholders such as <account-id> and adjust the region to match your account.',
   'settings.s3.region': 'Region:',
   'settings.s3.regionPlaceholder': 'us-east-1',
   'settings.s3.endpoint': 'Endpoint (optional, custom/S3-compatible):',
@@ -304,6 +312,14 @@ export const en = {
   'settings.ftp.secureImplicit': 'Implicit TLS (port 990)',
   'settings.ftp.securePlain': 'Plain FTP (unencrypted)',
   'settings.ftp.passwordAria': 'FTP password',
+
+  'settings.webdav.title': 'Cloud (WebDAV)',
+  'settings.webdav.helpBefore': 'Credentials and folder for ',
+  'settings.webdav.helpMid': ' destinations. The destination URI in the backup wizard determines the host and path; this profile supplies credentials, a fallback path and TLS mode. ',
+  'settings.webdav.helpAfter': ' environment variables take precedence when set. Use an app password where your provider supports one.',
+  'settings.webdav.secure': 'Use HTTPS (webdavs://)',
+  'settings.webdav.remotePathPlaceholder': 'remote.php/dav/files/me/OPBS',
+  'settings.webdav.passwordAria': 'WebDAV password',
 
   'settings.notifications.title': 'Notifications',
   'settings.notifications.enable': 'Enable notifications',
@@ -855,7 +871,7 @@ export const en = {
 
   'restore.image.label': 'Backup Image File:',
   'restore.image.selectPlaceholder': 'Select an image file...',
-  'restore.image.cloudLabel': 'Fetch from cloud (s3://, sftp://, ftp://)',
+  'restore.image.cloudLabel': 'Fetch from cloud (s3://, sftp://, ftp://, webdavs://)',
   'restore.image.fetching': 'Fetching…',
   'restore.image.fetch': 'Fetch',
   'restore.image.downloading':

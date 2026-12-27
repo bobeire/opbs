@@ -196,6 +196,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Cloud FTP/FTPS
   verifyFtp: () => ipcRenderer.invoke('verify-ftp'),
 
+  // Cloud WebDAV
+  verifyWebdav: () => ipcRenderer.invoke('verify-webdav'),
+
   // Logs
   getLogs: () => ipcRenderer.invoke('get-logs'),
   readLogFile: (filePath: string) => ipcRenderer.invoke('read-log-file', filePath),

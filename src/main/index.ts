@@ -54,9 +54,10 @@ import { installWinfsp } from './utils/winfsp-install';
 import { S3Store, resolveS3Config, buildObjectLock } from './utils/s3';
 import { SftpStore, resolveSftpConfig } from './utils/sftp';
 import { FtpStore, resolveFtpConfig } from './utils/ftp';
+import { WebDavStore, resolveWebDavConfig } from './utils/webdav';
 import { getRecentDestinations, addRecentDestination } from './utils/recent';
 import { destinationHealth } from './utils/destination-health';
-import { normalizeBackupLocation } from './utils/location';
+import { normalizeBackupLocation, isNonFilesystemLocation } from './utils/location';
 import { initErrorReporter, setErrorReporting } from './utils/error-reporter';
 import { resolveImageChain } from './imaging/restore-engine';
 import { registerFileAssociations, unregisterFileAssociations, parseFileActionArgs, FileAction } from './utils/file-associations';
@@ -452,6 +453,19 @@ function ftpProfileFromSettings() {
     password: ftp.password || undefined,
     remotePath: ftp.remotePath,
     secure: ftp.secure
+  };
+}
+
+function webdavProfileFromSettings() {
+  const webdav = settingsManager.getSettings().cloud?.webdav;
+  if (!webdav) return undefined;
+  return {
+    scheme: webdav.secure ? ('webdavs' as const) : ('webdav' as const),
+    host: webdav.host,
+    port: webdav.port,
+    username: webdav.username,
+    password: webdav.password || undefined,
+    remotePath: webdav.remotePath
   };
 }
 
@@ -1005,7 +1019,7 @@ function setupIpcHandlers(): void {
       // misconfiguration (the repository wins); the wizard may legitimately
       // set destinationPath equal to an s3:// repository target.
       const dest = typeof config?.destinationPath === 'string' ? config.destinationPath : '';
-      if (/^(s3|sftp|ftps?):\/\//i.test(dest) && dest !== repoTarget) {
+      if (/^(s3|sftp|ftps?|webdavs?):\/\//i.test(dest) && dest !== repoTarget) {
         throw new Error(
           `Cannot combine a repository with a cloud destination — the repository already stores its images (${repoTarget}).`
         );
@@ -1020,7 +1034,9 @@ function setupIpcHandlers(): void {
           ? { ...config, sftpProfile: sftpProfileFromSettings() }
           : config?.destinationPath?.startsWith('ftp://')
             ? { ...config, ftpProfile: ftpProfileFromSettings() }
-            : config;
+            : config?.destinationPath?.startsWith('webdav://') || config?.destinationPath?.startsWith('webdavs://')
+              ? { ...config, webdavProfile: webdavProfileFromSettings() }
+              : config;
     // A new backup rewrites an image path that may already have a browse
     // session / image-info cache pointing at the old content.
     releaseBrowseResources('backup start');
@@ -1268,14 +1284,15 @@ function setupIpcHandlers(): void {
   ipcMain.handle('fetch-cloud-image', async (_, uri: string) => {
     const clean = String(uri ?? '').trim();
     if (!clean || !isCloudImageLocation(clean)) {
-      return { ok: false, error: 'Enter a cloud image URI (s3://, sftp:// or ftp://…)' };
+      return { ok: false, error: 'Enter a cloud image URI (s3://, sftp://, ftp://, webdav:// or webdavs://).' };
     }
     try {
       const staged = await materializeImageFromCloud(clean, {
         storeOptions: {
           s3Profile: s3ProfileFromSettings(),
           sftpProfile: sftpProfileFromSettings(),
-          ftpProfile: ftpProfileFromSettings()
+          ftpProfile: ftpProfileFromSettings(),
+          webdavProfile: webdavProfileFromSettings()
         },
         onProgress: (progress) => mainWindow?.webContents.send('cloud-download-progress', progress)
       });
@@ -1964,7 +1981,8 @@ function setupIpcHandlers(): void {
         cloudStoreOptions: {
           s3Profile: s3ProfileFromSettings() ?? undefined,
           sftpProfile: sftpProfileFromSettings() ?? undefined,
-          ftpProfile: ftpProfileFromSettings() ?? undefined
+          ftpProfile: ftpProfileFromSettings() ?? undefined,
+          webdavProfile: webdavProfileFromSettings() ?? undefined
         },
         shouldCancel: () => compactCancelRequested,
         onProgress: (progress: CompactProgress) => {
@@ -1993,7 +2011,7 @@ function setupIpcHandlers(): void {
     const destinations = getRecentDestinations();
     const out = [];
     for (const dir of destinations) {
-      if (dir.startsWith('s3://') || dir.startsWith('sftp://') || dir.startsWith('ftp://')) {
+      if (isNonFilesystemLocation(dir)) {
         continue; // chain integrity is scanned locally
       }
       try {
@@ -2020,7 +2038,7 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
     const destinations = getRecentDestinations();
     const results = [];
     for (const dir of destinations) {
-      if (dir.startsWith('s3://') || dir.startsWith('sftp://') || dir.startsWith('ftp://')) {
+      if (isNonFilesystemLocation(dir)) {
         continue; // no local disk to measure
       }
       try {
@@ -2103,13 +2121,15 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
       const profileS3 = s3ProfileFromSettings();
       const profileSftp = sftpProfileFromSettings();
       const profileFtp = ftpProfileFromSettings();
+      const profileWebdav = webdavProfileFromSettings();
       const useS3 = !!(profileS3?.accessKeyId && profileS3.bucket);
       const useSftp = !!(profileSftp?.host && profileSftp.username);
       const useFtp = !!(profileFtp?.host && profileFtp.username);
-      if (!useS3 && !useSftp && !useFtp) {
+      const useWebdav = !!(profileWebdav?.host && profileWebdav.username && profileWebdav.password);
+      if (!useS3 && !useSftp && !useFtp && !useWebdav) {
         return {
           ok: false,
-          error: 'No cloud profile configured. Set S3, SFTP or FTP credentials in Settings.'
+          error: 'No cloud profile configured. Set S3, SFTP, FTP or WebDAV credentials in Settings.'
         };
       }
       const uploaded: string[] = [];
@@ -2139,6 +2159,18 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
           const key = path.basename(item);
           // put() streams from an in-memory buffer for consistency with S3/SFTP
           // paths; images are large, so hand the path to uploadFile instead.
+          await store.uploadFile(item, key);
+          uploaded.push(key);
+        }
+      }
+      if (useWebdav) {
+        const scheme = profileWebdav!.scheme ?? 'webdavs';
+        const store = new WebDavStore({
+          config: resolveWebDavConfig(profileWebdav, `${scheme}://${profileWebdav!.host}`)
+        });
+        for (const item of chain) {
+          if (!fs.existsSync(item)) continue;
+          const key = path.basename(item);
           await store.uploadFile(item, key);
           uploaded.push(key);
         }
@@ -2217,7 +2249,7 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
     const destinations = getRecentDestinations();
     const results = [];
     for (const dir of destinations) {
-      if (dir.startsWith('s3://') || dir.startsWith('sftp://') || dir.startsWith('ftp://')) {
+      if (isNonFilesystemLocation(dir)) {
         continue;
       }
       try {
@@ -2767,6 +2799,25 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
       const store = new FtpStore({ config });
       const keys = await store.list();
       return { ok: true, count: keys.length, secure: config.secure };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Connection failed' };
+    }
+  });
+
+  // Cloud WebDAV connection check using the saved cloud profile
+  ipcMain.handle('verify-webdav', async () => {
+    const profile = webdavProfileFromSettings();
+    try {
+      if (!profile?.host) throw new Error('WebDAV host is not configured');
+      if (!profile.username || !profile.password) {
+        throw new Error('WebDAV username and password are not configured');
+      }
+      const scheme = profile.scheme ?? 'webdavs';
+      const uri = `${scheme}://${profile.host}${profile.remotePath ? '/' + profile.remotePath : ''}`;
+      const config = resolveWebDavConfig(profile, uri);
+      const store = new WebDavStore({ config });
+      const keys = await store.list();
+      return { ok: true, count: keys.length };
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : 'Connection failed' };
     }

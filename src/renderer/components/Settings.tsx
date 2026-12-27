@@ -5,6 +5,11 @@ import { normalizeLanguage, type AppLanguage } from '../lib/i18n/language';
 import { useI18n } from '../lib/i18n/I18nProvider';
 import { PassphraseInput } from './PassphraseInput';
 import { SchedulePicker } from './SchedulePicker';
+import {
+  applyS3ProviderPreset,
+  normalizeS3Provider,
+  type S3ProviderId
+} from '../lib/cloud-providers';
 
 interface EmailNotificationSettings {
   enabled: boolean;
@@ -84,6 +89,7 @@ interface ImageProtectionCheckResult {
 }
 
 interface S3Profile {
+  provider: string;
   region: string;
   endpoint: string;
   bucket: string;
@@ -113,10 +119,20 @@ interface FtpProfile {
   secure: 'plain' | 'explicit' | 'implicit';
 }
 
+interface WebdavProfile {
+  host: string;
+  port: number;
+  username: string;
+  password: string;
+  remotePath: string;
+  secure: boolean;
+}
+
 interface CloudSettings {
   s3: S3Profile;
   sftp: SftpProfile;
   ftp: FtpProfile;
+  webdav: WebdavProfile;
 }
 
 interface DiskInfo {
@@ -193,6 +209,7 @@ type LoadedSettings = Omit<
     s3?: Partial<S3Profile>;
     sftp?: Partial<SftpProfile>;
     ftp?: Partial<FtpProfile>;
+    webdav?: Partial<WebdavProfile>;
   };
   errorReporting?: Partial<Settings['errorReporting']>;
 };
@@ -267,6 +284,7 @@ const DEFAULT_SETTINGS: Settings = {
   },
   cloud: {
     s3: {
+      provider: 'aws',
       region: 'us-east-1',
       endpoint: '',
       bucket: '',
@@ -292,6 +310,14 @@ const DEFAULT_SETTINGS: Settings = {
       password: '',
       remotePath: '',
       secure: 'explicit'
+    },
+    webdav: {
+      host: '',
+      port: 443,
+      username: '',
+      password: '',
+      remotePath: '',
+      secure: true
     }
   },
   errorReporting: {
@@ -316,6 +342,8 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
   const [sftpResult, setSftpResult] = useState<{ ok: boolean; count?: number; error?: string } | null>(null);
   const [ftpChecking, setFtpChecking] = useState(false);
   const [ftpResult, setFtpResult] = useState<{ ok: boolean; count?: number; error?: string } | null>(null);
+  const [webdavChecking, setWebdavChecking] = useState(false);
+  const [webdavResult, setWebdavResult] = useState<{ ok: boolean; count?: number; error?: string } | null>(null);
   const [emailTesting, setEmailTesting] = useState(false);
   const [emailTestResult, setEmailTestResult] = useState<{ ok: boolean; error?: string } | null>(null);
   const [exportResult, setExportResult] = useState<{ ok: boolean; message?: string } | null>(null);
@@ -420,7 +448,8 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
     cloud: {
       s3: { ...DEFAULT_SETTINGS.cloud.s3, ...(loaded?.cloud?.s3 || {}) },
       sftp: { ...DEFAULT_SETTINGS.cloud.sftp, ...(loaded?.cloud?.sftp || {}) },
-      ftp: { ...DEFAULT_SETTINGS.cloud.ftp, ...(loaded?.cloud?.ftp || {}) }
+      ftp: { ...DEFAULT_SETTINGS.cloud.ftp, ...(loaded?.cloud?.ftp || {}) },
+      webdav: { ...DEFAULT_SETTINGS.cloud.webdav, ...(loaded?.cloud?.webdav || {}) }
     },
     errorReporting: { ...DEFAULT_SETTINGS.errorReporting, ...(loaded?.errorReporting || {}) },
     interfaceMode: normalizeInterfaceMode(loaded?.interfaceMode),
@@ -490,6 +519,20 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
     setHasChanges(true);
   };
 
+  const handleS3ProviderChange = (provider: S3ProviderId) => {
+    setSettings({
+      ...settings,
+      cloud: {
+        ...settings.cloud,
+        s3: {
+          ...applyS3ProviderPreset(settings.cloud.s3, provider),
+          provider
+        }
+      }
+    });
+    setHasChanges(true);
+  };
+
   const handleSftpChange = (key: keyof SftpProfile, value: SftpProfile[keyof SftpProfile]) => {
     setSettings({ ...settings, cloud: { ...settings.cloud, sftp: { ...settings.cloud.sftp, [key]: value } } });
     setHasChanges(true);
@@ -497,6 +540,11 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
 
   const handleFtpChange = (key: keyof FtpProfile, value: FtpProfile[keyof FtpProfile]) => {
     setSettings({ ...settings, cloud: { ...settings.cloud, ftp: { ...settings.cloud.ftp, [key]: value } } });
+    setHasChanges(true);
+  };
+
+  const handleWebdavChange = (key: keyof WebdavProfile, value: WebdavProfile[keyof WebdavProfile]) => {
+    setSettings({ ...settings, cloud: { ...settings.cloud, webdav: { ...settings.cloud.webdav, [key]: value } } });
     setHasChanges(true);
   };
 
@@ -551,6 +599,24 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
       });
     } finally {
       setFtpChecking(false);
+    }
+  };
+
+  const handleTestWebdav = async () => {
+    setWebdavChecking(true);
+    setWebdavResult(null);
+    try {
+      const saved = await window.electronAPI.updateSettings(settings);
+      setSettings(mergeSettings(saved));
+      const result = await window.electronAPI.verifyWebdav();
+      setWebdavResult(result.ok ? { ok: true, count: result.count ?? 0 } : { ok: false, error: result.error });
+    } catch (e: unknown) {
+      setWebdavResult({
+        ok: false,
+        error: e instanceof Error ? e.message : t('settings.common.connectionFailedBare')
+      });
+    } finally {
+      setWebdavChecking(false);
     }
   };
 
@@ -1429,6 +1495,21 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         </p>
 
         <div className="setting-item">
+          <label>{t('settings.s3.provider')}</label>
+          <select
+            value={normalizeS3Provider(settings.cloud.s3.provider)}
+            onChange={(e) => handleS3ProviderChange(e.target.value as S3ProviderId)}
+          >
+            <option value="aws">{t('settings.s3.providerAws')}</option>
+            <option value="backblaze">{t('settings.s3.providerBackblaze')}</option>
+            <option value="r2">{t('settings.s3.providerR2')}</option>
+            <option value="wasabi">{t('settings.s3.providerWasabi')}</option>
+            <option value="digitalocean">{t('settings.s3.providerDigitalOcean')}</option>
+            <option value="custom">{t('settings.s3.providerCustom')}</option>
+          </select>
+          <p className="field-hint">{t('settings.s3.providerHint')}</p>
+        </div>
+        <div className="setting-item">
           <label>{t('settings.s3.region')}</label>
           <input
             type="text"
@@ -1722,6 +1803,97 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         </div>
       </div>
       
+      <div className="settings-section">
+        <h2>{t('settings.webdav.title')}</h2>
+        <p className="field-hint">
+          {t('settings.webdav.helpBefore')}
+          <code>webdavs://user@host/path</code>
+          {t('settings.webdav.helpMid')}
+          <code>WEBDAV_USER</code>/<code>WEBDAV_PASSWORD</code>
+          {t('settings.webdav.helpAfter')}
+        </p>
+
+        <div className="setting-item">
+          <label>{t('settings.common.host')}</label>
+          <input
+            type="text"
+            value={settings.cloud.webdav.host}
+            onChange={(e) => handleWebdavChange('host', e.target.value)}
+            placeholder={t('settings.common.hostPlaceholder')}
+          />
+        </div>
+        <div className="setting-item">
+          <label>{t('settings.common.port')}</label>
+          <input
+            type="number"
+            value={settings.cloud.webdav.port}
+            onChange={(e) => handleWebdavChange('port', parseInt(e.target.value) || 443)}
+          />
+        </div>
+        <div className="setting-item">
+          <label className="checkbox-label">
+            <input
+              type="checkbox"
+              checked={settings.cloud.webdav.secure}
+              onChange={(e) => {
+                const secure = e.target.checked;
+                handleWebdavChange('secure', secure);
+                if (settings.cloud.webdav.port === 443 || settings.cloud.webdav.port === 80) {
+                  handleWebdavChange('port', secure ? 443 : 80);
+                }
+              }}
+            />
+            {t('settings.webdav.secure')}
+          </label>
+        </div>
+        <div className="setting-item">
+          <label>{t('settings.common.username')}</label>
+          <input
+            type="text"
+            value={settings.cloud.webdav.username}
+            onChange={(e) => handleWebdavChange('username', e.target.value)}
+            autoComplete="off"
+          />
+        </div>
+        <div className="setting-item">
+          <label>{t('settings.common.password')}</label>
+          <PassphraseInput
+            value={settings.cloud.webdav.password}
+            onChange={(v) => handleWebdavChange('password', v)}
+            ariaLabel={t('settings.webdav.passwordAria')}
+          />
+        </div>
+        <div className="setting-item">
+          <label>{t('settings.common.remotePath')}</label>
+          <input
+            type="text"
+            value={settings.cloud.webdav.remotePath}
+            onChange={(e) => handleWebdavChange('remotePath', e.target.value)}
+            placeholder={t('settings.webdav.remotePathPlaceholder')}
+          />
+        </div>
+
+        {webdavResult && (
+          webdavResult.ok ? (
+            <div className="success-message">
+              <p>{t('settings.cloud.connectedFiles', { count: webdavResult.count ?? 0 })}</p>
+            </div>
+          ) : (
+            <div className="error-message">
+              <p>{t('settings.common.connectionFailed', { error: webdavResult.error ?? '' })}</p>
+            </div>
+          )
+        )}
+
+        <div className="setting-item">
+          <button className="btn-secondary" onClick={() => void handleTestWebdav()} disabled={webdavChecking}>
+            {webdavChecking
+              ? t('settings.common.testing')
+              : t('settings.common.testConnection')}
+          </button>
+        </div>
+      </div>
+
       <div className="settings-section">
         <h2>{t('settings.notifications.title')}</h2>
         

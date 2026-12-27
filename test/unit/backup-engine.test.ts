@@ -843,11 +843,22 @@ destinationPath: dir,
         engine.buildJob({
           sourceDiskIndex: 0,
           sourcePartitions: [0],
-          destinationPath: 'webdav://host/path',
+          destinationPath: 'rsync://host/path',
           compressionLevel: 3,
           verificationEnabled: false
         })
       ).rejects.toThrow(/Destination is not an existing directory/i);
+    });
+
+    it('uses a local temp dir for WebDAV destinations', async () => {
+      const job = await engine.buildJob({
+        sourceDiskIndex: 0,
+        sourcePartitions: [0],
+        destinationPath: 'webdavs://user@host/path',
+        compressionLevel: 3,
+        verificationEnabled: false
+      });
+      expect(job.imagePath).toMatch(/opbs-stream-/);
     });
 
     it('uses a local temp dir for FTP destinations', async () => {
