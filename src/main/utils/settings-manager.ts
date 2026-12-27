@@ -4,6 +4,8 @@ import { app } from 'electron';
 import { SftpProfileSettings } from './sftp';
 import { FtpProfileSettings } from './ftp';
 import { WebDavProfileSettings } from './webdav';
+import { OneDriveProfileSettings } from './onedrive';
+import { GDriveProfileSettings } from './gdrive';
 import { ErrorReportingConfig } from './error-reporter';
 import { encryptSecret, decryptSecret, isSecretEncrypted } from './secret-store';
 import { logger } from './logger';
@@ -101,6 +103,8 @@ export interface CloudSettings {
   sftp: SftpProfileSettings;
   ftp: FtpProfileSettings;
   webdav: WebDavProfileSettings;
+  onedrive: OneDriveProfileSettings;
+  gdrive: GDriveProfileSettings;
 }
 
 export interface S3ProfileSettings {
@@ -440,6 +444,20 @@ const DEFAULT_SETTINGS: AppSettings = {
       password: '',
       remotePath: '',
       secure: true
+    },
+    onedrive: {
+      clientId: '',
+      tenant: 'common',
+      remotePath: 'OPBS',
+      refreshToken: '',
+      account: ''
+    },
+    gdrive: {
+      clientId: '',
+      clientSecret: '',
+      remotePath: 'OPBS',
+      refreshToken: '',
+      account: ''
     }
   }
 };
@@ -471,6 +489,9 @@ function forEachSecret(settings: AppSettings, fn: (value: string) => string): vo
   if (cloud.sftp.privateKey) cloud.sftp.privateKey = fn(cloud.sftp.privateKey);
   if (cloud.ftp.password) cloud.ftp.password = fn(cloud.ftp.password);
   if (cloud.webdav?.password) cloud.webdav.password = fn(cloud.webdav.password);
+  if (cloud.onedrive?.refreshToken) cloud.onedrive.refreshToken = fn(cloud.onedrive.refreshToken);
+  if (cloud.gdrive?.refreshToken) cloud.gdrive.refreshToken = fn(cloud.gdrive.refreshToken);
+  if (cloud.gdrive?.clientSecret) cloud.gdrive.clientSecret = fn(cloud.gdrive.clientSecret);
   if (settings.notifications?.email?.password) {
     settings.notifications.email.password = fn(settings.notifications.email.password);
   }
@@ -510,7 +531,9 @@ export class SettingsManager {
           s3: { ...DEFAULT_SETTINGS.cloud.s3, ...(parsed?.cloud?.s3 || {}) },
           sftp: { ...DEFAULT_SETTINGS.cloud.sftp, ...(parsed?.cloud?.sftp || {}) },
           ftp: { ...DEFAULT_SETTINGS.cloud.ftp, ...(parsed?.cloud?.ftp || {}) },
-          webdav: { ...DEFAULT_SETTINGS.cloud.webdav, ...(parsed?.cloud?.webdav || {}) }
+          webdav: { ...DEFAULT_SETTINGS.cloud.webdav, ...(parsed?.cloud?.webdav || {}) },
+          onedrive: { ...DEFAULT_SETTINGS.cloud.onedrive, ...(parsed?.cloud?.onedrive || {}) },
+          gdrive: { ...DEFAULT_SETTINGS.cloud.gdrive, ...(parsed?.cloud?.gdrive || {}) }
         },
         imageProtection: { ...DEFAULT_SETTINGS.imageProtection, ...(parsed?.imageProtection || {}) },
         notifications: {

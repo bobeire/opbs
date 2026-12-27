@@ -128,11 +128,29 @@ interface WebdavProfile {
   secure: boolean;
 }
 
+interface OneDriveProfile {
+  clientId: string;
+  tenant: string;
+  remotePath: string;
+  refreshToken: string;
+  account: string;
+}
+
+interface GDriveProfile {
+  clientId: string;
+  clientSecret: string;
+  remotePath: string;
+  refreshToken: string;
+  account: string;
+}
+
 interface CloudSettings {
   s3: S3Profile;
   sftp: SftpProfile;
   ftp: FtpProfile;
   webdav: WebdavProfile;
+  onedrive: OneDriveProfile;
+  gdrive: GDriveProfile;
 }
 
 interface DiskInfo {
@@ -210,6 +228,8 @@ type LoadedSettings = Omit<
     sftp?: Partial<SftpProfile>;
     ftp?: Partial<FtpProfile>;
     webdav?: Partial<WebdavProfile>;
+    onedrive?: Partial<OneDriveProfile>;
+    gdrive?: Partial<GDriveProfile>;
   };
   errorReporting?: Partial<Settings['errorReporting']>;
 };
@@ -318,6 +338,20 @@ const DEFAULT_SETTINGS: Settings = {
       password: '',
       remotePath: '',
       secure: true
+    },
+    onedrive: {
+      clientId: '',
+      tenant: 'common',
+      remotePath: 'OPBS',
+      refreshToken: '',
+      account: ''
+    },
+    gdrive: {
+      clientId: '',
+      clientSecret: '',
+      remotePath: 'OPBS',
+      refreshToken: '',
+      account: ''
     }
   },
   errorReporting: {
@@ -344,6 +378,10 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
   const [ftpResult, setFtpResult] = useState<{ ok: boolean; count?: number; error?: string } | null>(null);
   const [webdavChecking, setWebdavChecking] = useState(false);
   const [webdavResult, setWebdavResult] = useState<{ ok: boolean; count?: number; error?: string } | null>(null);
+  const [oneDriveChecking, setOneDriveChecking] = useState(false);
+  const [oneDriveResult, setOneDriveResult] = useState<{ ok: boolean; error?: string } | null>(null);
+  const [gDriveChecking, setGDriveChecking] = useState(false);
+  const [gDriveResult, setGDriveResult] = useState<{ ok: boolean; error?: string } | null>(null);
   const [emailTesting, setEmailTesting] = useState(false);
   const [emailTestResult, setEmailTestResult] = useState<{ ok: boolean; error?: string } | null>(null);
   const [exportResult, setExportResult] = useState<{ ok: boolean; message?: string } | null>(null);
@@ -449,7 +487,9 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
       s3: { ...DEFAULT_SETTINGS.cloud.s3, ...(loaded?.cloud?.s3 || {}) },
       sftp: { ...DEFAULT_SETTINGS.cloud.sftp, ...(loaded?.cloud?.sftp || {}) },
       ftp: { ...DEFAULT_SETTINGS.cloud.ftp, ...(loaded?.cloud?.ftp || {}) },
-      webdav: { ...DEFAULT_SETTINGS.cloud.webdav, ...(loaded?.cloud?.webdav || {}) }
+      webdav: { ...DEFAULT_SETTINGS.cloud.webdav, ...(loaded?.cloud?.webdav || {}) },
+      onedrive: { ...DEFAULT_SETTINGS.cloud.onedrive, ...(loaded?.cloud?.onedrive || {}) },
+      gdrive: { ...DEFAULT_SETTINGS.cloud.gdrive, ...(loaded?.cloud?.gdrive || {}) }
     },
     errorReporting: { ...DEFAULT_SETTINGS.errorReporting, ...(loaded?.errorReporting || {}) },
     interfaceMode: normalizeInterfaceMode(loaded?.interfaceMode),
@@ -548,6 +588,16 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
     setHasChanges(true);
   };
 
+  const handleOneDriveChange = (key: keyof OneDriveProfile, value: OneDriveProfile[keyof OneDriveProfile]) => {
+    setSettings({ ...settings, cloud: { ...settings.cloud, onedrive: { ...settings.cloud.onedrive, [key]: value } } });
+    setHasChanges(true);
+  };
+
+  const handleGDriveChange = (key: keyof GDriveProfile, value: GDriveProfile[keyof GDriveProfile]) => {
+    setSettings({ ...settings, cloud: { ...settings.cloud, gdrive: { ...settings.cloud.gdrive, [key]: value } } });
+    setHasChanges(true);
+  };
+
   const handleTestS3 = async () => {
     setS3Checking(true);
     setS3Result(null);
@@ -617,6 +667,98 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
       });
     } finally {
       setWebdavChecking(false);
+    }
+  };
+
+  const refreshSettingsFromMain = async () => {
+    const saved = await window.electronAPI.getSettings();
+    setSettings(mergeSettings(saved));
+    setHasChanges(false);
+  };
+
+  const handleSignInOneDrive = async () => {
+    setOneDriveChecking(true);
+    setOneDriveResult(null);
+    try {
+      const result = await window.electronAPI.signinOneDrive({
+        clientId: settings.cloud.onedrive.clientId,
+        tenant: settings.cloud.onedrive.tenant,
+        remotePath: settings.cloud.onedrive.remotePath
+      });
+      if (result?.ok) {
+        await refreshSettingsFromMain();
+        setOneDriveResult({ ok: true });
+      } else {
+        setOneDriveResult({ ok: false, error: result?.error });
+      }
+    } catch (e: unknown) {
+      setOneDriveResult({ ok: false, error: e instanceof Error ? e.message : t('settings.common.connectionFailedBare') });
+    } finally {
+      setOneDriveChecking(false);
+    }
+  };
+
+  const handleSignOutOneDrive = async () => {
+    await window.electronAPI.signoutOneDrive();
+    await refreshSettingsFromMain();
+    setOneDriveResult(null);
+  };
+
+  const handleVerifyOneDrive = async () => {
+    setOneDriveChecking(true);
+    setOneDriveResult(null);
+    try {
+      const saved = await window.electronAPI.updateSettings(settings);
+      setSettings(mergeSettings(saved));
+      const result = await window.electronAPI.verifyOneDrive();
+      setOneDriveResult(result?.ok ? { ok: true } : { ok: false, error: result?.error });
+    } catch (e: unknown) {
+      setOneDriveResult({ ok: false, error: e instanceof Error ? e.message : t('settings.common.connectionFailedBare') });
+    } finally {
+      setOneDriveChecking(false);
+    }
+  };
+
+  const handleSignInGDrive = async () => {
+    setGDriveChecking(true);
+    setGDriveResult(null);
+    try {
+      const result = await window.electronAPI.signinGDrive({
+        clientId: settings.cloud.gdrive.clientId,
+        clientSecret: settings.cloud.gdrive.clientSecret,
+        remotePath: settings.cloud.gdrive.remotePath
+      });
+      if (result?.ok) {
+        await refreshSettingsFromMain();
+        setGDriveResult({ ok: true });
+      } else {
+        setGDriveResult({ ok: false, error: result?.error });
+      }
+    } catch (e: unknown) {
+      setGDriveResult({ ok: false, error: e instanceof Error ? e.message : t('settings.common.connectionFailedBare') });
+    } finally {
+      setGDriveChecking(false);
+    }
+  };
+
+  const handleSignOutGDrive = async () => {
+    await window.electronAPI.signoutGDrive();
+    await refreshSettingsFromMain();
+    setGDriveResult(null);
+  };
+
+  const handleVerifyGDrive = async () => {
+    setGDriveChecking(true);
+    setGDriveResult(null);
+    try {
+      const saved = await window.electronAPI.updateSettings(settings);
+      setSettings(mergeSettings(saved));
+      const result = await window.electronAPI.verifyGDrive();
+      setGDriveResult(result?.ok ? { ok: true } : { ok: false, error: result?.error });
+    } catch (e: unknown) {
+      setGDriveResult({ ok: false, error: e instanceof Error ? e.message : t('settings.common.connectionFailedBare') });
+    } finally {
+      setGDriveChecking(false);
     }
   };
 
@@ -1890,6 +2032,123 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
             {webdavChecking
               ? t('settings.common.testing')
               : t('settings.common.testConnection')}
+          </button>
+        </div>
+      </div>
+
+      <div className="settings-section">
+        <h2>{t('settings.onedrive.title')}</h2>
+        <p className="field-hint">{t('settings.onedrive.help')}</p>
+        <div className="setting-item">
+          <label>{t('settings.onedrive.clientId')}</label>
+          <input
+            type="text"
+            value={settings.cloud.onedrive.clientId}
+            onChange={(e) => handleOneDriveChange('clientId', e.target.value)}
+            placeholder="00000000-0000-0000-0000-000000000000"
+          />
+        </div>
+        <div className="setting-item">
+          <label>{t('settings.onedrive.tenant')}</label>
+          <input
+            type="text"
+            value={settings.cloud.onedrive.tenant}
+            onChange={(e) => handleOneDriveChange('tenant', e.target.value)}
+            placeholder="common"
+          />
+        </div>
+        <div className="setting-item">
+          <label>{t('settings.common.remotePath')}</label>
+          <input
+            type="text"
+            value={settings.cloud.onedrive.remotePath}
+            onChange={(e) => handleOneDriveChange('remotePath', e.target.value)}
+            placeholder="OPBS"
+          />
+        </div>
+        <p className="field-hint">
+          {settings.cloud.onedrive.refreshToken
+            ? t('settings.cloud.account', { account: settings.cloud.onedrive.account || 'OneDrive' })
+            : t('settings.cloud.notSignedIn')}
+          {' '}
+          {t('settings.cloud.openBrowser')}
+        </p>
+        {oneDriveResult && (
+          oneDriveResult.ok ? (
+            <div className="success-message">{t('settings.cloud.connectedOk')}</div>
+          ) : (
+            <div className="error-message">{t('settings.common.connectionFailed', { error: oneDriveResult.error ?? '' })}</div>
+          )
+        )}
+        <div className="setting-item">
+          <button className="btn-primary" onClick={() => void handleSignInOneDrive()} disabled={oneDriveChecking}>
+            {t('settings.onedrive.signIn')}
+          </button>{' '}
+          {settings.cloud.onedrive.refreshToken && (
+            <button className="btn-secondary" onClick={() => void handleSignOutOneDrive()} disabled={oneDriveChecking}>
+              {t('settings.onedrive.signOut')}
+            </button>
+          )}{' '}
+          <button className="btn-secondary" onClick={() => void handleVerifyOneDrive()} disabled={oneDriveChecking}>
+            {t('settings.common.testConnection')}
+          </button>
+        </div>
+      </div>
+
+      <div className="settings-section">
+        <h2>{t('settings.gdrive.title')}</h2>
+        <p className="field-hint">{t('settings.gdrive.help')}</p>
+        <div className="setting-item">
+          <label>{t('settings.gdrive.clientId')}</label>
+          <input
+            type="text"
+            value={settings.cloud.gdrive.clientId}
+            onChange={(e) => handleGDriveChange('clientId', e.target.value)}
+            placeholder="...apps.googleusercontent.com"
+          />
+        </div>
+        <div className="setting-item">
+          <label>{t('settings.gdrive.clientSecret')}</label>
+          <PassphraseInput
+            value={settings.cloud.gdrive.clientSecret}
+            onChange={(v) => handleGDriveChange('clientSecret', v)}
+            ariaLabel={t('settings.gdrive.clientSecret')}
+          />
+        </div>
+        <div className="setting-item">
+          <label>{t('settings.common.remotePath')}</label>
+          <input
+            type="text"
+            value={settings.cloud.gdrive.remotePath}
+            onChange={(e) => handleGDriveChange('remotePath', e.target.value)}
+            placeholder="OPBS"
+          />
+        </div>
+        <p className="field-hint">
+          {settings.cloud.gdrive.refreshToken
+            ? t('settings.cloud.account', { account: settings.cloud.gdrive.account || 'Google Drive' })
+            : t('settings.cloud.notSignedIn')}
+          {' '}
+          {t('settings.cloud.openBrowser')}
+        </p>
+        {gDriveResult && (
+          gDriveResult.ok ? (
+            <div className="success-message">{t('settings.cloud.connectedOk')}</div>
+          ) : (
+            <div className="error-message">{t('settings.common.connectionFailed', { error: gDriveResult.error ?? '' })}</div>
+          )
+        )}
+        <div className="setting-item">
+          <button className="btn-primary" onClick={() => void handleSignInGDrive()} disabled={gDriveChecking}>
+            {t('settings.gdrive.signIn')}
+          </button>{' '}
+          {settings.cloud.gdrive.refreshToken && (
+            <button className="btn-secondary" onClick={() => void handleSignOutGDrive()} disabled={gDriveChecking}>
+              {t('settings.gdrive.signOut')}
+            </button>
+          )}{' '}
+          <button className="btn-secondary" onClick={() => void handleVerifyGDrive()} disabled={gDriveChecking}>
+            {t('settings.common.testConnection')}
           </button>
         </div>
       </div>

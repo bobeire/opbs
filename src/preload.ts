@@ -199,6 +199,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Cloud WebDAV
   verifyWebdav: () => ipcRenderer.invoke('verify-webdav'),
 
+  // Cloud OneDrive / Google Drive OAuth
+  signinOneDrive: (opts: { clientId?: string; tenant?: string; remotePath?: string }) =>
+    ipcRenderer.invoke('signin-onedrive', opts),
+  signoutOneDrive: () => ipcRenderer.invoke('signout-onedrive'),
+  verifyOneDrive: () => ipcRenderer.invoke('verify-onedrive'),
+  signinGDrive: (opts: { clientId?: string; clientSecret?: string; remotePath?: string }) =>
+    ipcRenderer.invoke('signin-gdrive', opts),
+  signoutGDrive: () => ipcRenderer.invoke('signout-gdrive'),
+  verifyGDrive: () => ipcRenderer.invoke('verify-gdrive'),
+
   // Logs
   getLogs: () => ipcRenderer.invoke('get-logs'),
   readLogFile: (filePath: string) => ipcRenderer.invoke('read-log-file', filePath),

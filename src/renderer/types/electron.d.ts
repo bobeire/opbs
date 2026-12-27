@@ -547,6 +547,12 @@ declare global {
       verifySftp: () => Promise<any>;
       verifyFtp: () => Promise<any>;
       verifyWebdav: () => Promise<any>;
+      signinOneDrive: (opts: { clientId?: string; tenant?: string; remotePath?: string }) => Promise<any>;
+      signoutOneDrive: () => Promise<any>;
+      verifyOneDrive: () => Promise<any>;
+      signinGDrive: (opts: { clientId?: string; clientSecret?: string; remotePath?: string }) => Promise<any>;
+      signoutGDrive: () => Promise<any>;
+      verifyGDrive: () => Promise<any>;
       onBackupProgress: (callback: (progress: any) => void) => () => void;
       onRestoreProgress: (callback: (progress: any) => void) => () => void;
       onCloudDownloadProgress: (callback: (progress: { file: string; fileIndex: number; fileCount: number; fileBytesDone: number; fileBytesTotal: number; bytesDone: number; bytesTotal: number }) => void) => () => void;

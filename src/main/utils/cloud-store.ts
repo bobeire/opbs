@@ -2,6 +2,8 @@ import { S3Store, resolveS3Config, type S3Config } from './s3';
 import { SftpStore, resolveSftpConfig, type SftpConfig } from './sftp';
 import { FtpStore, resolveFtpConfig, type FtpConfig } from './ftp';
 import { WebDavStore, resolveWebDavConfig, type WebDavConfig } from './webdav';
+import { OneDriveStore, resolveOneDriveConfig, type OneDriveProfileSettings } from './onedrive';
+import { GDriveStore, resolveGDriveConfig, type GDriveProfileSettings } from './gdrive';
 
 /** Optional credential overrides for `cloudStoreFromLocation`. */
 export interface CloudStoreOptions {
@@ -10,6 +12,8 @@ export interface CloudStoreOptions {
   sftpProfile?: Partial<SftpConfig>;
   ftpProfile?: Partial<FtpConfig>;
   webdavProfile?: Partial<WebDavConfig>;
+  oneDriveProfile?: Partial<OneDriveProfileSettings>;
+  gDriveProfile?: Partial<GDriveProfileSettings>;
 }
 
 /**
@@ -24,8 +28,26 @@ export interface CloudStoreOptions {
 export function cloudStoreFromLocation(
   uri: string,
   opts: CloudStoreOptions = {}
-): S3Store | SftpStore | FtpStore | WebDavStore {
+): S3Store | SftpStore | FtpStore | WebDavStore | OneDriveStore | GDriveStore {
   const trimmed = uri.trim();
+  if (trimmed.startsWith('onedrive://')) {
+    const config = resolveOneDriveConfig(opts.oneDriveProfile, trimmed);
+    if (!config.clientId || !config.refreshToken) {
+      throw new Error(
+        'OneDrive needs a client ID and sign-in (Settings → Cloud (OneDrive)) or OPBS_ONEDRIVE_CLIENT_ID / OPBS_ONEDRIVE_REFRESH_TOKEN'
+      );
+    }
+    return new OneDriveStore({ config });
+  }
+  if (trimmed.startsWith('gdrive://')) {
+    const config = resolveGDriveConfig(opts.gDriveProfile, trimmed);
+    if (!config.clientId || !config.clientSecret || !config.refreshToken) {
+      throw new Error(
+        'Google Drive needs a client ID/secret and sign-in (Settings → Cloud (Google Drive)) or OPBS_GDRIVE_CLIENT_ID / OPBS_GDRIVE_CLIENT_SECRET / OPBS_GDRIVE_REFRESH_TOKEN'
+      );
+    }
+    return new GDriveStore({ config });
+  }
   if (trimmed.startsWith('webdav://') || trimmed.startsWith('webdavs://')) {
     const config = resolveWebDavConfig(opts.webdavProfile, trimmed);
     if (!config.host) throw new Error('WebDAV location requires a host (webdavs://host/path)');
