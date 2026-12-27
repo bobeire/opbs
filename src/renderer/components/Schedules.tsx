@@ -790,7 +790,8 @@ function Schedules() {
             <p className="field-hint">
               {t('schedules.form.networkHintBefore')}<code>\\server\share</code>
               {t('schedules.form.networkHintMiddle')}<code>smb://server/share</code>
-              {t('schedules.form.networkHintCloud')}<code>s3://</code>, <code>sftp://</code>
+              {t('schedules.form.networkHintCloud')}<code>s3://</code>, <code>sftp://</code>,{' '}
+              <code>webdavs://</code>
               {t('schedules.form.networkHintAfter')}
             </p>
           </div>

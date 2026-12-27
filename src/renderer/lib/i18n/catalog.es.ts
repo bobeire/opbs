@@ -329,6 +329,14 @@ export const es: PartialMessageCatalog = {
   'settings.s3.helpMid':
     '. La URI de destino del asistente de copia sigue determinando qué bucket y prefijo se escriben; el perfil de aquí proporciona las claves de acceso, la región y el endpoint. Cualquier variable de entorno ',
   'settings.s3.helpAfter': ' tiene prioridad cuando está definida.',
+  'settings.s3.provider': 'Proveedor compatible con S3:',
+  'settings.s3.providerAws': 'Amazon S3',
+  'settings.s3.providerBackblaze': 'Backblaze B2',
+  'settings.s3.providerR2': 'Cloudflare R2',
+  'settings.s3.providerWasabi': 'Wasabi',
+  'settings.s3.providerDigitalOcean': 'DigitalOcean Spaces',
+  'settings.s3.providerCustom': 'Otro compatible con S3 (MinIO, Ceph, punto de conexión propio)',
+  'settings.s3.providerHint': 'Al elegir un proveedor se rellenan su punto de conexión, región y estilo de ruta habituales. Sustituya marcadores como <account-id> y ajuste la región a su cuenta.',
   'settings.s3.region': 'Región:',
   'settings.s3.regionPlaceholder': 'us-east-1',
   'settings.s3.endpoint': 'Endpoint (opcional, personalizado/compatible con S3):',
@@ -386,6 +394,14 @@ export const es: PartialMessageCatalog = {
   'settings.ftp.secureImplicit': 'TLS implícito (puerto 990)',
   'settings.ftp.securePlain': 'FTP simple (sin cifrar)',
   'settings.ftp.passwordAria': 'Contraseña de FTP',
+
+  'settings.webdav.title': 'Nube (WebDAV)',
+  'settings.webdav.helpBefore': 'Credenciales y carpeta para destinos ',
+  'settings.webdav.helpMid': '. La URI de destino del asistente determina el host y la ruta; este perfil aporta las credenciales, una ruta alternativa y el modo TLS. ',
+  'settings.webdav.helpAfter': ' Las variables de entorno tienen prioridad cuando están definidas. Use una contraseña de aplicación si su proveedor la admite.',
+  'settings.webdav.secure': 'Usar HTTPS (webdavs://)',
+  'settings.webdav.remotePathPlaceholder': 'remote.php/dav/files/me/OPBS',
+  'settings.webdav.passwordAria': 'Contraseña de WebDAV',
 
   'settings.notifications.title': 'Notificaciones',
   'settings.notifications.enable': 'Activar notificaciones',
@@ -766,7 +782,7 @@ export const es: PartialMessageCatalog = {
 
   'restore.image.label': 'Archivo de imagen de copia:',
   'restore.image.selectPlaceholder': 'Seleccione un archivo de imagen...',
-  'restore.image.cloudLabel': 'Obtener de la nube (s3://, sftp://, ftp://)',
+  'restore.image.cloudLabel': 'Obtener de la nube (s3://, sftp://, ftp://, webdavs://)',
   'restore.image.fetching': 'Obteniendo…',
   'restore.image.fetch': 'Obtener',
   'restore.image.downloading':

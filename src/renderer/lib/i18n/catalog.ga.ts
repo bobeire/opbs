@@ -327,6 +327,14 @@ export const ga: PartialMessageCatalog = {
   'settings.s3.helpMid':
     '. Socraíonn URI na sprice sa draoióir cúltaca fós cé acu buicéad agus réimír a scríobhtar; soláthraíonn an phróifíl anseo na heochracha rochtana, an réigiún agus an críochphointe. Tá tosaíocht ag aon athróg timpeallachta ',
   'settings.s3.helpAfter': ' nuair a shocraítear í.',
+  'settings.s3.provider': 'Soláthraí atá comhoiriúnach le S3:',
+  'settings.s3.providerAws': 'Amazon S3',
+  'settings.s3.providerBackblaze': 'Backblaze B2',
+  'settings.s3.providerR2': 'Cloudflare R2',
+  'settings.s3.providerWasabi': 'Wasabi',
+  'settings.s3.providerDigitalOcean': 'DigitalOcean Spaces',
+  'settings.s3.providerCustom': 'S3-chomhoiriúnach eile (MinIO, Ceph, endpoint saincheaptha)',
+  'settings.s3.providerHint': 'Nuair a roghnaítear soláthraí, líontar a endpoint, a réigiún agus a shocrú stíl chosáin is gnách. Cuir in ionad áiteanna coimeádta mar <account-id> agus coigeartaigh an réigiún do do chuntas.',
   'settings.s3.region': 'Réigiún:',
   'settings.s3.regionPlaceholder': 'us-east-1',
   'settings.s3.endpoint': 'Críochphointe (roghnach, saincheaptha/comhoiriúnach le S3):',
@@ -384,6 +392,14 @@ export const ga: PartialMessageCatalog = {
   'settings.ftp.secureImplicit': 'TLS intuigthe (port 990)',
   'settings.ftp.securePlain': 'FTP lom (gan chriptiú)',
   'settings.ftp.passwordAria': 'Pasfhocal FTP',
+
+  'settings.webdav.title': 'Scamall (WebDAV)',
+  'settings.webdav.helpBefore': 'Dintiúirí agus fillteán le haghaidh ',
+  'settings.webdav.helpMid': ' ceann scríbe. Socraíonn URI ceann scríbe an draoi leanúnach an t-óstach agus an cosán; soláthraíonn an próifíl seo dintiúirí, cosán cúltaca agus mód TLS. ',
+  'settings.webdav.helpAfter': ' Tá tosaíocht ag athróga timpeallachta nuair a shocraítear iad. Úsáid focal faire aipe nuair a thacaíonn do sholáthraí leis.',
+  'settings.webdav.secure': 'Úsáid HTTPS (webdavs://)',
+  'settings.webdav.remotePathPlaceholder': 'remote.php/dav/files/me/OPBS',
+  'settings.webdav.passwordAria': 'Focal faire WebDAV',
 
   'settings.notifications.title': 'Fógraí',
   'settings.notifications.enable': 'Cumasaigh fógraí',
@@ -733,7 +749,7 @@ export const ga: PartialMessageCatalog = {
 
   'restore.image.label': 'Comhad íomhá cúltaca:',
   'restore.image.selectPlaceholder': 'Roghnaigh comhad íomhá...',
-  'restore.image.cloudLabel': 'Faigh ón néal (s3://, sftp://, ftp://)',
+  'restore.image.cloudLabel': 'Faigh ón néal (s3://, sftp://, ftp://, webdavs://)',
   'restore.image.fetching': 'Á fháil…',
   'restore.image.fetch': 'Faigh',
   'restore.image.downloading': 'Ag íoslódáil {file} ({fileIndex}/{fileCount}) — {percent}% ({done} as {total})',

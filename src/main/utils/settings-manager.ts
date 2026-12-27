@@ -3,6 +3,7 @@ import path from 'path';
 import { app } from 'electron';
 import { SftpProfileSettings } from './sftp';
 import { FtpProfileSettings } from './ftp';
+import { WebDavProfileSettings } from './webdav';
 import { ErrorReportingConfig } from './error-reporter';
 import { encryptSecret, decryptSecret, isSecretEncrypted } from './secret-store';
 import { logger } from './logger';
@@ -99,9 +100,12 @@ export interface CloudSettings {
   s3: S3ProfileSettings;
   sftp: SftpProfileSettings;
   ftp: FtpProfileSettings;
+  webdav: WebDavProfileSettings;
 }
 
 export interface S3ProfileSettings {
+  /** S3-compatible provider preset (aws/backblaze/r2/wasabi/digitalocean/custom). */
+  provider: string;
   region: string;
   endpoint: string;
   bucket: string;
@@ -402,6 +406,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   scrubIntervalHours: 24,
   cloud: {
     s3: {
+      provider: 'aws',
       region: 'us-east-1',
       endpoint: '',
       bucket: '',
@@ -427,6 +432,14 @@ const DEFAULT_SETTINGS: AppSettings = {
       password: '',
       remotePath: '',
       secure: 'explicit'
+    },
+    webdav: {
+      host: '',
+      port: 443,
+      username: '',
+      password: '',
+      remotePath: '',
+      secure: true
     }
   }
 };
@@ -457,6 +470,7 @@ function forEachSecret(settings: AppSettings, fn: (value: string) => string): vo
   if (cloud.sftp.password) cloud.sftp.password = fn(cloud.sftp.password);
   if (cloud.sftp.privateKey) cloud.sftp.privateKey = fn(cloud.sftp.privateKey);
   if (cloud.ftp.password) cloud.ftp.password = fn(cloud.ftp.password);
+  if (cloud.webdav?.password) cloud.webdav.password = fn(cloud.webdav.password);
   if (settings.notifications?.email?.password) {
     settings.notifications.email.password = fn(settings.notifications.email.password);
   }
@@ -495,7 +509,8 @@ export class SettingsManager {
           ...(parsed?.cloud || {}),
           s3: { ...DEFAULT_SETTINGS.cloud.s3, ...(parsed?.cloud?.s3 || {}) },
           sftp: { ...DEFAULT_SETTINGS.cloud.sftp, ...(parsed?.cloud?.sftp || {}) },
-          ftp: { ...DEFAULT_SETTINGS.cloud.ftp, ...(parsed?.cloud?.ftp || {}) }
+          ftp: { ...DEFAULT_SETTINGS.cloud.ftp, ...(parsed?.cloud?.ftp || {}) },
+          webdav: { ...DEFAULT_SETTINGS.cloud.webdav, ...(parsed?.cloud?.webdav || {}) }
         },
         imageProtection: { ...DEFAULT_SETTINGS.imageProtection, ...(parsed?.imageProtection || {}) },
         notifications: {

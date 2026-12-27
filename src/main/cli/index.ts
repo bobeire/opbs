@@ -35,6 +35,8 @@ import { openAnyBrowse, listDirectory, extractPath, formatTimestamp, resolvePath
 import { detectMacriumFormat, readMacriumImage, readMacriumImageSummary, macriumJobKey, macriumUnsupportedReason } from '../imaging/mrimg';
 import { SftpStore } from '../utils/sftp';
 import { FtpStore } from '../utils/ftp';
+import { WebDavStore } from '../utils/webdav';
+import { isNonFilesystemLocation } from '../utils/location';
 import { cloudStoreFromLocation } from '../utils/cloud-store';
 import { materializeImageFromCloud, isCloudImageLocation, type StagedCloudImage } from '../imaging/cloud-restore';
 import { applyRetentionS3, planRetentionS3 } from '../backup/retention-s3';
@@ -267,7 +269,7 @@ Commands:
                                          base image must still be present. Missing delta
                                          bases (silent deletes) are reported per chain and
                                          the command exits 1 when any chain is broken.
-  compact <image|s3://…|sftp://…|ftp://…> [--remove-source] [--dry-run]
+  compact <image|s3://…|sftp://…|ftp://…|webdavs://…> [--remove-source] [--dry-run]
            [--repo-keyfile <file>] [--repo-passphrase <p>] [--region <r>]
                                          Compact a delta chain into a single new image.
                                          Any chain member names the whole chain. The
@@ -523,14 +525,14 @@ Commands:
                                           --no-owner skips the owner/SID rewrite of the
                                           copied tree (done by default when elevated).
                                           Exits 1 on any failure or verify mismatch.
-store put <s3://bucket/prefix|sftp://user@host/path|ftp://user@host/path> <file> [--region R]
-                                         Upload a file to the object store (AWS_* / SFTP_* env vars).
-  store get <s3://bucket/prefix|sftp://user@host/path|ftp://user@host/path> <file> [--region R]
+store put <s3://bucket/prefix|sftp://user@host/path|ftp://user@host/path|webdavs://user@host/path> <file> [--region R]
+                                         Upload a file to the object store (AWS_* / SFTP_* / FTP_* / WEBDAV_* env vars).
+  store get <s3://bucket/prefix|sftp://user@host/path|ftp://user@host/path|webdavs://user@host/path> <file> [--region R]
                                          Download an object from the store.
-  store list <s3://bucket/prefix|sftp://user@host/path|ftp://user@host/path> [--region R]
+  store list <s3://bucket/prefix|sftp://user@host/path|ftp://user@host/path|webdavs://user@host/path> [--region R]
                                          List objects under a store prefix.
-  store verify <s3://bucket/prefix|sftp://user@host/path|ftp://user@host/path> [--key K] [--passphrase p] [--region R]
-                                         Download + verify S3 objects (per-block CRC).
+  store verify <s3://bucket/prefix|sftp://user@host/path|ftp://user@host/path|webdavs://user@host/path> [--key K] [--passphrase p] [--region R]
+                                         Download + verify store objects (per-block CRC).
   usn-changes <volume> [--count N]       List recent NTFS USN journal changes (elevation needed).
   mount <image> --partition N [--letter X:] [--label L] [--passphrase p] [--check]
                                          Mount an image partition as a read-only drive (WinFsp).
@@ -837,7 +839,7 @@ async function cmdBackup(ctx: CommandContext): Promise<number> {
       return 1;
     }
     const dest = typeof config.destinationPath === 'string' ? config.destinationPath : '';
-    if ((dest.startsWith('s3://') || dest.startsWith('sftp://') || dest.startsWith('ftp://')) && dest !== repoTarget) {
+    if (isNonFilesystemLocation(dest) && dest !== repoTarget) {
       console.error('--repo cannot be combined with a different cloud destination — images go to the repository.');
       return 1;
     }
@@ -1031,7 +1033,7 @@ async function cmdRestore(ctx: CommandContext): Promise<number> {
   const configPath = ctx.argv[0];
   if (!configPath) {
     console.error('Usage: restore <config.json> [--preflight] [--elevated] [--threads N] [--priority normal|below-normal|idle] [--layout P:OFF[:SIZE],...] [--table-scheme gpt|mbr|auto] [--confirm-layout] [--no-write-table] [--acknowledge-same-disk] [--region R] [--result <path>] [--adapt-drivers <dir,...> [--adapt-windows-root <path>] [--adapt-allow-unsigned] [--adapt-repair-boot-services] [--adapt-reset-pnp] [--adapt-refresh-boot [--adapt-boot-firmware uefi|bios] [--adapt-boot-root <path>]]]]');
-    console.error('imagePath accepts a local .opbs/.mrimgx/.mrimg file, or an s3://, sftp://, ftp:// .opbs URI (the chain is staged to a temp dir first).');
+    console.error('imagePath accepts a local .opbs/.mrimgx/.mrimg file, or an s3://, sftp://, ftp://, webdav:// or webdavs:// .opbs URI (the chain is staged to a temp dir first).');
     return 1;
   }
   const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
@@ -2537,7 +2539,7 @@ async function cmdCompact(ctx: CommandContext): Promise<number> {
   const imagePath = ctx.argv[0];
   if (!imagePath) {
     console.error(
-      'Usage: compact <image|s3://…|sftp://…|ftp://…> [--remove-source] [--dry-run] [--json] ' +
+      'Usage: compact <image|s3://…|sftp://…|ftp://…|webdavs://…> [--remove-source] [--dry-run] [--json] ' +
         '[--passphrase-file <file>] [--repo-keyfile <file>] [--repo-passphrase <p>] [--region <r>]'
     );
     return 1;
@@ -3071,7 +3073,7 @@ async function cmdPrune(ctx: CommandContext): Promise<number> {
   const options = { keepFull, keepDeltasPerFull: keepDeltas, retentionDays: days, dryRun };
 
   let plan: RetentionPlan;
-  if (dir.startsWith('s3://') || dir.startsWith('sftp://') || dir.startsWith('ftp://')) {
+  if (isNonFilesystemLocation(dir)) {
     const store = cloudStoreFromLocation(dir, { region: flagValue(ctx.argv, '--region') });
     plan = dryRun ? await planRetentionS3(store, options) : await applyRetentionS3(store, options);
   } else {
@@ -3721,11 +3723,11 @@ async function cmdStore(ctx: CommandContext): Promise<number> {
   const uri = ctx.argv[1];
   const file = ctx.argv[2];
   const region = flagValue(ctx.argv, '--region');
-  const store = uri && (uri.startsWith('s3://') || uri.startsWith('sftp://') || uri.startsWith('ftp://')) ? cloudStoreFromLocation(uri, { region }) : undefined;
+  const store = uri && isNonFilesystemLocation(uri) ? cloudStoreFromLocation(uri, { region }) : undefined;
 
   if (action === 'put' && store && file) {
     const key = file.includes('/') ? path.basename(file) : file;
-    if (store instanceof SftpStore || store instanceof FtpStore) {
+    if (store instanceof SftpStore || store instanceof FtpStore || store instanceof WebDavStore) {
       await store.uploadFile(file, key);
     } else {
       const data = fs.readFileSync(file);
@@ -3790,7 +3792,7 @@ async function cmdStore(ctx: CommandContext): Promise<number> {
     }
   }
 
-  console.error('Usage: store put <s3://bucket/prefix|sftp://user@host/path|ftp://user@host/path> <file> [--region R] | store get <uri> <file> [--region R] | store list <uri> [--region R] | store verify <uri> [--key K] [--passphrase p]');
+  console.error('Usage: store put <s3://bucket/prefix|sftp://user@host/path|ftp://user@host/path|webdavs://user@host/path> <file> [--region R] | store get <uri> <file> [--region R] | store list <uri> [--region R] | store verify <uri> [--key K] [--passphrase p]');
   return 1;
 }
 

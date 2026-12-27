@@ -302,6 +302,14 @@ export const zh: PartialMessageCatalog = {
   'settings.s3.helpMid':
     ' 目标的凭据。备份向导中的目标 URI 仍决定写入哪个存储桶和前缀；此处的配置文件提供访问密钥、区域和端点。设置了任何 ',
   'settings.s3.helpAfter': ' 环境变量时，它们优先。',
+  'settings.s3.provider': 'S3 兼容服务商：',
+  'settings.s3.providerAws': 'Amazon S3',
+  'settings.s3.providerBackblaze': 'Backblaze B2',
+  'settings.s3.providerR2': 'Cloudflare R2',
+  'settings.s3.providerWasabi': 'Wasabi',
+  'settings.s3.providerDigitalOcean': 'DigitalOcean Spaces',
+  'settings.s3.providerCustom': '其他 S3 兼容（MinIO、Ceph、自定义端点）',
+  'settings.s3.providerHint': '选择服务商将填入其常用端点、区域和路径样式设置。请替换 <account-id> 等占位符，并按您的账户调整区域。',
   'settings.s3.region': '区域：',
   'settings.s3.regionPlaceholder': 'us-east-1',
   'settings.s3.endpoint': '端点（可选，自定义/兼容 S3）：',
@@ -352,6 +360,14 @@ export const zh: PartialMessageCatalog = {
   'settings.ftp.secureImplicit': '隐式 TLS（端口 990）',
   'settings.ftp.securePlain': '普通 FTP（不加密）',
   'settings.ftp.passwordAria': 'FTP 密码',
+
+  'settings.webdav.title': '云存储（WebDAV）',
+  'settings.webdav.helpBefore': '用于 ',
+  'settings.webdav.helpMid': ' 目标的凭据和文件夹。备份向导中的目标 URI 决定主机和路径；此配置文件提供凭据、备用路径和 TLS 模式。',
+  'settings.webdav.helpAfter': ' 环境变量在设置后优先。如果服务商支持，请使用应用专用密码。',
+  'settings.webdav.secure': '使用 HTTPS（webdavs://）',
+  'settings.webdav.remotePathPlaceholder': 'remote.php/dav/files/me/OPBS',
+  'settings.webdav.passwordAria': 'WebDAV 密码',
 
   'settings.notifications.title': '通知',
   'settings.notifications.enable': '启用通知',
@@ -695,7 +711,7 @@ export const zh: PartialMessageCatalog = {
 
   'restore.image.label': '备份镜像文件：',
   'restore.image.selectPlaceholder': '选择镜像文件...',
-  'restore.image.cloudLabel': '从云获取（s3://、sftp://、ftp://）',
+  'restore.image.cloudLabel': '从云获取（s3://、sftp://、ftp://、webdavs://）',
   'restore.image.fetching': '正在获取…',
   'restore.image.fetch': '获取',
   'restore.image.downloading': '正在下载 {file}（{fileIndex}/{fileCount}）— {percent}%（{done}/{total}）',

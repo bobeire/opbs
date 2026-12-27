@@ -1,6 +1,7 @@
 import { S3Store, resolveS3Config, type S3Config } from './s3';
 import { SftpStore, resolveSftpConfig, type SftpConfig } from './sftp';
 import { FtpStore, resolveFtpConfig, type FtpConfig } from './ftp';
+import { WebDavStore, resolveWebDavConfig, type WebDavConfig } from './webdav';
 
 /** Optional credential overrides for `cloudStoreFromLocation`. */
 export interface CloudStoreOptions {
@@ -8,6 +9,7 @@ export interface CloudStoreOptions {
   s3Profile?: Partial<S3Config>;
   sftpProfile?: Partial<SftpConfig>;
   ftpProfile?: Partial<FtpConfig>;
+  webdavProfile?: Partial<WebDavConfig>;
 }
 
 /**
@@ -19,8 +21,19 @@ export interface CloudStoreOptions {
  * no profile; the GUI passes the saved profiles so a fetch works without any
  * env vars set.
  */
-export function cloudStoreFromLocation(uri: string, opts: CloudStoreOptions = {}): S3Store | SftpStore | FtpStore {
+export function cloudStoreFromLocation(
+  uri: string,
+  opts: CloudStoreOptions = {}
+): S3Store | SftpStore | FtpStore | WebDavStore {
   const trimmed = uri.trim();
+  if (trimmed.startsWith('webdav://') || trimmed.startsWith('webdavs://')) {
+    const config = resolveWebDavConfig(opts.webdavProfile, trimmed);
+    if (!config.host) throw new Error('WebDAV location requires a host (webdavs://host/path)');
+    if (!config.username || !config.password) {
+      throw new Error('WebDAV credentials are required (WEBDAV_USER / WEBDAV_PASSWORD or host:path with user:pass)');
+    }
+    return new WebDavStore({ config });
+  }
   if (trimmed.startsWith('sftp://')) {
     const config = resolveSftpConfig(opts.sftpProfile, trimmed);
     if (!config.username) {

@@ -546,6 +546,7 @@ declare global {
       verifyS3: () => Promise<any>;
       verifySftp: () => Promise<any>;
       verifyFtp: () => Promise<any>;
+      verifyWebdav: () => Promise<any>;
       onBackupProgress: (callback: (progress: any) => void) => () => void;
       onRestoreProgress: (callback: (progress: any) => void) => () => void;
       onCloudDownloadProgress: (callback: (progress: { file: string; fileIndex: number; fileCount: number; fileBytesDone: number; fileBytesTotal: number; bytesDone: number; bytesTotal: number }) => void) => () => void;

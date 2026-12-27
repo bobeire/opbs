@@ -324,6 +324,14 @@ export const ja: PartialMessageCatalog = {
   'settings.s3.helpMid':
     ' の資格情報です。バックアップ ウィザードの宛先 URI が書き込むバケットとプレフィックスを決定し、ここのプロファイルがアクセス キー、リージョン、エンドポイントを提供します。',
   'settings.s3.helpAfter': ' の環境変数が設定されている場合はそちらが優先されます。',
+  'settings.s3.provider': 'S3 互換プロバイダー:',
+  'settings.s3.providerAws': 'Amazon S3',
+  'settings.s3.providerBackblaze': 'Backblaze B2',
+  'settings.s3.providerR2': 'Cloudflare R2',
+  'settings.s3.providerWasabi': 'Wasabi',
+  'settings.s3.providerDigitalOcean': 'DigitalOcean Spaces',
+  'settings.s3.providerCustom': 'その他の S3 互換（MinIO、Ceph、カスタム エンドポイント）',
+  'settings.s3.providerHint': 'プロバイダーを選ぶと、一般的なエンドポイント、リージョン、パス形式の設定が入力されます。<account-id> などのプレースホルダーを置き換え、アカウントに合わせてリージョンを調整してください。',
   'settings.s3.region': 'リージョン:',
   'settings.s3.regionPlaceholder': 'us-east-1',
   'settings.s3.endpoint': 'エンドポイント（省略可、カスタム/S3 互換）:',
@@ -381,6 +389,14 @@ export const ja: PartialMessageCatalog = {
   'settings.ftp.secureImplicit': '暗黙的 TLS（ポート 990）',
   'settings.ftp.securePlain': '通常の FTP（暗号化なし）',
   'settings.ftp.passwordAria': 'FTP パスワード',
+
+  'settings.webdav.title': 'クラウド（WebDAV）',
+  'settings.webdav.helpBefore': '次の宛先の資格情報とフォルダー: ',
+  'settings.webdav.helpMid': '。バックアップ ウィザードの宛先 URI がホストとパスを決め、このプロファイルは資格情報、予備パス、TLS モードを提供します。',
+  'settings.webdav.helpAfter': ' 環境変数が設定されている場合は優先されます。プロバイダーが対応していればアプリ パスワードを使用してください。',
+  'settings.webdav.secure': 'HTTPS を使用（webdavs://）',
+  'settings.webdav.remotePathPlaceholder': 'remote.php/dav/files/me/OPBS',
+  'settings.webdav.passwordAria': 'WebDAV パスワード',
 
   'settings.notifications.title': '通知',
   'settings.notifications.enable': '通知を有効にする',
@@ -730,7 +746,7 @@ export const ja: PartialMessageCatalog = {
 
   'restore.image.label': 'バックアップ イメージ ファイル:',
   'restore.image.selectPlaceholder': 'イメージ ファイルを選択...',
-  'restore.image.cloudLabel': 'クラウドから取得（s3://、sftp://、ftp://）',
+  'restore.image.cloudLabel': 'クラウドから取得（s3://、sftp://、ftp://、webdavs://）',
   'restore.image.fetching': '取得中…',
   'restore.image.fetch': '取得',
   'restore.image.downloading': '{file} をダウンロード中（{fileIndex}/{fileCount}）— {percent}%（{done}/{total}）',

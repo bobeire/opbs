@@ -1,3 +1,4 @@
+import { isCloudDestination } from '../lib/cloud-destinations';
 import { useState, useEffect, useRef } from 'react';
 import { PassphraseInput } from './PassphraseInput';
 import { confirmReady } from '../lib/passphrase';
@@ -397,7 +398,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
 
   const handleDestinationChange = (value: string) => {
     setDestinationPath(value);
-    if (value.trim().startsWith('s3://') || value.trim().startsWith('sftp://')) {
+    if (isCloudDestination(value)) {
       setBaseImagePath(undefined);
       setBaseImageName(undefined);
     } else if (value.trim()) {
@@ -1056,6 +1057,8 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
                   <code>s3://bucket/prefix</code>
                   {t('backup.destination.protocolNoteMid')}
                   <code>sftp://[user[:pass]@]host[:port]/path</code>
+                  {t('backup.destination.protocolNoteMid')}
+                  <code>webdavs://user@host/path</code>
                   {t('backup.destination.protocolNoteAfter')}
                 </p>
               </div>

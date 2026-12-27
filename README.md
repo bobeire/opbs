@@ -138,13 +138,20 @@ Scope of this policy: [opbs.rhitcs.com/code-signing.html](https://opbs.rhitcs.co
   (`\\server\share`), and `file://`/`smb://` URIs (normalised to filesystem
   paths). `s3://bucket/prefix` destinations write locally then upload to S3
   (SigV4, `AWS_*` env vars), streamed multipart above 16 MB, with optional
-  **S3 Object Lock retention** — true WORM enforced by S3 itself (see
-  “S3 Object Lock” below); `sftp://user@host/path` destinations stream the
-  finished image over the `ssh2` SFTP client (`SFTP_USER`/`SFTP_PASSWORD`/
-  `SFTP_PRIVATE_KEY` env vars or the Settings cloud profiles); `ftp://` and
-  `ftps://` destinations stream over the `basic-ftp` client (FTPS — explicit
-  TLS by default — or opt-in plain FTP; `FTP_USER`/`FTP_PASSWORD`/`FTP_SECURE`
-  env vars or the Settings cloud profile).
+  **S3 Object Lock retention** - true WORM enforced by S3 itself (see
+  "S3 Object Lock" below); the Settings cloud page offers presets for
+  Amazon S3, Backblaze B2, Cloudflare R2, Wasabi, DigitalOcean Spaces and
+  other S3-compatible endpoints (MinIO, Ceph); `sftp://user@host/path`
+  destinations stream the finished image over the `ssh2` SFTP client
+  (`SFTP_USER`/`SFTP_PASSWORD`/`SFTP_PRIVATE_KEY` env vars or the Settings
+  cloud profiles); `ftp://` and `ftps://` destinations stream over the
+  `basic-ftp` client (FTPS - explicit TLS by default - or opt-in plain FTP;
+  `FTP_USER`/`FTP_PASSWORD`/`FTP_SECURE` env vars or the Settings cloud
+  profile); `webdav://` and `webdavs://` destinations stream over WebDAV
+  (Basic auth with app passwords, `WEBDAV_USER`/`WEBDAV_PASSWORD` env vars or
+  the Settings cloud profile) for Nextcloud/ownCloud/pCloud/NAS servers.
+  Backup, restore-from-cloud, compact, prune and `store` commands accept the
+  same cloud URIs.
 - **Headless CLI**: run backups/restores/verification/pruning from a script or task scheduler
 - **Simple wizard UI**: step-by-step backup and restore workflows
 - **Interface languages**: English is the base catalog; German, Spanish,
@@ -1020,6 +1027,7 @@ OPBS.exe --cli extract D:\OPBS\img_0_1746300000000.opbs --partition 2 --path "Us
 OPBS.exe --cli store put s3://bucket/backups D:\OPBS\img_0_1746300000000.opbs
 OPBS.exe --cli store list s3://bucket/backups
 OPBS.exe --cli store verify s3://bucket/backups
+OPBS.exe --cli store put webdavs://user@nextcloud.example/remote.php/dav/files/user/OPBS D:\OPBS\img_0_1746300000000.opbs
 OPBS.exe --cli prune s3://bucket/backups --keep-full 3 --keep-deltas 3 --dry-run
 OPBS.exe --cli usn-changes C: --count 20
 OPBS.exe --cli mount D:\OPBS\img_0_1746300000000.opbs --partition 2 --letter E:
