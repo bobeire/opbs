@@ -8,18 +8,21 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `fc695e8` (PR #29, `fix(mrimg): read split sets with a
-  metadata-only final part`) on top of `cc84ccc` (`docs(status): record
-  winget 1.18.0 manifests and upstream PR`), `40c3402` (PR #28, winget
-  manifests 1.18.0), `19112bc` and `9cb7821` (`chore: release 1.18.0`); tag
-  `v1.18.0` at `9cb7821`; previous tags `v1.17.0` at `f230079`, `v1.16.9` at
-  `6784a43`
-- Version: `1.18.0` in `package.json`; released as `v1.18.0` (latest release
+- HEAD: `bad7e71` (`docs(status): record split-set metadata-only final part
+  fix (PR #29)`) on top of `fc695e8` (PR #29, `fix(mrimg): read split sets
+  with a metadata-only final part`), `cc84ccc`, `40c3402` (PR #28, winget
+  1.18.0), `19112bc` and `9cb7821` (`chore: release 1.18.0`); tags `v1.18.0`
+  at `9cb7821`, `v1.17.0` at `f230079`; previous tag `v1.16.9` at `6784a43`
+- Version: `1.18.1` in `package.json`; preparing `v1.18.1` (latest release
   `v1.18.0`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
+- `v1.18.1` release (patch, release commit on `main`): fixes browsing and
+  restoring fresh Macrium Reflect 7/8 split sets whose final part is
+  metadata/index-only (`metaOff=0`, issue #17, PR #29). No other feature
+  changes; builds remain unsigned.
 - Issue #17 fresh 126-part split set (PR #29, `fc695e8`, after `v1.18.0`):
   Macrium can put the footer/index in a metadata-only final part (reporter
   probe: part 125 len 207,332,437, trailer magic valid, `metaOff=0`), which
@@ -767,7 +770,7 @@ the chat. Update it after each approved commit.
 - Issue #17 Macrium v7 split-image routing shipped in `v1.16.9`, browse
   handle cleanup (quit release + bounded split-set fd cache) shipped in
   `v1.18.0`, and metadata-only final-part support (`metaOff=0`, 126-part
-  fresh set) landed in PR #29 (`fc695e8`, not yet released); awaiting the
+  fresh set) landed in PR #29 (`fc695e8`) and ships in `v1.18.1`; awaiting the
   reporter's retest on the 126-part set and elevated handle check on USB
   eject (not available locally).
 - Test the Linux ISO-to-USB writer on a real USB stick from the GUI and CLI.
@@ -775,10 +778,11 @@ the chat. Update it after each approved commit.
   and real-disk restore GUI support.
 - Winget: upstream new-package PR
   https://github.com/microsoft/winget-pkgs/pull/518334 (`RHITCS.OPBS`
-  1.18.0) is open on `bobeire:rhitcs-opbs-1.18.0`; follow bot/CLA review.
-  Old PRs #452913/#477099 were closed unmerged and the package is not yet in
-  winget-pkgs, so future releases need to update this open PR/new package
-  submission rather than a version bump PR.
+  1.18.0) is open on `bobeire:rhitcs-opbs-1.18.0` with all validation checks
+  passed, awaiting winget-pkgs maintainer merge; it still points at 1.18.0,
+  so after v1.18.1 update the manifests and PR (or open a 1.18.1 version
+  update if 1.18.0 is merged first). Old PRs #452913/#477099 were closed
+  unmerged and the package is not yet in winget-pkgs.
 - All translations should still get a native speaker's review before they are
   considered final.
 
