@@ -101,8 +101,13 @@ function writeMarker(footer: Buffer, at: number, part: number, real: boolean): n
  * preceded by a list of length-prefixed part paths (decoys rejected by scan)
  * whose last entry names the part where that partition's data ends.
  */
-function buildSplitFixture(dir: string, omitParts: number[] = []): { part0: string; part1: string; part2: string } {
+function buildSplitFixture(
+  dir: string,
+  omitParts: number[] = [],
+  options: { indexOnlyFinalPart?: boolean } = {}
+): { part0: string; part1: string; part2: string } {
   fs.mkdirSync(dir, { recursive: true });
+  const indexOnly = options.indexOnlyFinalPart === true;
   const metaOff = 512;
   const headerPath = markerPath(2);
   const pathLen = headerPath.length;
@@ -135,27 +140,44 @@ function buildSplitFixture(dir: string, omitParts: number[] = []): { part0: stri
   pos = writeMarker(footer, pos, 0, false);
   pos = writeMarker(footer, pos, 1, false);
   rec0 = writeMarker(footer, pos, 2, true);
-  pos = writeSection(footer, rec0, [
-    { file: 1, offset: 64, md5: p2[0].md5 },
-    { file: 1, offset: 128, md5: p2[1].md5 },
-    { file: 2, offset: 0, md5: p2[2].md5 }
-  ]);
+  pos = writeSection(
+    footer,
+    rec0,
+    indexOnly
+      ? [
+          // Every block lives in a data part; the final part is metadata only.
+          { file: 1, offset: 64, md5: p2[0].md5 },
+          { file: 1, offset: 128, md5: p2[1].md5 },
+          { file: 1, offset: 192, md5: p2[2].md5 }
+        ]
+      : [
+          { file: 1, offset: 64, md5: p2[0].md5 },
+          { file: 1, offset: 128, md5: p2[1].md5 },
+          { file: 2, offset: 0, md5: p2[2].md5 }
+        ]
+  );
   const footerLength = pos + MRIMG_V7_TRAILER_SIZE;
   const trailer = footer.subarray(footerLength - MRIMG_V7_TRAILER_SIZE, footerLength);
-  trailer.writeBigUInt64LE(BigInt(metaOff), 6);
+  // An index-only final part stores the footer from offset 0 (metaOff=0).
+  trailer.writeBigUInt64LE(BigInt(indexOnly ? 0 : metaOff), 6);
   Buffer.from(MRIMG_V7_MAGIC, 'latin1').copy(trailer, 14);
   trailer[35] = 0;
 
   const part0 = Buffer.alloc(64 + FRAME_LEN);
   writeFrame(part0, 0, p1[0]);
   writeFrame(part0, 64, p1[1]);
-  const part1 = Buffer.alloc(128 + FRAME_LEN);
+  const part1 = Buffer.alloc((indexOnly ? 192 : 128) + FRAME_LEN);
   writeFrame(part1, 0, p1[2]);
   writeFrame(part1, 64, p2[0]);
   writeFrame(part1, 128, p2[1]);
-  const part2 = Buffer.alloc(metaOff + footerLength);
-  writeFrame(part2, 0, p2[2]);
-  footer.subarray(0, footerLength).copy(part2, metaOff);
+  if (indexOnly) writeFrame(part1, 192, p2[2]);
+  const part2 = Buffer.alloc(indexOnly ? footerLength : metaOff + footerLength);
+  if (indexOnly) {
+    footer.subarray(0, footerLength).copy(part2, 0);
+  } else {
+    writeFrame(part2, 0, p2[2]);
+    footer.subarray(0, footerLength).copy(part2, metaOff);
+  }
 
   for (const part of [0, 1, 2]) {
     if (omitParts.includes(part)) continue;
@@ -208,6 +230,31 @@ describe('mrimg v7 split sets', () => {
     const summary = readMacriumImageSummary(paths.part0);
     expect(summary.splitFile).toBe(true);
     expect(summary.partitions).toHaveLength(2);
+    expect(summary.partitions.map((p) => p.blockCount)).toEqual([3, 3]);
+  });
+
+  it('reads a set whose final part carries only the footer/index (metaOff=0)', () => {
+    clearMacriumInfoCache();
+    const dir = path.join(tmpRoot, 'index-only');
+    const paths = buildSplitFixture(dir, [], { indexOnlyFinalPart: true });
+    const info = readMacriumImage(paths.part0);
+
+    expect(info.format).toBe('mrimg-v7');
+    expect(info.splitFile).toBe(true);
+    expect(info.splitMissing).toBeUndefined();
+    expect(info.partitions.map((p) => p.blockCount)).toEqual([3, 3]);
+    // Partition 2 blocks are all routed to data part 1; part 2 holds no data.
+    expect(info.partitions[1].blocks.map((b) => b.fileNumber)).toEqual([1, 1, 1]);
+
+    const reader1 = openMacriumPartitionReader(info, 1);
+    for (let i = 0; i < p2.length; i++) {
+      expect(reader1.read(i * BLOCK, BLOCK).equals(p2[i].raw)).toBe(true);
+    }
+    // Opening from the index-only last part and summary mode work too.
+    const fromLast = readMacriumImage(paths.part2);
+    expect(fromLast.partitions).toHaveLength(2);
+    const summary = readMacriumImageSummary(paths.part2);
+    expect(summary.splitFile).toBe(true);
     expect(summary.partitions.map((p) => p.blockCount)).toEqual([3, 3]);
   });
 
