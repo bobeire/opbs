@@ -1043,6 +1043,15 @@ async function cmdRestore(ctx: CommandContext): Promise<number> {
     return 1;
   }
   const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+  const restoreDelta = flagValue(ctx.argv, '--restore-delta');
+  if (restoreDelta !== undefined) {
+    const mode = restoreDelta.trim().toLowerCase();
+    if (mode !== 'full' && mode !== 'exact' && mode !== 'ntfs') {
+      console.error('--restore-delta expects full, exact or ntfs');
+      return 1;
+    }
+    config.restoreMode = mode === 'exact' ? 'delta-exact' : mode === 'ntfs' ? 'delta-ntfs' : 'full';
+  }
   const priority = parsePriorityFlag(ctx.argv);
   if (priority) {
     config.priority = priority;

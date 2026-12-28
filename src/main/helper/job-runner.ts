@@ -93,6 +93,7 @@ import { BlockPrefetcher, MAX_READ_LANES } from './read-prefetcher';
 import { verifyImageAsync, verifyWorkerAvailable } from '../imaging/verify-runner';
 import { mountImage, winfspAvailable, type MountConfig } from '../imaging/mount-manager';
 import { PartitionReader, ChainPartitionReader } from '../imaging/image-browse';
+import { compareDeltaBlock, shouldWriteBlock } from '../imaging/delta-restore';
 import {
   detectMacriumFormat,
   readMacriumImage,
@@ -2672,6 +2673,7 @@ export async function runRestoreJob(
 
   let bytesWritten = 0;
   let blocksWritten = 0;
+  let blocksSkippedDelta = 0;
   let freeBlocksCleared = 0;
   let targetsRestored = 0;
   let verifiedBeforeWrite = false;
@@ -2920,6 +2922,21 @@ export async function runRestoreJob(
             }
           }
           const writeOffset = BigInt(target.offset) + BigInt(block.blockIndex * info.header.blockSize);
+          if (job.restoreMode === 'delta-exact') {
+            try {
+              const targetRaw = Buffer.from(native.readBlocks(devicePath, writeOffset, BigInt(buf.length)));
+              if (!shouldWriteBlock('delta-exact', compareDeltaBlock(raw, targetRaw))) {
+                blocksSkippedDelta++;
+                progress.bytesDone += buf.length;
+                const skipElapsed = (Date.now() - start) / 1000;
+                progress.speed = skipElapsed > 0 ? progress.bytesDone / skipElapsed : 0;
+                if (Date.now() - lastProgressWrite > 100) writeProgress('writing');
+                return;
+              }
+            } catch {
+              /* unreadable target block: fall back to writing it */
+            }
+          }
           await writeRaw(devicePath, writeOffset, buf, `Write failed for ${target.label} block ${block.blockIndex} at ${writeOffset}`);
 
           blocksWritten++;
@@ -3296,6 +3313,10 @@ export async function runRestoreJob(
     if (job.hardwareAdapt) {
       writeProgress('writing');
       hardwareAdapt = await runPostRestoreHardwareAdaptation(job, native, warnings);
+    }
+
+    if (blocksSkippedDelta > 0) {
+      warnings.push(`Delta restore skipped ${blocksSkippedDelta} unchanged block(s)`);
     }
 
     writeProgress('completed');
