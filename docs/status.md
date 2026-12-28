@@ -8,11 +8,12 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `a860d0b` (`chore: release 1.19.1`) on top of `82b2ace`, `766be80`
-  (dashboard description cards), `fc90a2a` (3-2-1 translation pass),
-  `8ff8b28`, `97edc57`, `860b092` (`chore: release 1.19.0`); tags `v1.19.1`
-  at `a860d0b`, `v1.19.0` at `860b092`, `v1.18.1` at `61431ea`, `v1.18.0`
-  at `9cb7821`, `v1.17.0` at `f230079`, `v1.16.9` at `6784a43`
+- HEAD: `0cc6160` (`feat(ui): add open log folder action to doctor`) after
+  polish commits `7e16118`, `5cdd20d`, `bc4ad68`, `9832207`, `db47573`,
+  `d8a63be`, `5fb4c07`, `f8a9949`, `fa099b1`, plus `441da42`/`a860d0b`
+  (`chore: release 1.19.1`); tags `v1.19.1` at `a860d0b`, `v1.19.0` at
+  `860b092`, `v1.18.1` at `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at
+  `f230079`, `v1.16.9` at `6784a43`
 - Version: `1.19.1` in `package.json`; released as `v1.19.1` (latest release
   `v1.19.1`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
