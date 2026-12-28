@@ -475,6 +475,18 @@ export const pl: PartialMessageCatalog = {
   'destinationPicker.notConfigured': '{provider} is not configured - set it up in {section} or type a URI.',
   'destinationPicker.usingProfile': 'Using configured {provider} profile {detail}.',
 
+  'settings.tabs.general': 'Ogólne',
+  'settings.tabs.cloud': 'Chmura i cele',
+  'settings.tabs.protection': 'Ochrona',
+  'settings.tabs.notifications': 'Powiadomienia',
+  'settings.tabs.advanced': 'Zaawansowane',
+
+  'settings.cloudStatus.title': 'Stan celów w chmurze',
+  'settings.cloudStatus.help': 'Podsumowanie zapisanych profili chmury. Użyj Testuj połączenie w każdej sekcji, aby sprawdzić dostęp.',
+  'settings.cloudStatus.configured': 'Skonfigurowano',
+  'settings.cloudStatus.notConfigured': 'Nieskonfigurowane',
+  'settings.unsaved': 'Niezapisane zmiany',
+
   'settings.notifications.title': 'Powiadomienia',
   'settings.notifications.enable': 'Włącz powiadomienia',
   'settings.notifications.failure': 'Powiadamiaj o niepowodzeniu',

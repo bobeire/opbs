@@ -3171,3 +3171,53 @@ body {
 .destination-chip.active { border-color: var(--primary-color); color: var(--primary-color); font-weight: 600; background: rgba(37, 99, 235, 0.12); }
 .destination-chip.needs-config { opacity: 0.6; border-style: dashed; }
 .destination-picker-note { margin: 0; }
+
+/* Settings tab navigation */
+.settings-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 20px;
+  padding: 8px 0;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--bg-color);
+  border-bottom: 1px solid var(--border-color);
+}
+.settings-tab {
+  padding: 7px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--card-bg);
+  color: var(--text-color);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.settings-tab:hover { border-color: var(--primary-color); }
+.settings-tab.active { background: var(--primary-color); border-color: var(--primary-color); color: #fff; font-weight: 600; }
+.settings[data-settings-tab="general"] .settings-section:not(.settings-tab-general),
+.settings[data-settings-tab="cloud"] .settings-section:not(.settings-tab-cloud),
+.settings[data-settings-tab="protection"] .settings-section:not(.settings-tab-protection),
+.settings[data-settings-tab="notifications"] .settings-section:not(.settings-tab-notifications),
+.settings[data-settings-tab="advanced"] .settings-section:not(.settings-tab-advanced) { display: none; }
+.settings-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  background: var(--bg-color);
+  padding: 12px 0;
+  border-top: 1px solid var(--border-color);
+}
+
+/* Settings cloud status overview + unsaved indicator */
+.cloud-status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 10px; }
+.cloud-status-item { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-color); }
+.cloud-status-item strong { font-size: 0.9rem; }
+.cloud-status-item span { font-size: 0.78rem; color: var(--muted-color, #9ca3af); }
+.cloud-status-item.ok { border-color: var(--success-color, #22c55e); }
+.cloud-status-item.missing span { color: var(--warning-color, #f59e0b); }
+.cloud-status-item small { font-size: 0.75rem; color: var(--muted-color, #9ca3af); overflow: hidden; text-overflow: ellipsis; }
+.settings-unsaved { color: var(--warning-color, #f59e0b); font-size: 0.85rem; margin-right: 12px; }
+.settings-actions { display: flex; align-items: center; justify-content: flex-end; }

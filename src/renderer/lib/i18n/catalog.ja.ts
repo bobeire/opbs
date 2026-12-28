@@ -476,6 +476,18 @@ export const ja: PartialMessageCatalog = {
   'destinationPicker.notConfigured': '{provider} is not configured - set it up in {section} or type a URI.',
   'destinationPicker.usingProfile': 'Using configured {provider} profile {detail}.',
 
+  'settings.tabs.general': '一般',
+  'settings.tabs.cloud': 'クラウドと宛先',
+  'settings.tabs.protection': '保護',
+  'settings.tabs.notifications': '通知',
+  'settings.tabs.advanced': '詳細',
+
+  'settings.cloudStatus.title': 'クラウド宛先の状態',
+  'settings.cloudStatus.help': '保存済みクラウド プロファイルの概要です。各セクションの「接続テスト」でアクセスを確認してください。',
+  'settings.cloudStatus.configured': '設定済み',
+  'settings.cloudStatus.notConfigured': '未設定',
+  'settings.unsaved': '保存されていない変更',
+
   'settings.notifications.title': '通知',
   'settings.notifications.enable': '通知を有効にする',
   'settings.notifications.failure': '失敗時に通知する',

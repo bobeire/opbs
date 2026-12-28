@@ -447,6 +447,18 @@ export const zh: PartialMessageCatalog = {
   'destinationPicker.notConfigured': '{provider} is not configured - set it up in {section} or type a URI.',
   'destinationPicker.usingProfile': 'Using configured {provider} profile {detail}.',
 
+  'settings.tabs.general': '常规',
+  'settings.tabs.cloud': '云与目标',
+  'settings.tabs.protection': '保护',
+  'settings.tabs.notifications': '通知',
+  'settings.tabs.advanced': '高级',
+
+  'settings.cloudStatus.title': '云目标状态',
+  'settings.cloudStatus.help': '已保存云配置的摘要。请在各个部分使用“测试连接”验证访问。',
+  'settings.cloudStatus.configured': '已配置',
+  'settings.cloudStatus.notConfigured': '未配置',
+  'settings.unsaved': '未保存的更改',
+
   'settings.notifications.title': '通知',
   'settings.notifications.enable': '启用通知',
   'settings.notifications.failure': '失败时通知',

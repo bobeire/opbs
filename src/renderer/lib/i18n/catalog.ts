@@ -399,6 +399,18 @@ export const en = {
   'destinationPicker.notConfigured': '{provider} is not configured - set it up in {section} or type a URI.',
   'destinationPicker.usingProfile': 'Using configured {provider} profile {detail}.',
 
+  'settings.tabs.general': 'General',
+  'settings.tabs.cloud': 'Cloud & destinations',
+  'settings.tabs.protection': 'Protection',
+  'settings.tabs.notifications': 'Notifications',
+  'settings.tabs.advanced': 'Advanced',
+
+  'settings.cloudStatus.title': 'Cloud destination status',
+  'settings.cloudStatus.help': 'Summary of saved cloud profiles. Use Test Connection in each section to verify access.',
+  'settings.cloudStatus.configured': 'Configured',
+  'settings.cloudStatus.notConfigured': 'Not configured',
+  'settings.unsaved': 'Unsaved changes',
+
   'settings.notifications.title': 'Notifications',
   'settings.notifications.enable': 'Enable notifications',
   'settings.notifications.failure': 'Notify on failure',

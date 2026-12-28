@@ -479,6 +479,18 @@ export const ga: PartialMessageCatalog = {
   'destinationPicker.notConfigured': '{provider} is not configured - set it up in {section} or type a URI.',
   'destinationPicker.usingProfile': 'Using configured {provider} profile {detail}.',
 
+  'settings.tabs.general': 'Ginearálta',
+  'settings.tabs.cloud': 'Scamall agus cinn scríbe',
+  'settings.tabs.protection': 'Cosaint',
+  'settings.tabs.notifications': 'Fógraí',
+  'settings.tabs.advanced': 'Casta',
+
+  'settings.cloudStatus.title': 'Stádas cinn scríbe scamall',
+  'settings.cloudStatus.help': 'Achoimre ar phróifílí scamall sábháilte. Úsáid Tástáil Ceangail i ngach roinn chun rochtain a sheiceáil.',
+  'settings.cloudStatus.configured': 'Cumraithe',
+  'settings.cloudStatus.notConfigured': 'Gan chumrú',
+  'settings.unsaved': 'Athruithe gan sábháil',
+
   'settings.notifications.title': 'Fógraí',
   'settings.notifications.enable': 'Cumasaigh fógraí',
   'settings.notifications.failure': 'Cuir in iúl ar theip',

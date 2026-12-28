@@ -477,6 +477,18 @@ export const ru: PartialMessageCatalog = {
   'destinationPicker.notConfigured': '{provider} is not configured - set it up in {section} or type a URI.',
   'destinationPicker.usingProfile': 'Using configured {provider} profile {detail}.',
 
+  'settings.tabs.general': 'Общие',
+  'settings.tabs.cloud': 'Облако и назначения',
+  'settings.tabs.protection': 'Защита',
+  'settings.tabs.notifications': 'Уведомления',
+  'settings.tabs.advanced': 'Расширенные',
+
+  'settings.cloudStatus.title': 'Состояние облачных назначений',
+  'settings.cloudStatus.help': 'Сводка сохранённых облачных профилей. Используйте «Проверить подключение» в каждом разделе для проверки доступа.',
+  'settings.cloudStatus.configured': 'Настроено',
+  'settings.cloudStatus.notConfigured': 'Не настроено',
+  'settings.unsaved': 'Несохранённые изменения',
+
   'settings.notifications.title': 'Уведомления',
   'settings.notifications.enable': 'Включить уведомления',
   'settings.notifications.failure': 'Уведомлять при сбое',

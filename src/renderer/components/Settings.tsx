@@ -3,6 +3,8 @@ import { applyTheme } from '../lib/theme';
 import { normalizeInterfaceMode, type InterfaceMode } from '../lib/interface-mode';
 import { normalizeLanguage, type AppLanguage } from '../lib/i18n/language';
 import { useI18n } from '../lib/i18n/I18nProvider';
+import type { MessageKey } from '../lib/i18n/catalog';
+import { destinationProvidersFromSettings } from '../lib/destination-picker';
 import { PassphraseInput } from './PassphraseInput';
 import { SchedulePicker } from './SchedulePicker';
 import {
@@ -368,6 +370,7 @@ const DEFAULT_SETTINGS: Settings = {
 
 function Settings({ onInterfaceModeSaved }: SettingsProps) {
   const { t, setLanguage } = useI18n();
+  const [settingsTab, setSettingsTab] = useState<'general' | 'cloud' | 'protection' | 'notifications' | 'advanced'>('general');
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [hasChanges, setHasChanges] = useState(false);
   const [s3Checking, setS3Checking] = useState(false);
@@ -826,10 +829,25 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
 
 
   return (
-    <div className="settings">
+    <div className="settings" data-settings-tab={settingsTab}>
       <h1>{t('settings.title')}</h1>
 
-      <div className="settings-section">
+      <nav className="settings-tabs" role="tablist" aria-label={t('settings.title')}>
+        {(['general', 'cloud', 'protection', 'notifications', 'advanced'] as const).map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            aria-selected={settingsTab === tab}
+            className={`settings-tab${settingsTab === tab ? ' active' : ''}`}
+            onClick={() => setSettingsTab(tab)}
+          >
+            {t(`settings.tabs.${tab}` as MessageKey)}
+          </button>
+        ))}
+      </nav>
+
+      <div className="settings-section settings-tab-general">
         <h2>{t('settings.appearance')}</h2>
         <div className="target-kind-toggle">
           {(['system', 'light', 'dark'] as const).map((mode) => (
@@ -899,7 +917,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         </div>
       </div>
 
-      <div className="settings-section">
+      <div className="settings-section settings-tab-general">
         <h2>{t('settings.backupDefaults.title')}</h2>
         
         <div className="setting-item">
@@ -956,7 +974,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         </div>
       </div>
       
-      <div className="settings-section">
+      <div className="settings-section settings-tab-advanced">
         <h2>{t('settings.logging.title')}</h2>
         
         <div className="setting-item">
@@ -973,7 +991,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         </div>
       </div>
       
-      <div className="settings-section">
+      <div className="settings-section settings-tab-protection">
         <h2>{t('settings.retention.title')}</h2>
         
         <div className="setting-item">
@@ -1023,7 +1041,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         )}
       </div>
 
-      <div className="settings-section">
+      <div className="settings-section settings-tab-protection">
         <h2>{t('settings.compaction.title')}</h2>
         <div className="setting-item">
           <label>{t('settings.compaction.afterBackup')}</label>
@@ -1041,7 +1059,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
       </div>
       
       {window.electronAPI.platform === 'win32' && (
-      <div className="settings-section">
+      <div className="settings-section settings-tab-general">
         <h2>{t('settings.elevation.title')}</h2>
         <p className="field-hint">
           {t('settings.elevation.help')}
@@ -1073,7 +1091,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
       </div>
       )}
       
-      <div className="settings-section">
+      <div className="settings-section settings-tab-protection">
         <h2>{t('settings.verification.title')}</h2>
         <p className="field-hint">
           {t('settings.verification.help')}
@@ -1155,7 +1173,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         )}
       </div>
 
-      <div className="settings-section">
+      <div className="settings-section settings-tab-protection">
         <h2>{t('settings.drill.title')}</h2>
         <p className="field-hint">
           {t('settings.drill.helpBefore')}
@@ -1275,7 +1293,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         )}
       </div>
 
-      <div className="settings-section">
+      <div className="settings-section settings-tab-protection">
         <h2>{t('settings.migrateDrill.title')}</h2>
         <p className="field-hint">
           {t('settings.migrateDrill.helpBefore')}
@@ -1392,7 +1410,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         )}
       </div>
 
-      <div className="settings-section">
+      <div className="settings-section settings-tab-protection">
         <h2>{t('settings.scrub.title')}</h2>
         <p className="field-hint">
           {t('settings.scrub.helpBefore')}
@@ -1491,7 +1509,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         )}
       </div>
 
-      <div className="settings-section">
+      <div className="settings-section settings-tab-protection">
         <h2>{t('settings.imageProtection.title')}</h2>
         <p className="field-hint">
           {t('settings.imageProtection.helpBefore')}
@@ -1626,7 +1644,27 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         )}
       </div>
 
-      <div className="settings-section">
+      <div className="settings-section settings-tab-cloud">
+        <h2>{t('settings.cloudStatus.title')}</h2>
+        <p className="field-hint">{t('settings.cloudStatus.help')}</p>
+        <div className="cloud-status-grid">
+          {destinationProvidersFromSettings(settings as never)
+            .filter((provider) => provider.id !== 'local')
+            .map((provider) => (
+              <div key={provider.id} className={`cloud-status-item ${provider.configured ? 'ok' : 'missing'}`}>
+                <strong>{t(provider.labelKey as MessageKey)}</strong>
+                <span>
+                  {provider.configured
+                    ? t('settings.cloudStatus.configured')
+                    : t('settings.cloudStatus.notConfigured')}
+                </span>
+                {provider.configured && provider.detail && <small>{provider.detail}</small>}
+              </div>
+            ))}
+        </div>
+      </div>
+
+      <div className="settings-section settings-tab-cloud">
         <h2>{t('settings.s3.title')}</h2>
         <p className="field-hint">
           {t('settings.s3.helpBefore')}
@@ -1771,7 +1809,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         </div>
       </div>
 
-      <div className="settings-section">
+      <div className="settings-section settings-tab-cloud">
         <h2>{t('settings.sftp.title')}</h2>
         <p className="field-hint">
           {t('settings.sftp.helpBefore')}
@@ -1855,7 +1893,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         </div>
       </div>
 
-      <div className="settings-section">
+      <div className="settings-section settings-tab-cloud">
         <h2>{t('settings.ftp.title')}</h2>
         <p className="field-hint">
           {t('settings.ftp.helpBefore')}
@@ -1945,7 +1983,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         </div>
       </div>
       
-      <div className="settings-section">
+      <div className="settings-section settings-tab-cloud">
         <h2>{t('settings.webdav.title')}</h2>
         <p className="field-hint">
           {t('settings.webdav.helpBefore')}
@@ -2036,7 +2074,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         </div>
       </div>
 
-      <div className="settings-section">
+      <div className="settings-section settings-tab-cloud">
         <h2>{t('settings.onedrive.title')}</h2>
         <p className="field-hint">{t('settings.onedrive.help')}</p>
         <div className="setting-item">
@@ -2095,7 +2133,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         </div>
       </div>
 
-      <div className="settings-section">
+      <div className="settings-section settings-tab-cloud">
         <h2>{t('settings.gdrive.title')}</h2>
         <p className="field-hint">{t('settings.gdrive.help')}</p>
         <div className="setting-item">
@@ -2153,7 +2191,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         </div>
       </div>
 
-      <div className="settings-section">
+      <div className="settings-section settings-tab-notifications">
         <h2>{t('settings.notifications.title')}</h2>
         
         <div className="setting-item">
@@ -2371,7 +2409,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
       )}
       </div>
       
-      <div className="settings-section">
+      <div className="settings-section settings-tab-advanced">
         <h2>{t('settings.errorReporting.title')}</h2>
         <p className="field-hint">
           {t('settings.errorReporting.help')}
@@ -2410,7 +2448,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         </div>
       </div>
 
-      <div className="settings-section">
+      <div className="settings-section settings-tab-general">
         <h2>{t('settings.fileAssociations.title')}</h2>
         <p className="field-hint">
           {t('settings.fileAssociations.help')}
@@ -2427,7 +2465,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         </div>
       </div>
 
-      <div className="settings-section">
+      <div className="settings-section settings-tab-general">
         <h2>{t('settings.startup.title')}</h2>
         <div className="setting-item">
           <label className="checkbox-label">
@@ -2457,7 +2495,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
         </div>
       </div>
 
-      <div className="settings-section">
+      <div className="settings-section settings-tab-advanced">
         <h2>{t('settings.settingsBackup.title')}</h2>
         <p className="field-hint">
           {t('settings.settingsBackup.help')}
@@ -2501,6 +2539,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
       </div>
 
       <div className="settings-actions">
+        {hasChanges && <span className="settings-unsaved">{t('settings.unsaved')}</span>}
         <button
           className="btn-primary"
           disabled={!hasChanges}
