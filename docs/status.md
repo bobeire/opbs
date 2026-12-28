@@ -7,22 +7,41 @@ the chat. Update it after each approved commit.
 
 ## Snapshot
 
-- Branch: `main` at `b823d72` (`docs(status): record v1.20.0 release`); release
-  commit `2717339` (`chore: release 1.20.0`) plus `c8f6ff6` (`chore(winget):
-  update manifests to 1.20.0`); tags `v1.20.0` at `2717339`, `v1.19.1` at
-  `a860d0b`, `v1.19.0` at `860b092`, `v1.18.1` at `61431ea`, `v1.18.0` at
-  `9cb7821`, `v1.17.0` at `f230079`, `v1.16.9` at `6784a43`
-- Feature branch: `feat/delta-restore` at `03aefcf` (`feat(restore): implement
-  delta-ntfs restore, staged wiring, and tests`) after `85b148a` (delta-exact
-  foundation), `2a4ef2a` (Config Builder), `3c81f73` (Restore Wizard); pushed
-  to origin, no PR opened yet
-- Version: `1.20.0` in `package.json`; released as `v1.20.0` (latest release
-  `v1.20.0`)
+- Branch: `main` at `b1f5bc3` (`chore(winget): update manifests to 1.21.0`)
+  after release commit `48d51fa` (`chore: release 1.21.0`) and squash-merged
+  PR #33 `b54b5ba` (`feat(restore): destination-delta restore modes
+  (delta-exact / delta-ntfs)`); tags `v1.21.0` at `48d51fa`, `v1.20.0` at
+  `2717339`, `v1.19.1` at `a860d0b`, `v1.19.0` at `860b092`, `v1.18.1` at
+  `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at `f230079`, `v1.16.9` at
+  `6784a43`; `feat/delta-restore` branch deleted after squash-merge
+- Version: `1.21.0` in `package.json`; released as `v1.21.0` (latest release
+  `v1.21.0`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
-- Destination-delta restore (`feat/delta-restore`, unreleased, 2026-12-28):
+- `v1.21.0` released (release commit `48d51fa`, annotated tag `v1.21.0`):
+  destination-delta restore (PR #33 squash-merged as `b54b5ba`): `restoreMode`
+  `full` (default) / `delta-exact` / `delta-ntfs` + CLI `--restore-delta`,
+  Restore Wizard/Config Builder selects, staged WinRE recovery forwarding,
+  README docs, i18n keys in all 11 catalogs (English base text pending native
+  review), unit + integration tests. 11 assets published (Windows
+  NSIS/portable/ZIP/latest.yml/blockmap uploaded with hyphenated names to the
+  release `release-linux` created; Linux AppImage/deb/latest-linux.yml;
+  amd64 + arm64 rescue ISOs and SHA256SUMS); `release-linux` run `52378200091`
+  green. PR #33 CI green after rerunning the known QEMU/OVMF flake
+  (`linux-rescue-iso`, 3 attempts). Builds remain unsigned. Winget repo
+  manifests updated to `1.21.0` (`InstallerSha256`
+  `763FB2DC34CA4ED13141FD071290128B695A7D5FE231C4E68CE6342027724235`,
+  release date 2026-12-28, `winget validate` passed). Old upstream PR
+  microsoft/winget-pkgs#518334 was closed by the automation bot on
+  2026-12-28 (noContent) and could not be reopened; fork branch
+  `bobeire:rhitcs-opbs-1.18.0` updated to the 1.21.0 manifests (1.19.1
+  removed) and replacement PR microsoft/winget-pkgs#520063 opened — the CLA
+  remains unsigned in the PR checklist (user action needed before merge).
+
+- Destination-delta restore (now released in `v1.21.0`; `feat/delta-restore`
+  merged via PR #33 squash `b54b5ba`, 2026-12-28):
   `restoreMode: 'full' | 'delta-exact' | 'delta-ntfs'` in restore JSON /
   `RestoreEngine` / `RestoreJob` and `--restore-delta full|exact|ntfs` on the
   CLI `restore` command. `delta-exact` reads each target block and skips
@@ -44,8 +63,9 @@ the chat. Update it after each approved commit.
   non-NTFS fallback), plus RestoreEngine mode forwarding/Macrium refusal and
   staged-recovery JSON forwarding. `tsc`/eslint/i18n key check passed
   (renderer 2105/2105, main 78/78); `npm run verify` only flaked in
-  `gui-click.test.ts` (passed standalone). Next: open PR for `feat/delta-restore`
-  when approved.
+  `gui-click.test.ts` (passed standalone). PR #33 CI green (only the known
+  QEMU/OVMF rescue-ISO flake needed reruns); squash-merged as `b54b5ba` and
+  released in `v1.21.0`.
 
 - `v1.20.0` released (release commit `2717339`, annotated tag `v1.20.0`):
   11 assets published (Windows NSIS/portable/ZIP/latest.yml/blockmap uploaded
