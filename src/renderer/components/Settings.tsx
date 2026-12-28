@@ -2517,6 +2517,13 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
           <button className="btn-secondary" onClick={() => void handleRunDoctor()} disabled={doctorRunning}>
             {doctorRunning ? t('settings.doctor.running') : t('settings.doctor.run')}
           </button>
+          <button
+            className="btn-secondary"
+            style={{ marginLeft: 10 }}
+            onClick={() => void window.electronAPI.openLogFolder()}
+          >
+            {t('settings.doctor.openLogs')}
+          </button>
           {doctorReport && (
             <span style={{ marginLeft: 10 }}>
               <button

@@ -510,6 +510,7 @@ export const pl: PartialMessageCatalog = {
   'settings.doctor.copied': 'Copied',
   'settings.doctor.save': 'Save report…',
   'settings.doctor.openCloud': 'Open Cloud settings',
+  'settings.doctor.openLogs': 'Open log folder',
 
   'dashboard.details.show': 'Pokaż tabele szczegółowe',
   'dashboard.details.hide': 'Ukryj tabele szczegółowe',
