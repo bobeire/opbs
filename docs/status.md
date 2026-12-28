@@ -27,8 +27,8 @@ the chat. Update it after each approved commit.
   `release-linux` green on first run. Bundles S3-compatible provider presets +
   WebDAV destinations (PR #30), OneDrive + Google Drive OAuth destinations
   with user-supplied client IDs (PR #31), and the guided 3-2-1 backup rule
-  wizard (PR #32); builds remain unsigned. 3-2-1 wizard strings are English
-  base text in all 11 catalogs (translations pending); OneDrive/Google Drive
+  wizard (PR #32); builds remain unsigned. 3-2-1 wizard strings are translated
+  across all 11 catalogs (pending native-speaker review); OneDrive/Google Drive
   need user-supplied OAuth client credentials. Winget manifests updated to
   `1.19.0` (installer SHA-256 `89EFC9FC4DE9B86D62FFD0E71C09C242F228A5A00D21F7C6AD59A3FA9CAD8BA1`,
   release date 2026-12-27) and `winget validate` passed.
@@ -839,7 +839,8 @@ the chat. Update it after each approved commit.
 - Cloud destinations phase 3-4 COMPLETE (PR #31) and 3-2-1 wizard COMPLETE
   (PR #32); next is the next release (version to be approved) and manual
   real-provider validation of OneDrive/Google OAuth with user-supplied client
-  IDs; 3-2-1 wizard strings need translation into the 10 non-English catalogs.
+  IDs; 3-2-1 wizard strings translated into all 11 catalogs (pending native
+  review).
 - Winget: repo manifests are updated to `1.19.0` and validate; upstream PR
   https://github.com/microsoft/winget-pkgs/pull/518334 (`New package:
   RHITCS.OPBS version 1.19.0`) was updated in place on branch
