@@ -447,7 +447,7 @@ export const ga: PartialMessageCatalog = {
   'wizard321.review.offsite': 'Cóip lasmuigh den láthair: {status}',
   'wizard321.review.yes': 'tá',
   'wizard321.review.no': 'níl',
-  'wizard321.edit': 'Edit',
+  'wizard321.edit': 'Cuir in eagar',
   'wizard321.warn.sameMediaAsSource': 'Tá cúltaca ag díriú ar an diosca foinse – roghnaigh diosca eile.',
   'wizard321.warn.duplicateDestination': 'Is ionann na cinn scríbe ar an láthair agus lasmuigh den láthair.',
   'wizard321.warn.offSiteNotOffsite': 'Tá an ceann scríbe lasmuigh den láthair áitiúil; úsáid URI scamall/líonra nó deimhnigh go gcoimeádtar lasmuigh den láthair é.',

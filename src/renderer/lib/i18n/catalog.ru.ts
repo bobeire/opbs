@@ -445,7 +445,7 @@ export const ru: PartialMessageCatalog = {
   'wizard321.review.offsite': 'Внешняя копия: {status}',
   'wizard321.review.yes': 'да',
   'wizard321.review.no': 'нет',
-  'wizard321.edit': 'Edit',
+  'wizard321.edit': 'Изменить',
   'wizard321.warn.sameMediaAsSource': 'Одна копия указывает на исходный диск — выберите другой диск.',
   'wizard321.warn.duplicateDestination': 'Локальное и внешнее назначения совпадают.',
   'wizard321.warn.offSiteNotOffsite': 'Внешнее назначение локальное; используйте URI облака/сети или подтвердите хранение вне площадки.',

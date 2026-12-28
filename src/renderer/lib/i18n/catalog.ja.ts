@@ -444,7 +444,7 @@ export const ja: PartialMessageCatalog = {
   'wizard321.review.offsite': 'オフサイト コピー: {status}',
   'wizard321.review.yes': 'はい',
   'wizard321.review.no': 'いいえ',
-  'wizard321.edit': 'Edit',
+  'wizard321.edit': '編集',
   'wizard321.warn.sameMediaAsSource': 'バックアップの 1 つがソース ディスクを指しています。別のディスクを選択してください。',
   'wizard321.warn.duplicateDestination': 'オンサイトとオフサイトの宛先が同じです。',
   'wizard321.warn.offSiteNotOffsite': 'オフサイトの宛先がローカルです。クラウド/ネットワーク URI を使用するか、オフサイト保管を確認してください。',

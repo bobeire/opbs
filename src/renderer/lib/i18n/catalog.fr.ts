@@ -446,7 +446,7 @@ export const fr: PartialMessageCatalog = {
   'wizard321.review.offsite': 'Copie hors site : {status}',
   'wizard321.review.yes': 'oui',
   'wizard321.review.no': 'non',
-  'wizard321.edit': 'Edit',
+  'wizard321.edit': 'Modifier',
   'wizard321.warn.sameMediaAsSource': 'Une sauvegarde pointe vers le disque source : choisissez un autre disque.',
   'wizard321.warn.duplicateDestination': 'Les destinations locale et hors site sont identiques.',
   'wizard321.warn.offSiteNotOffsite': 'La destination hors site est locale ; utilisez une URI cloud/réseau ou confirmez la conservation hors site.',

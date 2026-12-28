@@ -445,7 +445,7 @@ export const it: PartialMessageCatalog = {
   'wizard321.review.offsite': 'Copia fuori sede: {status}',
   'wizard321.review.yes': 'sì',
   'wizard321.review.no': 'no',
-  'wizard321.edit': 'Edit',
+  'wizard321.edit': 'Modifica',
   'wizard321.warn.sameMediaAsSource': 'Un backup punta al disco di origine: scegli un altro disco.',
   'wizard321.warn.duplicateDestination': 'Le destinazioni locale e fuori sede coincidono.',
   'wizard321.warn.offSiteNotOffsite': 'La destinazione fuori sede è locale; usa un URI cloud/rete o conferma la conservazione fuori sede.',

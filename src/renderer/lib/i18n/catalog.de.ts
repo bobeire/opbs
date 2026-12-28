@@ -450,7 +450,7 @@ export const de: PartialMessageCatalog = {
   'wizard321.review.offsite': 'Externe Kopie: {status}',
   'wizard321.review.yes': 'ja',
   'wizard321.review.no': 'nein',
-  'wizard321.edit': 'Edit',
+  'wizard321.edit': 'Bearbeiten',
   'wizard321.warn.sameMediaAsSource': 'Eine Sicherung zeigt auf die Quellfestplatte – wählen Sie eine andere Festplatte.',
   'wizard321.warn.duplicateDestination': 'Lokales und externes Ziel sind identisch.',
   'wizard321.warn.offSiteNotOffsite': 'Das externe Ziel ist lokal; Cloud-/Netzwerk-URI verwenden oder externe Lagerung bestätigen.',
