@@ -7,17 +7,45 @@ the chat. Update it after each approved commit.
 
 ## Snapshot
 
-- Branch: `main`
-- HEAD: `c8f6ff6` (`chore(winget): update manifests to 1.20.0`) after
-  `2717339` (`chore: release 1.20.0`) and the polish/translation/test commits
-  through `4ef0fae`; tags `v1.20.0` at `2717339`, `v1.19.1` at `a860d0b`,
-  `v1.19.0` at `860b092`, `v1.18.1` at `61431ea`, `v1.18.0` at `9cb7821`,
-  `v1.17.0` at `f230079`, `v1.16.9` at `6784a43`
+- Branch: `main` at `b823d72` (`docs(status): record v1.20.0 release`); release
+  commit `2717339` (`chore: release 1.20.0`) plus `c8f6ff6` (`chore(winget):
+  update manifests to 1.20.0`); tags `v1.20.0` at `2717339`, `v1.19.1` at
+  `a860d0b`, `v1.19.0` at `860b092`, `v1.18.1` at `61431ea`, `v1.18.0` at
+  `9cb7821`, `v1.17.0` at `f230079`, `v1.16.9` at `6784a43`
+- Feature branch: `feat/delta-restore` at `03aefcf` (`feat(restore): implement
+  delta-ntfs restore, staged wiring, and tests`) after `85b148a` (delta-exact
+  foundation), `2a4ef2a` (Config Builder), `3c81f73` (Restore Wizard); pushed
+  to origin, no PR opened yet
 - Version: `1.20.0` in `package.json`; released as `v1.20.0` (latest release
   `v1.20.0`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
+
+- Destination-delta restore (`feat/delta-restore`, unreleased, 2026-12-28):
+  `restoreMode: 'full' | 'delta-exact' | 'delta-ntfs'` in restore JSON /
+  `RestoreEngine` / `RestoreJob` and `--restore-delta full|exact|ntfs` on the
+  CLI `restore` command. `delta-exact` reads each target block and skips
+  identical blocks (byte-identical to full with the same `clearFreeSpace`);
+  `delta-ntfs` also skips blocks whose clusters are free in both the image
+  and target NTFS `$Bitmap` during the write pass and the free-space clearing
+  pass (faster; stale free-space bytes remain and free-in-both blocks are left
+  untouched even with `clearFreeSpace` on; never for secure erasure). Missing
+  or unreadable bitmaps (non-NTFS, fresh disk) fall back to `delta-exact`
+  byte comparison with a warning; Macrium containers are refused (engine and
+  helper). Wired into Config Builder, Restore Wizard and staged WinRE recovery
+  (`RecoveryStageConfig.restoreMode`), documented in README ("Destination-delta
+  restore"). i18n: 4 `config.restore.mode*` keys + `restore.options.deltaHint`
+  in all 11 catalogs (English base text, translations pending). Tests:
+  `test/unit/delta-restore.test.ts` (7: parsing, digest/compare, bitmap range
+  helpers, free-in-both), `test/integration/delta-restore.test.ts` (5:
+  delta-exact byte identity + skipped count, full default, delta-ntfs
+  free-in-both/stale bytes/clear-free interaction, free-in-one-bitmap writes,
+  non-NTFS fallback), plus RestoreEngine mode forwarding/Macrium refusal and
+  staged-recovery JSON forwarding. `tsc`/eslint/i18n key check passed
+  (renderer 2105/2105, main 78/78); `npm run verify` only flaked in
+  `gui-click.test.ts` (passed standalone). Next: open PR for `feat/delta-restore`
+  when approved.
 
 - `v1.20.0` released (release commit `2717339`, annotated tag `v1.20.0`):
   11 assets published (Windows NSIS/portable/ZIP/latest.yml/blockmap uploaded
