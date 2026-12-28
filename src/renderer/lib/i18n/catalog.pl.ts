@@ -519,6 +519,7 @@ export const pl: PartialMessageCatalog = {
   'config.restore.mode.full': 'Full (write every block)',
   'config.restore.mode.exact': 'Delta exact (skip identical target blocks)',
   'config.restore.mode.ntfs': 'Delta NTFS (skip identical and free-in-both blocks)',
+  'restore.options.deltaHint': 'Delta exact reads the target disk and skips blocks already identical to the image. The result is byte-identical to a full restore.',
 
   'settings.notifications.title': 'Powiadomienia',
   'settings.notifications.enable': 'Włącz powiadomienia',

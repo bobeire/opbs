@@ -203,6 +203,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
   const [placementOffsets, setPlacementOffsets] = useState<Record<number, string>>({});
   const [applyDeltas, setApplyDeltas] = useState(true);
   const [clearFreeSpace, setClearFreeSpace] = useState(true);
+  const [restoreMode, setRestoreMode] = useState<'full' | 'delta-exact' | 'delta-ntfs'>('full');
   const [adaptForm, setAdaptForm] = useState<HardwareAdaptForm>(() => defaultHardwareAdaptForm());
   const [passphrase, setPassphrase] = useState('');
   // Debounced value actually sent to the image reader/preflight. Typing must
@@ -595,6 +596,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
         targetPartitions,
         verifyBeforeWrite: true,
         applyDeltas,
+        restoreMode,
         clearFreeSpace,
         ...(targetLayout
           ? { targetLayout, acknowledgeLayout: true, acknowledgeSameDisk: true }
@@ -1435,6 +1437,18 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                   </label>
                 </div>
               )}
+
+              <div className="option-group">
+                <label>{t('config.restore.mode')}</label>
+                <select
+                  value={restoreMode}
+                  onChange={(e) => setRestoreMode(e.target.value as 'full' | 'delta-exact' | 'delta-ntfs')}
+                >
+                  <option value="full">{t('config.restore.mode.full')}</option>
+                  <option value="delta-exact">{t('config.restore.mode.exact')}</option>
+                </select>
+                <p className="option-note">{t('restore.options.deltaHint')}</p>
+              </div>
 
               <div className="option-group">
                 <label className="checkbox-label">

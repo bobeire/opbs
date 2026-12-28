@@ -443,6 +443,7 @@ export const en = {
   'config.restore.mode.full': 'Full (write every block)',
   'config.restore.mode.exact': 'Delta exact (skip identical target blocks)',
   'config.restore.mode.ntfs': 'Delta NTFS (skip identical and free-in-both blocks)',
+  'restore.options.deltaHint': 'Delta exact reads the target disk and skips blocks already identical to the image. The result is byte-identical to a full restore.',
 
   'settings.notifications.title': 'Notifications',
   'settings.notifications.enable': 'Enable notifications',
