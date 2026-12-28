@@ -8,23 +8,30 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `d06f161` (`docs(status): record OAuth destinations and 3-2-1 wizard
-  (PR #31, #32)`) on top of `797e76a` (PR #32, 3-2-1 wizard), `a810016`
-  (PR #31, OneDrive + Google Drive OAuth), `50a4852`/`5b716c5` (PR #30),
-  `602bd61`/`61431ea` (`v1.18.1`); tags `v1.18.1` at `61431ea`, `v1.18.0`
-  at `9cb7821`, `v1.17.0` at `f230079`, `v1.16.9` at `6784a43`
-- Version: `1.19.0` in `package.json`; preparing `v1.19.0` (latest release
-  `v1.18.1`)
+- HEAD: `860b092` (`chore: release 1.19.0`) on top of `d06f161`
+  (`docs(status): record OAuth destinations and 3-2-1 wizard`), `797e76a`
+  (PR #32), `a810016` (PR #31), `50a4852`/`5b716c5` (PR #30); tag `v1.19.0`
+  at `860b092`; previous tags `v1.18.1` at `61431ea`, `v1.18.0` at `9cb7821`,
+  `v1.17.0` at `f230079`, `v1.16.9` at `6784a43`
+- Version: `1.19.0` in `package.json`; released as `v1.19.0` (latest release
+  `v1.19.0`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
-- `v1.19.0` release (release commit on `main`): bundles S3-compatible
-  provider presets + WebDAV destinations (PR #30), OneDrive + Google Drive
-  OAuth destinations with user-supplied client IDs (PR #31), and the guided
-  3-2-1 backup rule wizard (PR #32); builds remain unsigned. 3-2-1 wizard
-  strings are English base text in all 11 catalogs (translations pending);
-  OneDrive/Google Drive need user-supplied OAuth client credentials.
+- `v1.19.0` released (release commit `860b092`, annotated tag `v1.19.0`):
+  11 assets published to the GitHub release - Windows NSIS/portable/ZIP,
+  `latest.yml`, blockmap (unsigned local build uploaded with hyphenated names
+  to the release `release-linux` created), Linux AppImage/deb,
+  `latest-linux.yml`, amd64 and arm64 rescue ISOs and `OPBS-Rescue-SHA256SUMS`;
+  `release-linux` green on first run. Bundles S3-compatible provider presets +
+  WebDAV destinations (PR #30), OneDrive + Google Drive OAuth destinations
+  with user-supplied client IDs (PR #31), and the guided 3-2-1 backup rule
+  wizard (PR #32); builds remain unsigned. 3-2-1 wizard strings are English
+  base text in all 11 catalogs (translations pending); OneDrive/Google Drive
+  need user-supplied OAuth client credentials. Winget manifests updated to
+  `1.19.0` (installer SHA-256 `89EFC9FC4DE9B86D62FFD0E71C09C242F228A5A00D21F7C6AD59A3FA9CAD8BA1`,
+  release date 2026-12-27) and `winget validate` passed.
 
 - OneDrive + Google Drive OAuth destinations (PR #31, `a810016`, after
   `v1.18.1`): `utils/oauth.ts` PKCE + loopback listener; `onedrive://folder`
@@ -833,13 +840,11 @@ the chat. Update it after each approved commit.
   (PR #32); next is the next release (version to be approved) and manual
   real-provider validation of OneDrive/Google OAuth with user-supplied client
   IDs; 3-2-1 wizard strings need translation into the 10 non-English catalogs.
-- Winget: upstream new-package PR
-  https://github.com/microsoft/winget-pkgs/pull/518334 (`RHITCS.OPBS`
-  1.18.0) is open on `bobeire:rhitcs-opbs-1.18.0` with all validation checks
-  passed, awaiting winget-pkgs maintainer merge; `v1.18.1` is now the latest
-  release, so update winget manifests to 1.18.1 and the upstream PR (if
-  1.18.0 is merged first, open a 1.18.1 version-update PR). Old PRs
-  #452913/#477099 were closed unmerged and the package is not yet in
+- Winget: repo manifests are updated to `1.19.0` and validate, but upstream
+  PR https://github.com/microsoft/winget-pkgs/pull/518334 (`RHITCS.OPBS`
+  1.18.0) still points at 1.18.0 and awaits winget-pkgs maintainer merge; once
+  merged, update the package to 1.19.0 (or open a version-update PR). Old
+  PRs #452913/#477099 were closed unmerged and the package is not yet in
   winget-pkgs.
 - All translations should still get a native speaker's review before they are
   considered final.
