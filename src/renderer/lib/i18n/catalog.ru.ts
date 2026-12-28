@@ -511,6 +511,7 @@ export const ru: PartialMessageCatalog = {
   'settings.doctor.copy': 'Copy report',
   'settings.doctor.copied': 'Copied',
   'settings.doctor.save': 'Save report…',
+  'settings.doctor.openCloud': 'Open Cloud settings',
 
   'dashboard.details.show': 'Показать подробные таблицы',
   'dashboard.details.hide': 'Скрыть подробные таблицы',

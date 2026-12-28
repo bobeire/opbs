@@ -481,6 +481,7 @@ export const zh: PartialMessageCatalog = {
   'settings.doctor.copy': 'Copy report',
   'settings.doctor.copied': 'Copied',
   'settings.doctor.save': 'Save report…',
+  'settings.doctor.openCloud': 'Open Cloud settings',
 
   'dashboard.details.show': '显示明细表',
   'dashboard.details.hide': '隐藏明细表',

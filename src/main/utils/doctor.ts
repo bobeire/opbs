@@ -5,6 +5,7 @@ import { locateAdk, peArchForProcess } from './adk';
 import { queryVssServiceState } from './vss';
 import { winfspAvailable } from '../imaging/mount-manager';
 import { isElevatedSync } from '../imaging/migrate/identity';
+import { logger } from './logger';
 
 export interface DoctorCheck {
   id: string;
@@ -95,6 +96,22 @@ export async function collectDoctorReport(settings?: unknown): Promise<DoctorRep
     status: fs.existsSync(os.tmpdir()) ? 'ok' : 'fail',
     detail: os.tmpdir()
   });
+  try {
+    const logDir = logger.getLogDir();
+    checks.push({
+      id: 'logDir',
+      label: 'Log directory',
+      status: fs.existsSync(logDir) ? 'ok' : 'warn',
+      detail: logDir
+    });
+  } catch (error) {
+    checks.push({
+      id: 'logDir',
+      label: 'Log directory',
+      status: 'warn',
+      detail: error instanceof Error ? error.message : String(error)
+    });
+  }
   return {
     generatedAt: new Date().toISOString(),
     version: appVersion(),

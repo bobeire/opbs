@@ -513,6 +513,7 @@ export const ga: PartialMessageCatalog = {
   'settings.doctor.copy': 'Copy report',
   'settings.doctor.copied': 'Copied',
   'settings.doctor.save': 'Save report…',
+  'settings.doctor.openCloud': 'Open Cloud settings',
 
   'dashboard.details.show': 'Taispeáin táblaí mionsonraithe',
   'dashboard.details.hide': 'Folaigh táblaí mionsonraithe',

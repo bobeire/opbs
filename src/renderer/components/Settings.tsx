@@ -2551,7 +2551,19 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
                       : t('settings.doctor.fail')}
                 </span>
                 <strong>{check.label}</strong>
-                <span>{check.detail}</span>
+                <span>
+                  {check.detail}
+                  {check.id === 'cloudProfiles' && (
+                    <button
+                      type="button"
+                      className="btn-secondary btn-small"
+                      style={{ marginLeft: 10 }}
+                      onClick={() => setSettingsTab('cloud')}
+                    >
+                      {t('settings.doctor.openCloud')}
+                    </button>
+                  )}
+                </span>
               </div>
             ))}
           </div>

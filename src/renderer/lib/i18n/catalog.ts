@@ -433,6 +433,7 @@ export const en = {
   'settings.doctor.copy': 'Copy report',
   'settings.doctor.copied': 'Copied',
   'settings.doctor.save': 'Save report…',
+  'settings.doctor.openCloud': 'Open Cloud settings',
 
   'dashboard.details.show': 'Show detail tables',
   'dashboard.details.hide': 'Hide detail tables',
