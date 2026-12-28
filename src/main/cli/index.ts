@@ -445,6 +445,7 @@ Commands:
   fleet restore run --server <url> [--settings S|--token-file F|--token T] [--machine-id ID] [--dry-run] [--yes] [--config-out <restore.json>] [--elevated] [--priority normal|below-normal|idle] [--json]
                                           Boot-media restore: peek the machine's approved assignment, preflight the image/disk/layout, ask for RESTORE confirmation (or --yes for a pre-approved assignment/media), atomically claim it, restore to the local disk, and report completed/failed back to the server. --elevated runs the restore job in-process (WinPE/Linux rescue).
   health <diskIndex>                     Report SMART/reliability health (no elevation needed).
+  doctor [--json]                        Diagnose environment (platform, elevation, VSS, ADK, WinFsp, cloud profiles).
   media smart [--json]                   SMART health inventory of every physical disk:
                                          temperature, SSD wear, unreliable sectors, read errors.
                                          Exits 1 when any disk reports problems. The same check

@@ -1022,6 +1022,7 @@ OPBS.exe --cli restore job-restore.json --threads 4
 OPBS.exe --cli backup job-backup.json --priority below-normal
 OPBS.exe --cli prune D:\OPBS --keep-full 3 --keep-deltas 3 --dry-run
 OPBS.exe --cli health 0
+OPBS.exe --cli doctor --json
 OPBS.exe --cli new-config example.json
 OPBS.exe --cli verify --dir D:\OPBS --scope newest --json-out result.json
 OPBS.exe --cli schedule install-backup "OPBS nightly" --config job-backup.json --time 02:00
