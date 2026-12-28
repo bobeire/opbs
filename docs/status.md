@@ -8,17 +8,23 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `766be80` (`feat(ui): show advanced dashboard actions as
-  description cards`) on top of `fc90a2a` (3-2-1 translation pass), `8ff8b28`
-  (winget PR 1.19.0 status), `97edc57` (v1.19.0 release + winget manifests),
-  `860b092` (`chore: release 1.19.0`); tag `v1.19.0` at `860b092`; previous
-  tags `v1.18.1` at `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at `f230079`,
-  `v1.16.9` at `6784a43`
-- Version: `1.19.0` in `package.json`; released as `v1.19.0` (latest release
+- HEAD: `82b2ace` (`docs(status): record dashboard card layout and
+  translation pass`) on top of `766be80` (dashboard description cards),
+  `fc90a2a` (3-2-1 translation pass), `8ff8b28`, `97edc57`, `860b092`
+  (`chore: release 1.19.0`); tags `v1.19.0` at `860b092`, `v1.18.1` at
+  `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at `f230079`, `v1.16.9` at
+  `6784a43`
+- Version: `1.19.1` in `package.json`; preparing `v1.19.1` (latest release
   `v1.19.0`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
+
+- `v1.19.1` release (release commit on `main`): patch release bundling the
+  post-1.19.0 Advanced Dashboard description-card layout (`766be80`) and the
+  3-2-1 wizard translations across all 11 catalogs (`fc90a2a`); issue #17
+  closed (split browsing fixed, USB eject symptom no OPBS handle found).
+  Builds remain unsigned.
 
 - Advanced Dashboard quick actions layout (`766be80`, post-1.19.0): replaced
   the inline button row + trailing note with three description cards matching
