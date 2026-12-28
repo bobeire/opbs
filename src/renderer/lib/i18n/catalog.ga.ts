@@ -468,6 +468,17 @@ export const ga: PartialMessageCatalog = {
   'wizard321.card.title': 'Riail cúltaca 3-2-1',
   'wizard321.card.body': 'Socraigh dhá chúltaca sceidealaithe: cóip ar an láthair agus cóip lasmuigh den láthair.',
 
+  'destinationPicker.local': 'Fillteán áitiúil',
+  'destinationPicker.s3': 'S3',
+  'destinationPicker.sftp': 'SFTP',
+  'destinationPicker.ftp': 'FTP/FTPS',
+  'destinationPicker.webdav': 'WebDAV',
+  'destinationPicker.onedrive': 'OneDrive',
+  'destinationPicker.gdrive': 'Google Drive',
+  'destinationPicker.choose': 'Destination provider',
+  'destinationPicker.notConfigured': '{provider} is not configured - set it up in {section} or type a URI.',
+  'destinationPicker.usingProfile': 'Using configured {provider} profile {detail}.',
+
   'settings.notifications.title': 'Fógraí',
   'settings.notifications.enable': 'Cumasaigh fógraí',
   'settings.notifications.failure': 'Cuir in iúl ar theip',

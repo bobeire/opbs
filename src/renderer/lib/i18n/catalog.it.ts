@@ -466,6 +466,17 @@ export const it: PartialMessageCatalog = {
   'wizard321.card.title': 'Regola di backup 3-2-1',
   'wizard321.card.body': 'Configura due backup pianificati: una copia locale e una fuori sede.',
 
+  'destinationPicker.local': 'Cartella locale',
+  'destinationPicker.s3': 'S3',
+  'destinationPicker.sftp': 'SFTP',
+  'destinationPicker.ftp': 'FTP/FTPS',
+  'destinationPicker.webdav': 'WebDAV',
+  'destinationPicker.onedrive': 'OneDrive',
+  'destinationPicker.gdrive': 'Google Drive',
+  'destinationPicker.choose': 'Destination provider',
+  'destinationPicker.notConfigured': '{provider} is not configured - set it up in {section} or type a URI.',
+  'destinationPicker.usingProfile': 'Using configured {provider} profile {detail}.',
+
   'settings.notifications.title': 'Notifiche',
   'settings.notifications.enable': 'Abilita le notifiche',
   'settings.notifications.failure': 'Notifica in caso di errore',

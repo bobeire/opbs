@@ -436,6 +436,17 @@ export const zh: PartialMessageCatalog = {
   'wizard321.card.title': '3-2-1 备份规则',
   'wizard321.card.body': '设置两个计划备份：一个本地副本和一个异地副本。',
 
+  'destinationPicker.local': '本地文件夹',
+  'destinationPicker.s3': 'S3',
+  'destinationPicker.sftp': 'SFTP',
+  'destinationPicker.ftp': 'FTP/FTPS',
+  'destinationPicker.webdav': 'WebDAV',
+  'destinationPicker.onedrive': 'OneDrive',
+  'destinationPicker.gdrive': 'Google Drive',
+  'destinationPicker.choose': 'Destination provider',
+  'destinationPicker.notConfigured': '{provider} is not configured - set it up in {section} or type a URI.',
+  'destinationPicker.usingProfile': 'Using configured {provider} profile {detail}.',
+
   'settings.notifications.title': '通知',
   'settings.notifications.enable': '启用通知',
   'settings.notifications.failure': '失败时通知',

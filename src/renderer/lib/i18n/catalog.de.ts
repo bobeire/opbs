@@ -471,6 +471,17 @@ export const de: PartialMessageCatalog = {
   'wizard321.card.title': '3-2-1-Sicherungsregel',
   'wizard321.card.body': 'Zwei geplante Sicherungen einrichten: eine lokale und eine externe Kopie.',
 
+  'destinationPicker.local': 'Lokaler Ordner',
+  'destinationPicker.s3': 'S3',
+  'destinationPicker.sftp': 'SFTP',
+  'destinationPicker.ftp': 'FTP/FTPS',
+  'destinationPicker.webdav': 'WebDAV',
+  'destinationPicker.onedrive': 'OneDrive',
+  'destinationPicker.gdrive': 'Google Drive',
+  'destinationPicker.choose': 'Destination provider',
+  'destinationPicker.notConfigured': '{provider} is not configured - set it up in {section} or type a URI.',
+  'destinationPicker.usingProfile': 'Using configured {provider} profile {detail}.',
+
   'settings.notifications.title': 'Benachrichtigungen',
   'settings.notifications.enable': 'Benachrichtigungen aktivieren',
   'settings.notifications.failure': 'Bei Fehler benachrichtigen',

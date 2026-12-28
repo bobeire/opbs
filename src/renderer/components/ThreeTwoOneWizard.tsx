@@ -3,6 +3,7 @@ import { useI18n } from '../lib/i18n/I18nProvider';
 import type { MessageKey } from '../lib/i18n/catalog';
 import { buildCronFromFriendly } from '../lib/schedule-helpers';
 import { evaluateThreeTwoOne, type ThreeTwoOneWarning } from '../lib/three-two-one';
+import DestinationPicker from './DestinationPicker';
 
 interface DiskInfo {
   index: number;
@@ -235,12 +236,13 @@ export default function ThreeTwoOneWizard({ onClose }: ThreeTwoOneWizardProps) {
               <>
                 <div className="setting-item">
                   <label>{t('wizard321.onsite.path')}</label>
-                  <div className="three-two-one-path">
-                    <input type="text" value={onSite} onChange={(e) => setOnSite(e.target.value)} placeholder="D:\\OPBS-Backups" />
-                    <button className="btn-secondary" onClick={() => void browseInto(setOnSite)}>
-                      {t('wizard321.browse')}
-                    </button>
-                  </div>
+                  <DestinationPicker
+                    value={onSite}
+                    onChange={setOnSite}
+                    onBrowse={() => browseInto(setOnSite)}
+                    allowCloud={false}
+                    placeholder="D:\OPBS-Backups"
+                  />
                   <p className="field-hint">{t('wizard321.onsite.hint')}</p>
                 </div>
               </>
@@ -250,17 +252,12 @@ export default function ThreeTwoOneWizard({ onClose }: ThreeTwoOneWizardProps) {
               <>
                 <div className="setting-item">
                   <label>{t('wizard321.offsite.path')}</label>
-                  <div className="three-two-one-path">
-                    <input
-                      type="text"
-                      value={offSite}
-                      onChange={(e) => setOffSite(e.target.value)}
-                      placeholder="s3://bucket/prefix or onedrive://OPBS"
-                    />
-                    <button className="btn-secondary" onClick={() => void browseInto(setOffSite)}>
-                      {t('wizard321.browse')}
-                    </button>
-                  </div>
+                  <DestinationPicker
+                    value={offSite}
+                    onChange={setOffSite}
+                    onBrowse={() => browseInto(setOffSite)}
+                    placeholder="s3://bucket/prefix or onedrive://OPBS"
+                  />
                   <p className="field-hint">{t('wizard321.offsite.uriHint')}</p>
                 </div>
                 <div className="setting-item">

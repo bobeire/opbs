@@ -1,4 +1,5 @@
 import { isCloudDestination } from '../lib/cloud-destinations';
+import DestinationPicker from './DestinationPicker';
 import { useState, useEffect, useRef } from 'react';
 import { PassphraseInput } from './PassphraseInput';
 import { confirmReady } from '../lib/passphrase';
@@ -1019,18 +1020,14 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
             <div className="destination-selector">
               <div className="current-path">
                 <label>{t('backup.destination.label')}</label>
-                <div className="path-input">
-                  <input
-                    type="text"
-                    value={destinationPath}
-                    onChange={(e) => handleDestinationChange(e.target.value)}
-                    readOnly={!!repoDir}
-                    placeholder={t('backup.destination.placeholder')}
-                  />
-                  <button onClick={handleSelectDestination} disabled={!!repoDir}>
-                    {t('backup.action.browse')}
-                  </button>
-                </div>
+                <DestinationPicker
+                  value={destinationPath}
+                  onChange={handleDestinationChange}
+                  onBrowse={handleSelectDestination}
+                  disabled={!!repoDir}
+                  placeholder={t('backup.destination.placeholder')}
+                  browseLabel={t('backup.action.browse')}
+                />
                 {!isLinux && (
                   <div className="net-browse-row">
                     <button

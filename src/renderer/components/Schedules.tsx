@@ -10,6 +10,7 @@ import {
   type AppAwarePayload
 } from '../lib/app-aware';
 import { useI18n } from '../lib/i18n/I18nProvider';
+import DestinationPicker from './DestinationPicker';
 import {
   buildCronFromFriendly,
   parseCronToFriendly,
@@ -778,15 +779,13 @@ function Schedules() {
 
           <div className="setting-item">
             <label>{t('schedules.form.destination')}</label>
-            <div className="path-input">
-              <input
-                type="text"
-                value={scheduleForm.destinationPath}
-                onChange={(e) => setScheduleForm({ ...scheduleForm, destinationPath: e.target.value })}
-                placeholder={t('schedules.form.destinationPlaceholder')}
-              />
-              <button onClick={() => void handleScheduleDir()}>{t('schedules.form.browse')}</button>
-            </div>
+            <DestinationPicker
+              value={scheduleForm.destinationPath}
+              onChange={(v) => setScheduleForm({ ...scheduleForm, destinationPath: v })}
+              onBrowse={() => void handleScheduleDir()}
+              placeholder={t('schedules.form.destinationPlaceholder')}
+              browseLabel={t('schedules.form.browse')}
+            />
             <p className="field-hint">
               {t('schedules.form.networkHintBefore')}<code>\\server\share</code>
               {t('schedules.form.networkHintMiddle')}<code>smb://server/share</code>

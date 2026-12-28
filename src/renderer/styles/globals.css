@@ -3153,3 +3153,21 @@ body {
 .three-two-one-review { display: flex; gap: 14px; flex-wrap: wrap; margin: 12px 0; font-weight: 600; }
 .three-two-one-review .ok { color: var(--success-color, #22c55e); }
 .three-two-one-review .bad { color: var(--danger-color, #ef4444); }
+
+/* Destination picker (cloud profile chips + editable URI/path) */
+.destination-picker { display: flex; flex-direction: column; gap: 8px; }
+.destination-picker-providers { display: flex; flex-wrap: wrap; gap: 6px; }
+.destination-chip {
+  padding: 4px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-color);
+  color: var(--text-color);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.destination-chip:hover { border-color: var(--primary-color); }
+.destination-chip.active { border-color: var(--primary-color); color: var(--primary-color); font-weight: 600; background: rgba(37, 99, 235, 0.12); }
+.destination-chip.needs-config { opacity: 0.6; border-style: dashed; }
+.destination-picker-note { margin: 0; }

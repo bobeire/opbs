@@ -15,6 +15,7 @@ import {
 } from '../lib/restore-placement';
 import { useI18n } from '../lib/i18n/I18nProvider';
 import type { MessageKey } from '../lib/i18n/catalog';
+import DestinationPicker from './DestinationPicker';
 
 /** VHD/VHDX target state shared by the target step, preflight and start. */
 function virtualDiskFormatFromPath(p: string): 'vhd' | 'vhdx' {
@@ -780,18 +781,18 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
 
               <div className="current-path">
                 <label>{t('restore.image.cloudLabel')}</label>
-                <div className="path-input">
-                  <input
-                    type="text"
-                    value={cloudUri}
-                    onChange={(e) => setCloudUri(e.target.value)}
-                    placeholder="s3://bucket/prefix/image.opbs"
-                    disabled={cloudFetching}
-                  />
-                  <button onClick={handleFetchCloud} disabled={cloudFetching || !cloudUri.trim()}>
-                    {cloudFetching ? t('restore.image.fetching') : t('restore.image.fetch')}
-                  </button>
-                </div>
+                <DestinationPicker
+                  value={cloudUri}
+                  onChange={setCloudUri}
+                  allowLocal={false}
+                  disabled={cloudFetching}
+                  placeholder="s3://bucket/prefix/image.opbs"
+                  rightSlot={
+                    <button onClick={handleFetchCloud} disabled={cloudFetching || !cloudUri.trim()}>
+                      {cloudFetching ? t('restore.image.fetching') : t('restore.image.fetch')}
+                    </button>
+                  }
+                />
               </div>
               {cloudError && <p className="warning-text">{cloudError}</p>}
               {cloudFetching && cloudProgress && (

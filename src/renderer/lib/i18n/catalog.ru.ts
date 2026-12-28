@@ -466,6 +466,17 @@ export const ru: PartialMessageCatalog = {
   'wizard321.card.title': 'Правило резервного копирования 3-2-1',
   'wizard321.card.body': 'Настройте две резервные копии по расписанию: локальную и внешнюю.',
 
+  'destinationPicker.local': 'Локальная папка',
+  'destinationPicker.s3': 'S3',
+  'destinationPicker.sftp': 'SFTP',
+  'destinationPicker.ftp': 'FTP/FTPS',
+  'destinationPicker.webdav': 'WebDAV',
+  'destinationPicker.onedrive': 'OneDrive',
+  'destinationPicker.gdrive': 'Google Drive',
+  'destinationPicker.choose': 'Destination provider',
+  'destinationPicker.notConfigured': '{provider} is not configured - set it up in {section} or type a URI.',
+  'destinationPicker.usingProfile': 'Using configured {provider} profile {detail}.',
+
   'settings.notifications.title': 'Уведомления',
   'settings.notifications.enable': 'Включить уведомления',
   'settings.notifications.failure': 'Уведомлять при сбое',

@@ -16,6 +16,7 @@ import {
   type HardwareAdaptForm
 } from '../lib/hardware-adapt';
 import { useI18n } from '../lib/i18n/I18nProvider';
+import DestinationPicker from './DestinationPicker';
 
 type Tab = 'backup' | 'restore' | 'clone' | 'drill' | 'schedule';
 type ScheduleMode = 'backup' | 'verify' | 'drill';
@@ -749,20 +750,13 @@ function ConfigBuilder() {
 
             <div className="builder-row">
               <label>{t('config.backup.destination')}</label>
-              <div className="path-input">
-                <input
-                  type="text"
-                  value={backup.destinationPath}
-                  placeholder={t('config.common.destinationPlaceholder')}
-                  onChange={(e) => setBackup((prev) => ({ ...prev, destinationPath: e.target.value }))}
-                />
-                <button
-                  className="btn-secondary"
-                  onClick={() => void pickDirectory((p) => setBackup((prev) => ({ ...prev, destinationPath: p })), t('config.backup.chooseDestination'))}
-                >
-                  {t('config.common.browse')}
-                </button>
-              </div>
+              <DestinationPicker
+                value={backup.destinationPath}
+                onChange={(v) => setBackup((prev) => ({ ...prev, destinationPath: v }))}
+                onBrowse={() => void pickDirectory((p) => setBackup((prev) => ({ ...prev, destinationPath: p })), t('config.backup.chooseDestination'))}
+                placeholder={t('config.common.destinationPlaceholder')}
+                browseLabel={t('config.common.browse')}
+              />
             </div>
 
             <div className="builder-row">

@@ -465,6 +465,17 @@ export const ja: PartialMessageCatalog = {
   'wizard321.card.title': '3-2-1 バックアップ ルール',
   'wizard321.card.body': 'オンサイト コピーとオフサイト コピーの 2 つのスケジュール バックアップを設定します。',
 
+  'destinationPicker.local': 'ローカル フォルダー',
+  'destinationPicker.s3': 'S3',
+  'destinationPicker.sftp': 'SFTP',
+  'destinationPicker.ftp': 'FTP/FTPS',
+  'destinationPicker.webdav': 'WebDAV',
+  'destinationPicker.onedrive': 'OneDrive',
+  'destinationPicker.gdrive': 'Google Drive',
+  'destinationPicker.choose': 'Destination provider',
+  'destinationPicker.notConfigured': '{provider} is not configured - set it up in {section} or type a URI.',
+  'destinationPicker.usingProfile': 'Using configured {provider} profile {detail}.',
+
   'settings.notifications.title': '通知',
   'settings.notifications.enable': '通知を有効にする',
   'settings.notifications.failure': '失敗時に通知する',
