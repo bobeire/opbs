@@ -415,6 +415,7 @@ export const zh: PartialMessageCatalog = {
   'wizard321.review.offsite': '异地副本：{status}',
   'wizard321.review.yes': '是',
   'wizard321.review.no': '否',
+  'wizard321.edit': 'Edit',
   'wizard321.warn.sameMediaAsSource': '某个备份指向了源磁盘，请选择其他磁盘。',
   'wizard321.warn.duplicateDestination': '本地和异地目标是同一个位置。',
   'wizard321.warn.offSiteNotOffsite': '异地目标是本地位置；请使用云/网络 URI，或确认其异地保存。',

@@ -443,6 +443,7 @@ export const pl: PartialMessageCatalog = {
   'wizard321.review.offsite': 'Kopia zdalna: {status}',
   'wizard321.review.yes': 'tak',
   'wizard321.review.no': 'nie',
+  'wizard321.edit': 'Edit',
   'wizard321.warn.sameMediaAsSource': 'Kopia wskazuje dysk źródłowy – wybierz inny dysk.',
   'wizard321.warn.duplicateDestination': 'Cele lokalny i zdalny są takie same.',
   'wizard321.warn.offSiteNotOffsite': 'Cel zdalny jest lokalny; użyj URI chmury/sieci lub potwierdź przechowywanie poza siedzibą.',

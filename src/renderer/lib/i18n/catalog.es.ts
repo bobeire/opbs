@@ -449,6 +449,7 @@ export const es: PartialMessageCatalog = {
   'wizard321.review.offsite': 'Copia externa: {status}',
   'wizard321.review.yes': 'sí',
   'wizard321.review.no': 'no',
+  'wizard321.edit': 'Edit',
   'wizard321.warn.sameMediaAsSource': 'Una copia apunta al disco de origen: elija otro disco.',
   'wizard321.warn.duplicateDestination': 'Los destinos local y externo son iguales.',
   'wizard321.warn.offSiteNotOffsite': 'El destino externo es local; use una URI de nube/red o confirme que se guarda fuera del sitio.',

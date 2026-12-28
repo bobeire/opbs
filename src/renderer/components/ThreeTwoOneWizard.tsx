@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '../lib/i18n/I18nProvider';
 import type { MessageKey } from '../lib/i18n/catalog';
 import { buildCronFromFriendly } from '../lib/schedule-helpers';
@@ -52,6 +52,16 @@ export default function ThreeTwoOneWizard({ onClose }: ThreeTwoOneWizardProps) {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [created, setCreated] = useState<number | null>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    modalRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape' && !saving) onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose, saving]);
 
   useEffect(() => {
     void window.electronAPI.getDisks().then((list: DiskInfo[]) => {
@@ -164,10 +174,10 @@ export default function ThreeTwoOneWizard({ onClose }: ThreeTwoOneWizardProps) {
 
   return (
     <div className="three-two-one-overlay" role="dialog" aria-modal="true" aria-label={t('wizard321.title')}>
-      <div className="three-two-one-modal">
+      <div className="three-two-one-modal" ref={modalRef} tabIndex={-1} aria-labelledby="three-two-one-title">
         <div className="three-two-one-head">
           <div>
-            <h2>{t('wizard321.title')}</h2>
+            <h2 id="three-two-one-title">{t('wizard321.title')}</h2>
             <p className="field-hint">{t('wizard321.subtitle')}</p>
           </div>
           <button className="btn-secondary btn-small" onClick={onClose}>
@@ -313,14 +323,25 @@ export default function ThreeTwoOneWizard({ onClose }: ThreeTwoOneWizardProps) {
                 </div>
 
                 <div className="three-two-one-review">
-                  <div className={report.copiesOk ? 'ok' : 'bad'}>{t('wizard321.review.copies', { count: report.copies })}</div>
+                  <div className={report.copiesOk ? 'ok' : 'bad'}>
+                    {t('wizard321.review.copies', { count: report.copies })}
+                    <button type="button" className="btn-secondary btn-small" onClick={() => setStep(0)}>
+                      {t('wizard321.edit')}
+                    </button>
+                  </div>
                   <div className={report.mediaOk ? 'ok' : 'bad'}>
                     {t('wizard321.review.media', { count: report.mediaCount })}
+                    <button type="button" className="btn-secondary btn-small" onClick={() => setStep(1)}>
+                      {t('wizard321.edit')}
+                    </button>
                   </div>
                   <div className={report.offsiteOk ? 'ok' : 'bad'}>
                     {t('wizard321.review.offsite', {
                       status: report.offsiteOk ? t('wizard321.review.yes') : t('wizard321.review.no')
                     })}
+                    <button type="button" className="btn-secondary btn-small" onClick={() => setStep(2)}>
+                      {t('wizard321.edit')}
+                    </button>
                   </div>
                 </div>
                 {report.warnings.map((w) =>
@@ -333,7 +354,11 @@ export default function ThreeTwoOneWizard({ onClose }: ThreeTwoOneWizardProps) {
               </>
             )}
 
-            {error && <p className="error-text">{error}</p>}
+            {error && (
+              <p className="error-text" role="alert" aria-live="polite">
+                {error}
+              </p>
+            )}
 
             <div className="wizard-actions">
               {step > 0 && (

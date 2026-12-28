@@ -367,6 +367,7 @@ export const en = {
   'wizard321.review.offsite': 'Off-site copy: {status}',
   'wizard321.review.yes': 'yes',
   'wizard321.review.no': 'no',
+  'wizard321.edit': 'Edit',
   'wizard321.warn.sameMediaAsSource': 'A backup points at the source disk - choose another disk.',
   'wizard321.warn.duplicateDestination': 'The on-site and off-site destinations are the same.',
   'wizard321.warn.offSiteNotOffsite': 'The off-site destination is local; use a cloud/network URI or confirm it is rotated offsite.',
