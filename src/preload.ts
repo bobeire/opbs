@@ -209,6 +209,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   signoutGDrive: () => ipcRenderer.invoke('signout-gdrive'),
   verifyGDrive: () => ipcRenderer.invoke('verify-gdrive'),
   runDoctor: () => ipcRenderer.invoke('run-doctor'),
+  saveDoctorReport: (report: unknown) => ipcRenderer.invoke('save-doctor-report', report),
 
   // Logs
   getLogs: () => ipcRenderer.invoke('get-logs'),

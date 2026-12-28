@@ -512,6 +512,7 @@ export const ga: PartialMessageCatalog = {
   'dashboard.health.warningsHint': 'storage + anomaly warnings',
   'settings.doctor.copy': 'Copy report',
   'settings.doctor.copied': 'Copied',
+  'settings.doctor.save': 'Save report…',
 
   'dashboard.details.show': 'Taispeáin táblaí mionsonraithe',
   'dashboard.details.hide': 'Folaigh táblaí mionsonraithe',

@@ -514,6 +514,7 @@ export const es: PartialMessageCatalog = {
   'dashboard.health.warningsHint': 'storage + anomaly warnings',
   'settings.doctor.copy': 'Copy report',
   'settings.doctor.copied': 'Copied',
+  'settings.doctor.save': 'Save report…',
 
   'dashboard.details.show': 'Mostrar tablas de detalle',
   'dashboard.details.hide': 'Ocultar tablas de detalle',

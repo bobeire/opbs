@@ -3241,3 +3241,13 @@ body {
 /* Dashboard detail tables collapse toggle */
 .dashboard-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .dashboard.details-collapsed .recent-backups { display: none; }
+
+/* Keyboard focus visibility polish */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}

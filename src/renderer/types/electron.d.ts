@@ -554,6 +554,7 @@ declare global {
       signoutGDrive: () => Promise<any>;
       verifyGDrive: () => Promise<any>;
       runDoctor: () => Promise<any>;
+      saveDoctorReport: (report: unknown) => Promise<{ ok: boolean; path?: string; canceled?: boolean; error?: string }>;
       onBackupProgress: (callback: (progress: any) => void) => () => void;
       onRestoreProgress: (callback: (progress: any) => void) => () => void;
       onCloudDownloadProgress: (callback: (progress: { file: string; fileIndex: number; fileCount: number; fileBytesDone: number; fileBytesTotal: number; bytesDone: number; bytesTotal: number }) => void) => () => void;

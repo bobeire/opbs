@@ -509,6 +509,7 @@ export const ja: PartialMessageCatalog = {
   'dashboard.health.warningsHint': 'storage + anomaly warnings',
   'settings.doctor.copy': 'Copy report',
   'settings.doctor.copied': 'Copied',
+  'settings.doctor.save': 'Save report…',
 
   'dashboard.details.show': '詳細テーブルを表示',
   'dashboard.details.hide': '詳細テーブルを隠す',

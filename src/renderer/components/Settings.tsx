@@ -2529,6 +2529,13 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
               >
                 {doctorCopied ? t('settings.doctor.copied') : t('settings.doctor.copy')}
               </button>
+              <button
+                className="btn-secondary"
+                style={{ marginLeft: 8 }}
+                onClick={() => void window.electronAPI.saveDoctorReport(doctorReport)}
+              >
+                {t('settings.doctor.save')}
+              </button>
             </span>
           )}
         </div>

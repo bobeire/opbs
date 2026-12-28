@@ -480,6 +480,7 @@ export const zh: PartialMessageCatalog = {
   'dashboard.health.warningsHint': 'storage + anomaly warnings',
   'settings.doctor.copy': 'Copy report',
   'settings.doctor.copied': 'Copied',
+  'settings.doctor.save': 'Save report…',
 
   'dashboard.details.show': '显示明细表',
   'dashboard.details.hide': '隐藏明细表',

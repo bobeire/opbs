@@ -2940,6 +2940,23 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
   ipcMain.handle('run-doctor', async () => {
     return collectDoctorReport(settingsManager.getSettings());
   });
+  ipcMain.handle('save-doctor-report', async (_, report: unknown) => {
+    try {
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      const saveOptions: Electron.SaveDialogOptions = {
+        defaultPath: path.join(os.homedir(), `opbs-doctor-${stamp}.json`),
+        filters: [{ name: 'JSON', extensions: ['json'] }]
+      };
+      const picked = mainWindow
+        ? await dialog.showSaveDialog(mainWindow, saveOptions)
+        : await dialog.showSaveDialog(saveOptions);
+      if (picked.canceled || !picked.filePath) return { ok: false, canceled: true };
+      fs.writeFileSync(picked.filePath, JSON.stringify(report ?? {}, null, 2), 'utf8');
+      return { ok: true, path: picked.filePath };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : String(error) };
+    }
+  });
 
   // Cloud WebDAV connection check using the saved cloud profile
   ipcMain.handle('verify-webdav', async () => {
