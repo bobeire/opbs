@@ -1,6 +1,6 @@
 # OPBS status
 
-Last updated: 2026-12-27
+Last updated: 2026-12-28
 
 Use this file to resume work in a fresh session: it is the durable state, not
 the chat. Update it after each approved commit.
@@ -8,17 +8,30 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `860b092` (`chore: release 1.19.0`) on top of `d06f161`
-  (`docs(status): record OAuth destinations and 3-2-1 wizard`), `797e76a`
-  (PR #32), `a810016` (PR #31), `50a4852`/`5b716c5` (PR #30); tag `v1.19.0`
-  at `860b092`; previous tags `v1.18.1` at `61431ea`, `v1.18.0` at `9cb7821`,
-  `v1.17.0` at `f230079`, `v1.16.9` at `6784a43`
+- HEAD: `766be80` (`feat(ui): show advanced dashboard actions as
+  description cards`) on top of `fc90a2a` (3-2-1 translation pass), `8ff8b28`
+  (winget PR 1.19.0 status), `97edc57` (v1.19.0 release + winget manifests),
+  `860b092` (`chore: release 1.19.0`); tag `v1.19.0` at `860b092`; previous
+  tags `v1.18.1` at `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at `f230079`,
+  `v1.16.9` at `6784a43`
 - Version: `1.19.0` in `package.json`; released as `v1.19.0` (latest release
   `v1.19.0`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
+- Advanced Dashboard quick actions layout (`766be80`, post-1.19.0): replaced
+  the inline button row + trailing note with three description cards matching
+  the reported easy-to-miss layout: Partition Copy ("Drag partitions to copy
+  them."), Disk Tools ("Disk health checks and MBR repair.") and 3-2-1 backup
+  wizard ("Start a standard 3-2-1 backup policy."); responsive 3-column grid
+  in `globals.css`; added `dashboard.actions.partitionCopyDesc`,
+  `diskToolsDesc` and `wizardDesc` in all 11 catalogs, removed
+  `dashboard.actions.note`; `npm run verify` passed (renderer 2055/2055 keys).
+- 3-2-1 wizard translation pass (`fc90a2a`, post-1.19.0): all 48 wizard
+  strings translated into the 10 non-English catalogs (pending
+  native-speaker review); `i18n.test.ts` + `three-two-one.test.ts` (11 tests)
+  and `npm run verify` passed.
 - `v1.19.0` released (release commit `860b092`, annotated tag `v1.19.0`):
   11 assets published to the GitHub release - Windows NSIS/portable/ZIP,
   `latest.yml`, blockmap (unsigned local build uploaded with hyphenated names
