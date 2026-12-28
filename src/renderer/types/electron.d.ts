@@ -475,6 +475,7 @@ declare global {
         acknowledgeLayout?: boolean;
         verifyBeforeWrite?: boolean;
         clearFreeSpace?: boolean;
+        restoreMode?: 'full' | 'delta-exact' | 'delta-ntfs';
         acknowledgeSameDisk?: boolean;
         hardwareAdapt?: {
           driverPaths: string[];

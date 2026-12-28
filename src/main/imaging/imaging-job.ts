@@ -254,6 +254,12 @@ export interface RestoreJob {
   priority?: JobPriority;
   imagePath: string;
   verifyBeforeWrite: boolean;
+  /**
+   * Destination-delta restore: `full` (default) writes every image block;
+   * `delta-exact` skips blocks already identical on the target (byte-exact
+   * result); `delta-ntfs` also skips clusters free in both filesystems.
+   */
+  restoreMode?: 'full' | 'delta-exact' | 'delta-ntfs';
   targets: RestoreTarget[];
   /** For chained restoration: delta images to apply after the base image. */
   applyDeltas?: string[];

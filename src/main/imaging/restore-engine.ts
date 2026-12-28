@@ -17,6 +17,7 @@ import { ntfsShrinkMinimum, type NtfsShrinkMinimum } from './fs/ntfs-shrink';
 import { fat32ShrinkMinimum, type Fat32ShrinkMinimum } from './fs/fat32-shrink';
 import { detectFatType } from './fs/fat32';
 import { partitionReaderForChain } from './image-browse';
+import { parseRestoreDeltaMode } from './delta-restore';
 import {
   detectMacriumFormat,
   readMacriumImage,
@@ -62,6 +63,8 @@ export interface RestoreJobConfig {
   targetVirtualDisk?: VirtualDiskTarget;
   targetPartitions: number[];
   verifyBeforeWrite?: boolean;
+  /** Destination-delta restore mode (`full` default, `delta-exact`, `delta-ntfs`). */
+  restoreMode?: 'full' | 'delta-exact' | 'delta-ntfs';
   /** Optional passphrase required to read an encrypted image. */
   passphrase?: string;
   /**
@@ -957,6 +960,13 @@ export class RestoreEngine implements RestoreCoordinator {
       // `.opbs` images carry per-block CRCs for a pre-write pass; Macrium
       // containers are MD5-verified per block by the reader instead.
       verifyBeforeWrite: source.isMacrium ? false : config.verifyBeforeWrite !== false,
+      restoreMode: (() => {
+        const mode = parseRestoreDeltaMode(config.restoreMode);
+        if (mode !== 'full' && source.isMacrium) {
+          throw new Error('delta restore is only supported for OPBS images, not Macrium containers');
+        }
+        return mode;
+      })(),
       targets,
       applyDeltas: chain.slice(1),
       encryption,

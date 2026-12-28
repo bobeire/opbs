@@ -70,6 +70,7 @@ interface RestoreForm {
   vhdType: 'dynamic' | 'fixed';
   targetFile: string;
   targetPartitions: number[];
+  restoreMode: 'full' | 'delta-exact' | 'delta-ntfs';
   verifyBeforeWrite: boolean;
   applyDeltas: boolean;
   writePartitionTable: boolean;
@@ -166,6 +167,7 @@ const DEFAULT_RESTORE: RestoreForm = {
   vhdType: 'dynamic',
   targetFile: '',
   targetPartitions: [],
+  restoreMode: 'full',
   verifyBeforeWrite: true,
   applyDeltas: true,
   writePartitionTable: true,
@@ -424,6 +426,7 @@ function ConfigBuilder() {
                   }
                 : undefined,
             targetPartitions: restore.targetPartitions,
+            restoreMode: restore.restoreMode !== 'full' ? restore.restoreMode : undefined,
             verifyBeforeWrite: restore.verifyBeforeWrite,
             applyDeltas: restore.applyDeltas,
             writePartitionTable: restore.writePartitionTable,
@@ -613,6 +616,10 @@ function ConfigBuilder() {
         vhdType: vhdObj && vhdObj.type === 'fixed' ? 'fixed' : vhdObj ? 'dynamic' : prev.vhdType,
         targetFile: asStr(rest.targetFile, prev.targetFile),
         targetPartitions: asList(rest.targetPartitions, prev.targetPartitions),
+        restoreMode:
+          rest.restoreMode === 'delta-exact' || rest.restoreMode === 'delta-ntfs'
+            ? rest.restoreMode
+            : prev.restoreMode,
         verifyBeforeWrite: asBool(rest.verifyBeforeWrite, prev.verifyBeforeWrite),
         applyDeltas: asBool(rest.applyDeltas, prev.applyDeltas),
         writePartitionTable: asBool(rest.writePartitionTable, prev.writePartitionTable),
@@ -1132,6 +1139,24 @@ function ConfigBuilder() {
                   onChange={(e) => setRestore((prev) => ({ ...prev, compressionThreads: Math.max(0, Number(e.target.value)) }))}
                 />
               </div>
+            </div>
+
+            <div className="builder-row">
+              <label>{t('config.restore.mode')}</label>
+              <select
+                value={restore.restoreMode}
+                onChange={(e) =>
+                  setRestore((prev) => ({
+                    ...prev,
+                    restoreMode: e.target.value as RestoreForm['restoreMode']
+                  }))
+                }
+              >
+                <option value="full">{t('config.restore.mode.full')}</option>
+                <option value="delta-exact">{t('config.restore.mode.exact')}</option>
+                <option value="delta-ntfs">{t('config.restore.mode.ntfs')}</option>
+              </select>
+              <p className="option-note">{t('restore.options.deltaHint')}</p>
             </div>
 
             <label className="checkbox-label">
