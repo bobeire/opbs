@@ -401,6 +401,7 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
     checks: Array<{ id: string; label: string; status: 'ok' | 'warn' | 'fail'; detail: string }>;
   } | null>(null);
   const [doctorRunning, setDoctorRunning] = useState(false);
+  const [doctorCopied, setDoctorCopied] = useState(false);
 
   const handleRunDoctor = async () => {
     setDoctorRunning(true);
@@ -2516,6 +2517,20 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
           <button className="btn-secondary" onClick={() => void handleRunDoctor()} disabled={doctorRunning}>
             {doctorRunning ? t('settings.doctor.running') : t('settings.doctor.run')}
           </button>
+          {doctorReport && (
+            <span style={{ marginLeft: 10 }}>
+              <button
+                className="btn-secondary"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(JSON.stringify(doctorReport, null, 2));
+                  setDoctorCopied(true);
+                  setTimeout(() => setDoctorCopied(false), 2500);
+                }}
+              >
+                {doctorCopied ? t('settings.doctor.copied') : t('settings.doctor.copy')}
+              </button>
+            </span>
+          )}
         </div>
         {doctorReport && (
           <div className="doctor-report">

@@ -500,6 +500,18 @@ export const fr: PartialMessageCatalog = {
   'settings.doctor.warn': 'warn',
   'settings.doctor.fail': 'fail',
 
+  'dashboard.health.title': 'Backup health',
+  'dashboard.health.lastBackup': 'Last backup',
+  'dashboard.health.never': 'No backups yet',
+  'dashboard.health.destinations': 'Destinations reachable',
+  'dashboard.health.destinationsHint': 'reachable / configured',
+  'dashboard.health.drills': 'Restore drills passed',
+  'dashboard.health.drillsHint': 'tested / known destinations',
+  'dashboard.health.warnings': 'Active warnings',
+  'dashboard.health.warningsHint': 'storage + anomaly warnings',
+  'settings.doctor.copy': 'Copy report',
+  'settings.doctor.copied': 'Copied',
+
   'settings.notifications.title': 'Notifications',
   'settings.notifications.enable': 'Activer les notifications',
   'settings.notifications.failure': 'Notifier en cas d’échec',

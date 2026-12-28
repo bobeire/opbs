@@ -543,6 +543,13 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
     });
   };
 
+  const newestBackup = [...backups].sort((a, b) => (b.date ?? 0) - (a.date ?? 0))[0];
+  const reachableDestinations = health.filter((h) => h.reachable).length;
+  const drillTested = storageHealth.filter((s) => s.hasDrill).length;
+  const activeWarnings =
+    storageHealth.reduce((count, entry) => count + entry.warnings.length, 0) +
+    anomalies.filter((entry) => !entry.ok).length;
+
   const ageDays = (ts: number): number => {
     return now > 0 ? Math.max(0, Math.floor((now - ts) / 86400000)) : 0;
   };
@@ -550,6 +557,37 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
   return (
     <div className="dashboard">
       <h1>{t('dashboard.title')}</h1>
+
+      <div className="dashboard-health" aria-label={t('dashboard.health.title')}>
+        <div className="dashboard-health-card">
+          <span>{t('dashboard.health.lastBackup')}</span>
+          <strong>
+            {newestBackup
+              ? newestBackup.name || newestBackup.path
+              : t('dashboard.health.never')}
+          </strong>
+          {newestBackup && <small>{new Date(newestBackup.date).toLocaleString()}</small>}
+        </div>
+        <div className="dashboard-health-card">
+          <span>{t('dashboard.health.destinations')}</span>
+          <strong>
+            {reachableDestinations}/{destinations.length}
+          </strong>
+          <small>{t('dashboard.health.destinationsHint')}</small>
+        </div>
+        <div className="dashboard-health-card">
+          <span>{t('dashboard.health.drills')}</span>
+          <strong>
+            {drillTested}/{storageHealth.length}
+          </strong>
+          <small>{t('dashboard.health.drillsHint')}</small>
+        </div>
+        <div className={`dashboard-health-card${activeWarnings > 0 ? ' warn' : ''}`}>
+          <span>{t('dashboard.health.warnings')}</span>
+          <strong>{activeWarnings}</strong>
+          <small>{t('dashboard.health.warningsHint')}</small>
+        </div>
+      </div>
 
       <div className="stats-grid">
         <div className="stat-card">

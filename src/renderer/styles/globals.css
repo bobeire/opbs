@@ -3229,3 +3229,11 @@ body {
 .doctor-check.ok .doctor-status { color: var(--success-color, #22c55e); }
 .doctor-check.warn .doctor-status { color: var(--warning-color, #f59e0b); }
 .doctor-check.fail .doctor-status { color: var(--danger-color, #ef4444); }
+
+/* Dashboard health summary strip */
+.dashboard-health { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 16px 0 18px; }
+.dashboard-health-card { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--card-bg); min-width: 0; }
+.dashboard-health-card span { font-size: 0.78rem; color: var(--muted-color, #9ca3af); text-transform: uppercase; letter-spacing: 0.03em; }
+.dashboard-health-card strong { font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dashboard-health-card small { font-size: 0.75rem; color: var(--muted-color, #9ca3af); }
+.dashboard-health-card.warn { border-color: var(--warning-color, #f59e0b); }
