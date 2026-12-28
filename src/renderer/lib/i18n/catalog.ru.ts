@@ -947,9 +947,10 @@ export const ru: PartialMessageCatalog = {
   'dashboard.stats.usedStorage': 'Использовано',
   'dashboard.stats.backupCount': 'Число копий',
   'dashboard.actions.partitionCopy': 'Копирование раздела',
+  'dashboard.actions.partitionCopyDesc': 'Перетаскивайте разделы, чтобы скопировать их.',
+  'dashboard.actions.diskToolsDesc': 'Проверка состояния дисков и восстановление MBR.',
+  'dashboard.actions.wizardDesc': 'Запустить стандартную политику резервного копирования 3-2-1.',
   'dashboard.actions.diskTools': 'Инструменты диска',
-  'dashboard.actions.note':
-    'Перетащите разделы, чтобы скопировать их, или запустите проверку здоровья диска и восстановление MBR.',
 
   'dashboard.winfsp.title': 'Среда выполнения WinFsp не установлена',
   'dashboard.winfsp.body': 'Нужна для монтирования разделов копий как дисков только для чтения.',

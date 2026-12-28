@@ -949,9 +949,10 @@ export const ga: PartialMessageCatalog = {
   'dashboard.stats.usedStorage': 'Stóráil úsáidte',
   'dashboard.stats.backupCount': 'Líon na gcúltacaí',
   'dashboard.actions.partitionCopy': 'Cóipeáil deighleoga',
+  'dashboard.actions.partitionCopyDesc': 'Tarraing deighiltí chun iad a chóipeáil.',
+  'dashboard.actions.diskToolsDesc': 'Seiceálacha sláinte diosca agus deisiú MBR.',
+  'dashboard.actions.wizardDesc': 'Tosaigh beartas cúltaca 3-2-1 caighdeánach.',
   'dashboard.actions.diskTools': 'Uirlisí diosca',
-  'dashboard.actions.note':
-    'Tarraing deighleoga chun iad a chóipeáil, nó rith seiceálacha sláinte diosca agus deisiú MBR.',
 
   'dashboard.winfsp.title': 'Níl runtime WinFsp suiteáilte',
   'dashboard.winfsp.body': 'Teastaíonn sé chun deighleoga cúltaca a fheistiú mar thiomántáin inléite amháin.',

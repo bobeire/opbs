@@ -947,9 +947,10 @@ export const it: PartialMessageCatalog = {
   'dashboard.stats.usedStorage': 'Archiviazione usata',
   'dashboard.stats.backupCount': 'Numero di backup',
   'dashboard.actions.partitionCopy': 'Copia partizione',
+  'dashboard.actions.partitionCopyDesc': 'Trascina le partizioni per copiarle.',
+  'dashboard.actions.diskToolsDesc': 'Controlli di salute del disco e riparazione MBR.',
+  'dashboard.actions.wizardDesc': 'Avvia una politica di backup 3-2-1 standard.',
   'dashboard.actions.diskTools': 'Strumenti disco',
-  'dashboard.actions.note':
-    'Trascina le partizioni per copiarle, oppure esegui controlli di salute del disco e riparazione dell’MBR.',
 
   'dashboard.winfsp.title': 'Runtime WinFsp non installato',
   'dashboard.winfsp.body': 'Necessario per montare le partizioni di backup come unità di sola lettura.',

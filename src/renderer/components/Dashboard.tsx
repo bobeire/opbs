@@ -571,16 +571,27 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
       </div>
 
       <div className="dashboard-actions">
-        <button className="btn-primary btn-small" onClick={() => onNavigate('copy')}>
-          📤 {t('dashboard.actions.partitionCopy')}
+        <button className="standard-action-card dashboard-action-card" onClick={() => onNavigate('copy')}>
+          <span className="standard-action-icon" aria-hidden="true">📤</span>
+          <span className="standard-action-copy">
+            <strong>{t('dashboard.actions.partitionCopy')}</strong>
+            <small>{t('dashboard.actions.partitionCopyDesc')}</small>
+          </span>
         </button>
-        <button className="btn-secondary btn-small" onClick={() => onNavigate('disks')}>
-          🔧 {t('dashboard.actions.diskTools')}
+        <button className="standard-action-card dashboard-action-card" onClick={() => onNavigate('disks')}>
+          <span className="standard-action-icon" aria-hidden="true">🔧</span>
+          <span className="standard-action-copy">
+            <strong>{t('dashboard.actions.diskTools')}</strong>
+            <small>{t('dashboard.actions.diskToolsDesc')}</small>
+          </span>
         </button>
-        <button className="btn-primary btn-small" onClick={() => setShow321(true)}>{t('wizard321.open')}</button>
-        <span className="dashboard-actions-note">
-          {t('dashboard.actions.note')}
-        </span>
+        <button className="standard-action-card dashboard-action-card" onClick={() => setShow321(true)}>
+          <span className="standard-action-icon" aria-hidden="true">321</span>
+          <span className="standard-action-copy">
+            <strong>{t('wizard321.open')}</strong>
+            <small>{t('dashboard.actions.wizardDesc')}</small>
+          </span>
+        </button>
       </div>
 
       {show321 && <ThreeTwoOneWizard onClose={() => setShow321(false)} />}

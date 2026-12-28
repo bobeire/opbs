@@ -2075,11 +2075,15 @@ body {
 
 /* ---------- Dashboard quick actions ---------- */
 .dashboard-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
-  padding: 0 2px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin: 20px 0 16px;
+  padding: 0;
+}
+
+.dashboard-action-card {
+  min-width: 0;
 }
 
 .dashboard-actions-note {

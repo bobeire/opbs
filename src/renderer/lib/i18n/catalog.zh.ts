@@ -911,8 +911,10 @@ export const zh: PartialMessageCatalog = {
   'dashboard.stats.usedStorage': '已用存储',
   'dashboard.stats.backupCount': '备份数量',
   'dashboard.actions.partitionCopy': '分区复制',
+  'dashboard.actions.partitionCopyDesc': '拖动分区以复制。',
+  'dashboard.actions.diskToolsDesc': '磁盘健康检查和 MBR 修复。',
+  'dashboard.actions.wizardDesc': '启动标准 3-2-1 备份策略。',
   'dashboard.actions.diskTools': '磁盘工具',
-  'dashboard.actions.note': '拖动分区以复制它们，或运行磁盘健康检查和 MBR 修复。',
 
   'dashboard.winfsp.title': '未安装 WinFsp 运行时',
   'dashboard.winfsp.body': '用于将备份分区挂载为只读驱动器。',

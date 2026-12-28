@@ -1009,9 +1009,10 @@ export const fr: PartialMessageCatalog = {
   'dashboard.stats.usedStorage': 'Stockage utilisé',
   'dashboard.stats.backupCount': 'Nombre de sauvegardes',
   'dashboard.actions.partitionCopy': 'Copie de partition',
+  'dashboard.actions.partitionCopyDesc': 'Faites glisser des partitions pour les copier.',
+  'dashboard.actions.diskToolsDesc': 'Contrôles d’état des disques et réparation du MBR.',
+  'dashboard.actions.wizardDesc': 'Lancer une politique de sauvegarde 3-2-1 standard.',
   'dashboard.actions.diskTools': 'Outils de disque',
-  'dashboard.actions.note':
-    'Faites glisser des partitions pour les copier, ou lancez des contrôles de santé du disque et une réparation du MBR.',
 
   'dashboard.winfsp.title': 'Runtime WinFsp non installé',
   'dashboard.winfsp.body': 'Nécessaire pour monter les partitions de sauvegarde comme lecteurs en lecture seule.',

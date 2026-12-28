@@ -1015,9 +1015,10 @@ export const es: PartialMessageCatalog = {
   'dashboard.stats.usedStorage': 'Almacenamiento usado',
   'dashboard.stats.backupCount': 'Número de copias',
   'dashboard.actions.partitionCopy': 'Copiar partición',
+  'dashboard.actions.partitionCopyDesc': 'Arrastre particiones para copiarlas.',
+  'dashboard.actions.diskToolsDesc': 'Comprobación de discos y reparación del MBR.',
+  'dashboard.actions.wizardDesc': 'Inicie una política de copia estándar 3-2-1.',
   'dashboard.actions.diskTools': 'Herramientas de disco',
-  'dashboard.actions.note':
-    'Arrastre particiones para copiarlas, o ejecute comprobaciones de estado del disco y reparación del MBR.',
 
   'dashboard.winfsp.title': 'Tiempo de ejecución de WinFsp no instalado',
   'dashboard.winfsp.body': 'Necesario para montar particiones de copia como unidades de solo lectura.',

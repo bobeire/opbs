@@ -946,9 +946,10 @@ export const ja: PartialMessageCatalog = {
   'dashboard.stats.usedStorage': '使用済みストレージ',
   'dashboard.stats.backupCount': 'バックアップ数',
   'dashboard.actions.partitionCopy': 'パーティション コピー',
+  'dashboard.actions.partitionCopyDesc': 'パーティションをドラッグしてコピーします。',
+  'dashboard.actions.diskToolsDesc': 'ディスクの正常性チェックと MBR 修復。',
+  'dashboard.actions.wizardDesc': '標準的な 3-2-1 バックアップ ポリシーを開始します。',
   'dashboard.actions.diskTools': 'ディスク ツール',
-  'dashboard.actions.note':
-    'パーティションをドラッグしてコピーするか、ディスクの健全性チェックと MBR 修復を実行します。',
 
   'dashboard.winfsp.title': 'WinFsp ランタイムがインストールされていません',
   'dashboard.winfsp.body': 'バックアップ パーティションを読み取り専用ドライブとしてマウントするために必要です。',

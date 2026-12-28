@@ -1016,9 +1016,10 @@ export const de: PartialMessageCatalog = {
   'dashboard.stats.usedStorage': 'Belegter Speicher',
   'dashboard.stats.backupCount': 'Anzahl Sicherungen',
   'dashboard.actions.partitionCopy': 'Partition kopieren',
+  'dashboard.actions.partitionCopyDesc': 'Partitionen zum Kopieren ziehen.',
+  'dashboard.actions.diskToolsDesc': 'Datenträgerprüfung und MBR-Reparatur.',
+  'dashboard.actions.wizardDesc': 'Eine Standard-3-2-1-Sicherungsrichtlinie starten.',
   'dashboard.actions.diskTools': 'Datenträgerwerkzeuge',
-  'dashboard.actions.note':
-    'Ziehen Sie Partitionen, um sie zu kopieren, oder führen Sie Datenträgerprüfungen und MBR-Reparaturen aus.',
 
   'dashboard.winfsp.title': 'WinFsp-Laufzeit nicht installiert',
   'dashboard.winfsp.body': 'Wird benötigt, um Sicherungspartitionen als schreibgeschützte Laufwerke bereitzustellen.',

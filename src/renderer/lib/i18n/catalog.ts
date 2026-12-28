@@ -450,9 +450,10 @@ export const en = {
   'dashboard.stats.usedStorage': 'Used Storage',
   'dashboard.stats.backupCount': 'Backup Count',
   'dashboard.actions.partitionCopy': 'Partition Copy',
+  'dashboard.actions.partitionCopyDesc': 'Drag partitions to copy them.',
+  'dashboard.actions.diskToolsDesc': 'Disk health checks and MBR repair.',
+  'dashboard.actions.wizardDesc': 'Start a standard 3-2-1 backup policy.',
   'dashboard.actions.diskTools': 'Disk Tools',
-  'dashboard.actions.note':
-    'Drag partitions to copy them, or run disk health checks and MBR repair.',
 
   'dashboard.winfsp.title': 'WinFsp runtime not installed',
   'dashboard.winfsp.body': 'Needed to mount backup partitions as read-only drives.',

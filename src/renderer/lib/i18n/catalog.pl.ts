@@ -945,9 +945,10 @@ export const pl: PartialMessageCatalog = {
   'dashboard.stats.usedStorage': 'Użyta pamięć',
   'dashboard.stats.backupCount': 'Liczba kopii',
   'dashboard.actions.partitionCopy': 'Kopiowanie partycji',
+  'dashboard.actions.partitionCopyDesc': 'Przeciągnij partycje, aby je skopiować.',
+  'dashboard.actions.diskToolsDesc': 'Sprawdzanie kondycji dysku i naprawa MBR.',
+  'dashboard.actions.wizardDesc': 'Uruchom standardową politykę kopii 3-2-1.',
   'dashboard.actions.diskTools': 'Narzędzia dyskowe',
-  'dashboard.actions.note':
-    'Przeciągnij partycje, aby je skopiować, lub uruchom kontrole stanu dysku i naprawę MBR.',
 
   'dashboard.winfsp.title': 'Nie zainstalowano środowiska uruchomieniowego WinFsp',
   'dashboard.winfsp.body': 'Potrzebne do montowania partycji kopii jako dysków tylko do odczytu.',
