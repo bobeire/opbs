@@ -8,17 +8,30 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `0cc6160` (`feat(ui): add open log folder action to doctor`) after
-  polish commits `7e16118`, `5cdd20d`, `bc4ad68`, `9832207`, `db47573`,
-  `d8a63be`, `5fb4c07`, `f8a9949`, `fa099b1`, plus `441da42`/`a860d0b`
-  (`chore: release 1.19.1`); tags `v1.19.1` at `a860d0b`, `v1.19.0` at
-  `860b092`, `v1.18.1` at `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at
-  `f230079`, `v1.16.9` at `6784a43`
-- Version: `1.19.1` in `package.json`; released as `v1.19.1` (latest release
-  `v1.19.1`)
+- HEAD: `c8f6ff6` (`chore(winget): update manifests to 1.20.0`) after
+  `2717339` (`chore: release 1.20.0`) and the polish/translation/test commits
+  through `4ef0fae`; tags `v1.20.0` at `2717339`, `v1.19.1` at `a860d0b`,
+  `v1.19.0` at `860b092`, `v1.18.1` at `61431ea`, `v1.18.0` at `9cb7821`,
+  `v1.17.0` at `f230079`, `v1.16.9` at `6784a43`
+- Version: `1.20.0` in `package.json`; released as `v1.20.0` (latest release
+  `v1.20.0`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
+
+- `v1.20.0` released (release commit `2717339`, annotated tag `v1.20.0`):
+  11 assets published (Windows NSIS/portable/ZIP/latest.yml/blockmap uploaded
+  with hyphenated names to the release `release-linux` created; Linux
+  AppImage/deb/latest-linux.yml; amd64 + arm64 rescue ISOs and SHA256SUMS);
+  `release-linux` green (run `52314126595`). Bundles the post-1.19.1 UI polish:
+  cloud destination picker, Settings tabs/cloud status/sticky save, 3-2-1
+  wizard UX, Doctor diagnostics (CLI + Settings copy/save/logs/cloud link),
+  Dashboard health strip + detail-table collapse, focus-visible styles, and
+  translations across all 11 catalogs (pending native-speaker review).
+  Builds remain unsigned. Winget repo manifests updated to `1.20.0`
+  (`InstallerSha256` `65333918E65FADDFC652B4FA39E578993FCD6CEF9E823F68F264F8E163D41BF5`,
+  release date 2026-12-28); upstream PR microsoft/winget-pkgs#518334 still
+  needs updating from 1.19.1 to 1.20.0.
 
 - `v1.19.1` released (release commit `a860d0b`, annotated tag `v1.19.1`):
   11 assets published (Windows NSIS/portable/ZIP/latest.yml/blockmap uploaded
@@ -868,13 +881,12 @@ the chat. Update it after each approved commit.
   real-provider validation of OneDrive/Google OAuth with user-supplied client
   IDs; 3-2-1 wizard strings translated into all 11 catalogs (pending native
   review).
-- Winget: repo manifests are updated to `1.19.1` and validate; upstream PR
-  https://github.com/microsoft/winget-pkgs/pull/518334 (`New package:
-  RHITCS.OPBS version 1.19.1`) was updated in place on branch
-  `bobeire:rhitcs-opbs-1.18.0` (1.19.0 folder removed, 1.19.1 manifests added,
-  title/body updated; validation restarting) and awaits winget-pkgs
-  maintainer merge. Old PRs #452913/#477099 were closed unmerged and the
-  package is not yet in winget-pkgs.
+- Winget: repo manifests are updated to `1.20.0`; upstream PR
+  https://github.com/microsoft/winget-pkgs/pull/518334 is still at 1.19.1
+  (branch `bobeire:rhitcs-opbs-1.18.0`) and awaits winget-pkgs maintainer
+  merge — update it to 1.20.0 or open a version-update PR once merged. Old
+  PRs #452913/#477099 were closed unmerged and the package is not yet in
+  winget-pkgs.
 - All translations should still get a native speaker's review before they are
   considered final.
 
