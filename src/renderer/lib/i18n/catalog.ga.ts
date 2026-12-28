@@ -459,6 +459,7 @@ export const ga: PartialMessageCatalog = {
   'wizard321.next': 'Ar aghaidh',
   'wizard321.cancel': 'Cealaigh',
   'wizard321.close': 'Dún',
+  'wizard321.openSchedules': 'Oscail Sceidil',
   'wizard321.finish': 'Cruthaigh sceidil',
   'wizard321.creating': 'Á chruthú…',
   'wizard321.created': 'Cruthaíodh {count} chúltaca sceidealaithe don riail 3-2-1.',
@@ -491,6 +492,14 @@ export const ga: PartialMessageCatalog = {
   'settings.cloudStatus.configured': 'Cumraithe',
   'settings.cloudStatus.notConfigured': 'Gan chumrú',
   'settings.unsaved': 'Athruithe gan sábháil',
+
+  'settings.doctor.title': 'Doctor / diagnostics',
+  'settings.doctor.help': 'Check this machine\'s backup environment: platform, elevation, VSS, Windows ADK, WinFsp, cloud profiles and temp directory. CLI equivalent: OPBS.exe --cli doctor.',
+  'settings.doctor.run': 'Run diagnostics',
+  'settings.doctor.running': 'Checking…',
+  'settings.doctor.ok': 'ok',
+  'settings.doctor.warn': 'warn',
+  'settings.doctor.fail': 'fail',
 
   'settings.notifications.title': 'Fógraí',
   'settings.notifications.enable': 'Cumasaigh fógraí',

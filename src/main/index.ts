@@ -58,6 +58,7 @@ import { WebDavStore, resolveWebDavConfig } from './utils/webdav';
 import { OneDriveStore, resolveOneDriveConfig, signInOneDrive } from './utils/onedrive';
 import { GDriveStore, resolveGDriveConfig, signInGDrive } from './utils/gdrive';
 import { oneDriveProfileFrom, gDriveProfileFrom } from './utils/cloud-profiles';
+import { collectDoctorReport } from './utils/doctor';
 import { getRecentDestinations, addRecentDestination } from './utils/recent';
 import { destinationHealth } from './utils/destination-health';
 import { normalizeBackupLocation, isNonFilesystemLocation } from './utils/location';
@@ -2934,6 +2935,10 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : 'Connection failed' };
     }
+  });
+
+  ipcMain.handle('run-doctor', async () => {
+    return collectDoctorReport(settingsManager.getSettings());
   });
 
   // Cloud WebDAV connection check using the saved cloud profile

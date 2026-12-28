@@ -396,6 +396,20 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
   const [migrateDrillLast, setMigrateDrillLast] = useState<MigrateDrillRecord | null>(null);
   const [imageCheckRunning, setImageCheckRunning] = useState(false);
   const [imageCheckResult, setImageCheckResult] = useState<ImageProtectionCheckResult | null>(null);
+  const [doctorReport, setDoctorReport] = useState<{
+    version: string;
+    checks: Array<{ id: string; label: string; status: 'ok' | 'warn' | 'fail'; detail: string }>;
+  } | null>(null);
+  const [doctorRunning, setDoctorRunning] = useState(false);
+
+  const handleRunDoctor = async () => {
+    setDoctorRunning(true);
+    try {
+      setDoctorReport(await window.electronAPI.runDoctor());
+    } finally {
+      setDoctorRunning(false);
+    }
+  };
 
   const handleImageProtectionCheck = async () => {
     setImageCheckRunning(true);
@@ -2493,6 +2507,33 @@ function Settings({ onInterfaceModeSaved }: SettingsProps) {
             {t('settings.startup.checkUpdatesHelp')}
           </p>
         </div>
+      </div>
+
+      <div className="settings-section settings-tab-advanced">
+        <h2>{t('settings.doctor.title')}</h2>
+        <p className="field-hint">{t('settings.doctor.help')}</p>
+        <div className="setting-item">
+          <button className="btn-secondary" onClick={() => void handleRunDoctor()} disabled={doctorRunning}>
+            {doctorRunning ? t('settings.doctor.running') : t('settings.doctor.run')}
+          </button>
+        </div>
+        {doctorReport && (
+          <div className="doctor-report">
+            {doctorReport.checks.map((check) => (
+              <div key={check.id} className={`doctor-check ${check.status}`}>
+                <span className="doctor-status">
+                  {check.status === 'ok'
+                    ? t('settings.doctor.ok')
+                    : check.status === 'warn'
+                      ? t('settings.doctor.warn')
+                      : t('settings.doctor.fail')}
+                </span>
+                <strong>{check.label}</strong>
+                <span>{check.detail}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="settings-section settings-tab-advanced">

@@ -149,7 +149,7 @@ interface DiskSpaceInfo {
 }
 
 interface DashboardProps {
-  onNavigate: (page: 'backup' | 'restore' | 'clone' | 'copy' | 'disks' | 'browse', intent?: { imagePath?: string }) => void;
+  onNavigate: (page: 'backup' | 'restore' | 'clone' | 'copy' | 'disks' | 'browse' | 'schedules', intent?: { imagePath?: string }) => void;
   /** Fires once the initial backup-list and drive queries have settled (drives the startup splash). */
   onLoaded?: () => void;
 }
@@ -594,7 +594,12 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
         </button>
       </div>
 
-      {show321 && <ThreeTwoOneWizard onClose={() => setShow321(false)} />}
+      {show321 && (
+        <ThreeTwoOneWizard
+          onClose={() => setShow321(false)}
+          onOpenSchedules={() => onNavigate('schedules')}
+        />
+      )}
 
       {winfspMissing && (
         <div className="dashboard-banner">

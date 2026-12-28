@@ -427,6 +427,7 @@ export const zh: PartialMessageCatalog = {
   'wizard321.next': '下一步',
   'wizard321.cancel': '取消',
   'wizard321.close': '关闭',
+  'wizard321.openSchedules': '打开计划',
   'wizard321.finish': '创建计划',
   'wizard321.creating': '正在创建…',
   'wizard321.created': '已为 3-2-1 规则创建 {count} 个计划备份。',
@@ -459,6 +460,14 @@ export const zh: PartialMessageCatalog = {
   'settings.cloudStatus.configured': '已配置',
   'settings.cloudStatus.notConfigured': '未配置',
   'settings.unsaved': '未保存的更改',
+
+  'settings.doctor.title': 'Doctor / diagnostics',
+  'settings.doctor.help': 'Check this machine\'s backup environment: platform, elevation, VSS, Windows ADK, WinFsp, cloud profiles and temp directory. CLI equivalent: OPBS.exe --cli doctor.',
+  'settings.doctor.run': 'Run diagnostics',
+  'settings.doctor.running': 'Checking…',
+  'settings.doctor.ok': 'ok',
+  'settings.doctor.warn': 'warn',
+  'settings.doctor.fail': 'fail',
 
   'settings.notifications.title': '通知',
   'settings.notifications.enable': '启用通知',

@@ -19,7 +19,7 @@ interface DestinationHealth {
 }
 
 interface StandardHomeProps {
-  onNavigate: (page: 'backup' | 'restore' | 'browse' | 'media' | 'files') => void;
+  onNavigate: (page: 'backup' | 'restore' | 'browse' | 'media' | 'files' | 'schedules') => void;
   /** Fires once the initial backup-list queries settle (drives the startup splash). */
   onLoaded?: () => void;
 }
@@ -137,7 +137,12 @@ function StandardHome({ onNavigate, onLoaded }: StandardHomeProps) {
       <div className="standard-actions">
         <button className="btn-primary" onClick={() => setShow321(true)}>{t('wizard321.open')}</button>
       </div>
-      {show321 && <ThreeTwoOneWizard onClose={() => setShow321(false)} />}
+      {show321 && (
+        <ThreeTwoOneWizard
+          onClose={() => setShow321(false)}
+          onOpenSchedules={() => onNavigate('schedules')}
+        />
+      )}
 
       <section className="standard-status">
         <h2>{t('home.overview.title')}</h2>

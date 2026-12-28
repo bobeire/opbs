@@ -455,6 +455,7 @@ export const pl: PartialMessageCatalog = {
   'wizard321.next': 'Dalej',
   'wizard321.cancel': 'Anuluj',
   'wizard321.close': 'Zamknij',
+  'wizard321.openSchedules': 'Otwórz harmonogramy',
   'wizard321.finish': 'Utwórz harmonogramy',
   'wizard321.creating': 'Tworzenie…',
   'wizard321.created': 'Utworzono {count} zaplanowane kopie dla reguły 3-2-1.',
@@ -487,6 +488,14 @@ export const pl: PartialMessageCatalog = {
   'settings.cloudStatus.configured': 'Skonfigurowano',
   'settings.cloudStatus.notConfigured': 'Nieskonfigurowane',
   'settings.unsaved': 'Niezapisane zmiany',
+
+  'settings.doctor.title': 'Doctor / diagnostics',
+  'settings.doctor.help': 'Check this machine\'s backup environment: platform, elevation, VSS, Windows ADK, WinFsp, cloud profiles and temp directory. CLI equivalent: OPBS.exe --cli doctor.',
+  'settings.doctor.run': 'Run diagnostics',
+  'settings.doctor.running': 'Checking…',
+  'settings.doctor.ok': 'ok',
+  'settings.doctor.warn': 'warn',
+  'settings.doctor.fail': 'fail',
 
   'settings.notifications.title': 'Powiadomienia',
   'settings.notifications.enable': 'Włącz powiadomienia',

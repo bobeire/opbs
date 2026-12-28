@@ -456,6 +456,7 @@ export const ja: PartialMessageCatalog = {
   'wizard321.next': '次へ',
   'wizard321.cancel': 'キャンセル',
   'wizard321.close': '閉じる',
+  'wizard321.openSchedules': 'スケジュールを開く',
   'wizard321.finish': 'スケジュールを作成',
   'wizard321.creating': '作成中…',
   'wizard321.created': '3-2-1 ルール用に {count} 件のスケジュール バックアップを作成しました。',
@@ -488,6 +489,14 @@ export const ja: PartialMessageCatalog = {
   'settings.cloudStatus.configured': '設定済み',
   'settings.cloudStatus.notConfigured': '未設定',
   'settings.unsaved': '保存されていない変更',
+
+  'settings.doctor.title': 'Doctor / diagnostics',
+  'settings.doctor.help': 'Check this machine\'s backup environment: platform, elevation, VSS, Windows ADK, WinFsp, cloud profiles and temp directory. CLI equivalent: OPBS.exe --cli doctor.',
+  'settings.doctor.run': 'Run diagnostics',
+  'settings.doctor.running': 'Checking…',
+  'settings.doctor.ok': 'ok',
+  'settings.doctor.warn': 'warn',
+  'settings.doctor.fail': 'fail',
 
   'settings.notifications.title': '通知',
   'settings.notifications.enable': '通知を有効にする',

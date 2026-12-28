@@ -57,6 +57,7 @@ import { systemPower } from '../utils/system-power';
 import { resolvePassphrase } from './passphrase';
 import { cmdRepo, finalizeBackupRepo, parseLockDays } from './repo';
 import { cmdFleet } from './fleet';
+import { collectDoctorReport, formatDoctorReport } from '../utils/doctor';
 import { cmdMigrate } from './migrate';
 import { cmdFiles } from './files';
 import { isRepository } from '../imaging/repository';
@@ -147,6 +148,8 @@ export async function runCli(args: string[]): Promise<number> {
         return await cmdFiles(ctx);
       case 'health':
         return await cmdHealth(ctx);
+      case 'doctor':
+        return await cmdDoctor(ctx);
       case 'media':
         return await cmdMedia(ctx);
       case 'recovery':
@@ -3096,6 +3099,15 @@ async function cmdPrune(ctx: CommandContext): Promise<number> {
   console.log(`Kept ${plan.keep.length} image(s).`);
   for (const reminder of plan.reminders ?? []) {
     console.log(`  ! ${reminder}`);
+  }
+  return 0;
+}
+
+async function cmdDoctor(ctx: CommandContext): Promise<number> {
+  const report = await collectDoctorReport();
+  if (ctx.opts.json) console.log(JSON.stringify(report, null, 2));
+  else {
+    for (const line of formatDoctorReport(report)) console.log(line);
   }
   return 0;
 }

@@ -3221,3 +3221,11 @@ body {
 .cloud-status-item small { font-size: 0.75rem; color: var(--muted-color, #9ca3af); overflow: hidden; text-overflow: ellipsis; }
 .settings-unsaved { color: var(--warning-color, #f59e0b); font-size: 0.85rem; margin-right: 12px; }
 .settings-actions { display: flex; align-items: center; justify-content: flex-end; }
+
+/* Doctor diagnostics */
+.doctor-report { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.doctor-check { display: grid; grid-template-columns: 54px 180px 1fr; gap: 10px; padding: 7px 9px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 0.86rem; align-items: baseline; }
+.doctor-check .doctor-status { font-weight: 700; text-transform: uppercase; font-size: 0.72rem; }
+.doctor-check.ok .doctor-status { color: var(--success-color, #22c55e); }
+.doctor-check.warn .doctor-status { color: var(--warning-color, #f59e0b); }
+.doctor-check.fail .doctor-status { color: var(--danger-color, #ef4444); }

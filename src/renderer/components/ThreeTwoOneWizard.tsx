@@ -14,6 +14,7 @@ interface DiskInfo {
 
 interface ThreeTwoOneWizardProps {
   onClose: () => void;
+  onOpenSchedules?: () => void;
 }
 
 const WARNING_KEYS: Partial<Record<ThreeTwoOneWarning, MessageKey>> = {
@@ -35,7 +36,7 @@ function formatSize(bytes: number): string {
   return `${bytes} B`;
 }
 
-export default function ThreeTwoOneWizard({ onClose }: ThreeTwoOneWizardProps) {
+export default function ThreeTwoOneWizard({ onClose, onOpenSchedules }: ThreeTwoOneWizardProps) {
   const { t } = useI18n();
   const [step, setStep] = useState(0);
   const [disks, setDisks] = useState<DiskInfo[]>([]);
@@ -91,6 +92,15 @@ export default function ThreeTwoOneWizard({ onClose }: ThreeTwoOneWizardProps) {
     () => buildCronFromFriendly({ type: frequency, time, weekDays, monthDay: 1 }),
     [frequency, time, weekDays]
   );
+
+  const liveValidation =
+    step === 0 && (!selectedDisk || partitions.length === 0)
+      ? t('wizard321.error.source')
+      : (step === 1 && !onSite.trim()) || (step === 2 && !offSite.trim())
+        ? t('wizard321.error.paths')
+        : step === 3 && !cron
+          ? t('wizard321.error.cron')
+          : '';
 
   const chooseDisk = (index: number) => {
     setDiskIndex(index);
@@ -198,6 +208,17 @@ export default function ThreeTwoOneWizard({ onClose }: ThreeTwoOneWizardProps) {
             <div className="success-message">{t('wizard321.created', { count: created })}</div>
             <p className="field-hint">{t('wizard321.review.copies', { count: report.copies })}</p>
             <div className="wizard-actions">
+              {onOpenSchedules && (
+                <button
+                  className="btn-secondary"
+                  onClick={() => {
+                    onClose();
+                    onOpenSchedules();
+                  }}
+                >
+                  {t('wizard321.openSchedules')}
+                </button>
+              )}
               <button className="btn-primary" onClick={onClose}>
                 {t('wizard321.close')}
               </button>
@@ -354,9 +375,9 @@ export default function ThreeTwoOneWizard({ onClose }: ThreeTwoOneWizardProps) {
               </>
             )}
 
-            {error && (
+            {(error || liveValidation) && (
               <p className="error-text" role="alert" aria-live="polite">
-                {error}
+                {error || liveValidation}
               </p>
             )}
 

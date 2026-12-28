@@ -379,6 +379,7 @@ export const en = {
   'wizard321.next': 'Next',
   'wizard321.cancel': 'Cancel',
   'wizard321.close': 'Close',
+  'wizard321.openSchedules': 'Open Schedules',
   'wizard321.finish': 'Create schedules',
   'wizard321.creating': 'Creating…',
   'wizard321.created': 'Created {count} scheduled backups for the 3-2-1 rule.',
@@ -411,6 +412,14 @@ export const en = {
   'settings.cloudStatus.configured': 'Configured',
   'settings.cloudStatus.notConfigured': 'Not configured',
   'settings.unsaved': 'Unsaved changes',
+
+  'settings.doctor.title': 'Doctor / diagnostics',
+  'settings.doctor.help': 'Check this machine\'s backup environment: platform, elevation, VSS, Windows ADK, WinFsp, cloud profiles and temp directory. CLI equivalent: OPBS.exe --cli doctor.',
+  'settings.doctor.run': 'Run diagnostics',
+  'settings.doctor.running': 'Checking…',
+  'settings.doctor.ok': 'ok',
+  'settings.doctor.warn': 'warn',
+  'settings.doctor.fail': 'fail',
 
   'settings.notifications.title': 'Notifications',
   'settings.notifications.enable': 'Enable notifications',
