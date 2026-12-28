@@ -93,7 +93,14 @@ import { BlockPrefetcher, MAX_READ_LANES } from './read-prefetcher';
 import { verifyImageAsync, verifyWorkerAvailable } from '../imaging/verify-runner';
 import { mountImage, winfspAvailable, type MountConfig } from '../imaging/mount-manager';
 import { PartitionReader, ChainPartitionReader } from '../imaging/image-browse';
-import { compareDeltaBlock, shouldWriteBlock } from '../imaging/delta-restore';
+import {
+  compareDeltaBlock,
+  isBlockFreeInBothNtfs,
+  parseRestoreDeltaMode,
+  shouldWriteBlock,
+  type NtfsBitmapView
+} from '../imaging/delta-restore';
+import { parseBootSector, readNtfsBitmap } from '../imaging/fs/ntfs';
 import {
   detectMacriumFormat,
   readMacriumImage,
@@ -2674,6 +2681,7 @@ export async function runRestoreJob(
   let bytesWritten = 0;
   let blocksWritten = 0;
   let blocksSkippedDelta = 0;
+  let freeBlocksSkippedDelta = 0;
   let freeBlocksCleared = 0;
   let targetsRestored = 0;
   let verifiedBeforeWrite = false;
@@ -2896,6 +2904,46 @@ export async function runRestoreJob(
       const shrinkBoundaryBytes =
         target.size !== undefined && target.size < partition.size ? target.size : undefined;
 
+      // Destination-delta restore: `delta-exact` only needs byte comparisons
+      // (done per block below). `delta-ntfs` additionally skips blocks whose
+      // clusters are free in BOTH the image and the target NTFS $Bitmap, so
+      // load both allocation maps once per target. Any failure here (non-NTFS
+      // volume, unreadable metadata, fresh disk) falls back to exact byte
+      // comparison and is reported as a warning; it never skips more.
+      const restoreMode = parseRestoreDeltaMode(job.restoreMode);
+      let ntfsFreeSkip = false;
+      let imageNtfs: NtfsBitmapView | null = null;
+      let targetNtfs: NtfsBitmapView | null = null;
+      if (restoreMode === 'delta-ntfs') {
+        try {
+          const imageReader = new ChainPartitionReader(
+            sources.map((imagePath, i) => ({ imagePath, info: infos[i] })),
+            partition,
+            sourceKeys
+          );
+          imageNtfs = readNtfsBitmap(imageReader, parseBootSector(imageReader));
+        } catch (error) {
+          warnings.push(
+            `Delta NTFS: cannot read the image NTFS allocation map for ${target.label} (${errorMessage(error)}); ` +
+              'comparing blocks byte-for-byte instead'
+          );
+        }
+        try {
+          const targetReader: PartitionReader = {
+            size: target.size ?? partition.size,
+            read: (offset: number, length: number) =>
+              Buffer.from(native.readBlocks(devicePath, BigInt(target.offset) + BigInt(offset), BigInt(length)))
+          };
+          targetNtfs = readNtfsBitmap(targetReader, parseBootSector(targetReader));
+        } catch (error) {
+          warnings.push(
+            `Delta NTFS: cannot read the target NTFS allocation map on ${target.label} (${errorMessage(error)}); ` +
+              'comparing blocks byte-for-byte instead'
+          );
+        }
+        ntfsFreeSkip = imageNtfs !== null && targetNtfs !== null;
+      }
+
       // Apply each source in order; later sources (deltas) overwrite changed blocks.
       for (let s = 0; s < infos.length; s++) {
         const info = infos[s];
@@ -2921,20 +2969,28 @@ export async function runRestoreJob(
               buf = raw.subarray(0, shrinkBoundaryBytes - blockStart);
             }
           }
-          const writeOffset = BigInt(target.offset) + BigInt(block.blockIndex * info.header.blockSize);
-          if (job.restoreMode === 'delta-exact') {
-            try {
-              const targetRaw = Buffer.from(native.readBlocks(devicePath, writeOffset, BigInt(buf.length)));
-              if (!shouldWriteBlock('delta-exact', compareDeltaBlock(raw, targetRaw))) {
-                blocksSkippedDelta++;
-                progress.bytesDone += buf.length;
-                const skipElapsed = (Date.now() - start) / 1000;
-                progress.speed = skipElapsed > 0 ? progress.bytesDone / skipElapsed : 0;
-                if (Date.now() - lastProgressWrite > 100) writeProgress('writing');
-                return;
+          const blockOffset = block.blockIndex * info.header.blockSize;
+          const writeOffset = BigInt(target.offset) + BigInt(blockOffset);
+          if (restoreMode !== 'full') {
+            const freeInBoth =
+              ntfsFreeSkip && isBlockFreeInBothNtfs(imageNtfs, targetNtfs, blockOffset, buf.length);
+            let skip = freeInBoth;
+            if (!skip) {
+              try {
+                const targetRaw = Buffer.from(native.readBlocks(devicePath, writeOffset, BigInt(buf.length)));
+                skip = !shouldWriteBlock(restoreMode, compareDeltaBlock(raw, targetRaw, false));
+              } catch {
+                /* unreadable target block: fall back to writing it */
               }
-            } catch {
-              /* unreadable target block: fall back to writing it */
+            }
+            if (skip) {
+              blocksSkippedDelta++;
+              if (freeInBoth) freeBlocksSkippedDelta++;
+              progress.bytesDone += buf.length;
+              const skipElapsed = (Date.now() - start) / 1000;
+              progress.speed = skipElapsed > 0 ? progress.bytesDone / skipElapsed : 0;
+              if (Date.now() - lastProgressWrite > 100) writeProgress('writing');
+              return;
             }
           }
           await writeRaw(devicePath, writeOffset, buf, `Write failed for ${target.label} block ${block.blockIndex} at ${writeOffset}`);
@@ -3040,8 +3096,28 @@ export async function runRestoreJob(
           if (isCancelled()) {
             throw new CancelledError();
           }
-          const presentHere = i < totalBlocks && present.has(i);
-          if (!presentHere) {
+          // Blocks absent from the image normally get zeroed so later files
+          // cannot survive. In delta-ntfs mode a block whose clusters are free
+          // in both the image and target filesystems is left untouched instead
+          // (that is the speedup); stale free-space bytes may remain.
+          let needsClear = i < totalBlocks && !present.has(i);
+          if (needsClear && ntfsFreeSkip) {
+            const blockStart = i * blockSize;
+            if (
+              isBlockFreeInBothNtfs(
+                imageNtfs,
+                targetNtfs,
+                blockStart,
+                Math.min(blockSize, rangeSize - blockStart)
+              )
+            ) {
+              needsClear = false;
+              blocksSkippedDelta++;
+              freeBlocksSkippedDelta++;
+              progress.bytesDone += Math.min(blockSize, rangeSize - blockStart);
+            }
+          }
+          if (needsClear) {
             if (runStart < 0) runStart = i;
           } else if (runStart >= 0) {
             await flushZeroRun(i);
@@ -3316,7 +3392,14 @@ export async function runRestoreJob(
     }
 
     if (blocksSkippedDelta > 0) {
-      warnings.push(`Delta restore skipped ${blocksSkippedDelta} unchanged block(s)`);
+      const unchanged = blocksSkippedDelta - freeBlocksSkippedDelta;
+      const detail = [
+        unchanged > 0 ? `${unchanged} unchanged` : '',
+        freeBlocksSkippedDelta > 0 ? `${freeBlocksSkippedDelta} free in both filesystems` : ''
+      ]
+        .filter(Boolean)
+        .join(', ');
+      warnings.push(`Delta restore skipped ${blocksSkippedDelta} block(s) (${detail})`);
     }
 
     writeProgress('completed');
@@ -3433,6 +3516,14 @@ async function runMacriumRestoreJob(
       warnings
     });
   };
+
+  // Destination-delta restore compares .opbs blocks directly; Macrium
+  // containers have their own reader and are refused rather than silently
+  // doing a full restore.
+  if (parseRestoreDeltaMode(job.restoreMode) !== 'full') {
+    failBeforeWrite('Delta restore is only supported for OPBS images, not Macrium containers');
+    return;
+  }
 
   // Parse and gate the container before touching any target: refusals
   // (encrypted / split / delta / file-and-folder) and unreadable files must

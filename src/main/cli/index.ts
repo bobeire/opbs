@@ -225,7 +225,7 @@ Commands:
                            Optional "databaseScan": "common" (default, bounded probes of common
                            DB paths), "image" (also walk the final image MFT for custom paths),
                            or "off"; warnings only, never fails the backup.
-  restore <config.json> [--elevated] [--threads N] [--priority normal|below-normal|idle] [--layout P:OFF[:SIZE],...] [--table-scheme gpt|mbr|auto] [--confirm-layout] [--no-write-table] [--acknowledge-same-disk] [--adapt-drivers <dir,...> [--adapt-windows-root <path>] [--adapt-allow-unsigned] [--adapt-repair-boot-services] [--adapt-reset-pnp] [--adapt-refresh-boot [--adapt-boot-firmware uefi|bios] [--adapt-boot-root <path>]]]] Run a restore job (config as JSON file; imagePath accepts .opbs, .mrimgx, and .mrimg).
+  restore <config.json> [--elevated] [--threads N] [--priority normal|below-normal|idle] [--restore-delta full|exact|ntfs] [--layout P:OFF[:SIZE],...] [--table-scheme gpt|mbr|auto] [--confirm-layout] [--no-write-table] [--acknowledge-same-disk] [--adapt-drivers <dir,...> [--adapt-windows-root <path>] [--adapt-allow-unsigned] [--adapt-repair-boot-services] [--adapt-reset-pnp] [--adapt-refresh-boot [--adapt-boot-firmware uefi|bios] [--adapt-boot-root <path>]]]] Run a restore job (config as JSON file; imagePath accepts .opbs, .mrimgx, and .mrimg).
                                      --adapt-drivers injects offline Windows storage/chipset/NIC drivers after the restore (DISM /Add-Driver; ReDeploy-style hardware adaptation).
                                      --adapt-refresh-boot refreshes the restored ESP/system partition boot files with bcdboot after adaptation (uses the restored ESP/system partition or --adapt-boot-root).
   vm-disk <image> [output.vhdx] [--type dynamic|fixed] [--size-gb N] [--overwrite] [--passphrase-file <path|->|--passphrase p] [--elevated] [--threads N] [--priority normal|below-normal|idle] [--json]
@@ -1038,7 +1038,7 @@ function renderRestorePlan(plan: RestoreJob): string {
 async function cmdRestore(ctx: CommandContext): Promise<number> {
   const configPath = ctx.argv[0];
   if (!configPath) {
-    console.error('Usage: restore <config.json> [--preflight] [--elevated] [--threads N] [--priority normal|below-normal|idle] [--layout P:OFF[:SIZE],...] [--table-scheme gpt|mbr|auto] [--confirm-layout] [--no-write-table] [--acknowledge-same-disk] [--region R] [--result <path>] [--adapt-drivers <dir,...> [--adapt-windows-root <path>] [--adapt-allow-unsigned] [--adapt-repair-boot-services] [--adapt-reset-pnp] [--adapt-refresh-boot [--adapt-boot-firmware uefi|bios] [--adapt-boot-root <path>]]]]');
+    console.error('Usage: restore <config.json> [--preflight] [--elevated] [--threads N] [--priority normal|below-normal|idle] [--restore-delta full|exact|ntfs] [--layout P:OFF[:SIZE],...] [--table-scheme gpt|mbr|auto] [--confirm-layout] [--no-write-table] [--acknowledge-same-disk] [--region R] [--result <path>] [--adapt-drivers <dir,...> [--adapt-windows-root <path>] [--adapt-allow-unsigned] [--adapt-repair-boot-services] [--adapt-reset-pnp] [--adapt-refresh-boot [--adapt-boot-firmware uefi|bios] [--adapt-boot-root <path>]]]]');
     console.error('imagePath accepts a local .opbs/.mrimgx/.mrimg file, or an s3://, sftp://, ftp://, webdav:// or webdavs:// .opbs URI (the chain is staged to a temp dir first).');
     return 1;
   }

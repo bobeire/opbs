@@ -652,6 +652,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
         targetPartitions,
         verifyBeforeWrite: true,
         clearFreeSpace,
+        restoreMode,
         ...restorePassphraseOption(appliedPassphrase),
         ...(targetLayout ? { targetLayout, acknowledgeLayout: true } : {}),
         ...(hardwareAdapt ? { hardwareAdapt } : {}),
@@ -1446,6 +1447,7 @@ function RestoreWizard({ onComplete, initialImagePath, mode = 'restore' }: Resto
                 >
                   <option value="full">{t('config.restore.mode.full')}</option>
                   <option value="delta-exact">{t('config.restore.mode.exact')}</option>
+                  <option value="delta-ntfs">{t('config.restore.mode.ntfs')}</option>
                 </select>
                 <p className="option-note">{t('restore.options.deltaHint')}</p>
               </div>

@@ -523,7 +523,7 @@ export const ga: PartialMessageCatalog = {
   'config.restore.mode.full': 'Full (write every block)',
   'config.restore.mode.exact': 'Delta exact (skip identical target blocks)',
   'config.restore.mode.ntfs': 'Delta NTFS (skip identical and free-in-both blocks)',
-  'restore.options.deltaHint': 'Delta exact reads the target disk and skips blocks already identical to the image. The result is byte-identical to a full restore.',
+  'restore.options.deltaHint': 'Delta exact reads the target disk and skips blocks identical to the image (byte-identical result). Delta NTFS also skips blocks whose clusters are free in both the image and target NTFS filesystems: faster, but old bytes may remain in unused space (not suitable for secure erasure).',
 
   'settings.notifications.title': 'Fógraí',
   'settings.notifications.enable': 'Cumasaigh fógraí',

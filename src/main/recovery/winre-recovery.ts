@@ -73,6 +73,8 @@ export interface RecoveryStageConfig {
   acknowledgeLayout?: boolean;
   verifyBeforeWrite?: boolean;
   clearFreeSpace?: boolean;
+  /** Destination-delta restore mode for the staged restore (`full` default). */
+  restoreMode?: 'full' | 'delta-exact' | 'delta-ntfs';
   acknowledgeSameDisk?: boolean;
   /** ReDeploy-style offline hardware adaptation (desktop Restore Wizard). */
   hardwareAdapt?: HardwareAdaptConfig;
@@ -394,6 +396,7 @@ export function recoveryPayloadTextFiles(config: RecoveryStageConfig): Array<{ n
             : {}),
           verifyBeforeWrite: config.verifyBeforeWrite !== false,
           clearFreeSpace: config.clearFreeSpace !== false,
+          ...(config.restoreMode && config.restoreMode !== 'full' ? { restoreMode: config.restoreMode } : {}),
           ...(config.hardwareAdapt
             ? {
                 hardwareAdapt: {

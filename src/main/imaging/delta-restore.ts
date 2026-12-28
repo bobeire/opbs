@@ -30,9 +30,57 @@ export interface DeltaBlockComparison {
 /** Whether a block must be written in the requested restore mode. */
 export function shouldWriteBlock(mode: RestoreDeltaMode, block: DeltaBlockComparison): boolean {
   if (mode === 'full') return true;
-  if (!block.targetDigest || block.targetDigest.length !== block.imageDigest.length) return true;
   if (mode === 'delta-ntfs' && block.freeInBoth === true) return false;
+  if (!block.targetDigest || block.targetDigest.length !== block.imageDigest.length) return true;
   return !block.imageDigest.equals(block.targetDigest);
+}
+
+/** Minimal NTFS $Bitmap view (see `readNtfsBitmap` in fs/ntfs.ts). */
+export interface NtfsBitmapView {
+  clusterSize: number;
+  /** Number of clusters covered by the $Bitmap (its logical size in bits). */
+  totalClusters: number;
+  /** Raw bit map: bit N set = cluster N allocated. */
+  bitmapBytes: Buffer;
+}
+
+/** True when cluster `cluster` is within the bitmap and its allocation bit is clear. */
+export function isNtfsClusterFree(view: NtfsBitmapView, cluster: number): boolean {
+  if (!Number.isInteger(cluster) || cluster < 0 || cluster >= view.totalClusters) return false;
+  const byte = view.bitmapBytes[cluster >> 3];
+  if (byte === undefined) return false;
+  return (byte & (1 << (cluster & 7))) === 0;
+}
+
+/**
+ * True when every cluster overlapping `[offset, offset + length)` is marked
+ * free in the allocation bitmap. A range touching any allocated cluster, a
+ * non-positive length, or clusters outside the bitmap is not free (fail-safe:
+ * the caller writes it).
+ */
+export function isNtfsRangeFree(view: NtfsBitmapView, offset: number, length: number): boolean {
+  if (view.clusterSize <= 0 || length <= 0 || offset < 0) return false;
+  const firstCluster = Math.floor(offset / view.clusterSize);
+  const lastCluster = Math.floor((offset + length - 1) / view.clusterSize);
+  for (let cluster = firstCluster; cluster <= lastCluster; cluster++) {
+    if (!isNtfsClusterFree(view, cluster)) return false;
+  }
+  return true;
+}
+
+/**
+ * True when the byte range is free in both the image's and the target's NTFS
+ * allocation maps. Missing bitmaps (non-NTFS volumes or unreadable metadata)
+ * always return false so callers fall back to a byte comparison/write.
+ */
+export function isBlockFreeInBothNtfs(
+  image: NtfsBitmapView | null | undefined,
+  target: NtfsBitmapView | null | undefined,
+  offset: number,
+  length: number
+): boolean {
+  if (!image || !target) return false;
+  return isNtfsRangeFree(image, offset, length) && isNtfsRangeFree(target, offset, length);
 }
 
 export interface DeltaDecisionSummary {

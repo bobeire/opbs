@@ -17,6 +17,7 @@ import { ntfsShrinkMinimum, type NtfsShrinkMinimum } from './fs/ntfs-shrink';
 import { fat32ShrinkMinimum, type Fat32ShrinkMinimum } from './fs/fat32-shrink';
 import { detectFatType } from './fs/fat32';
 import { partitionReaderForChain } from './image-browse';
+import { parseRestoreDeltaMode } from './delta-restore';
 import {
   detectMacriumFormat,
   readMacriumImage,
@@ -960,10 +961,7 @@ export class RestoreEngine implements RestoreCoordinator {
       // containers are MD5-verified per block by the reader instead.
       verifyBeforeWrite: source.isMacrium ? false : config.verifyBeforeWrite !== false,
       restoreMode: (() => {
-        const mode = config.restoreMode ?? 'full';
-        if (mode === 'delta-ntfs') {
-          throw new Error('delta-ntfs restore mode is not implemented yet; use delta-exact or full');
-        }
+        const mode = parseRestoreDeltaMode(config.restoreMode);
         if (mode !== 'full' && source.isMacrium) {
           throw new Error('delta restore is only supported for OPBS images, not Macrium containers');
         }

@@ -197,6 +197,13 @@ describe('recoveryPayloadTextFiles', () => {
     expect(restoreJson(restoreConfig({ passphrase: 'hunter2' })).passphrase).toBe('hunter2');
   });
 
+  it('forwards a destination-delta restore mode and omits it when full', () => {
+    expect(restoreJson(restoreConfig({ restoreMode: 'delta-ntfs' })).restoreMode).toBe('delta-ntfs');
+    expect(restoreJson(restoreConfig({ restoreMode: 'delta-exact' })).restoreMode).toBe('delta-exact');
+    expect(restoreJson(restoreConfig({ restoreMode: 'full' })).restoreMode).toBeUndefined();
+    expect(restoreJson(restoreConfig()).restoreMode).toBeUndefined();
+  });
+
   it('round-trips explicit placement so a staged restore keeps the wizard choice', () => {
     const parsed = restoreJson(
       restoreConfig({

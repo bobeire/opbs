@@ -543,6 +543,29 @@ CLI: `clone <config.json> [--elevated] [--used-blocks-only] [--layout P:OFF[:SIZ
   synchronous path). Blocks are decompressed out of order but written in
   submission order.
 
+### Destination-delta restore (`restoreMode`)
+
+By default every block in the image is written (`restoreMode: "full"`). Two
+opt-in delta modes compare the destination first (OPBS images only; Macrium
+containers are refused with a clear error):
+
+- `delta-exact` (`--restore-delta exact`): reads each target block and skips
+  writing it when it is byte-identical to the image block. Blocks absent from
+  the image are still zeroed when `clearFreeSpace` is true, so with the same
+  `clearFreeSpace` setting the result is byte-identical to a full restore.
+- `delta-ntfs` (`--restore-delta ntfs`): also skips blocks whose clusters are
+  marked free in **both** the image's and the target's NTFS `$Bitmap`. This is
+  faster, but old bytes may remain in unused space: blocks free in both are
+  left untouched even when `clearFreeSpace` is on, so do not use this mode
+  when free-space contents matter (for example before handing a disk to
+  someone else). If either bitmap cannot be read (non-NTFS volume, unreadable
+  metadata), the restore falls back to `delta-exact` byte comparison and adds
+  a warning.
+
+Both delta modes are available in the Restore Wizard and Config Builder
+(`restoreMode` in restore JSON), apply to staged recovery, and report how many
+blocks were skipped in the restore warnings. `full` remains the default.
+
 ### Dissimilar-hardware restore (moving partitions onto new disks)
 
 A restore can re-order or move captured partitions to different offsets via

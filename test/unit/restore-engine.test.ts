@@ -205,6 +205,17 @@ describe('RestoreEngine dissimilar layout', () => {
     expect(job.clearFreeSpace).toBe(true);
   });
 
+  it('defaults restoreMode to full and forwards/normalizes delta modes', async () => {
+    const engine = new RestoreEngine(createFakeEnumerator());
+    const base = { imagePath, targetDiskIndex: 1, targetPartitions: [0] };
+    expect((await engine.buildJob(base)).restoreMode).toBe('full');
+    expect((await engine.buildJob({ ...base, restoreMode: 'delta-exact' as const })).restoreMode).toBe('delta-exact');
+    expect((await engine.buildJob({ ...base, restoreMode: 'delta-ntfs' as const })).restoreMode).toBe('delta-ntfs');
+    expect((await engine.buildJob({ ...base, restoreMode: 'exact' as never })).restoreMode).toBe('delta-exact');
+    expect((await engine.buildJob({ ...base, restoreMode: 'ntfs' as never })).restoreMode).toBe('delta-ntfs');
+    expect((await engine.buildJob({ ...base, restoreMode: 'bogus' as never })).restoreMode).toBe('full');
+  });
+
   it('warns when the kept partition table does not describe the restored partitions', async () => {
     // Field report 2026-12-23: restoring onto a disk with an old exFAT entry
     // kept that table, so Windows showed the restored NTFS data as a RAW
@@ -953,6 +964,18 @@ describe('RestoreEngine Macrium images', () => {
     expect(job.applyDeltas).toEqual([]);
     expect(job.compressionThreads).toBe(0);
     expect(job.warnings).toBeUndefined();
+  });
+
+  it('refuses destination-delta restore modes for Macrium containers', async () => {
+    writeMacrium();
+    const engine = new RestoreEngine(createFakeEnumerator());
+    for (const restoreMode of ['delta-exact', 'delta-ntfs'] as const) {
+      await expect(
+        engine.buildJob({ imagePath, targetDiskIndex: 1, targetPartitions: [0], restoreMode })
+      ).rejects.toThrow(/delta restore is only supported for OPBS images/i);
+    }
+    const full = await engine.buildJob({ imagePath, targetDiskIndex: 1, targetPartitions: [0], restoreMode: 'full' });
+    expect(full.restoreMode).toBe('full');
   });
 
   it('never carries an encryption key for a Macrium source', async () => {

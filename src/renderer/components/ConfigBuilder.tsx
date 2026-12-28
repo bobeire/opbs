@@ -1156,6 +1156,7 @@ function ConfigBuilder() {
                 <option value="delta-exact">{t('config.restore.mode.exact')}</option>
                 <option value="delta-ntfs">{t('config.restore.mode.ntfs')}</option>
               </select>
+              <p className="option-note">{t('restore.options.deltaHint')}</p>
             </div>
 
             <label className="checkbox-label">
