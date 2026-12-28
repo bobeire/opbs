@@ -522,6 +522,11 @@ export const de: PartialMessageCatalog = {
   'dashboard.details.show': 'Detailtabellen anzeigen',
   'dashboard.details.hide': 'Detailtabellen ausblenden',
 
+  'config.restore.mode': 'Restore mode:',
+  'config.restore.mode.full': 'Full (write every block)',
+  'config.restore.mode.exact': 'Delta exact (skip identical target blocks)',
+  'config.restore.mode.ntfs': 'Delta NTFS (skip identical and free-in-both blocks)',
+
   'settings.notifications.title': 'Benachrichtigungen',
   'settings.notifications.enable': 'Benachrichtigungen aktivieren',
   'settings.notifications.failure': 'Bei Fehler benachrichtigen',

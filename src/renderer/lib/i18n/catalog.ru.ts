@@ -517,6 +517,11 @@ export const ru: PartialMessageCatalog = {
   'dashboard.details.show': 'Показать подробные таблицы',
   'dashboard.details.hide': 'Скрыть подробные таблицы',
 
+  'config.restore.mode': 'Restore mode:',
+  'config.restore.mode.full': 'Full (write every block)',
+  'config.restore.mode.exact': 'Delta exact (skip identical target blocks)',
+  'config.restore.mode.ntfs': 'Delta NTFS (skip identical and free-in-both blocks)',
+
   'settings.notifications.title': 'Уведомления',
   'settings.notifications.enable': 'Включить уведомления',
   'settings.notifications.failure': 'Уведомлять при сбое',

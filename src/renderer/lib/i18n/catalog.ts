@@ -439,6 +439,11 @@ export const en = {
   'dashboard.details.show': 'Show detail tables',
   'dashboard.details.hide': 'Hide detail tables',
 
+  'config.restore.mode': 'Restore mode:',
+  'config.restore.mode.full': 'Full (write every block)',
+  'config.restore.mode.exact': 'Delta exact (skip identical target blocks)',
+  'config.restore.mode.ntfs': 'Delta NTFS (skip identical and free-in-both blocks)',
+
   'settings.notifications.title': 'Notifications',
   'settings.notifications.enable': 'Enable notifications',
   'settings.notifications.failure': 'Notify on failure',

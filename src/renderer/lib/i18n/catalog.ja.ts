@@ -516,6 +516,11 @@ export const ja: PartialMessageCatalog = {
   'dashboard.details.show': '詳細テーブルを表示',
   'dashboard.details.hide': '詳細テーブルを隠す',
 
+  'config.restore.mode': 'Restore mode:',
+  'config.restore.mode.full': 'Full (write every block)',
+  'config.restore.mode.exact': 'Delta exact (skip identical target blocks)',
+  'config.restore.mode.ntfs': 'Delta NTFS (skip identical and free-in-both blocks)',
+
   'settings.notifications.title': '通知',
   'settings.notifications.enable': '通知を有効にする',
   'settings.notifications.failure': '失敗時に通知する',

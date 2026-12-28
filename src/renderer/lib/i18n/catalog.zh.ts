@@ -487,6 +487,11 @@ export const zh: PartialMessageCatalog = {
   'dashboard.details.show': '显示明细表',
   'dashboard.details.hide': '隐藏明细表',
 
+  'config.restore.mode': 'Restore mode:',
+  'config.restore.mode.full': 'Full (write every block)',
+  'config.restore.mode.exact': 'Delta exact (skip identical target blocks)',
+  'config.restore.mode.ntfs': 'Delta NTFS (skip identical and free-in-both blocks)',
+
   'settings.notifications.title': '通知',
   'settings.notifications.enable': '启用通知',
   'settings.notifications.failure': '失败时通知',

@@ -519,6 +519,11 @@ export const ga: PartialMessageCatalog = {
   'dashboard.details.show': 'Taispeáin táblaí mionsonraithe',
   'dashboard.details.hide': 'Folaigh táblaí mionsonraithe',
 
+  'config.restore.mode': 'Restore mode:',
+  'config.restore.mode.full': 'Full (write every block)',
+  'config.restore.mode.exact': 'Delta exact (skip identical target blocks)',
+  'config.restore.mode.ntfs': 'Delta NTFS (skip identical and free-in-both blocks)',
+
   'settings.notifications.title': 'Fógraí',
   'settings.notifications.enable': 'Cumasaigh fógraí',
   'settings.notifications.failure': 'Cuir in iúl ar theip',
