@@ -840,12 +840,13 @@ the chat. Update it after each approved commit.
   (PR #32); next is the next release (version to be approved) and manual
   real-provider validation of OneDrive/Google OAuth with user-supplied client
   IDs; 3-2-1 wizard strings need translation into the 10 non-English catalogs.
-- Winget: repo manifests are updated to `1.19.0` and validate, but upstream
-  PR https://github.com/microsoft/winget-pkgs/pull/518334 (`RHITCS.OPBS`
-  1.18.0) still points at 1.18.0 and awaits winget-pkgs maintainer merge; once
-  merged, update the package to 1.19.0 (or open a version-update PR). Old
-  PRs #452913/#477099 were closed unmerged and the package is not yet in
-  winget-pkgs.
+- Winget: repo manifests are updated to `1.19.0` and validate; upstream PR
+  https://github.com/microsoft/winget-pkgs/pull/518334 (`New package:
+  RHITCS.OPBS version 1.19.0`) was updated in place on branch
+  `bobeire:rhitcs-opbs-1.18.0` (old 1.18.0 folder removed, 1.19.0 manifests
+  added, title/body updated; validation pipeline restarted) and awaits
+  winget-pkgs maintainer merge. Old PRs #452913/#477099 were closed unmerged
+  and the package is not yet in winget-pkgs.
 - All translations should still get a native speaker's review before they are
   considered final.
 
