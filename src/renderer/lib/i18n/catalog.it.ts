@@ -475,9 +475,9 @@ export const it: PartialMessageCatalog = {
   'destinationPicker.webdav': 'WebDAV',
   'destinationPicker.onedrive': 'OneDrive',
   'destinationPicker.gdrive': 'Google Drive',
-  'destinationPicker.choose': 'Destination provider',
-  'destinationPicker.notConfigured': '{provider} is not configured - set it up in {section} or type a URI.',
-  'destinationPicker.usingProfile': 'Using configured {provider} profile {detail}.',
+  'destinationPicker.choose': 'Provider di destinazione',
+  'destinationPicker.notConfigured': '{provider} non è configurato: impostalo in {section} o digita un URI.',
+  'destinationPicker.usingProfile': 'Uso del profilo {provider} configurato {detail}.',
 
   'settings.tabs.general': 'Generale',
   'settings.tabs.cloud': 'Cloud e destinazioni',

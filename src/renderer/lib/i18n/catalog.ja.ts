@@ -474,9 +474,9 @@ export const ja: PartialMessageCatalog = {
   'destinationPicker.webdav': 'WebDAV',
   'destinationPicker.onedrive': 'OneDrive',
   'destinationPicker.gdrive': 'Google Drive',
-  'destinationPicker.choose': 'Destination provider',
-  'destinationPicker.notConfigured': '{provider} is not configured - set it up in {section} or type a URI.',
-  'destinationPicker.usingProfile': 'Using configured {provider} profile {detail}.',
+  'destinationPicker.choose': '宛先プロバイダー',
+  'destinationPicker.notConfigured': '{provider} は設定されていません。{section} で設定するか、URI を入力してください。',
+  'destinationPicker.usingProfile': '設定済みの {provider} プロファイル {detail} を使用しています。',
 
   'settings.tabs.general': '一般',
   'settings.tabs.cloud': 'クラウドと宛先',

@@ -445,9 +445,9 @@ export const zh: PartialMessageCatalog = {
   'destinationPicker.webdav': 'WebDAV',
   'destinationPicker.onedrive': 'OneDrive',
   'destinationPicker.gdrive': 'Google Drive',
-  'destinationPicker.choose': 'Destination provider',
-  'destinationPicker.notConfigured': '{provider} is not configured - set it up in {section} or type a URI.',
-  'destinationPicker.usingProfile': 'Using configured {provider} profile {detail}.',
+  'destinationPicker.choose': '目标服务商',
+  'destinationPicker.notConfigured': '{provider} 未配置——请在 {section} 中配置，或输入 URI。',
+  'destinationPicker.usingProfile': '正在使用已配置的 {provider} 配置文件 {detail}。',
 
   'settings.tabs.general': '常规',
   'settings.tabs.cloud': '云与目标',

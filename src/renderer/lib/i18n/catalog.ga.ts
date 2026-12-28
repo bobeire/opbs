@@ -477,9 +477,9 @@ export const ga: PartialMessageCatalog = {
   'destinationPicker.webdav': 'WebDAV',
   'destinationPicker.onedrive': 'OneDrive',
   'destinationPicker.gdrive': 'Google Drive',
-  'destinationPicker.choose': 'Destination provider',
-  'destinationPicker.notConfigured': '{provider} is not configured - set it up in {section} or type a URI.',
-  'destinationPicker.usingProfile': 'Using configured {provider} profile {detail}.',
+  'destinationPicker.choose': 'Soláthraí cinn scríbe',
+  'destinationPicker.notConfigured': 'Níl {provider} cumraithe - socraigh é i {section} nó clóscríobh URI.',
+  'destinationPicker.usingProfile': 'Ag baint úsáide as próifíl chumraithe {provider} {detail}.',
 
   'settings.tabs.general': 'Ginearálta',
   'settings.tabs.cloud': 'Scamall agus cinn scríbe',
