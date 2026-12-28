@@ -3237,3 +3237,7 @@ body {
 .dashboard-health-card strong { font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dashboard-health-card small { font-size: 0.75rem; color: var(--muted-color, #9ca3af); }
 .dashboard-health-card.warn { border-color: var(--warning-color, #f59e0b); }
+
+/* Dashboard detail tables collapse toggle */
+.dashboard-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.dashboard.details-collapsed .recent-backups { display: none; }

@@ -481,6 +481,9 @@ export const zh: PartialMessageCatalog = {
   'settings.doctor.copy': 'Copy report',
   'settings.doctor.copied': 'Copied',
 
+  'dashboard.details.show': '显示明细表',
+  'dashboard.details.hide': '隐藏明细表',
+
   'settings.notifications.title': '通知',
   'settings.notifications.enable': '启用通知',
   'settings.notifications.failure': '失败时通知',

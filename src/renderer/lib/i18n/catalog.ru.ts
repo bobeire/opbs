@@ -511,6 +511,9 @@ export const ru: PartialMessageCatalog = {
   'settings.doctor.copy': 'Copy report',
   'settings.doctor.copied': 'Copied',
 
+  'dashboard.details.show': 'Показать подробные таблицы',
+  'dashboard.details.hide': 'Скрыть подробные таблицы',
+
   'settings.notifications.title': 'Уведомления',
   'settings.notifications.enable': 'Включить уведомления',
   'settings.notifications.failure': 'Уведомлять при сбое',

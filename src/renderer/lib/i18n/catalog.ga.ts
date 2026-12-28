@@ -513,6 +513,9 @@ export const ga: PartialMessageCatalog = {
   'settings.doctor.copy': 'Copy report',
   'settings.doctor.copied': 'Copied',
 
+  'dashboard.details.show': 'Taispeáin táblaí mionsonraithe',
+  'dashboard.details.hide': 'Folaigh táblaí mionsonraithe',
+
   'settings.notifications.title': 'Fógraí',
   'settings.notifications.enable': 'Cumasaigh fógraí',
   'settings.notifications.failure': 'Cuir in iúl ar theip',

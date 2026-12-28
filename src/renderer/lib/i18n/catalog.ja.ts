@@ -510,6 +510,9 @@ export const ja: PartialMessageCatalog = {
   'settings.doctor.copy': 'Copy report',
   'settings.doctor.copied': 'Copied',
 
+  'dashboard.details.show': '詳細テーブルを表示',
+  'dashboard.details.hide': '詳細テーブルを隠す',
+
   'settings.notifications.title': '通知',
   'settings.notifications.enable': '通知を有効にする',
   'settings.notifications.failure': '失敗時に通知する',

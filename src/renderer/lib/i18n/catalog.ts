@@ -433,6 +433,9 @@ export const en = {
   'settings.doctor.copy': 'Copy report',
   'settings.doctor.copied': 'Copied',
 
+  'dashboard.details.show': 'Show detail tables',
+  'dashboard.details.hide': 'Hide detail tables',
+
   'settings.notifications.title': 'Notifications',
   'settings.notifications.enable': 'Enable notifications',
   'settings.notifications.failure': 'Notify on failure',

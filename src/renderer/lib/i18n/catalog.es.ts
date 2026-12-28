@@ -515,6 +515,9 @@ export const es: PartialMessageCatalog = {
   'settings.doctor.copy': 'Copy report',
   'settings.doctor.copied': 'Copied',
 
+  'dashboard.details.show': 'Mostrar tablas de detalle',
+  'dashboard.details.hide': 'Ocultar tablas de detalle',
+
   'settings.notifications.title': 'Notificaciones',
   'settings.notifications.enable': 'Activar notificaciones',
   'settings.notifications.failure': 'Notificar en caso de fallo',

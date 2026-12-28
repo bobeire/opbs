@@ -158,6 +158,7 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
   const { t } = useI18n();
   const [backups, setBackups] = useState<RecentBackup[]>([]);
   const [show321, setShow321] = useState(false);
+  const [detailsCollapsed, setDetailsCollapsed] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -555,8 +556,18 @@ function Dashboard({ onNavigate, onLoaded }: DashboardProps) {
   };
 
   return (
-    <div className="dashboard">
-      <h1>{t('dashboard.title')}</h1>
+    <div className={`dashboard${detailsCollapsed ? ' details-collapsed' : ''}`}>
+      <div className="dashboard-title-row">
+        <h1>{t('dashboard.title')}</h1>
+        <button
+          type="button"
+          className="btn-secondary btn-small"
+          onClick={() => setDetailsCollapsed((v) => !v)}
+          aria-expanded={!detailsCollapsed}
+        >
+          {detailsCollapsed ? t('dashboard.details.show') : t('dashboard.details.hide')}
+        </button>
+      </div>
 
       <div className="dashboard-health" aria-label={t('dashboard.health.title')}>
         <div className="dashboard-health-card">
