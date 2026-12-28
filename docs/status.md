@@ -8,23 +8,30 @@ the chat. Update it after each approved commit.
 ## Snapshot
 
 - Branch: `main`
-- HEAD: `82b2ace` (`docs(status): record dashboard card layout and
-  translation pass`) on top of `766be80` (dashboard description cards),
-  `fc90a2a` (3-2-1 translation pass), `8ff8b28`, `97edc57`, `860b092`
-  (`chore: release 1.19.0`); tags `v1.19.0` at `860b092`, `v1.18.1` at
-  `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at `f230079`, `v1.16.9` at
-  `6784a43`
-- Version: `1.19.1` in `package.json`; preparing `v1.19.1` (latest release
-  `v1.19.0`)
+- HEAD: `a860d0b` (`chore: release 1.19.1`) on top of `82b2ace`, `766be80`
+  (dashboard description cards), `fc90a2a` (3-2-1 translation pass),
+  `8ff8b28`, `97edc57`, `860b092` (`chore: release 1.19.0`); tags `v1.19.1`
+  at `a860d0b`, `v1.19.0` at `860b092`, `v1.18.1` at `61431ea`, `v1.18.0`
+  at `9cb7821`, `v1.17.0` at `f230079`, `v1.16.9` at `6784a43`
+- Version: `1.19.1` in `package.json`; released as `v1.19.1` (latest release
+  `v1.19.1`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
-- `v1.19.1` release (release commit on `main`): patch release bundling the
-  post-1.19.0 Advanced Dashboard description-card layout (`766be80`) and the
-  3-2-1 wizard translations across all 11 catalogs (`fc90a2a`); issue #17
-  closed (split browsing fixed, USB eject symptom no OPBS handle found).
-  Builds remain unsigned.
+- `v1.19.1` released (release commit `a860d0b`, annotated tag `v1.19.1`):
+  11 assets published (Windows NSIS/portable/ZIP/latest.yml/blockmap uploaded
+  with hyphenated names to the release `release-linux` created; Linux
+  AppImage/deb/latest-linux.yml; amd64 + arm64 rescue ISOs and SHA256SUMS);
+  `release-linux` green on first run. Patch release bundling the post-1.19.0
+  Advanced Dashboard description-card layout (`766be80`) and the 3-2-1 wizard
+  translations across all 11 catalogs (`fc90a2a`); builds remain unsigned.
+  Issue #17 closed (split browsing fixed, USB eject symptom showed no OPBS
+  process/handle). Winget manifests updated to `1.19.1`
+  (`InstallerSha256` `E1D453C7AF1A8417020F4AD4A01144B35936009B9E5FA3962129AEC3174DE0B1`,
+  release date 2026-12-28) and validated; upstream PR
+  microsoft/winget-pkgs#518334 updated in place to 1.19.1 (validation
+  restarted).
 
 - Advanced Dashboard quick actions layout (`766be80`, post-1.19.0): replaced
   the inline button row + trailing note with three description cards matching
@@ -860,13 +867,13 @@ the chat. Update it after each approved commit.
   real-provider validation of OneDrive/Google OAuth with user-supplied client
   IDs; 3-2-1 wizard strings translated into all 11 catalogs (pending native
   review).
-- Winget: repo manifests are updated to `1.19.0` and validate; upstream PR
+- Winget: repo manifests are updated to `1.19.1` and validate; upstream PR
   https://github.com/microsoft/winget-pkgs/pull/518334 (`New package:
-  RHITCS.OPBS version 1.19.0`) was updated in place on branch
-  `bobeire:rhitcs-opbs-1.18.0` (old 1.18.0 folder removed, 1.19.0 manifests
-  added, title/body updated; validation pipeline restarted) and awaits
-  winget-pkgs maintainer merge. Old PRs #452913/#477099 were closed unmerged
-  and the package is not yet in winget-pkgs.
+  RHITCS.OPBS version 1.19.1`) was updated in place on branch
+  `bobeire:rhitcs-opbs-1.18.0` (1.19.0 folder removed, 1.19.1 manifests added,
+  title/body updated; validation restarting) and awaits winget-pkgs
+  maintainer merge. Old PRs #452913/#477099 were closed unmerged and the
+  package is not yet in winget-pkgs.
 - All translations should still get a native speaker's review before they are
   considered final.
 
