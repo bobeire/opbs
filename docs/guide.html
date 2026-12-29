@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="OPBS user guides: make your first backup, get your files back when a PC won't start, restore a Macrium image, move to a new PC. Short task guides with the exact steps." />
+  <meta name="description" content="OPBS user guides: make your first backup, get your files back when a PC won't start, restore a Macrium image, move to a new PC, off-site 3-2-1 copies, database-safe backups, Linux rescue, ReDeploy, delta restore, fleet and troubleshooting." />
   <title>Guide — OPBS</title>
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" href="images/opbs-icon.png" />
@@ -131,6 +131,87 @@
           including what OPBS deliberately refuses to do.
         </p>
         <p><a href="index.html#features">Read it →</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>More guides</h2>
+    <p class="lead">
+      Newer parts of OPBS have their own task pages, written to the same rules:
+      what it does, how to turn it on, and what it will not do.
+    </p>
+    <div class="cards" style="margin-top:20px">
+      <div class="card">
+        <p class="tag">Off-site copies</p>
+        <h3><a href="cloud-backup.html">Off-site copies and the 3-2-1 rule</a></h3>
+        <p>
+          Cloud and network destinations, the 3-2-1 backup wizard, restore from
+          cloud, Object Lock and honest limits.
+        </p>
+        <p><a href="cloud-backup.html">Read it →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Databases</p>
+        <h3><a href="app-aware.html">Database-safe backups</a></h3>
+        <p>
+          Built-in PostgreSQL, MySQL/MariaDB and SQLite adapters, custom pre/post
+          hooks, consistency provenance and database footprint warnings.
+        </p>
+        <p><a href="app-aware.html">Read it →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Different hardware</p>
+        <h3><a href="redeploy.html">ReDeploy hardware adaptation</a></h3>
+        <p>
+          Offline driver injection, boot-critical service repair, PnP reset and
+          bcdboot refresh after restoring Windows to a new machine.
+        </p>
+        <p><a href="redeploy.html">Read it →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Faster restore</p>
+        <h3><a href="delta-restore.html">Destination-delta restore</a></h3>
+        <p>
+          <code>delta-exact</code> and <code>delta-ntfs</code>: skip blocks that
+          already match, or clusters free in both NTFS bitmaps, and when not to.
+        </p>
+        <p><a href="delta-restore.html">Read it →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Linux</p>
+        <h3><a href="linux.html">Linux builds and OPBS Rescue</a></h3>
+        <p>
+          AppImage and .deb builds, FUSE mounts, BitLocker CLI, and the
+          standalone amd64/arm64 rescue ISO with Secure Boot.
+        </p>
+        <p><a href="linux.html">Read it →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Many machines</p>
+        <h3><a href="fleet.html">Fleet dashboard (50–500 machines)</a></h3>
+        <p>
+          Self-hosted fleet server, check-ins, webhook alerts, policies with
+          groups and staged rollout, read-only actions and restore assignments.
+        </p>
+        <p><a href="fleet.html">Read it →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Troubleshooting</p>
+        <h3><a href="doctor.html">Troubleshooting with Doctor</a></h3>
+        <p>
+          Run diagnostics from Settings or the CLI, read each check, and attach
+          a report and logs to a bug report.
+        </p>
+        <p><a href="doctor.html">Read it →</a></p>
       </div>
     </div>
   </div>

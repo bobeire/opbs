@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="OPBS — free, open-source disk imaging for Windows and Linux. Full, incremental and encrypted backups, disk cloning, scheduled restore drills and bit-rot scrubbing, bootable rescue media, plus restore of Macrium Reflect .mrimg and .mrimgx images, including encrypted Reflect X and sample-verified low-iteration Reflect 7 and verifier-gated Reflect 8 .mrimg." />
+  <meta name="description" content="OPBS — free, open-source disk imaging for Windows and Linux. Full, incremental, app-aware and encrypted backups, cloud destinations, 3-2-1 scheduling, destination-delta restore, disk cloning, scheduled restore drills, bit-rot scrubbing, WinPE and Linux rescue media, plus restore of Macrium Reflect .mrimg and .mrimgx images." />
   <link rel="canonical" href="https://opbs.rhitcs.com/" />
   <title>OPBS — Open Pickle Backup System</title>
   <link rel="icon" href="favicon.ico" sizes="any" />
@@ -176,12 +176,13 @@
       <h1>Disk imaging backup you can actually trust</h1>
       <p>
         Open Pickle Backup System brings block-level imaging, differential
-        chains, AES-256-GCM encryption and read-only WinFsp/FUSE mounts to
-        Windows and Linux (experimental) — with a headless CLI for scripted
-        environments and a bootable rescue ISO. It also
-        opens password-protected Macrium Reflect 7/8 <code>.mrimg</code> images
-        on the sample-verified low-iteration v7 and verifier-gated Reflect 8
-        (262,144-iteration) variants; unverified variants are refused up front.
+        chains, AES-256-GCM encryption, cloud destinations and read-only
+        WinFsp/FUSE mounts to Windows and Linux (experimental) — with a
+        headless CLI, bootable WinPE and Linux rescue media, and an interface
+        in 11 languages. It also opens password-protected Macrium Reflect 7/8
+        <code>.mrimg</code> images on the sample-verified low-iteration v7 and
+        verifier-gated Reflect 8 (262,144-iteration) variants; unverified
+        variants are refused up front.
       </p>
       <div class="btn-group">
         <a href="https://github.com/bobeire/opbs/releases/latest" class="btn btn-primary" target="_blank">
@@ -215,7 +216,9 @@
         <p>
           Back up entire disks or individual partitions with per-block CRC-32
           integrity checking. Full images, incremental deltas and Windows VSS
-          snapshots all share the same engine.
+          snapshots all share the same engine. Used-blocks-only capture reads
+          the NTFS <code>$Bitmap</code> and drops free space before the image is
+          written.
         </p>
       </div>
 
@@ -239,16 +242,19 @@
         <h3><span class="icon">🔄</span> Incremental chains</h3>
         <p>
           Store only changed blocks via CRC-matching against the full ancestor
-          chain. USN journal support reads only NTFS-mutated sectors.
+          chain. USN journal support reads only NTFS-mutated sectors, and an
+          interrupted local backup can resume from the partial image instead
+          of starting over.
         </p>
       </div>
 
       <div class="card">
         <h3><span class="icon">💾</span> Read-only mount</h3>
         <p>
-          Mount any partition from an image as a real drive letter via WinFsp
-          with zero extra disk usage — reads are served on demand by
-          decompressing only the needed blocks.
+          Mount any partition from an image read-only — a drive letter via
+          WinFsp on Windows, or a directory via FUSE on Linux — with zero extra
+          disk usage. Reads are served on demand by decompressing only the
+          needed blocks.
         </p>
       </div>
 
@@ -282,9 +288,9 @@
         <h3><span class="icon">🔔</span> Completion notifications</h3>
         <p>
           Interactive backups, restores, clones and file operations can notify
-          when they finish, using the existing Settings → Notifications toggles
-          for success, failure and webhooks. Delivery is best effort and never
-          changes the operation result.
+          when they finish: success/failure toasts, a webhook URL, or email
+          over your own SMTP server (Settings → Notifications). Delivery is
+          best effort and never changes the operation result.
         </p>
       </div>
 
@@ -307,7 +313,9 @@
           passphrase; password-protected Reflect 7/8 .mrimg images open on
           the sample-verified low-iteration v7 and verifier-gated Reflect 8
           (262,144-iteration) variants (browse/mount verified). Unverified
-          encryption variants are refused.
+          encryption variants are refused. Reflect 7/8 v7 split sets
+          (<code>-00-00</code>, <code>-00-01</code>, …) are routed across their
+          sibling parts.
           Coming from Macrium Reflect Free?
           <a href="macrium.html">Migration guide ↗</a>
         </p>
@@ -373,12 +381,15 @@
       </div>
 
       <div class="card">
-        <h3><span class="icon">🌐</span> Network-share destinations</h3>
+        <h3><span class="icon">🌐</span> Cloud &amp; network destinations</h3>
         <p>
-          Back up to local folders, network shares (UNC <code>\\server\share</code>),
-          and <code>file://</code> / <code>smb://</code> URIs. S3 buckets write
-          locally then upload (SigV4), and SFTP servers stream the finished
-          image over the ssh2 client.
+          Local folders, SMB/UNC shares and <code>file://</code> URIs, plus
+          cloud URIs: S3 and S3-compatible endpoints with provider presets
+          (AWS, Backblaze B2, Cloudflare R2, Wasabi, DigitalOcean Spaces,
+          MinIO/Ceph) and optional Object Lock; SFTP; FTP/FTPS;
+          WebDAV/WebDAVS; and OneDrive or Google Drive signed in with your own
+          OAuth client. The same URIs work for restore, compact, prune and
+          store. <a href="cloud-backup.html">Off-site guide ↗</a>
         </p>
       </div>
 
@@ -415,12 +426,150 @@
       <div class="card">
         <h3><span class="icon">🛠</span> Headless CLI</h3>
         <p>
-          Script every operation — backup, restore, verify, prune, clone,
-          browse, mount — from the command line. Ideal for task schedulers
-          and automation pipelines.
+          Script every operation - backup, restore, verify, prune, clone,
+          browse, mount, doctor and fleet - from the command line. Ideal for
+          task schedulers and automation pipelines.
         </p>
       </div>
 
+      <div class="card">
+        <h3><span class="icon">🧭</span> 3-2-1 backup wizard</h3>
+        <p>
+          A guided wizard for the 3-2-1 rule: 3 copies of the data on 2
+          different media with 1 copy off-site. Pick the source disk and
+          partitions, an on-site folder, an off-site destination (cloud,
+          network URI or a drive you rotate off-site), and create two scheduled
+          backups. A live checklist flags same-disk, duplicate or local
+          "off-site" choices. <a href="cloud-backup.html">Off-site guide ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🗄</span> App-aware database backups</h3>
+        <p>
+          Opt-in application-aware capture for databases that do not register
+          a VSS writer: built-in PostgreSQL, MySQL/MariaDB and SQLite adapters,
+          or your own pre/post snapshot hooks. Every backup records its
+          consistency provenance, unguarded database footprints are flagged as
+          warnings, and restores and drills show the source capture
+          provenance. Hooks and adapters are local-only — fleet policies
+          cannot distribute commands or passwords.
+          <a href="app-aware.html">App-aware guide ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">⏩</span> Destination-delta restore</h3>
+        <p>
+          Opt-in <code>delta-exact</code> reads the target disk and skips blocks
+          already identical to the image (byte-identical result).
+          <code>delta-ntfs</code> also skips blocks whose clusters are free in
+          both the image's and the target's NTFS <code>$Bitmap</code> — faster,
+          but old bytes may remain in unused space. Missing metadata falls back
+          to exact comparison with a warning; Macrium containers are refused.
+          Full restore remains the default.
+          <a href="delta-restore.html">Delta restore guide ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🔧</span> ReDeploy hardware adaptation</h3>
+        <p>
+          Opt-in post-restore adaptation for moving a restored Windows
+          installation to different hardware: inject storage, chipset and
+          network drivers offline (DISM), repair boot-critical driver services
+          from INF files, optionally reset the offline PnP device state with a
+          SYSTEM hive backup, and refresh boot files with <code>bcdboot</code>.
+          Available in the Restore Wizard, Config Builder, CLI and WinPE
+          wizard, with an optional <code>OPBS-Drivers</code> folder on recovery
+          media. <a href="redeploy.html">ReDeploy guide ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🐧</span> Linux builds &amp; rescue media</h3>
+        <p>
+          Experimental Linux desktop builds (AppImage and .deb), a Linux CLI,
+          read-only FUSE mounts and file/folder backups. <strong>OPBS
+          Rescue</strong> — console-only Debian live ISOs for amd64 and arm64
+          with Secure Boot-signed shim/GRUB — offers guided or staged restore,
+          BitLocker unlock, live backup, logs and fleet restore assignments.
+          <a href="linux.html">Linux &amp; rescue guide ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">📦</span> Convert &amp; restore VM disks</h3>
+        <p>
+          Restore into a <code>.vhd</code>/<code>.vhdx</code> instead of a
+          physical disk (dynamic or fixed, fresh GPT/MBR, safety gates re-run
+          on the attached disk), or use one-click <strong>Convert to VM
+          disk</strong> (<code>vm-disk</code>) to restore every partition into
+          an auto-sized VHDX. Backups can also read a VHD/VHDX source
+          write-protected without mounting it.
+          <a href="migrate.html">Migration guide ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🏢</span> Fleet dashboard (50–500 machines)</h3>
+        <p>
+          A self-hosted fleet server: check-ins report chain integrity, last
+          backup, anomalies, drill results, consistency and SMART; the
+          dashboard shows green/amber/red rows with search, status and group
+          filters; webhook alerts fire when a machine turns critical or stale.
+          Publish backup policies with group targeting and staged rollout,
+          queue whitelisted read-only diagnostics, and issue expiring
+          per-machine restore assignments that WinPE or Linux rescue media
+          execute and report. <a href="fleet.html">Fleet guide ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🧪</span> Doctor diagnostics</h3>
+        <p>
+          Settings → Advanced → Doctor checks this machine's backup
+          environment — platform, elevation, VSS, Windows ADK, WinFsp, cloud
+          profiles, temp and log directories — and lets you copy or save the
+          JSON report, open the log folder or jump to Cloud settings. The same
+          report is available headless: <code>OPBS.exe --cli doctor --json</code>.
+          <a href="doctor.html">Troubleshooting guide ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🧰</span> Disk tools</h3>
+        <p>
+          Four maintenance utilities: <strong>MBR &amp; Boot Repair</strong>
+          (partition-table breakdown, boot code and BCD repair via
+          <code>bootrec</code>), <strong>Disk Error Check</strong> (read-only
+          <code>chkdsk /scan</code>, or elevated <code>/f</code> and
+          <code>/r</code>), <strong>SSD TRIM</strong> (query and retrim) and
+          <strong>SMART Health</strong> for every physical disk.
+        </p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<!--  Languages                                                          -->
+<!-- ================================================================== -->
+<section id="languages">
+  <div class="wrapper">
+    <div class="download-box" style="display:block">
+      <h2>Available in 11 languages</h2>
+      <p class="meta">
+        English is the base catalog. The interface is also translated into
+        German, Spanish, Simplified Chinese, French, Portuguese (Brazil),
+        Japanese, Polish, Irish, Russian and Italian.
+      </p>
+      <p class="meta" style="margin-top:10px">
+        OPBS follows the system display language by default — pick another
+        under <strong>Settings → Language</strong>. Untranslated text falls back
+        to English.
+      </p>
     </div>
   </div>
 </section>
@@ -433,7 +582,7 @@
     <div class="download-box">
       <div>
         <h2>Get OPBS</h2>
-        <p class="meta">Free &middot; GPL-3.0-only &middot; Windows 10 / 11 &middot; Linux (experimental)</p>
+        <p class="meta">Free &middot; GPL-3.0-only &middot; Windows 10 / 11 &middot; Linux (experimental: AppImage, .deb, rescue ISOs)</p>
       </div>
       <div class="btn-group">
         <a id="dl-installer"
@@ -451,6 +600,26 @@
            class="btn btn-secondary" target="_blank">
           Portable (.zip)
         </a>
+        <a id="dl-appimage"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-secondary" target="_blank">
+          Linux AppImage
+        </a>
+        <a id="dl-deb"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-secondary" target="_blank">
+          Linux .deb
+        </a>
+        <a id="dl-rescue-amd64"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-secondary" target="_blank">
+          Rescue ISO (amd64)
+        </a>
+        <a id="dl-rescue-arm64"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-secondary" target="_blank">
+          Rescue ISO (arm64)
+        </a>
         <a href="https://github.com/bobeire/opbs" class="btn btn-secondary" target="_blank">
           All releases on GitHub
         </a>
@@ -467,6 +636,12 @@
         The .zip is the portable app as a plain archive &mdash; unzip and run
         <code>OPBS.exe</code>. Use it if an antivirus flags the self-extracting
         portable exe (it unpacks to a fresh temp folder every launch).
+      </p>
+      <p class="meta">
+        Linux builds (AppImage, .deb) are experimental &mdash; see the
+        <a href="linux.html">Linux &amp; rescue guide</a>. OPBS Rescue ISOs are
+        standalone console recovery images for amd64 and arm64: no Windows ADK
+        needed, and they boot with Secure Boot enabled.
       </p>
       <p class="meta">
         Builds are unsigned &mdash; see the
@@ -499,10 +674,18 @@
       const res = await fetch('https://api.github.com/repos/bobeire/opbs/releases/latest');
       if (!res.ok) return;
       const rel = await res.json();
-      const installer = (rel.assets || []).find(a => /^OPBS-Setup-.*\.exe$/.test(a.name));
-      const portable  = (rel.assets || []).find(a => /^OPBS-[0-9].*\.exe$/.test(a.name));
-      if (installer) document.getElementById('dl-installer').href = installer.browser_download_url;
-      if (portable)  document.getElementById('dl-portable').href  = portable.browser_download_url;
+      const assets = rel.assets || [];
+      const set = (id, re) => {
+        const asset = assets.find(a => re.test(a.name));
+        if (asset) document.getElementById(id).href = asset.browser_download_url;
+      };
+      set('dl-installer', /^OPBS-Setup-.*\.exe$/);
+      set('dl-portable', /^OPBS-[0-9].*\.exe$/);
+      set('dl-zip', /^OPBS-Portable-.*\.zip$/);
+      set('dl-appimage', /^OPBS-.*\.AppImage$/);
+      set('dl-deb', /^OPBS-.*\.deb$/);
+      set('dl-rescue-amd64', /^OPBS-Rescue-.*-amd64\.iso$/);
+      set('dl-rescue-arm64', /^OPBS-Rescue-.*-arm64\.iso$/);
     } catch (_) { /* keep releases/latest fallback */ }
   })();
 </script>

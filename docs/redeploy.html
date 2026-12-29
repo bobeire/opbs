@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="ReDeploy-style hardware adaptation in OPBS: opt-in offline driver injection, boot-critical service repair, PnP state reset and bcdboot refresh after a Windows restore onto different hardware." />
+  <title>Move a restored Windows install to different hardware — OPBS guide</title>
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/redeploy.html" />
+  <link rel="stylesheet" href="guide.css" />
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="images/opbs-icon.png" alt="OPBS icon" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Guide</a></li>
+        <li><a href="index.html#features">Features</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrate</a></li>
+        <li><a href="prove-your-restore.html">Prove It</a></li>
+        <li><a href="index.html#download">Download</a></li>
+        <li><a href="releases.html">Releases</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Guide &middot; ReDeploy-style adaptation (opt-in)</span>
+    <h1>Move a restored Windows install to different hardware</h1>
+    <p class="lead">
+      OPBS restores disk blocks faithfully. If the target machine has a
+      different storage controller, chipset or network adapter, Windows can
+      stop at <code>INACCESSIBLE_BOOT_DEVICE</code> before its own Plug and Play
+      runs. ReDeploy-style adaptation is an optional post-restore step that
+      services the restored <em>offline</em> Windows installation before first
+      boot.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>What it can do</h2>
+    <table class="guide">
+      <tr>
+        <th>Step</th>
+        <th>What happens</th>
+        <th>Default</th>
+      </tr>
+      <tr>
+        <td>Driver injection</td>
+        <td>
+          Adds the driver packages you supply (folders scanned recursively for
+          <code>.inf</code> files, or individual <code>.inf</code> files) to the
+          restored Windows driver store with DISM
+          (<code>/Image:&lt;root&gt; /Add-Driver</code>). No drivers are ever
+          downloaded or bundled by OPBS.
+        </td>
+        <td>On when driver paths are given</td>
+      </tr>
+      <tr>
+        <td>Boot-critical service repair</td>
+        <td>
+          Reads <code>AddService</code>/<code>StartType</code> from the injected
+          INFs and compares them with the offline SYSTEM hive. In repair mode a
+          mismatched boot-critical driver <code>Start</code> value is fixed
+          under a temporary offline hive key that is unloaded afterwards.
+        </td>
+        <td>Report-only; repair is opt-in</td>
+      </tr>
+      <tr>
+        <td>PnP device-state reset</td>
+        <td>
+          Removes stale offline <code>Enum</code> enumerator subkeys so Windows
+          re-enumerates devices on first boot (keeps <code>ROOT</code> and
+          <code>SWD</code>). The SYSTEM hive is backed up next to the original
+          first.
+        </td>
+        <td>Off &mdash; advanced / experimental</td>
+      </tr>
+      <tr>
+        <td>Boot-file refresh</td>
+        <td>
+          Runs <code>bcdboot</code> against the restored ESP / system partition
+          to refresh boot files, with firmware mode auto-detected or set
+          explicitly.
+        </td>
+        <td>Off &mdash; opt-in</td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>Adaptation is reported separately from the restore.</strong></p>
+      <p>
+        The disk data can be restored and verified while adaptation fails. The
+        result carries <code>hardwareAdapt.ok</code> plus the driver list and
+        warnings; the CLI prints <code>Hardware adaptation OK</code> or
+        <code>Hardware adaptation FAILED</code> and exits nonzero when requested
+        adaptation failed.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>How to turn it on</h2>
+
+    <h3 style="margin-top:20px">Restore Wizard / Config Builder</h3>
+    <p>
+      In the Restore Wizard's options step, open the ReDeploy / hardware
+      adaptation fields: pick one or more driver folders or <code>.inf</code>
+      files, optionally allow unsigned drivers, repair boot-critical services,
+      reset PnP devices, or refresh boot files (with explicit firmware/boot
+      partition when detection is ambiguous). Config Builder writes the same
+      options as <code>hardwareAdapt</code> in restore JSON:
+    </p>
+    <pre>{
+  "imagePath": "E:\\OPBS-Images\\workstation.opbs",
+  "targetDiskIndex": 1,
+  "targetPartitions": [0, 1, 2],
+  "hardwareAdapt": {
+    "driverPaths": ["E:\\OPBS-Drivers\\storage", "E:\\OPBS-Drivers\\nic"],
+    "allowUnsignedDrivers": false,
+    "repairBootCriticalServices": false,
+    "resetPnpDevices": false,
+    "refreshBootFiles": false
+  }
+}</pre>
+
+    <h3 style="margin-top:24px">Command line</h3>
+    <pre>OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage,E:\OPBS-Drivers\nic
+
+:: explicit offline Windows volume (otherwise discovered from targetPartitions)
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-windows-root D:\
+
+:: unsigned driver packages are refused unless explicitly allowed
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-allow-unsigned
+
+:: repair a boot-critical driver's offline Start value from its INF StartType
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-repair-boot-services
+
+:: advanced / experimental: reset offline PnP Enum device state (SYSTEM hive backed up first)
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-reset-pnp
+
+:: refresh restored boot files with bcdboot (uses the restored ESP/system partition)
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-refresh-boot</pre>
+    <p>
+      <code>--preflight</code> validates the image, layout and driver sources
+      before any write. Missing or empty driver folders fail preflight rather
+      than erasing a disk first.
+    </p>
+
+    <h3 style="margin-top:24px">Recovery media and WinPE</h3>
+    <p>
+      The WinPE restore wizard prompts for the same adaptation options during
+      a restore. Put driver packages in an <code>OPBS-Drivers</code> folder on
+      the recovery media (Recovery Media &rarr; <em>Include driver folder</em>,
+      or <code>media create --driver-folder &lt;dir&gt;</code>), or type a path
+      on an attached drive. Staged WinRE recovery copies the driver sources
+      into the staged payload and rewrites their paths into the staged restore
+      config.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Safety rules</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Opt-in only.</strong> Restores without <code>hardwareAdapt</code> are unchanged.</li>
+      <li><strong style="color:#d0d7e3">Windows-only.</strong> The restored installation must be a Windows volume. OPBS refuses to adapt the running Windows root &mdash; run from WinPE, recovery media or another offline target such as a VHD.</li>
+      <li><strong style="color:#d0d7e3">Unsigned drivers are refused by default.</strong> <code>--adapt-allow-unsigned</code> / <code>allowUnsignedDrivers</code> is explicit.</li>
+      <li><strong style="color:#d0d7e3">No automatic downloads, no reboot, no kernel driver.</strong> OPBS never fetches a driver pack and never changes boot order or reboots.</li>
+      <li><strong style="color:#d0d7e3">BitLocker, RAW or unknown volumes are refused</strong> by the offline Windows probe with an actionable message instead of guessing.</li>
+      <li><strong style="color:#d0d7e3">Hive edits are temporary and logged.</strong> Boot-critical registry changes happen in an offline temporary key unloaded in <code>finally</code>; PnP reset backs up the SYSTEM hive first; <code>bcdboot</code> arguments are logged.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Honest limits</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Still young.</strong> Phases 1&ndash;4 are implemented and unit-tested, but real different-hardware and VM matrix validation is still pending, and broader <code>CriticalDeviceDatabase</code> handling may be needed once VM testing is done.</li>
+      <li><strong style="color:#d0d7e3">No sysprep / generalize, no driver packs.</strong> It does not run <code>sysprep</code>, does not download or bundle drivers, and does not adapt Linux installations (Linux restores are already hardware-independent at block level).</li>
+      <li><strong style="color:#d0d7e3">Encrypted system volumes.</strong> A BitLocker-protected restored system volume that WinPE cannot mount is refused by the offline probe; keep the recovery key available.</li>
+      <li><strong style="color:#d0d7e3">Keep an escape route.</strong> Boot-test a restored image on the target hardware (or a VM) before wiping the only copy of the original disk.</li>
+    </ul>
+    <p>
+      Full safety and validation plan:
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/redeploy.md" target="_blank">docs/redeploy.md</a>.
+    </p>
+
+    <div class="callout" style="margin-top:24px">
+      <p><strong>Related</strong></p>
+      <p>
+        <a href="wont-boot.html">My PC won't start</a> &middot;
+        <a href="migrate.html">Moving to a new PC</a> &middot;
+        <a href="delta-restore.html">Destination-delta restore</a> &middot;
+        <a href="linux.html">Linux rescue media</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Home</a> &middot;
+    <a href="guide.html">Guide</a> &middot;
+    <a href="releases.html">Releases</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

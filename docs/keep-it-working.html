@@ -78,8 +78,24 @@
             you rely on schedules, accept that an application's files may come
             back mid-write &mdash; the usual case is a browser profile. See
             <a href="first-backup.html">Make your first backup</a> for why.
+            For databases, add an <a href="app-aware.html">app-aware
+            guard</a> to the scheduled job so the capture is coordinated with
+            the database instead of just crash-consistent.
           </p>
         </div>
+      </li>
+
+      <li>
+        <h3>Keep a copy off-site</h3>
+        <p>
+          A fire, theft or flood that takes the computer and the backups beside
+          it cannot be saved by retention or verification. Add an off-site
+          destination &mdash; S3/S3-compatible, SFTP, FTP/FTPS, WebDAV,
+          OneDrive or Google Drive, or an immutable repository with an off-box
+          anchor &mdash; or use the <a href="cloud-backup.html">3-2-1 backup
+          wizard</a>, which creates the on-site and off-site schedules
+          together and checks that they do not share the same destination.
+        </p>
       </li>
 
       <li>
@@ -167,17 +183,17 @@
     <ul class="plain limit" style="margin-top:16px">
       <li><strong style="color:#d0d7e3">A backup on the same disk as the data.</strong> If the disk dies, it takes the backup with it.</li>
       <li><strong style="color:#d0d7e3">A fire, theft or flood that takes the computer and the backup together.</strong> One copy somewhere else is the difference between a bad afternoon and a bad year.</li>
-      <li><strong style="color:#d0d7e3">Ransomware that encrypts the backup too.</strong> An attached external drive is reachable by whatever is running on the machine. Rotate drives, or keep one offline.</li>
+      <li><strong style="color:#d0d7e3">Ransomware that encrypts the backup too.</strong> An attached external drive is reachable by whatever is running on the machine. Rotate drives, keep one offline, or use an immutable repository with an off-box anchor or S3 Object Lock so history cannot be rewritten.</li>
       <li><strong style="color:#d0d7e3">A backup you have never restored.</strong> The rest of this guide is about that one.</li>
     </ul>
 
     <div class="callout do" style="margin-top:28px">
       <p><strong>Do this today, and then stop thinking about it.</strong></p>
       <p>
-        One full backup to a different disk. An incremental schedule. A
-        retention policy. Verification on. That is the whole routine, and it
-        is about fifteen minutes of setup for the thing that decides whether a
-        bad day is survivable.
+        One full backup to a different disk, an off-site copy, an incremental
+        schedule, a retention policy and verification on. That is the whole
+        routine, and it is about fifteen minutes of setup for the thing that
+        decides whether a bad day is survivable.
       </p>
       <p>
         <a href="first-backup.html">Make your first backup</a> &middot;

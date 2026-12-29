@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Destination-delta restore in OPBS (delta-exact and delta-ntfs): skip blocks already identical on the target, or clusters free in both NTFS bitmaps, when restoring an OPBS image." />
+  <title>Destination-delta restore — OPBS guide</title>
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/delta-restore.html" />
+  <link rel="stylesheet" href="guide.css" />
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="images/opbs-icon.png" alt="OPBS icon" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Guide</a></li>
+        <li><a href="index.html#features">Features</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrate</a></li>
+        <li><a href="prove-your-restore.html">Prove It</a></li>
+        <li><a href="index.html#download">Download</a></li>
+        <li><a href="releases.html">Releases</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Guide &middot; restore options</span>
+    <h1>Destination-delta restore</h1>
+    <p class="lead">
+      A restore normally writes every block in the image. Delta modes read the
+      destination first and skip blocks that are already right &mdash; opt-in,
+      off by default, and still fully verified.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Three restore modes</h2>
+    <table class="guide">
+      <tr>
+        <th>Mode</th>
+        <th>What it does</th>
+        <th>When the result matches</th>
+      </tr>
+      <tr>
+        <td><code>full</code> (default)</td>
+        <td>Writes every block in the image. Blocks absent from the image are zeroed when <code>clearFreeSpace</code> is on (the default).</td>
+        <td>The baseline.</td>
+      </tr>
+      <tr>
+        <td><code>delta-exact</code></td>
+        <td>Reads each target block and compares it with the image block (SHA-256). Identical blocks are skipped; different or unreadable blocks are written normally; progress still advances.</td>
+        <td>
+          <strong>Byte-identical</strong> to a full restore with the same
+          <code>clearFreeSpace</code> setting &mdash; including free-space bytes.
+        </td>
+      </tr>
+      <tr>
+        <td><code>delta-ntfs</code></td>
+        <td>
+          Everything <code>delta-exact</code> does, plus: reads the NTFS
+          <code>$Bitmap</code> from both the image and the target and skips
+          blocks whose clusters are marked free in <strong>both</strong>
+          filesystems &mdash; during the write pass and the free-space clearing
+          pass.
+        </td>
+        <td>
+          Correct for allocated data, but free-in-both blocks are left untouched
+          <em>even with <code>clearFreeSpace</code> on</em>. Old bytes may remain
+          in unused space.
+        </td>
+      </tr>
+    </table>
+
+    <div class="callout warn">
+      <p><strong>Do not use <code>delta-ntfs</code> when free-space contents matter.</strong></p>
+      <p>
+        Wiping free space, handing a disk to someone else, or keeping an exact
+        copy of unallocated space needs <code>full</code> or
+        <code>delta-exact</code>. <code>delta-ntfs</code> is a speed
+        optimization: it trades stale free-space bytes for fewer writes.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>How to choose it</h2>
+    <ol class="steps">
+      <li>
+        <h3>Restore Wizard</h3>
+        <p>
+          On the restore options step, pick <strong>Restore mode</strong>:
+          <em>Full (write every block)</em>, <em>Delta exact</em> or
+          <em>Delta NTFS</em>. The selection is passed to the restore job and,
+          when a restore is staged, travels into the WinRE recovery job too.
+        </p>
+      </li>
+      <li>
+        <h3>Config Builder / JSON</h3>
+        <p>
+          Config Builder's Restore tab has the same select and writes
+          <code>"restoreMode": "delta-exact"</code> or
+          <code>"delta-ntfs"</code> (omitted when <code>full</code>). A
+          hand-written restore config can set it directly:
+        </p>
+        <pre>{
+  "imagePath": "D:\\OPBS\\pc.opbs",
+  "targetDiskIndex": 1,
+  "targetPartitions": [0, 1, 2],
+  "restoreMode": "delta-exact",
+  "clearFreeSpace": true
+}</pre>
+      </li>
+      <li>
+        <h3>Command line</h3>
+        <pre>OPBS.exe --cli restore restore.json --restore-delta exact
+OPBS.exe --cli restore restore.json --restore-delta ntfs
+OPBS.exe --cli restore restore.json --restore-delta full</pre>
+        <p><code>exact</code> maps to <code>delta-exact</code>, <code>ntfs</code> to <code>delta-ntfs</code>; anything else is rejected with a clear error.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>What you will see</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li>On success, the restore warnings include a breakdown, for example <code>Delta restore skipped 15 block(s) (3 unchanged, 12 free in both filesystems)</code>. <code>blocksWritten</code> in the result counts only blocks actually written.</li>
+      <li>If <code>delta-ntfs</code> cannot read either allocation map (a non-NTFS volume, a fresh or empty target, unreadable metadata), it warns <code>Delta NTFS: cannot read the image/target NTFS allocation map …; comparing blocks byte-for-byte instead</code> and falls back to <code>delta-exact</code>. It never skips more than it can prove is free.</li>
+      <li>A target block that cannot be read is written, not skipped.</li>
+      <li>Macrium containers (<code>.mrimg</code>/<code>.mrimgx</code>) are refused in delta modes with <code>Delta restore is only supported for OPBS images, not Macrium containers</code> &mdash; by the engine and by the helper.</li>
+      <li>Full restore remains the default; nothing changes unless you select a delta mode.</li>
+    </ul>
+
+    <h2 style="margin-top:32px">When each mode helps</h2>
+    <table class="guide">
+      <tr>
+        <th>Situation</th>
+        <th>Good choice</th>
+      </tr>
+      <tr>
+        <td>Re-restoring a newer backup over the same disk or partition that mostly still matches</td>
+        <td><code>delta-exact</code> (safe default for delta) or <code>delta-ntfs</code> if free-space exactness does not matter</td>
+      </tr>
+      <tr>
+        <td>Restore onto a blank or freshly formatted disk</td>
+        <td><code>full</code> &mdash; there is nothing to compare against and no NTFS bitmap to read</td>
+      </tr>
+      <tr>
+        <td>Before wiping free space, reselling a disk, or when the target had sensitive deleted files</td>
+        <td><code>full</code> (with <code>clearFreeSpace</code> on)</td>
+      </tr>
+      <tr>
+        <td>Maximal speed when the target disk reads much faster than it writes</td>
+        <td><code>delta-exact</code> / <code>delta-ntfs</code> &mdash; measure on your hardware; on some media reading the target costs more than the writes saved</td>
+      </tr>
+    </table>
+
+    <h2 style="margin-top:32px">Honest limits</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">OPBS images only.</strong> Macrium containers use their own reader and are refused in delta modes.</li>
+      <li><strong style="color:#d0d7e3">Delta compares against the destination as it is now.</strong> It is not a chain feature and does not change how incremental backups are taken or applied.</li>
+      <li><strong style="color:#d0d7e3">NTFS delta depends on both bitmaps.</strong> If the image or target volume is not NTFS, or a bitmap cannot be resolved, only byte comparison is used.</li>
+      <li><strong style="color:#d0d7e3">Verification still runs.</strong> Written blocks are still CRC-checked and optional post-restore verification still reads the target back.</li>
+    </ul>
+
+    <div class="callout" style="margin-top:24px">
+      <p><strong>Related</strong></p>
+      <p>
+        <a href="prove-your-restore.html">Prove your restore works</a> &mdash;
+        drills and scrub &middot;
+        <a href="wont-boot.html">My PC won't start</a> &mdash;
+        booting recovery media &middot;
+        <a href="redeploy.html">ReDeploy hardware adaptation</a> &mdash;
+        moving a restored Windows to different hardware.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Home</a> &middot;
+    <a href="guide.html">Guide</a> &middot;
+    <a href="releases.html">Releases</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

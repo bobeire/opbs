@@ -77,14 +77,21 @@
 
 <main class="wrapper">
   <h1>Privacy policy</h1>
-  <p class="sub">Effective 2026-11-11, for OPBS 0.6.119 and later.</p>
+  <p class="sub">Effective 2026-12-29, for OPBS 1.21.0 and later.</p>
 
-  <h2>No telemetry</h2>
+  <h2>No telemetry by default</h2>
   <p>
-    OPBS has no analytics, no usage reporting, no accounts and no crash
-    reporting. RHITCS does not receive information about you, your machine or
-    your backups. Nothing in the app sends backup contents, file names,
-    partition layouts or settings anywhere.
+    OPBS has no analytics, no usage reporting and no accounts, and RHITCS does
+    not receive information about you, your machine or your backups. Nothing in
+    the app sends backup contents, file names, partition layouts or settings to
+    RHITCS.
+  </p>
+  <p>
+    <strong>Opt-in error reporting is off by default.</strong> If you enable it
+    in Settings and enter an endpoint URL, uncaught errors and unhandled
+    rejections are batched and sent to that endpoint with absolute paths masked
+    (<code>&lt;path&gt;</code>). Nothing is sent while it is disabled or when no
+    endpoint is configured; RHITCS does not operate an endpoint for you.
   </p>
 
   <h2>Network connections the app can make</h2>
@@ -116,26 +123,56 @@
       nodejs.org respectively.
     </li>
     <li>
-      <strong>Destinations you configure.</strong> S3, SFTP, network shares and
-      webhook notifications are contacted only when you configure them. Their
-      credentials are stored locally in your settings file and are sent only to
-      the service you named.
+      <strong>Destinations you configure.</strong> Local/UNC/SMB shares, S3 and
+      S3-compatible endpoints (including provider presets), SFTP, FTP/FTPS,
+      WebDAV/WebDAVS, OneDrive and Google Drive are contacted only when you
+      configure or use them. Credentials and cloud profiles are stored locally
+      in your settings file and sent only to the service you named. Signing in
+      to OneDrive or Google Drive uses your own OAuth client ID and opens the
+      provider's sign-in page in your browser; refresh tokens and the Google
+      client secret are encrypted at rest. Repository anchors use the
+      S3/SFTP/local target you choose.
+    </li>
+    <li>
+      <strong>Notifications you configure.</strong> If you enable
+      notifications, job results can be posted to the webhook URL you enter or
+      emailed through the SMTP server you configure, using the credentials you
+      supply.
+    </li>
+    <li>
+      <strong>Your fleet server.</strong> If you enrol this machine with a
+      fleet server, check-ins (backup health, consistency provenance, drill
+      results, SMART status and configured groups) and policy, action and
+      restore-assignment requests go to the server URL you configure. The
+      fleet server is self-hosted; it binds to localhost unless you explicitly
+      start it with <code>--host 0.0.0.0</code>.
+    </li>
+    <li>
+      <strong>Opt-in error reporting.</strong> If enabled, sanitized error
+      reports go to the endpoint URL you configure (see above).
     </li>
   </ul>
 
   <h2>Data kept on your machine</h2>
   <p>
-    Settings, logs and backup job metadata live in your user profile; images
-    live wherever you choose to write them. Removing the app and its data
-    directory removes them. Backups you created are yours and are not touched by
-    an uninstall.
+    Settings, logs, backup job metadata, analytics and the drill, scrub and
+    migration history sidecars live in your user profile or next to the images
+    as documented; images live wherever you choose to write them. Stored
+    secrets such as cloud OAuth refresh tokens, the Google client secret and
+    scheduled drill passphrases are encrypted at rest. Removing the app and its
+    data directory removes them. Backups you created are yours and are not
+    touched by an uninstall.
   </p>
 
   <h2>Third-party services</h2>
   <p>
     GitHub hosts the source, releases and update checks; Microsoft supplies the
-    Windows ADK; the OpenJS Foundation hosts Node.js. Those services have their
-    own privacy policies. No other third party is involved.
+    Windows ADK and hosts the WinFsp project on GitHub; the OpenJS Foundation
+    hosts Node.js. Services you configure &mdash; your cloud or network storage
+    provider (for example Microsoft OneDrive, Google Drive, an S3-compatible
+    provider, or an SFTP/FTP/WebDAV server), your SMTP server, your webhook
+    receiver or your fleet server &mdash; see only the requests you direct to
+    them and have their own privacy policies. No other third party is involved.
   </p>
 
   <h2>Contact</h2>

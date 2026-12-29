@@ -106,8 +106,10 @@
         <h3>Choose where to put it</h3>
         <p>
           This is the decision that decides whether the backup helps you.
-          <strong>Put it on a different physical disk</strong> — an external
-          drive, a second internal disk, a network share.
+          <strong>Put it on a different physical disk</strong> - an external
+          drive, a second internal disk, a network share, or a cloud
+          destination (S3/S3-compatible, SFTP, FTP/FTPS, WebDAV, OneDrive or
+          Google Drive - see the <a href="cloud-backup.html">off-site guide</a>).
         </p>
         <div class="callout warn">
           <p><strong>A backup on the same disk as the data does not protect the data.</strong></p>
@@ -144,9 +146,16 @@
           <tr>
             <td>Encryption</td>
             <td>Only if the drive leaves the house</td>
-            <td>Protects the image if the drive is lost or stolen. If you set a passphrase and forget it, the backup is unreadable — there is no recovery.</td>
+            <td>Protects the image if the drive is lost or stolen. If you set a passphrase and forget it, the backup is unreadable - there is no recovery.</td>
           </tr>
         </table>
+        <p>
+          Backing up a database? <strong>Advanced options → App-aware
+          capture</strong> can use a built-in PostgreSQL, MySQL/MariaDB or
+          SQLite adapter or your own pre/post hooks so the capture is
+          application-consistent instead of merely crash-consistent - see
+          <a href="app-aware.html">Database-safe backups</a>.
+        </p>
       </li>
 
       <li>
@@ -217,6 +226,7 @@
       <li><strong style="color:#d0d7e3">Keep more than one.</strong> A single backup can be the one that caught the problem you are about to have.</li>
       <li><strong style="color:#d0d7e3">Close applications before a backup you may restore in place.</strong> That is the one case where an application's files can come back unusable.</li>
       <li><strong style="color:#d0d7e3">Schedule it if you will not remember.</strong> Schedules run the same backup unattended.</li>
+      <li><strong style="color:#d0d7e3">Keep one copy off-site.</strong> The <a href="cloud-backup.html">3-2-1 backup wizard</a> creates an on-site and an off-site schedule together, and checks that the copies really sit on different media and somewhere off the machine.</li>
     </ul>
   </div>
 </section>
@@ -226,8 +236,8 @@
     <h2>Honest limits</h2>
     <ul class="plain limit" style="margin-top:16px">
       <li><strong style="color:#d0d7e3">This is an image, not a file sync.</strong> OPBS captures whole partitions. You can browse and pull single files out of an image afterwards, but it is not a replacement for copying a folder to cloud storage.</li>
-      <li><strong style="color:#d0d7e3">A live backup is crash-consistent, not application-consistent.</strong> Closing applications first is the mitigation.</li>
-      <li><strong style="color:#d0d7e3">Windows only.</strong> There is no macOS or Linux version.</li>
+      <li><strong style="color:#d0d7e3">A live backup is crash-consistent unless you make it app-aware.</strong> Closing applications first is the simple mitigation; for databases use the opt-in <a href="app-aware.html">app-aware capture guard</a> (built-in PostgreSQL/MySQL/SQLite adapters or custom pre/post hooks). Unguarded database files are flagged as warnings.</li>
+      <li><strong style="color:#d0d7e3">Windows-first; Linux is experimental.</strong> There is no macOS version. Linux has a desktop build (AppImage/.deb), CLI and the standalone <a href="linux.html">OPBS Rescue</a> live ISOs, but real-disk restore from the Linux desktop GUI and VSS are not ported yet - this guide's steps are for Windows.</li>
       <li><strong style="color:#d0d7e3">A backup you have never restored is a hope, not a plan.</strong> OPBS can prove restores work for you — see <a href="prove-your-restore.html">Prove it</a>.</li>
     </ul>
 

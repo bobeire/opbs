@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS Fleet for 50-500 machines: self-hosted fleet server, check-ins, dashboard, webhook alerts, backup policies with groups and staged rollout, read-only actions and approved restore assignments." />
+  <title>Fleet dashboard for 50-500 machines — OPBS guide</title>
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/fleet.html" />
+  <link rel="stylesheet" href="guide.css" />
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="images/opbs-icon.png" alt="OPBS icon" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Guide</a></li>
+        <li><a href="index.html#features">Features</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrate</a></li>
+        <li><a href="prove-your-restore.html">Prove It</a></li>
+        <li><a href="index.html#download">Download</a></li>
+        <li><a href="releases.html">Releases</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Guide &middot; fleet (50&ndash;500 machines)</span>
+    <h1>Fleet dashboard for 50&ndash;500 machines</h1>
+    <p class="lead">
+      A self-hosted control plane for backup health: one machine runs
+      <code>fleet serve</code>, every other machine checks in, and one web page
+      answers &ldquo;did my fleet back up last night?&rdquo;
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Quick start</h2>
+    <ol class="steps">
+      <li>
+        <h3>Start the fleet server on one machine</h3>
+        <pre>OPBS.exe --cli fleet serve --data C:\fleet-data</pre>
+        <p>
+          It keeps state as one atomic JSON file per machine, creates separate
+          <code>server-token.txt</code> (check-ins, policy pull, action claims)
+          and <code>admin-token.txt</code> (policy push, action queue, restore
+          assignments), and locks the data directory with <code>server.lock</code>.
+          It binds to localhost unless you pass <code>--host 0.0.0.0</code>;
+          add <code>--tls-cert &lt;pem&gt; --tls-key &lt;pem&gt;</code> for
+          direct HTTPS or put a TLS reverse proxy in front.
+        </p>
+      </li>
+      <li>
+        <h3>Enrol each machine</h3>
+        <p>
+          On the server, register a scheduled check-in for a machine &mdash; for
+          example <code>schedule install-checkin PC-01 --server http://central-host:8787 --settings C:\opbs\fleet-settings.json</code>
+          (daily at 02:00 by default; the settings file keeps the token out of
+          the task definition). Each check-in posts backup health: chain
+          integrity, last backup, anomaly counts, drill results, consistency
+          provenance, database footprints and SMART status.
+        </p>
+      </li>
+      <li>
+        <h3>Open the dashboard</h3>
+        <p>
+          Browse to the server URL: one green/amber/red row per machine with
+          search, status and group filters, group summary chips and a 60-second
+          refresh. <code>fleet status --server &lt;url&gt;</code> gives the same
+          verdict for scripts and exits 1 when any machine is critical or stale.
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout">
+      <p><strong>Staleness is flagged, not hidden.</strong></p>
+      <p>
+        A machine that has not checked in for 7 days turns stale; a machine
+        whose backups stopped turns stale after <code>--backup-stale-days</code>
+        (default 14, <code>0</code> disables) with the reason on its row.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Alerts and policies</h2>
+
+    <h3 style="margin-top:12px">Webhook alerts</h3>
+    <p>
+      Add <code>fleet serve --webhook &lt;url&gt;</code> and the server posts a
+      JSON alert the moment a machine becomes critical or stale &mdash; and again
+      when it recovers. The payload carries Slack/Discord-compatible
+      <code>text</code>/<code>content</code> plus structured
+      <code>kind</code>, <code>status</code>, <code>reasons</code> and
+      <code>hostname</code>. Failed deliveries retry until acknowledged, and an
+      alert never repeats while the state stays the same. A periodic sweep
+      (default every 5 minutes) catches machines that silently stop checking in.
+    </p>
+
+    <h3 style="margin-top:24px">Backup policies, groups and rollout</h3>
+    <p>
+      Publish a backup job config as a policy on the server:
+      <code>fleet policy push backup.json --server &lt;url&gt; --name prod.json</code>.
+      Machines can pull with <code>fleet policy pull</code>, or opt in to
+      <code>fleet checkin --auto-apply</code> (or <code>--auto-apply</code> on
+      <code>schedule install-checkin</code>): each check-in reconciles the
+      machine against the server, validates new/changed configs, registers them
+      as scheduled tasks named <code>OPBS Fleet &lt;name&gt;</code>, deletes
+      tasks for removed policies and reports every apply result in the
+      check-in. <code>fleet policy apply --dry-run</code> previews it.
+    </p>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Targeting:</strong> <code>fleetTarget: { groups: [...], machines: [...] }</code> matches machines or groups (OR-ed); no target means all machines.</li>
+      <li><strong style="color:#d0d7e3">Staged rollout:</strong> <code>fleetRollout: { percent: 10 }</code> selects machines deterministically and stably as the percentage changes.</li>
+      <li><strong style="color:#d0d7e3">Safety:</strong> auto-apply only runs plain backup jobs. Policies carrying <code>snapshotHooks</code> or <code>snapshotAdapter</code> are rejected &mdash; fleet never distributes executable commands or passwords.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Read-only diagnostics</h2>
+    <p>
+      Queue a whitelisted read-only diagnostic on one machine, every machine or
+      a group:
+    </p>
+    <pre>OPBS.exe --cli fleet action verify --server &lt;url&gt; --machine "*" --dir D:\OPBS
+OPBS.exe --cli fleet action scrub  --server &lt;url&gt; --group lab --dir D:\OPBS</pre>
+    <p>
+      Actions allowed are <code>verify</code>, <code>scrub</code>,
+      <code>chain</code>, <code>analytics</code>, <code>anomalies</code> and
+      <code>storage-health</code>. A machine enrolled with
+      <code>--run-actions</code> (<code>"runActions": true</code>) claims queued
+      actions at its next check-in and reports the outcome; failures show up as
+      warning reasons. There is no remote restore, clone or
+      <code>--repair</code> in this queue.
+    </p>
+
+    <h2 style="margin-top:32px">Approved restore to local disks</h2>
+    <p>
+      Restores are a separate, explicit, per-machine workflow &mdash; not a
+      generic command channel. Create an expiring assignment with the admin
+      token:
+    </p>
+    <pre>OPBS.exe --cli fleet restore assign PC-01 --server &lt;url&gt; \
+  --image \\fileserver\images\workstation.opbs --disk 1 --partitions 0,1 --approve</pre>
+    <p>
+      <code>--approve</code> acknowledges the destructive target; a machine id
+      of <code>*</code> is refused, only one assignment can be active per
+      machine, and the expiry is bounded (default 24 h,
+      <code>--expires-hours</code> up to 720). Use
+      <code>fleet restore list</code> and <code>fleet restore revoke &lt;id&gt;</code>
+      to manage them.
+    </p>
+    <p>
+      Boot media executes the assignment and reports the result: WinPE media
+      built with <code>media create --fleet-restore-config &lt;fleet.json&gt;</code>,
+      or Linux rescue media with a staged <code>OPBS-fleet-restore.json</code>
+      (see <a href="linux.html">Linux builds and OPBS Rescue</a>). Image bytes
+      stay on your storage &mdash; SMB/UNC, S3, SFTP or FTP &mdash; not on the
+      fleet server.
+    </p>
+
+    <h2 style="margin-top:32px">Operations</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Tokens:</strong> machine and admin tokens are separate; check-ins are bearer-token authenticated and the dashboard is read-only.</li>
+      <li><strong style="color:#d0d7e3">Inspect:</strong> <code>fleet inspect [--data &lt;dir&gt;] [--json]</code> reports machine/shard counts, policy files, queued actions, snapshot state, lock owner and token files.</li>
+      <li><strong style="color:#d0d7e3">Back up the control plane:</strong> stop the server (it writes a full <code>checkins.json</code> snapshot and releases the lock), copy the whole data directory, then restart.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Honest limits</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Middle target, not a mass-deployment suite.</strong> It targets 50&ndash;500 machines. There is no PXE/DHCP/TFTP server, multicast cloning or host lifecycle management &mdash; pair it with external PXE/netboot glue if you need network boot.</li>
+      <li><strong style="color:#d0d7e3">Validation status.</strong> Scale is covered by a synthetic 500-machine soak test, not a real 500-agent deployment. Restore assignments are validated in VirtualBox (WinPE BIOS/UEFI) and QEMU/OVMF + AAVMF (Linux rescue amd64/arm64) VMs; physical hardware is still pending.</li>
+      <li><strong style="color:#d0d7e3">Plain HTTP on a LAN is plain text.</strong> Use <code>--tls-cert/--tls-key</code> or a TLS reverse proxy before crossing untrusted networks.</li>
+      <li><strong style="color:#d0d7e3">Hooks and adapters stay local.</strong> Policies can carry only plain backup jobs; app-aware guards must be configured on each machine.</li>
+    </ul>
+    <p>
+      Full plan, validation notes and PXE glue:
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/fleet-middle-target.md" target="_blank">docs/fleet-middle-target.md</a>.
+    </p>
+
+    <div class="callout" style="margin-top:24px">
+      <p><strong>Related</strong></p>
+      <p>
+        <a href="prove-your-restore.html">Prove your restore works</a> &middot;
+        <a href="cloud-backup.html">Off-site copies and the 3-2-1 rule</a> &middot;
+        <a href="linux.html">Linux builds and OPBS Rescue</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Home</a> &middot;
+    <a href="guide.html">Guide</a> &middot;
+    <a href="releases.html">Releases</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

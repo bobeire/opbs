@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS on Linux (experimental): AppImage and .deb builds, FUSE mounts, crash-consistent disk backups, BitLocker CLI, and the standalone OPBS Rescue live ISO for amd64 and arm64 with Secure Boot." />
+  <title>Linux builds and OPBS Rescue — OPBS guide</title>
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/linux.html" />
+  <link rel="stylesheet" href="guide.css" />
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="images/opbs-icon.png" alt="OPBS icon" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Guide</a></li>
+        <li><a href="index.html#features">Features</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrate</a></li>
+        <li><a href="prove-your-restore.html">Prove It</a></li>
+        <li><a href="index.html#download">Download</a></li>
+        <li><a href="releases.html">Releases</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Guide &middot; Linux (experimental) &amp; rescue media</span>
+    <h1>Linux builds and OPBS Rescue</h1>
+    <p class="lead">
+      OPBS runs experimentally on Linux and ships a standalone Linux rescue ISO
+      with every release &mdash; no Windows ADK and no Windows PC needed to
+      build one.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>What ships for Linux</h2>
+    <table class="guide">
+      <tr>
+        <th>File</th>
+        <th>What it is</th>
+      </tr>
+      <tr>
+        <td><code>OPBS-&lt;version&gt;.AppImage</code></td>
+        <td>The Linux desktop app as a single executable (experimental). Needs the FUSE 3 runtime installed (for example <code>libfuse3-3</code> or <code>libfuse3t64</code>), because the native addon links it at load time.</td>
+      </tr>
+      <tr>
+        <td><code>OPBS-&lt;version&gt;.deb</code></td>
+        <td>The same desktop app as a Debian package.</td>
+      </tr>
+      <tr>
+        <td><code>OPBS-Rescue-&lt;version&gt;-amd64.iso</code></td>
+        <td>Console-only Debian live rescue image for x86-64: UEFI through Debian's signed shim + GRUB (Secure Boot works) and legacy BIOS.</td>
+      </tr>
+      <tr>
+        <td><code>OPBS-Rescue-&lt;version&gt;-arm64.iso</code></td>
+        <td>The arm64 rescue image: UEFI through the arm64 signed shim + GRUB (no legacy BIOS path).</td>
+      </tr>
+      <tr>
+        <td><code>OPBS-Rescue-SHA256SUMS</code></td>
+        <td>SHA-256 checksums for both ISOs.</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>What works on the Linux desktop build</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">GUI and CLI</strong> &mdash; the Electron app renders every view and enumerates disks through <code>lsblk</code>; the headless CLI is <code>node bin/opbs &lt;command&gt;</code> (or <code>opbs</code> in the rescue environment).</li>
+      <li><strong style="color:#d0d7e3">Live disk and partition backups</strong> &mdash; crash-consistent Linux backups to <code>.opbs</code> from the Backup wizard or <code>opbs wizard --backup</code>. Linux has no VSS: a live capture runs only when inconsistent capture is explicitly enabled, and the image is marked inconsistent with warnings.</li>
+      <li><strong style="color:#d0d7e3">Restore into a disk-image file</strong> &mdash; a restore target that is a regular file is written directly, with no volume lock or disk path needed.</li>
+      <li><strong style="color:#d0d7e3">Restore to a real disk from the CLI and rescue media</strong> &mdash; protected by the Linux restore guard: before any write to a block device, OPBS refuses a disk that hosts the running system, swap, or a mounted filesystem.</li>
+      <li><strong style="color:#d0d7e3">Read-only FUSE mounts</strong> &mdash; mount a partition from an image as a directory mountpoint, served on demand by decompressing only the needed blocks; no elevation needed.</li>
+      <li><strong style="color:#d0d7e3">Browsing, extraction, repositories and versioned file/folder backups</strong> &mdash; the same image engine, NTFS reader, parity sidecars and repository code as Windows.</li>
+      <li><strong style="color:#d0d7e3">BitLocker from the CLI and rescue menu</strong> &mdash; <code>opbs bitlocker status [--json]</code>, <code>opbs bitlocker unlock &lt;device&gt;</code> and <code>opbs bitlocker lock &lt;device&gt;</code> use <code>cryptsetup</code> BITLK and map the decrypted volume at <code>/dev/mapper/opbs-blk-&lt;device&gt;</code>. The 48-digit recovery password is prompted without echo (or read from stdin), never passed on the command line.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>OPBS Rescue: the Linux live ISO</h2>
+    <p class="lead">
+      A console-only Debian live system that boots into the OPBS headless CLI on
+      a machine with no working OS. It mounts attached filesystems read-only
+      under <code>/run/opbs-media</code> and never writes until you choose a
+      restore.
+    </p>
+
+    <h3 style="margin-top:24px">Write it to a USB stick</h3>
+    <p>
+      On Linux, the desktop app's <strong>Recovery Media</strong> page writes
+      the ISO after a destructive-erase confirmation and a polkit prompt, or
+      run the writer directly:
+    </p>
+    <pre>sudo node bin/opbs media create --iso OPBS-Rescue-&lt;version&gt;-amd64.iso --usb /dev/sdX --yes</pre>
+    <p>
+      <code>/dev/sdX</code> is the whole USB disk device. The writer guards
+      against internal/system disks and verifies the written data by reading
+      it back. Add <code>--data-partition</code> (or tick the GUI option) to
+      create an exFAT <code>OPBS-DATA</code> partition in the trailing USB
+      space for images and an <code>OPBS-Images</code> folder on the same
+      stick; this needs <code>mkfs.exfat</code> (<code>exfatprogs</code>). On
+      Windows or macOS, write the ISO with Rufus, balenaEtcher or <code>dd</code>.
+    </p>
+
+    <h3 style="margin-top:24px">Boot and use the rescue menu</h3>
+    <p>
+      GRUB offers a screen + keyboard entry and a serial/headless entry
+      (<code>ttyS0</code> on amd64, <code>ttyAMA0</code> on arm64). Without a
+      staged file, the menu offers:
+    </p>
+    <ul class="plain" style="margin-top:8px">
+      <li>guided restore wizard (<code>opbs wizard --restore</code>)</li>
+      <li>staged restore (<code>OPBS-restore.json</code>)</li>
+      <li>read-only machine check</li>
+      <li>BitLocker unlock &mdash; decrypts a volume and mounts it read-only so images stored on it become visible</li>
+      <li>live crash-consistent disk backup to an attached drive (<code>opbs wizard --backup</code>)</li>
+      <li>command prompt, save logs to a drive, reboot and shut down</li>
+    </ul>
+
+    <h3 style="margin-top:24px">Staged and fleet restores</h3>
+    <p>
+      If an <code>OPBS-restore.json</code> is staged on any attached
+      filesystem, the ISO restores its image automatically, prints
+      <code>OPBS-RESCUE-OK</code> or <code>OPBS-RESCUE-FAIL</code>, and powers
+      off on success. If <code>OPBS-fleet-restore.json</code> (fleet settings:
+      <code>server</code>, <code>token</code>/<code>tokenFile</code>, optional
+      <code>machineId</code>) is staged instead, the ISO asks the fleet server
+      for this machine's approved restore assignment, claims it, restores to
+      the local disk and reports the outcome before powering off. See the
+      <a href="fleet.html">fleet guide</a> for creating an assignment.
+    </p>
+
+    <div class="callout warn">
+      <p><strong>Honest limits</strong></p>
+      <p>
+        The Linux port is experimental. VSS snapshots are Windows-only, the
+        Linux desktop GUI has no real-disk restore target workflow yet (use the
+        CLI or rescue media), and the BitLocker panel in the desktop GUI is
+        Windows-only (Linux has the <code>opbs bitlocker</code> CLI and the
+        rescue menu). The rescue ISOs are boot-tested in CI under QEMU with
+        OVMF/AAVMF &mdash; UEFI, UEFI Secure Boot, legacy BIOS and the
+        interactive menu &mdash; but physical hardware validation is still
+        pending, so boot your own stick once before you rely on it. There is no
+        macOS version.
+      </p>
+    </div>
+    <p>
+      Design, build and CI details:
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/linux.md" target="_blank">docs/linux.md</a> &middot;
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/linux-rescue.md" target="_blank">docs/linux-rescue.md</a>
+    </p>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Related</h2>
+    <p>
+      <a href="wont-boot.html">My PC won't start</a> &mdash; when to boot a
+      rescue image and how to get your files back &middot;
+      <a href="delta-restore.html">Destination-delta restore</a> &mdash;
+      skipping blocks that are already right on the target &middot;
+      <a href="prove-your-restore.html">Prove your restore works</a> &mdash;
+      drills, scrub and off-box anchors.
+    </p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Home</a> &middot;
+    <a href="guide.html">Guide</a> &middot;
+    <a href="releases.html">Releases</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

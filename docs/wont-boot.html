@@ -62,6 +62,8 @@
       <li><strong style="color:#d0d7e3">The OPBS recovery USB</strong> — the stick you made after the first backup.</li>
       <li><strong style="color:#d0d7e3">Or one stick that carries both</strong> — if you built the dual-partition layout with the image copied on, the boot environment and the backup are the same device: boot it and the restore wizard finds the image in <code>OPBS-Images\</code> on its data partition.</li>
       <li>If you never made the stick: make one on <strong>any other Windows PC</strong> that can run OPBS. It does not have to be the broken machine. Open OPBS → <strong>Recovery Media</strong> and write it to a spare stick.</li>
+      <li><strong style="color:#d0d7e3">No Windows PC to build WinPE?</strong> Every release also ships <a href="linux.html">OPBS Rescue</a>, a standalone console live ISO for amd64 and arm64 (Secure Boot-signed shim/GRUB). Write it to a USB stick with <code>dd</code>, balenaEtcher or Rufus and boot it the same way.</li>
+      <li><strong style="color:#d0d7e3">Windows still starts?</strong> You can skip the USB stick: the Restore Wizard can stage a restore and reboot into the Windows Recovery Environment to run it, with the chosen restore mode and ReDeploy options included.</li>
     </ul>
   </div>
 </section>
@@ -238,6 +240,63 @@
         backup was taken. That is why closing applications before backing up
         matters.
       </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>No Windows PC? Boot the Linux rescue ISO</h2>
+    <p class="lead">
+      OPBS Rescue is a console-only Debian live ISO published with every release
+      for amd64 and arm64. It needs no Windows ADK and boots with Secure Boot
+      enabled on amd64 (signed shim + GRUB; legacy BIOS too) and arm64 (UEFI).
+    </p>
+    <ol class="steps">
+      <li>
+        <h3>Write the ISO to a USB stick</h3>
+        <p>
+          On any Linux machine use the OPBS desktop app's
+          <strong>Recovery Media</strong> page or:
+        </p>
+        <pre>sudo node bin/opbs media create --iso OPBS-Rescue-&lt;version&gt;-amd64.iso --usb /dev/sdX --yes</pre>
+        <p>
+          On Windows or another machine, write it with Rufus, balenaEtcher or
+          <code>dd</code>. On Linux, add <code>--data-partition</code> (or tick
+          the GUI option) to create an exFAT <code>OPBS-DATA</code> partition in
+          the trailing space for images on the same stick; this needs
+          <code>mkfs.exfat</code> (<code>exfatprogs</code>).
+        </p>
+      </li>
+      <li>
+        <h3>Boot it and pick the console entry</h3>
+        <p>
+          GRUB offers a screen + keyboard entry and a serial/headless entry
+          (<code>ttyS0</code> on amd64, <code>ttyAMA0</code> on arm64). Attached
+          filesystems are mounted read-only; nothing is written until you choose
+          a restore.
+        </p>
+      </li>
+      <li>
+        <h3>Use the rescue menu</h3>
+        <p>
+          The menu offers a guided restore wizard, a staged restore, a read-only
+          machine check, BitLocker unlock (<code>cryptsetup bitlk</code>, so
+          images on a BitLocker drive become visible), a live crash-consistent
+          backup to an attached drive, a command prompt, saving logs to a drive,
+          reboot and shut down.
+        </p>
+        <p>
+          Staging <code>OPBS-restore.json</code> on any attached filesystem makes
+          the ISO restore it automatically and power off on success;
+          <code>OPBS-fleet-restore.json</code> fetches and runs this machine's
+          approved fleet restore assignment. Full details:
+          <a href="linux.html">Linux &amp; rescue guide</a>.
+        </p>
+      </li>
+    </ol>
+    <div class="callout">
+      <p><strong>Windows still boots?</strong> You do not need a USB stick at all: the Restore Wizard can stage the restore and reboot into the Windows Recovery Environment to run it. The chosen options — including <code>delta-exact</code>/<code>delta-ntfs</code> and ReDeploy driver adaptation — travel with the staged job.</p>
     </div>
   </div>
 </section>

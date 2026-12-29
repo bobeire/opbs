@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Application-aware database backups in OPBS: built-in PostgreSQL, MySQL/MariaDB and SQLite snapshot adapters, custom pre/post snapshot hooks, consistency provenance, database footprint warnings and restore drills." />
+  <title>Database-safe backups — OPBS guide</title>
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/app-aware.html" />
+  <link rel="stylesheet" href="guide.css" />
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="images/opbs-icon.png" alt="OPBS icon" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Guide</a></li>
+        <li><a href="index.html#features">Features</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrate</a></li>
+        <li><a href="prove-your-restore.html">Prove It</a></li>
+        <li><a href="index.html#download">Download</a></li>
+        <li><a href="releases.html">Releases</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Guide &middot; databases and application-aware capture</span>
+    <h1>Database-safe backups</h1>
+    <p class="lead">
+      A VSS snapshot or a live block read only gives a <strong>crash-consistent</strong>
+      copy for an application that does not cooperate. OPBS can coordinate the
+      capture with PostgreSQL, MySQL/MariaDB or SQLite &mdash; or your own
+      pre/post hooks &mdash; and it records how every backup was captured.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Three levels of consistency</h2>
+    <table class="guide">
+      <tr>
+        <th>Level</th>
+        <th>What you get</th>
+      </tr>
+      <tr>
+        <td>Crash-consistent (default)</td>
+        <td>
+          A Windows VSS snapshot or a Linux live read. For VSS-aware apps (SQL
+          Server, Exchange and other apps with their own VSS writers) the
+          default <code>vssConsistency: "application"</code> path gathers writer
+          metadata and engages them; for everything else the database sees a
+          power-cut. Its own WAL/redo/journal recovery has to make the restored
+          files usable.
+        </td>
+      </tr>
+      <tr>
+        <td>App-aware adapter</td>
+        <td>
+          A built-in adapter keeps a database session open across the
+          snapshot/capture: PostgreSQL backup mode, MySQL/MariaDB backup lock or
+          read lock, or a SQLite write transaction. Released as soon as the VSS
+          snapshot is frozen (or after the read on a Linux live capture).
+        </td>
+      </tr>
+      <tr>
+        <td>App-aware hooks</td>
+        <td>
+          Your own absolute pre and post commands freeze/drain the app around
+          the capture and release it afterwards. OPBS validates, runs and
+          reports them; it cannot make a non-atomic hook into a guarantee.
+        </td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>Native database backups remain the primary tool for point-in-time recovery.</strong></p>
+      <p>
+        OPBS' app-aware capture makes the block image consistent with the
+        database at the moment of the snapshot; it is not a replacement for
+        <code>pg_dump</code>/pgBackRest, <code>mysqldump</code>/XtraBackup or
+        SQLite's backup API. Use both when the database matters.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Turn on a built-in adapter</h2>
+    <ol class="steps">
+      <li>
+        <h3>Open the App-aware capture editor</h3>
+        <p>
+          In the Backup Wizard (<strong>Advanced options</strong>), the
+          Schedules editor (<strong>Advanced options</strong>) or Config Builder
+          &rarr; Backup &rarr; Advanced options, set <strong>Database quiesce
+          guard</strong> to <strong>Built-in database adapter</strong>. Hooks and
+          adapters are mutually exclusive.
+        </p>
+      </li>
+      <li>
+        <h3>Pick the database and connection</h3>
+        <p>
+          <strong>PostgreSQL:</strong> protocol <code>pg15</code> (default,
+          <code>pg_backup_start</code> / <code>pg_backup_stop</code>) or
+          <code>legacy</code> for pre-15 servers; <code>user</code> and
+          <code>database</code> are required. Backup mode marks a consistent
+          start and manages WAL retention &mdash; include the data directory,
+          <code>pg_wal</code> and any tablespaces in the same snapshot set, and
+          use an account allowed to run the backup control functions.
+        </p>
+        <p>
+          <strong>MySQL / MariaDB:</strong> <code>lockMode</code>
+          <code>instance</code> (default; <code>LOCK INSTANCE FOR BACKUP</code>,
+          needs <code>BACKUP_ADMIN</code>, blocks DDL while InnoDB redo/WAL
+          provides the recovery point) or <code>flush-read-lock</code>
+          (<code>FLUSH TABLES WITH READ LOCK</code>, blocks writes; for
+          MyISAM/older MariaDB, needs <code>RELOAD</code>).
+        </p>
+        <p>
+          <strong>SQLite:</strong> list the absolute database file paths (up to
+          64). OPBS runs <code>BEGIN IMMEDIATE</code> per file and rolls back
+          on release; readers continue. WAL/<code>-wal</code>/<code>-shm</code>
+          files must be on the captured volume(s).
+        </p>
+      </li>
+      <li>
+        <h3>Point at a password file, never a password</h3>
+        <p>
+          The adapter's <code>passwordFile</code> is an absolute path to a
+          protected single-line password file read by the elevated helper at
+          run time. Passwords are never entered into the job or written to job
+          JSON. Optional <code>ssl</code> accepts <code>caFile</code> and
+          <code>rejectUnauthorized</code> (verification on by default).
+        </p>
+      </li>
+      <li>
+        <h3>Review the timing and failure policy</h3>
+        <p>
+          <code>timeoutSeconds</code> (1&ndash;600, default 60) bounds
+          connect/query/busy waits. <code>onReleaseFailure</code> is
+          <code>fail</code> (default) or <code>warn</code>; a failed release
+          with <code>warn</code> keeps the backup but warns that the app may
+          still be quiesced. If the start step fails, the backup aborts before
+          the snapshot/capture.
+        </p>
+      </li>
+    </ol>
+
+    <p>Example PostgreSQL adapter (Config Builder &rarr; JSON view / backup config):</p>
+    <pre>"snapshotAdapter": {
+  "type": "postgresql",
+  "connection": {
+    "host": "127.0.0.1",
+    "port": 5432,
+    "user": "opbs_backup",
+    "database": "postgres",
+    "passwordFile": "C:\\ProgramData\\OPBS\\pg-backup.pass"
+  },
+  "protocol": "pg15",
+  "timeoutSeconds": 60,
+  "onReleaseFailure": "fail"
+}</pre>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Or write your own pre/post hooks</h2>
+    <p>
+      Choose <strong>Custom pre/post hooks</strong> when the application is not
+      one of the built-in adapters. Both a <code>pre</code> and a
+      <code>post</code> command are required, with an absolute command path
+      (no PATH lookup, no shell parsing), optional arguments and working
+      directory, and a 1&ndash;600 second timeout (default 30).
+    </p>
+    <pre>"snapshotHooks": {
+  "pre": {
+    "command": "C:\\opbs\\hooks\\my-db-quiesce.exe",
+    "args": ["start"],
+    "cwd": "C:\\opbs\\hooks",
+    "timeoutSeconds": 30
+  },
+  "post": {
+    "command": "C:\\opbs\\hooks\\my-db-quiesce.exe",
+    "args": ["stop"],
+    "cwd": "C:\\opbs\\hooks",
+    "timeoutSeconds": 30
+  },
+  "onPostFailure": "fail"
+}</pre>
+    <ul class="plain" style="margin-top:8px">
+      <li>Hooks receive <code>OPBS_HOOK_PHASE</code> (<code>pre</code> or <code>post</code>) and <code>OPBS_IMAGE_PATH</code> in the environment; stdout/stderr are captured (up to 8 KiB) and included in errors.</li>
+      <li>On Windows the app is released right after the VSS snapshot freezes, before the long block copy; on a Linux live capture it stays quiesced through the whole read.</li>
+      <li><strong style="color:#d0d7e3">Local-only.</strong> Hooks and adapters run only on this machine's backup helper. Fleet policies containing them are rejected &mdash; a fleet server can never deliver executable commands or passwords.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>What OPBS records and warns about</h2>
+
+    <h3 style="margin-top:8px">Consistency provenance</h3>
+    <p>
+      Every backup result records how its source capture was coordinated, and
+      that provenance follows the image into analytics, the Dashboard
+      <strong>Consistency</strong> column, fleet check-ins, restore results,
+      drill history and the Restore Wizard completion summary.
+    </p>
+    <table class="guide">
+      <tr>
+        <th>Mode</th>
+        <th>Meaning</th>
+      </tr>
+      <tr>
+        <td><code>vss-writers</code></td>
+        <td>Windows VSS application-consistent snapshot set (writers engaged).</td>
+      </tr>
+      <tr>
+        <td><code>vss-crash</code></td>
+        <td>Windows VSS crash-consistent snapshot (<code>vssConsistency: "crash"</code>).</td>
+      </tr>
+      <tr>
+        <td><code>local-hooks</code></td>
+        <td>A pre-hook completed; the post outcome is in <code>snapshotHooks</code>.</td>
+      </tr>
+      <tr>
+        <td><code>snapshot-adapter</code></td>
+        <td>An adapter started (with <code>adapter: postgresql|mysql|sqlite</code>); release outcome in <code>snapshotAdapter</code>.</td>
+      </tr>
+      <tr>
+        <td><code>mixed</code></td>
+        <td>Some partitions snapshotted, others read live without a guard.</td>
+      </tr>
+      <tr>
+        <td><code>live-crash</code></td>
+        <td>No snapshot and no guard (Linux live capture, skip-snapshot volume or live fallback).</td>
+      </tr>
+    </table>
+
+    <h3 style="margin-top:24px">Database footprint detection</h3>
+    <p>
+      <strong>Database footprint detection</strong> (<code>databaseScan</code>)
+      is <code>common</code> by default (bounded probes of common data/service
+      paths), <code>image</code> to add an opt-in deep scan of the final image's
+      NTFS MFT, or <code>off</code>. When PostgreSQL, MySQL/MariaDB or SQLite
+      files are found in an unguarded capture, OPBS adds a warning listing the
+      evidence paths &mdash; the image is only crash-consistent for that
+      database and may need crash recovery, but it is not unusable. Warnings
+      never fail the backup.
+    </p>
+
+    <div class="callout">
+      <p><strong>Validated in CI and ready to rehearse.</strong></p>
+      <p>
+        Real SQLite WAL recovery runs in the default test suite; PostgreSQL 16
+        and MySQL 8 adapter recovery drills run against real service containers
+        in CI. The <a href="prove-your-restore.html">restore drill</a> records
+        the source capture provenance, and per-database restore runbooks are in
+        <a href="https://github.com/bobeire/opbs/blob/main/docs/app-aware-restore-runbooks.md" target="_blank">docs/app-aware-restore-runbooks.md</a>.
+      </p>
+    </div>
+
+    <h2 style="margin-top:28px">Honest limits</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">No universal application quiescing.</strong> A guard only covers the adapter or hook you configure; on a Linux live capture the lock is held for the whole read, so schedule accordingly.</li>
+      <li><strong style="color:#d0d7e3">Hooks are trusted local commands.</strong> OPBS reports success, failure and timeout, but if a hook lies or crashes mid-protocol OPBS cannot repair the application &mdash; it only reports it.</li>
+      <li><strong style="color:#d0d7e3">Local-only by design.</strong> Fleet policies reject hooks and adapters; check-ins report consistency and footprint provenance only.</li>
+      <li><strong style="color:#d0d7e3">Test your restore.</strong> After enabling a guard, run a backup and a restore drill, then let the database perform its own recovery check.</li>
+    </ul>
+    <p>
+      Full design and field reference:
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/app-aware-backup.md" target="_blank">docs/app-aware-backup.md</a>.
+    </p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Home</a> &middot;
+    <a href="guide.html">Guide</a> &middot;
+    <a href="releases.html">Releases</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

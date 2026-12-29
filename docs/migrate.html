@@ -178,7 +178,7 @@
 
 <section class="hero">
   <div class="wrapper">
-    <span class="hero-badge">User-state migration &middot; new in 0.6.88</span>
+    <span class="hero-badge">User-state migration</span>
     <h1>New PC.<br />Same you.</h1>
     <p>
       When a machine is replaced or Windows is reinstalled, OPBS moves what
@@ -288,6 +288,10 @@
           The flagship path: restore the old machine into a virtual disk on
           the new PC, attach it, and migrate the profiles onto the live OS.
           No bare-metal restore on the target, no second machine needed.
+          <strong>Convert to VM disk</strong> (Dashboard, or <code>vm-disk</code>
+          in the CLI) restores every partition into an auto-sized VHDX in one
+          step; the Restore Wizard and Config Builder can also restore into a
+          VHD/VHDX directly.
         </p>
       </div>
       <div class="card">
@@ -491,7 +495,7 @@ OPBS.exe --cli migrate inventory --live</pre>
       <li><strong style="color:#d0d7e3">No HKLM, no OS migration.</strong> The target runs its own Windows; OPBS moves user state into it, key-level only, from curated per-user keys.</li>
       <li><strong style="color:#d0d7e3">Driver-level software is reinstall-only:</strong> antivirus, virtual-disk filters, niche hardware suites.</li>
       <li><strong style="color:#d0d7e3">Workgroup machines in v1.</strong> Domain/GPO-managed state re-applies itself from policy anyway.</li>
-      <li><strong style="color:#d0d7e3">x64 &rarr; x64 in v1</strong>, Windows-only, and v0.6.x: real tests, real verification, still young in the field.</li>
+      <li><strong style="color:#d0d7e3">x64 &rarr; x64 in v1</strong>, and Windows-only (like the migration wizard): real tests and verification, but still young in the field.</li>
       <li><strong style="color:#d0d7e3">EFS and BitLocker:</strong> encrypted files copy decrypted and are flagged in the report; locked BitLocker sources are refused until you unlock them.</li>
     </ul>
     <ul class="plain limit" style="margin-top:8px">

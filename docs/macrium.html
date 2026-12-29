@@ -345,11 +345,14 @@
     <p class="note">
       Every block is decompressed and MD5-verified against the checksums
       stored inside the image before it reaches the target. File-and-folder
-      backups, split multi-part sets and images whose chain members are
-      missing from disk are detected and refused with a clear error before
-      any target byte is written — a refusal you can plan around, not a
-      half-finished restore. Reflect 7/8 images are validated against their
-      own per-block MD5s; Reflect X against Macrium's official demo image.
+      backups, split Reflect X multi-part containers and images whose chain
+      members are missing from disk are detected and refused with a clear
+      error before any target byte is written - a refusal you can plan
+      around, not a half-finished restore. Reflect 7/8 v7 split sets
+      (<code>-00-00</code>, <code>-00-01</code>, …) are routed across their
+      sibling parts and browse/restore like single-file images. Reflect 7/8
+      images are validated against their own per-block MD5s; Reflect X
+      against Macrium's official demo image.
     </p>
     <p class="note">
       <strong>Password-protected Reflect&nbsp;X images open with their
@@ -492,8 +495,9 @@
     <div class="note warn">
       <strong>Refused up front, never mid-restore:</strong> unverified Macrium
       encryption variants (including high-iteration layouts outside the
-      sample-verified Reflect&nbsp;8 path), split multi-part sets, and
-      file-and-folder (File Backup) images are not supported. OPBS detects them
+      sample-verified Reflect&nbsp;8 path), split multi-part Reflect X
+      containers, and file-and-folder (File Backup) images are not supported.
+      OPBS detects them
       from the file contents and refuses with a clear message before touching
       the disk, instead of failing halfway through with a confusing parse
       error. Password-protected Reflect&nbsp;X images and the sample-verified
@@ -524,8 +528,9 @@
       <li>
         <h3>Install OPBS</h3>
         <p>
-          Free, GPL-3.0, Windows 10 / 11. No account, no phone-home, no
-          nags. The installer and a portable exe are on the
+          Free, GPL-3.0, Windows 10 / 11; Linux builds are experimental. No
+          account, no phone-home, no nags. The installer and a portable exe
+          are on the
           <a href="https://github.com/bobeire/opbs/releases/latest" target="_blank">releases page</a>.
         </p>
       </li>
@@ -613,8 +618,8 @@ OPBS.exe --cli browse "D:\Images\win11-01-01.mrimg" --partition 2</pre>
     </p>
     <ul class="plain" style="margin-top:24px">
       <li><strong style="color:#d0d7e3">Not a Macrium clone.</strong> OPBS reads and restores Macrium images, but writes new backups in its own open <code>.opbs</code> format.</li>
-      <li><strong style="color:#d0d7e3">Refuses what it can't do safely:</strong> unverified Macrium encryption variants (including high-iteration layouts outside the sample-verified Reflect&nbsp;8 path), split multi-part sets, and file-and-folder Macrium images (see above).</li>
-      <li><strong style="color:#d0d7e3">Windows-only</strong>, and young: OPBS is at v0.6.x. It has a real test suite and real-sample validation, but it has not been in the field for 20 years.</li>
+      <li><strong style="color:#d0d7e3">Refuses what it can't do safely:</strong> unverified Macrium encryption variants (including high-iteration layouts outside the sample-verified Reflect&nbsp;8 path), split multi-part Reflect X containers, and file-and-folder Macrium images (see above). Reflect 7/8 v7 split sets <em>are</em> supported.</li>
+      <li><strong style="color:#d0d7e3">Windows-first, and still young:</strong> the Windows build is the mature target (Linux builds are experimental), and while OPBS has a real test suite and real-sample validation it has not been in the field for 20 years.</li>
     </ul>
     <ul class="plain limit" style="margin-top:8px">
       <li>If you need enterprise support contracts or certified compliance, a paid vendor is the right call.</li>
@@ -732,7 +737,7 @@ OPBS.exe --cli browse "D:\Images\win11-01-01.mrimg" --partition 2</pre>
     <div class="download-box">
       <div>
         <h2>Get OPBS</h2>
-        <p class="meta">Free &middot; GPL-3.0 &middot; Windows 10 / 11 &middot; Restores Macrium 7/8/X images</p>
+        <p class="meta">Free &middot; GPL-3.0 &middot; Windows 10 / 11 &middot; Linux (experimental) &middot; Restores Macrium 7/8/X images</p>
       </div>
       <div class="btn-group">
         <a id="dl-installer"

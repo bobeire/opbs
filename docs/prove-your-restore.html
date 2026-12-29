@@ -215,6 +215,13 @@
           chain. Drills always run with delta application and
           pre-write verification enabled.
         </p>
+        <p style="margin-top:10px">
+          Restores and drill records also show the source backup's capture
+          consistency (for example <code>snapshot-adapter:postgresql</code>,
+          <code>vss-writers</code> or <code>live-crash</code>). Scheduled
+          <strong>migration drills</strong> rehearse a read-only migrate plan
+          against the newest image on a schedule too.
+        </p>
       </div>
     </div>
 
@@ -312,9 +319,13 @@ OPBS.exe --cli repo verify D:\BackupRepo --anchor s3://my-witness/backups</pre>
       <div class="card">
         <h3>🌐 Fleet check-ins</h3>
         <p>
-          Run the free fleet server; each machine posts backup health,
-          drill results and staleness. One green/amber/red row per machine —
-          and webhook alerts the moment something turns critical.
+          Run the free self-hosted fleet server; each machine posts backup
+          health, consistency, drill results and staleness. One
+          green/amber/red row per machine with search/status/group filters,
+          webhook alerts when something turns critical or stale, backup
+          policies with group targeting and staged rollout, and approved
+          per-machine restore assignments that WinPE or Linux rescue media
+          execute and report. <a href="fleet.html">Fleet guide ↗</a>
         </p>
       </div>
     </div>
@@ -337,7 +348,8 @@ OPBS.exe --cli repo verify D:\BackupRepo --anchor s3://my-witness/backups</pre>
       <li>Settings → Scheduled Restore Drills: pick the scratch disk (its data is overwritten) and a cadence.</li>
       <li>Settings → Scheduled Scrub: pick an interval; idle scrub runs automatically when the machine is otherwise quiet.</li>
       <li><code>repo init</code> a repository directory, set an anchor target (S3/SFTP/local-off-box), and every repository backup re-anchors itself.</li>
-      <li>Optional: run <code>fleet serve</code> on any one machine and point the others' check-ins at it — the "did my fleet back up last night?" dashboard.</li>
+      <li>Databases: add an <a href="app-aware.html">app-aware capture guard</a> (built-in PostgreSQL/MySQL/SQLite adapter or pre/post hooks) so the backup records <code>snapshot-adapter</code> provenance instead of crash-consistent-only.</li>
+      <li>Optional: run <code>fleet serve</code> on any one machine and point the others' check-ins at it - the "did my fleet back up last night?" dashboard.</li>
     </ul>
     <div class="note">
       <strong>Start where you are.</strong> Even without the repository and

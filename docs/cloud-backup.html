@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS off-site backups and the 3-2-1 rule: supported cloud and network destinations (S3, SFTP, FTP/FTPS, WebDAV, OneDrive, Google Drive), the 3-2-1 backup wizard, restore from cloud, and honest limits." />
+  <title>Off-site copies and the 3-2-1 rule — OPBS guide</title>
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/cloud-backup.html" />
+  <link rel="stylesheet" href="guide.css" />
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="images/opbs-icon.png" alt="OPBS icon" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Guide</a></li>
+        <li><a href="index.html#features">Features</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrate</a></li>
+        <li><a href="prove-your-restore.html">Prove It</a></li>
+        <li><a href="index.html#download">Download</a></li>
+        <li><a href="releases.html">Releases</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Guide &middot; off-site &amp; the 3-2-1 rule</span>
+    <h1>Off-site copies and the 3-2-1 rule</h1>
+    <p class="lead">
+      A backup that lives only beside the computer is one fire, theft or flood
+      away from being gone. OPBS writes to the cloud and network destinations
+      you already use &mdash; and a wizard builds the classic 3-2-1 setup for
+      you.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout do">
+      <p><strong>3-2-1 in one sentence.</strong></p>
+      <p>
+        Keep <strong>3</strong> copies of your data, on <strong>2</strong>
+        different kinds of media, with <strong>1</strong> copy somewhere
+        off-site. Any single disk, machine, fire or ransomware incident can
+        then destroy at most one or two of them.
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">Use the 3-2-1 backup wizard</h2>
+    <ol class="steps">
+      <li>
+        <h3>Open the wizard</h3>
+        <p>
+          From the Dashboard &mdash; the <strong>3-2-1 backup rule</strong> card
+          on Standard Home, or the 3-2-1 backup wizard action on the Advanced
+          Dashboard. It asks four things and creates the schedules at the end.
+        </p>
+      </li>
+      <li>
+        <h3>Pick the source</h3>
+        <p>
+          Choose the disk to protect and the partitions to back up, and
+          optionally set an encryption passphrase for both copies. The same
+          passphrase protects the on-site and off-site images.
+        </p>
+      </li>
+      <li>
+        <h3>Choose the on-site copy</h3>
+        <p>
+          A folder on a different disk or an external drive &mdash; not the disk
+          being backed up. The destination picker lists saved destinations from
+          Settings &rarr; Cloud &amp; destinations and recent paths.
+        </p>
+      </li>
+      <li>
+        <h3>Choose the off-site copy</h3>
+        <p>
+          A cloud or network URI such as <code>s3://bucket/prefix</code>,
+          <code>webdavs://host/path</code>, <code>onedrive://folder</code>,
+          <code>gdrive://folder</code>, <code>sftp://user@host/path</code> or
+          <code>\\server\share</code> &mdash; or a local/removable drive if you
+          will rotate it off-site. For a local drive, tick
+          <em>This local/removable drive is stored offsite</em>.
+        </p>
+      </li>
+      <li>
+        <h3>Schedule and review</h3>
+        <p>
+          Pick daily or weekly, the days and time, and a name prefix. The
+          review step is a live checklist: <strong>Copies: 3/3</strong>,
+          <strong>Distinct media: 2/2</strong> and <strong>Off-site copy:
+          yes/no</strong>. It warns when a backup points at the source disk,
+          when both destinations are the same, or when the "off-site"
+          destination is merely local. The review screen has <strong>Edit</strong>
+          links back to the earlier steps.
+        </p>
+        <p>
+          <strong>Create schedules</strong> adds two scheduled backups &mdash;
+          on-site and off-site &mdash; and offers <strong>Open
+          Schedules</strong> to see or adjust them.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Supported destinations</h2>
+    <p class="lead">
+      The same URIs work for backups, restore-from-cloud, compact, prune and
+      the <code>store</code> command.
+    </p>
+    <table class="guide">
+      <tr>
+        <th>Destination</th>
+        <th>How it works</th>
+      </tr>
+      <tr>
+        <td>Local folder / external drive</td>
+        <td>A filesystem path or <code>file://</code> URI.</td>
+      </tr>
+      <tr>
+        <td>Network share</td>
+        <td>UNC <code>\\server\share</code> or <code>smb://server/share</code>.</td>
+      </tr>
+      <tr>
+        <td>S3 and S3-compatible</td>
+        <td>
+          <code>s3://bucket/prefix</code>. The image is written locally then
+          uploaded (SigV4, streamed multipart above 16 MB). Settings offers
+          presets for Amazon S3, Backblaze B2, Cloudflare R2, Wasabi,
+          DigitalOcean Spaces and custom MinIO/Ceph endpoints, plus optional
+          <strong>S3 Object Lock</strong> retention (true WORM).
+        </td>
+      </tr>
+      <tr>
+        <td>SFTP</td>
+        <td>
+          <code>sftp://user@host/path</code> streams the finished image over
+          the <code>ssh2</code> client. Credentials come from Settings or
+          <code>SFTP_USER</code> / <code>SFTP_PASSWORD</code> /
+          <code>SFTP_PRIVATE_KEY</code>.
+        </td>
+      </tr>
+      <tr>
+        <td>FTP / FTPS</td>
+        <td>
+          <code>ftp://</code> or <code>ftps://</code> streams over
+          <code>basic-ftp</code>. FTPS (explicit TLS) is the default; plain
+          FTP is opt-in. Settings profile or <code>FTP_USER</code> /
+          <code>FTP_PASSWORD</code> / <code>FTP_SECURE</code>.
+        </td>
+      </tr>
+      <tr>
+        <td>WebDAV / WebDAVS</td>
+        <td>
+          <code>webdav://</code> or <code>webdavs://</code> with Basic auth
+          and app passwords for Nextcloud, ownCloud, pCloud or a NAS. Settings
+          profile or <code>WEBDAV_USER</code> / <code>WEBDAV_PASSWORD</code>.
+        </td>
+      </tr>
+      <tr>
+        <td>OneDrive</td>
+        <td>
+          <code>onedrive://folder</code>. Enter <em>your own</em> Entra public
+          client ID in Settings &rarr; Cloud &amp; destinations and click
+          <strong>Sign in</strong> (browser loopback PKCE). Stores in the
+          app folder with resumable uploads. Headless CLI runs can use
+          <code>OPBS_ONEDRIVE_CLIENT_ID</code> /
+          <code>OPBS_ONEDRIVE_REFRESH_TOKEN</code>.
+        </td>
+      </tr>
+      <tr>
+        <td>Google Drive</td>
+        <td>
+          <code>gdrive://folder</code>. Enter your own OAuth desktop client ID
+          and secret in Settings and sign in; uses the <code>drive.file</code>
+          scope and resumable uploads. Headless runs can use
+          <code>OPBS_GDRIVE_CLIENT_ID</code> /
+          <code>OPBS_GDRIVE_CLIENT_SECRET</code> /
+          <code>OPBS_GDRIVE_REFRESH_TOKEN</code>. Refresh tokens and the
+          client secret are encrypted at rest.
+        </td>
+      </tr>
+    </table>
+
+    <div class="callout warn">
+      <p><strong>OPBS embeds no cloud credentials.</strong></p>
+      <p>
+        OneDrive and Google Drive use the client ID you create in your own
+        provider console. The sign-in page and the consent screen belong to
+        Microsoft or Google; OPBS only receives the tokens. Configure and test
+        a cloud destination, and do a small restore from it, before relying on
+        it as your only off-site copy.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Set destinations up once</h2>
+    <p>
+      Open <strong>Settings &rarr; Cloud &amp; destinations</strong>. Saved
+      profiles for S3/S3-compatible, SFTP, FTP/FTPS, WebDAV, OneDrive and
+      Google Drive appear in the destination picker across the Backup Wizard,
+      Schedules, Config Builder, Restore Wizard and the 3-2-1 wizard. The same
+      page has <strong>Test connection</strong> buttons and cloud status cards
+      showing whether each profile is configured.
+    </p>
+    <p>
+      For CLI or scripted runs, credentials can come from environment variables
+      (see the table above) instead of the settings file. For cloud restore,
+      the Restore Wizard accepts the same URI as the image path; OPBS
+      downloads the image and its delta chain to a temporary directory first,
+      then runs the ordinary local restore.
+    </p>
+
+    <h2 style="margin-top:32px">Make the off-site copy hard to destroy</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">S3 Object Lock</strong> keeps uploaded objects immutable for a retention period &mdash; true WORM enforced by S3 itself.</li>
+      <li><strong style="color:#d0d7e3">Immutable repositories with an off-box anchor</strong> detect an attacker rolling the whole backup history back. See <a href="prove-your-restore.html">Prove your restore works</a> and the repository commands in the README.</li>
+      <li><strong style="color:#d0d7e3">Separate credentials.</strong> Give OPBS a credential that can write to the backup bucket or folder, and keep delete/retention permissions under a different account if your provider allows it.</li>
+    </ul>
+
+    <h2 style="margin-top:32px">Honest limits</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Cloud upload is staged locally first.</strong> S3/FTP/SFTP/WebDAV and the OAuth drives need room in the temporary directory while uploading; a very large image needs that free space.</li>
+      <li><strong style="color:#d0d7e3">Your OAuth client is yours to maintain.</strong> OneDrive and Google Drive need a client ID (and secret for Google) created and kept enabled in your provider console. If you revoke the app's access, the next run fails until you sign in again.</li>
+      <li><strong style="color:#d0d7e3">Test the restore path, not just the upload.</strong> The 3-2-1 rule counts copies you can actually restore. Restore a file or a small test image from each destination once.</li>
+      <li><strong style="color:#d0d7e3">No cloud destination for versioned file/folder backups.</strong> The image backup engine uses cloud URIs; the versioned <a href="https://github.com/bobeire/opbs/blob/main/docs/file-backup.md" target="_blank">Files &amp; Folders</a> repository is local-only in this version.</li>
+    </ul>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>Next</strong></p>
+      <p>
+        <a href="prove-your-restore.html">Prove your restore works</a> shows how
+        to make OPBS verify that the copies are readable &middot;
+        <a href="keep-it-working.html">Backups that keep working</a> covers
+        schedules and retention &middot;
+        <a href="first-backup.html">Make your first backup</a> starts from zero.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Home</a> &middot;
+    <a href="guide.html">Guide</a> &middot;
+    <a href="releases.html">Releases</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>
