@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS — kostenlose Open-Source-Datenträger-Imagesicherung für Windows und Linux. Vollständige, inkrementelle, app-bewusste und verschlüsselte Sicherungen, Cloud-Ziele, 3-2-1-Zeitpläne, Ziel-Delta-Wiederherstellung, Datenträger-Klonen, geplante Wiederherstellungsübungen, Bit-Rot-Datenprüfung, WinPE- und Linux-Rettungsmedien sowie Wiederherstellung von Macrium-Reflect-Images im Format .mrimg und .mrimgx." />
+  <link rel="canonical" href="https://opbs.rhitcs.com/de/" />
+  <title>OPBS — Open Pickle Backup System</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <style>
+    /* ------------------------------------------------------------------ */
+    /*  Reset + base                                                       */
+    /* ------------------------------------------------------------------ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0c1220;
+      color: #d0d7e3;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    img { max-width: 100%; display: block; }
+    a { color: #61d0ff; text-decoration: none; transition: color .15s; }
+    a:hover { color: #9be2ff; }
+
+    /* ------------------------------------------------------------------ */
+    /*  Layout                                                             */
+    /* ------------------------------------------------------------------ */
+    .wrapper { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    section { padding: 72px 0; }
+    section:nth-child(even) { background: #111b2c; }
+    h1, h2, h3 { color: #fff; font-weight: 700; line-height: 1.25; }
+    h1 { font-size: clamp(2.2rem, 4vw, 3.4rem); }
+    h2 { font-size: clamp(1.6rem, 2.5vw, 2.2rem); margin-bottom: 28px; }
+
+    /* ------------------------------------------------------------------ */
+    /*  Header / nav                                                       */
+    /* ------------------------------------------------------------------ */
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(12, 18, 32, 0.88);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid #1e2d44;
+    }
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px;
+    }
+    .logo { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.15rem; color: #fff; }
+    .logo img { height: 34px; border-radius: 6px; }
+    nav ul { list-style: none; display: flex; gap: 28px; }
+    nav ul li a { color: #a3b1c6; font-size: 0.92rem; font-weight: 500; }
+    nav ul li a:hover { color: #fff; }
+
+    /* ------------------------------------------------------------------ */
+    /*  Hero                                                               */
+    /* ------------------------------------------------------------------ */
+    .hero {
+      display: flex; align-items: center; gap: 48px;
+      padding: 100px 0 80px;
+      background: radial-gradient(ellipse at 30% 60%, #152238 0%, #0c1220 70%);
+    }
+    .hero-text { flex: 1; }
+    .hero-text h1 { margin-bottom: 16px; }
+    .hero-text p  { font-size: 1.15rem; color: #8fa5c0; max-width: 540px; margin-bottom: 32px; }
+    .hero-badge {
+      display: inline-block;
+      background: #1a2d4a; border: 1px solid #2a4467; border-radius: 24px;
+      padding: 6px 16px; font-size: 0.82rem; color: #61d0ff; margin-bottom: 18px;
+    }
+    .hero-img {
+      flex: 0 0 420px; background: #111b2c; border-radius: 16px;
+      overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.45);
+      border: 1px solid #1e2d44;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  Buttons                                                            */
+    /* ------------------------------------------------------------------ */
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 28px; border-radius: 8px;
+      font-size: 0.95rem; font-weight: 600; cursor: pointer;
+      border: none; transition: background .2s, transform .15s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: #1d8cf8; color: #fff; }
+    .btn-primary:hover { background: #3aa1ff; color: #fff; }
+    .btn-secondary { background: transparent; border: 1px solid #2a4467; color: #a3b1c6; }
+    .btn-secondary:hover { background: #182840; color: #fff; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    /* ------------------------------------------------------------------ */
+    /*  Feature grid                                                       */
+    /* ------------------------------------------------------------------ */
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px; }
+    .card {
+      background: #0f1929; border: 1px solid #1e2d44; border-radius: 14px;
+      padding: 28px; transition: border-color .25s;
+    }
+    .card:hover { border-color: #2a5a9a; }
+    .card h3 { font-size: 1.05rem; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+    .card h3 .icon { font-size: 1.3rem; }
+    .card p { font-size: 0.9rem; color: #8fa5c0; }
+
+    /* ------------------------------------------------------------------ */
+    /*  Download / CTA                                                     */
+    /* ------------------------------------------------------------------ */
+    .download-box {
+      background: linear-gradient(135deg, #152238, #0f1929);
+      border: 1px solid #2a4467; border-radius: 16px;
+      padding: 48px; display: flex; flex-wrap: wrap; align-items: center;
+      gap: 36px; justify-content: space-between;
+    }
+    .download-box h2 { margin-bottom: 8px; flex: 1 1 320px; }
+    .download-box .meta { color: #8fa5c0; font-size: 0.9rem; margin-top: 6px; }
+
+    /* ------------------------------------------------------------------ */
+    /*  Footer                                                             */
+    /* ------------------------------------------------------------------ */
+    footer {
+      text-align: center; padding: 48px 0; font-size: 0.82rem; color: #586a82;
+      border-top: 1px solid #1e2d44;
+    }
+    footer a { color: #61d0ff; }
+
+    /* ------------------------------------------------------------------ */
+    /*  Responsive                                                         */
+    /* ------------------------------------------------------------------ */
+    @media (max-width: 820px) {
+      .hero { flex-direction: column; padding-top: 64px; text-align: center; }
+      .hero-text p { margin-inline: auto; }
+      .hero-img { flex: auto; width: 100%; max-width: 480px; }
+      .download-box { flex-direction: column; text-align: center; }
+    }
+  </style>
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<!-- ================================================================== -->
+<!--  Header                                                             -->
+<!-- ================================================================== -->
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="#" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS-Symbol" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html">Anleitung</a></li>
+        <li><a href="#features">Funktionen</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrieren</a></li>
+        <li><a href="benchmark.html">Benchmarks</a></li>
+        <li><a href="prove-your-restore.html">Beweisen</a></li>
+        <li><a href="#download">Download</a></li>
+        <li><a href="releases.html">Versionen</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../index.html">EN</option>
+          <option value="../de/index.html" selected>DE</option>
+          <option value="../es/index.html">ES</option>
+          <option value="../zh/index.html">ZH</option>
+          <option value="../fr/index.html">FR</option>
+          <option value="../pt/index.html">PT</option>
+          <option value="../ja/index.html">JA</option>
+          <option value="../pl/index.html">PL</option>
+          <option value="../ga/index.html">GA</option>
+          <option value="../ru/index.html">RU</option>
+          <option value="../it/index.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<!-- ================================================================== -->
+<!--  Hero                                                               -->
+<!-- ================================================================== -->
+<section class="hero" id="home">
+  <div class="wrapper" style="display:flex;align-items:center;gap:48px;flex-wrap:wrap">
+    <div class="hero-text">
+      <span class="hero-badge">GPL-3.0 &middot; Windows &amp; Linux &middot; <a href="macrium.html" style="color:#61d0ff">Stellt Macrium-Images wieder her ↗</a></span>
+      <h1>Datenträger-Image-Sicherung, auf die Sie sich wirklich verlassen können</h1>
+      <p>
+        Open Pickle Backup System bringt blockgenaues Imaging, differenzielle
+        Ketten, AES-256-GCM-Verschlüsselung, Cloud-Ziele und schreibgeschützte
+        WinFsp/FUSE-Mounts auf Windows und Linux (experimentell) — mit einer
+        Headless-CLI, bootfähigen WinPE- und Linux-Rettungsmedien und einer
+        Oberfläche in 11 Sprachen. Es öffnet außerdem passwortgeschützte
+        Macrium-Reflect-7/8-<code>.mrimg</code>-Images bei den anhand von Proben
+        verifizierten V7-Varianten mit niedriger Iterationszahl und der
+        verifier-gesteuerten Reflect-8-Variante (262.144 Iterationen);
+        nicht verifizierte Varianten werden von vornherein abgelehnt.
+      </p>
+      <div class="btn-group">
+        <a href="https://github.com/bobeire/opbs/releases/latest" class="btn btn-primary" target="_blank">
+          ⬇ Installer herunterladen
+        </a>
+        <a href="guide.html" class="btn btn-secondary">
+          Neu hier? Starten Sie mit der Anleitung
+        </a>
+        <a href="https://github.com/bobeire/opbs" class="btn btn-secondary" target="_blank">
+          Auf GitHub ansehen
+        </a>
+      </div>
+    </div>
+    <div class="hero-img">
+      <!-- Replace with a real screenshot when available -->
+      <img src="../images/opbs-icon.png" alt="OPBS" style="padding:80px" />
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<!--  Features                                                           -->
+<!-- ================================================================== -->
+<section id="features">
+  <div class="wrapper">
+    <h2>Was es kann</h2>
+    <div class="grid">
+
+      <div class="card">
+        <h3><span class="icon">📀</span> Blockgenaues Imaging</h3>
+        <p>
+          Sichern Sie ganze Datenträger oder einzelne Partitionen mit
+          CRC-32-Integritätsprüfung pro Block. Vollständige Images, inkrementelle
+          Deltas und Windows-VSS-Momentaufnahmen nutzen alle dieselbe Engine.
+          Die Erfassung nur belegter Blöcke liest die NTFS-<code>$Bitmap</code> und
+          lässt freien Speicher weg, bevor das Image geschrieben wird.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">⚡</span> Zstandard + zlib</h3>
+        <p>
+          Multithread-Komprimierung mit Zstd in einem nativen Addon für maximale
+          Geschwindigkeit, mit einem reinen JS-Fallback und klassischem Deflate
+          für Abwärtskompatibilität.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🔒</span> AES-256-GCM-Verschlüsselung</h3>
+        <p>
+          Authentifizierte Verschlüsselung pro Block mit PBKDF2-SHA256-Schlüsselableitung.
+          Die Passphrase gelangt nie in den erhöhten Hilfsprozess.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🔄</span> Inkrementelle Ketten</h3>
+        <p>
+          Speichern Sie nur geänderte Blöcke per CRC-Abgleich gegen die gesamte
+          Vorfahren-Kette. Die USN-Journal-Unterstützung liest nur von NTFS
+          geänderte Sektoren, und eine unterbrochene lokale Sicherung kann vom
+          Teil-Image aus fortgesetzt werden, statt neu zu beginnen.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">💾</span> Schreibgeschütztes Mounten</h3>
+        <p>
+          Binden Sie jede Partition aus einem Image schreibgeschützt ein — als
+          Laufwerksbuchstaben über WinFsp unter Windows oder als Verzeichnis
+          über FUSE unter Linux — ohne zusätzlichen Speicherplatz. Lesezugriffe
+          werden bei Bedarf bedient, indem nur die benötigten Blöcke
+          dekomprimiert werden.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">📁</span> Durchsuchen &amp; Extrahieren auf Dateiebene</h3>
+        <p>
+          Durchsuchen und stellen Sie einzelne Dateien oder Ordner wieder her,
+          ohne den ganzen Datenträger wiederherzustellen. Unterstützt
+          NTFS-Sparse-Bereiche, LZNT1-Komprimierung, alternative Datenströme und
+          verkettete Images.
+        </p>
+        <p class="meta">
+          Extrahierte Dateien sind neue Dateien: Inhalte und Streams stammen aus
+          dem Image, Berechtigungen und Besitzer aus dem Ordner, in den Sie
+          extrahieren &mdash; so kann die Wiederherstellung einer Datei aus einer
+          anderen Windows-Installation Ihren Ordner nie einem Konto übereignen,
+          das hier nicht existiert.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">📑</span> Versionierte Datei-/Ordnersicherungen</h3>
+        <p>
+          Sichern Sie ausgewählte Dateien und Ordner als verschlüsselte,
+          unveränderliche Versionen in einem OPBS-Repository. Prüfen und stellen
+          Sie eine ganze Version oder ausgewählte Pfade wieder her, mit einem
+          optionalen Einweg-Spiegel, der standardmäßig nur ein Plan ist. Kein
+          Live-Watcher, keine Zwei-Wege-Synchronisierung und kein Cloud-Ziel.
+          <a href="https://github.com/bobeire/opbs/blob/main/docs/file-backup.md" target="_blank">Details ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🔔</span> Abschlussbenachrichtigungen</h3>
+        <p>
+          Interaktive Sicherungen, Wiederherstellungen, Klone und Dateioperationen
+          können sich melden, wenn sie fertig sind: Erfolgs-/Fehler-Toasts, eine
+          Webhook-URL oder E-Mail über Ihren eigenen SMTP-Server (Einstellungen →
+          Benachrichtigungen). Die Zustellung erfolgt nach bestem Bemühen und
+          ändert nie das Ergebnis des Vorgangs.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🛡</span> Optionaler Imageschutz</h3>
+        <p>
+          Optionale schreibgeschützte Prüfungen für OPBS-Repositories: schnelle
+          Sentinel-Prüfungen plus geplantes vollständiges <code>repo verify</code>,
+          mit Benachrichtigungen bei Fehlern. Kein Bereinigen, Entsperren,
+          Reparieren, Löschen, Live-Watcher oder Kernel-Treiber &mdash; es wird
+          nichts in das Repository geschrieben.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">💿</span> Macrium-Image-Unterstützung</h3>
+        <p>
+          Lesen, durchsuchen, mounten und stellen Sie Macrium Reflect 7/8
+          (.mrimg) und Reflect X (.mrimgx) direkt wieder her — einschließlich
+          differenzieller und inkrementeller Ketten. Verschlüsselte
+          Reflect-X-Images öffnen sich mit einer Passphrase; passwortgeschützte
+          Reflect-7/8-.mrimg-Images öffnen sich bei den anhand von Proben
+          verifizierten V7-Varianten mit niedriger Iterationszahl und der
+          verifier-gesteuerten Reflect-8-Variante (262.144 Iterationen)
+          (Durchsuchen/Mounten verifiziert). Nicht verifizierte
+          Verschlüsselungsvarianten werden abgelehnt. Gesplittete
+          Reflect-7/8-V7-Sets (<code>-00-00</code>, <code>-00-01</code>, …) werden
+          über ihre Geschwisterteile hinweg aufgelöst.
+          Sie kommen von Macrium Reflect Free?
+          <a href="macrium.html">Migrationsanleitung ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🚚</span> Migration des Benutzerzustands</h3>
+        <p>
+          Verschieben Sie ein ganzes Profil — Dateien, benutzerspezifische
+          Registrierungseinstellungen und ein winget-Neuinstallationsmanifest —
+          von einem alten Datenträger-Image oder Laufwerk auf eine laufende
+          Windows-Installation. Probelauf-Plan mit einem Hash, den Sie
+          zurückgeben, Ablehnungen im Voraus, MD5-Prüfung danach.
+          <a href="migrate.html">Migrationsanleitung ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🧲</span> Datenträger-zu-Datenträger-Klon</h3>
+        <p>
+          Kopieren Sie laufende Partitionen über VSS direkt auf einen anderen
+          Datenträger, ohne Zwischen-Image-Datei. Unterstützt unterschiedliche
+          Layouts, neue GPT/MBR-Tabellen und Vergrößern bei der
+          Wiederherstellung.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🛟</span> Eigenständige Wiederherstellungsmedien</h3>
+        <p>
+          Erstellen Sie einen bootfähigen WinPE-Stick oder ein ISO, das OPBS,
+          das native Datenträger-Addon und eine Node-Laufzeit mitbringt, sodass
+          ein Rechner wiederhergestellt — oder vor einer Neuinstallation
+          gesichert — werden kann, ohne dass eine funktionierende
+          Windows-Installation nötig ist. Der Assistent findet Images auf
+          lokalen Laufwerken, auf dem Stick selbst oder unter einem Pfad, den
+          Sie eingeben.
+        </p>
+        <p class="meta">
+          Standard ist der Ein-Klick-FAT32-Stick. Das optionale
+          Zwei-Partitionen-Layout ergänzt eine NTFS-Datenpartition, sodass ein
+          Image, das über das 4-GiB-Dateilimit von FAT32 hinausgeht, auf
+          demselben Stick liegen kann, von dem Sie booten. Es wurde durchgängig
+          bootgetestet, aber booten Sie Ihren eigenen Stick einmal, bevor Sie
+          ihn brauchen.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🪟</span> Windows-Explorer-Integration</h3>
+        <p>
+          Rechtsklick auf ein beliebiges .opbs-Image zum Durchsuchen, Mounten,
+          Wiederherstellen oder Überprüfen — pro Benutzer registriert, ohne
+          Administratorrechte. Ein Schalter in den Einstellungen steuert den
+          Handler.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">⏰</span> Geplante Sicherungen</h3>
+        <p>
+          Planen Sie mit einer benutzerfreundlichen Tagesauswahl — jeden Tag,
+          ausgewählte Wochentage oder einen bestimmten Tag im Monat plus
+          Uhrzeit — mit einem rohen Cron-Editor für Poweruser. Läuft in der App,
+          solange sie geöffnet ist, und die native
+          Windows-Aufgabenplaner-Integration deckt vollständig unbeaufsichtigte
+          Headless-Sicherungen und -Überprüfungen ab. Netzwerkfreigaben (UNC
+          oder smb://) funktionieren ebenfalls als geplante Ziele.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🌐</span> Cloud- &amp; Netzwerkziele</h3>
+        <p>
+          Lokale Ordner, SMB/UNC-Freigaben und <code>file://</code>-URIs sowie
+          Cloud-URIs: S3 und S3-kompatible Endpunkte mit Anbietervorgaben
+          (AWS, Backblaze B2, Cloudflare R2, Wasabi, DigitalOcean Spaces,
+          MinIO/Ceph) und optionalem Object Lock; SFTP; FTP/FTPS;
+          WebDAV/WebDAVS; sowie OneDrive oder Google Drive, angemeldet mit Ihrem
+          eigenen OAuth-Client. Dieselben URIs funktionieren für
+          Wiederherstellung, Zusammenführen, Bereinigen und Speichern.
+          <a href="cloud-backup.html">Offsite-Anleitung ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🩺</span> VSS-Wartung</h3>
+        <p>
+          Halten Sie Volume Shadow Copy gesund: Dienststatus und Starttyp, ein
+          ausführliches Writer-/Provider-Inventar, einen zerstörungsfreien
+          Momentaufnahme-Smoke-Test und eine Ein-Klick-Reparatur, die die
+          zentralen VSS-DLLs neu registriert und den Dienst startet.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">📊</span> Speicherzustand &amp; Datenträgerleistung</h3>
+        <p>
+          Eine transparente Zuverlässigkeitsbewertung von 0–100 pro Ziel, die
+          freien Speicher, Kettenintegrität, Überprüfungs-, Datenprüfungs- und
+          Übungsabdeckung sowie SMART-Zustand kombiniert. Ein zerstörungsfreier
+          Schreib-/Lesebenchmark (256-MiB-Scratch-Datei) fließt in die Bewertung
+          ein und markiert langsame oder ausfallende Laufwerke im Voraus.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🧩</span> Parität &amp; Selbstheilung</h3>
+        <p>
+          Jede Sicherung erhält eine XOR-Paritäts-Begleitdatei (<code>.opar</code>).
+          Eine Datenprüfung im Leerlauf oder nach Zeitplan liest jeden Block
+          erneut, prüft die CRCs noch einmal und rekonstruiert jeden einzelnen
+          beschädigten Block direkt an Ort und Stelle — Bit-Rot-Schutz, der
+          auch bei verschlüsselten Images ohne Passphrase funktioniert.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🛠</span> Headless-CLI</h3>
+        <p>
+          Skripten Sie jeden Vorgang – Sicherung, Wiederherstellung,
+          Überprüfung, Bereinigung, Klonen, Durchsuchen, Mounten, Doctor und
+          Flotte – über die Befehlszeile. Ideal für Aufgabenplaner und
+          Automatisierungspipelines.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🧭</span> 3-2-1-Sicherungsassistent</h3>
+        <p>
+          Ein geführter Assistent für die 3-2-1-Regel: 3 Kopien der Daten auf 2
+          verschiedenen Medien mit 1 Kopie außer Haus. Wählen Sie den
+          Quelldatenträger und die Partitionen, einen lokalen Ordner, ein
+          externes Ziel (Cloud, Netzwerk-URI oder ein Laufwerk, das Sie extern
+          rotieren) und erstellen Sie zwei geplante Sicherungen. Eine
+          Live-Checkliste markiert Auswahlmöglichkeiten auf demselben
+          Datenträger, doppelte oder lokale „Offsite“-Ziele.
+          <a href="cloud-backup.html">Offsite-Anleitung ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🗄</span> App-bewusste Datenbanksicherungen</h3>
+        <p>
+          Optionale anwendungsbewusste Erfassung für Datenbanken, die keinen
+          VSS-Writer registrieren: integrierte PostgreSQL-, MySQL/MariaDB- und
+          SQLite-Adapter oder Ihre eigenen Pre-/Post-Snapshot-Hooks. Jede
+          Sicherung hält ihre Konsistenzherkunft fest, ungeschützte
+          Datenbankfundstellen werden als Warnungen markiert, und
+          Wiederherstellungen und Übungen zeigen die Herkunft der
+          Quellerfassung. Hooks und Adapter sind ausschließlich lokal —
+          Flottenrichtlinien können weder Befehle noch Passwörter verteilen.
+          <a href="app-aware.html">Anleitung zu App-bewussten Sicherungen ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">⏩</span> Ziel-Delta-Wiederherstellung</h3>
+        <p>
+          Optionales <code>delta-exact</code> liest den Zieldatenträger und
+          überspringt Blöcke, die bereits mit dem Image identisch sind
+          (byteidentisches Ergebnis). <code>delta-ntfs</code> überspringt
+          zusätzlich Blöcke, deren Cluster sowohl in der <code>$Bitmap</code>
+          des Images als auch der des Ziels frei sind — schneller, aber alte
+          Bytes können im ungenutzten Speicher zurückbleiben. Fehlende
+          Metadaten fallen mit einer Warnung auf den exakten Vergleich zurück;
+          Macrium-Container werden abgelehnt. Die vollständige Wiederherstellung
+          bleibt der Standard.
+          <a href="delta-restore.html">Delta-Wiederherstellung: Anleitung ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🔧</span> ReDeploy-Hardwareanpassung</h3>
+        <p>
+          Optionale Anpassung nach der Wiederherstellung, um eine
+          wiederhergestellte Windows-Installation auf andere Hardware zu
+          verschieben: Speicher-, Chipsatz- und Netzwerktreiber offline
+          injizieren (DISM), startkritische Treiberdienste aus INF-Dateien
+          reparieren, optional den Offline-PnP-Gerätezustand mit einer Sicherung
+          der SYSTEM-Hive zurücksetzen und Startdateien mit <code>bcdboot</code>
+          aktualisieren. Verfügbar im Wiederherstellungsassistenten, im
+          Konfigurationsassistenten, in der CLI und im WinPE-Assistenten, mit
+          einem optionalen Ordner <code>OPBS-Drivers</code> auf
+          Wiederherstellungsmedien.
+          <a href="redeploy.html">ReDeploy-Anleitung ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🐧</span> Linux-Builds &amp; Rettungsmedien</h3>
+        <p>
+          Experimentelle Linux-Desktop-Builds (AppImage und .deb), eine
+          Linux-CLI, schreibgeschützte FUSE-Mounts und Datei-/Ordnersicherungen.
+          <strong>OPBS Rescue</strong> — reine Konsolen-Debian-Live-ISOs für
+          amd64 und arm64 mit Secure-Boot-signiertem Shim/GRUB — bietet
+          geführte oder gestufte Wiederherstellung, BitLocker-Entsperrung,
+          Live-Sicherung, Protokolle und Flotten-Wiederherstellungsaufträge.
+          <a href="linux.html">Linux- &amp; Rettungsanleitung ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">📦</span> VM-Datenträger konvertieren &amp; wiederherstellen</h3>
+        <p>
+          Stellen Sie in eine <code>.vhd</code>/<code>.vhdx</code> statt auf
+          einen physischen Datenträger wieder her (dynamisch oder fest, frische
+          GPT/MBR, Sicherheitsprüfungen erneut auf dem verbundenen Datenträger
+          ausgeführt) oder nutzen Sie das Ein-Klick-Werkzeug <strong>In
+          VM-Datenträger konvertieren</strong> (<code>vm-disk</code>), um jede
+          Partition in eine automatisch dimensionierte VHDX
+          wiederherzustellen. Sicherungen können außerdem eine VHD/VHDX-Quelle
+          schreibgeschützt lesen, ohne sie zu mounten.
+          <a href="migrate.html">Migrationsanleitung ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🏢</span> Flotten-Übersicht (50–500 Rechner)</h3>
+        <p>
+          Ein selbst gehosteter Flotten-Server: Check-ins melden
+          Kettenintegrität, letzte Sicherung, Anomalien, Übungsergebnisse,
+          Konsistenz und SMART; die Übersicht zeigt grüne/gelbe/rote Zeilen mit
+          Suche, Status- und Gruppenfiltern; Webhook-Warnungen werden ausgelöst,
+          wenn ein Rechner kritisch oder veraltet wird. Veröffentlichen Sie
+          Sicherungsrichtlinien mit Gruppenzuordnung und gestuftem Rollout,
+          reihen Sie freigegebene schreibgeschützte Diagnosen ein und erteilen
+          Sie ablaufende Wiederherstellungsaufträge pro Rechner, die WinPE- oder
+          Linux-Rettungsmedien ausführen und melden.
+          <a href="fleet.html">Flotten-Anleitung ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🧪</span> Doctor-Diagnose</h3>
+        <p>
+          Einstellungen → Erweitert → Doctor prüft die Sicherungsumgebung dieses
+          Rechners — Plattform, Rechteerhöhung, VSS, Windows ADK, WinFsp,
+          Cloud-Profile, Temp- und Protokollverzeichnisse — und Sie können den
+          JSON-Bericht kopieren oder speichern, den Protokollordner öffnen oder
+          zu den Cloud-Einstellungen springen. Derselbe Bericht ist headless
+          verfügbar: <code>OPBS.exe --cli doctor --json</code>.
+          <a href="doctor.html">Anleitung zur Fehlerbehebung ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🧰</span> Datenträgerwerkzeuge</h3>
+        <p>
+          Vier Wartungswerkzeuge: <strong>MBR- &amp; Startreparatur</strong>
+          (Partitionstabellen-Aufschlüsselung, Bootcode- und BCD-Reparatur über
+          <code>bootrec</code>), <strong>Datenträgerfehlerprüfung</strong>
+          (schreibgeschütztes <code>chkdsk /scan</code> oder erhöhtes
+          <code>/f</code> und <code>/r</code>), <strong>SSD-TRIM</strong>
+          (abfragen und erneut trimmen) und <strong>SMART-Zustand</strong> für
+          jeden physischen Datenträger.
+        </p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<!--  Languages                                                          -->
+<!-- ================================================================== -->
+<section id="languages">
+  <div class="wrapper">
+    <div class="download-box" style="display:block">
+      <h2>In 11 Sprachen verfügbar</h2>
+      <p class="meta">
+        Englisch ist der Basiskatalog. Die Oberfläche ist außerdem ins Deutsche,
+        Spanische, vereinfachte Chinesische, Französische, brasilianische
+        Portugiesische, Japanische, Polnische, Irische, Russische und
+        Italienische übersetzt.
+      </p>
+      <p class="meta" style="margin-top:10px">
+        OPBS folgt standardmäßig der Systemsprache — wählen Sie eine andere
+        unter <strong>Einstellungen → Sprache</strong>. Nicht übersetzter Text
+        fällt auf Englisch zurück.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<!--  Download / CTA                                                     -->
+<!-- ================================================================== -->
+<section id="download">
+  <div class="wrapper">
+    <div class="download-box">
+      <div>
+        <h2>OPBS holen</h2>
+        <p class="meta">Kostenlos &middot; GPL-3.0-only &middot; Windows 10 / 11 &middot; Linux (experimentell: AppImage, .deb, Rettungs-ISOs)</p>
+      </div>
+      <div class="btn-group">
+        <a id="dl-installer"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-primary" target="_blank">
+          ⬇ Installer (.exe)
+        </a>
+        <a id="dl-portable"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-secondary" target="_blank">
+          Portable (.exe)
+        </a>
+        <a id="dl-zip"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-secondary" target="_blank">
+          Portable (.zip)
+        </a>
+        <a id="dl-appimage"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-secondary" target="_blank">
+          Linux AppImage
+        </a>
+        <a id="dl-deb"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-secondary" target="_blank">
+          Linux .deb
+        </a>
+        <a id="dl-rescue-amd64"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-secondary" target="_blank">
+          Rescue-ISO (amd64)
+        </a>
+        <a id="dl-rescue-arm64"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-secondary" target="_blank">
+          Rescue-ISO (arm64)
+        </a>
+        <a href="https://github.com/bobeire/opbs" class="btn btn-secondary" target="_blank">
+          Alle Versionen auf GitHub
+        </a>
+        <a href="https://opbs.rhitcs.com" class="btn btn-secondary" target="_blank">
+          opbs.rhitcs.com
+        </a>
+      </div>
+      <p class="meta" style="margin-top:14px">
+        Scoop: <code>scoop bucket add opbs https://github.com/bobeire/opbs</code>
+        &middot; <code>scoop install opbs</code>
+        &middot; Chocolatey: <code>choco install opbs</code>
+      </p>
+      <p class="meta">
+        Die .zip ist die Portable-App als einfaches Archiv &mdash; entpacken und
+        <code>OPBS.exe</code> ausführen. Verwenden Sie sie, wenn ein
+        Antivirusprogramm die selbstentpackende Portable-EXE meldet (sie
+        entpackt sich bei jedem Start in einen neuen Temp-Ordner).
+      </p>
+      <p class="meta">
+        Linux-Builds (AppImage, .deb) sind experimentell &mdash; siehe die
+        <a href="linux.html">Linux- &amp; Rettungsanleitung</a>. OPBS-Rescue-ISOs
+        sind eigenständige Konsolen-Wiederherstellungsimages für amd64 und
+        arm64: kein Windows ADK nötig, und sie booten mit aktiviertem Secure
+        Boot.
+      </p>
+      <p class="meta">
+        Builds sind unsigniert &mdash; siehe die
+        <a href="code-signing.html">Code-Signatur-Richtlinie</a> und die
+        <a href="privacy.html">Datenschutzerklärung</a>.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<!--  Footer                                                             -->
+<!-- ================================================================== -->
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="code-signing.html">Code-Signatur-Richtlinie</a> &middot;
+    <a href="privacy.html">Datenschutz</a> &middot;
+    <a href="releases.html">Versionen</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+<script>
+  // Point the download buttons at the newest release's assets.
+  // Falls back to the releases page if the API is unreachable.
+  (async () => {
+    try {
+      const res = await fetch('https://api.github.com/repos/bobeire/opbs/releases/latest');
+      if (!res.ok) return;
+      const rel = await res.json();
+      const assets = rel.assets || [];
+      const set = (id, re) => {
+        const asset = assets.find(a => re.test(a.name));
+        if (asset) document.getElementById(id).href = asset.browser_download_url;
+      };
+      set('dl-installer', /^OPBS-Setup-.*\.exe$/);
+      set('dl-portable', /^OPBS-[0-9].*\.exe$/);
+      set('dl-zip', /^OPBS-Portable-.*\.zip$/);
+      set('dl-appimage', /^OPBS-.*\.AppImage$/);
+      set('dl-deb', /^OPBS-.*\.deb$/);
+      set('dl-rescue-amd64', /^OPBS-Rescue-.*-amd64\.iso$/);
+      set('dl-rescue-arm64', /^OPBS-Rescue-.*-arm64\.iso$/);
+    } catch (_) { /* keep releases/latest fallback */ }
+  })();
+</script>
+
+</body>
+</html>

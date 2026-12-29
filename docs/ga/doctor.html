@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ga">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Diagnóisic Doctor OPBS: seiceáil ardán, ardú céime, VSS, Windows ADK, WinFsp, próifílí scamall, eolairí sealadacha agus logaí ó Shocruithe nó ón CLI, ansin cóipeáil nó sábháil tuarascáil JSON le haghaidh tacaíochta." />
+  <title>Fabhtcheartú le Doctor — treoir OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ga/doctor.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/doctor.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/doctor.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/doctor.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/doctor.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/doctor.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/doctor.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/doctor.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/doctor.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/doctor.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/doctor.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/doctor.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/doctor.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Deilbhín OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Treoir</a></li>
+        <li><a href="index.html#features">Gnéithe</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Aistrigh</a></li>
+        <li><a href="prove-your-restore.html">Cruthaigh É</a></li>
+        <li><a href="index.html#download">Íoslódáil</a></li>
+        <li><a href="releases.html">Eisiúintí</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../doctor.html">EN</option>
+          <option value="../de/doctor.html">DE</option>
+          <option value="../es/doctor.html">ES</option>
+          <option value="../zh/doctor.html">ZH</option>
+          <option value="../fr/doctor.html">FR</option>
+          <option value="../pt/doctor.html">PT</option>
+          <option value="../ja/doctor.html">JA</option>
+          <option value="../pl/doctor.html">PL</option>
+          <option value="../ga/doctor.html" selected>GA</option>
+          <option value="../ru/doctor.html">RU</option>
+          <option value="../it/doctor.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Treoir &middot; fabhtcheartú</span>
+    <h1>Fabhtcheartú le Doctor</h1>
+    <p class="lead">
+      Nuair a iompraíonn cúltaca, athchóiriú nó tógáil meán aisghabhála go dona,
+      tosaigh le Doctor: seiceálann sé an timpeallacht a bhraitheann OPBS uirthi
+      agus cruthaíonn sé tuarascáil is féidir leat a cheangal le tuairisc
+      fhabht.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Rith é</h2>
+    <ol class="steps">
+      <li>
+        <h3>San aip</h3>
+        <p>
+          Oscail <strong>Socruithe &rarr; Ardroghanna &rarr; Doctor /
+          diagnóisic</strong> agus cliceáil <strong>Rith diagnóisic</strong>.
+          Taispeánann gach seiceáil <em>ok</em>, <em>rabhadh</em> nó
+          <em>teip</em> le sonraí ar líne amháin.
+        </p>
+        <p>
+          As sin is féidir leat <strong>Cóipeáil tuarascáil</strong>,
+          <strong>Sábháil tuarascáil…</strong> mar chomhad JSON, <strong>Oscail
+          socruithe scamall</strong> nó <strong>Oscail fillteán log</strong>.
+        </p>
+      </li>
+      <li>
+        <h3>Ón líne ordaithe</h3>
+        <pre>OPBS.exe --cli doctor
+OPBS.exe --cli doctor --json</pre>
+        <p>
+          Iompraíonn an fhoirm JSON <code>generatedAt</code>, <code>version</code>,
+          <code>platform</code>, <code>arch</code>, <code>node</code> agus liosta
+          na seiceálacha.
+        </p>
+      </li>
+      <li>
+        <h3>Léigh an tuarascáil</h3>
+        <p>
+          Tá an tuarascáil inléite amháin: ní athraíonn sí socruithe, seirbhísí
+          ná cúltacaí. Úsáid an tábla thíos chun a shocrú cad le deisiú.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Cad a chiallaíonn na seiceálacha</h2>
+    <table class="guide">
+      <tr>
+        <th>Seiceáil</th>
+        <th>Cad a scrúdaíonn sé</th>
+        <th>Má thugann sé rabhadh nó má theipeann sé</th>
+      </tr>
+      <tr>
+        <td>Ardán</td>
+        <td>Córas oibriúcháin agus ailtireacht.</td>
+        <td>Tugann sé rabhadh lasmuigh de Windows: is iad GUI Windows agus meán tarrthála WinPE an sprioc aibí; tá leaganacha Linux turgnamhach.</td>
+      </tr>
+      <tr>
+        <td>Próiseas ardaithe</td>
+        <td>An bhfuil an próiseas reatha ardaithe.</td>
+        <td>Is gnáth rud é gan bheith ardaithe: seolann tascanna an cúntóir ardaithe le leid UAC.</td>
+      </tr>
+      <tr>
+        <td>Seirbhís Volume Shadow Copy</td>
+        <td>An bhfuil seirbhís VSS Windows ag rith (Windows amháin).</td>
+        <td>Is féidir le seirbhís stoptha cur isteach ar chúltacaí beo; úsáid <strong>Cothabháil VSS</strong> chun í a scrúdú nó a dheisiú.</td>
+      </tr>
+      <tr>
+        <td>Windows ADK (tógáil meán WinPE)</td>
+        <td>An bhfuil Windows ADK / breiseán WinPE suiteáilte.</td>
+        <td>Ní theastaíonn sé ach chun meán aisghabhála WinPE a thógáil. Ní theastaíonn sé don ISO tarrthála Linux.</td>
+      </tr>
+      <tr>
+        <td>Runtime WinFsp (feistí inléite amháin)</td>
+        <td>An bhfuil runtime WinFsp ar fáil.</td>
+        <td>Ní theastaíonn sé ach do fheistí litir tiomántáin inléite amháin ar Windows; is féidir leis an aip é a shuiteáil.</td>
+      </tr>
+      <tr>
+        <td>Próifílí scamall</td>
+        <td>Cé mhéad próifíl scamall OAuth (OneDrive / Google Drive) atá acu ID cliaint nó comhartha athnuaite.</td>
+        <td>Tugann sé rabhadh nuair nach bhfuil aon cheann cumraithe. Cuir ceann leis agus tástáil an nasc i <strong>Socruithe &rarr; Scamall agus cinn scríbe</strong>.</td>
+      </tr>
+      <tr>
+        <td>Eolaire sealadach</td>
+        <td>An bhfuil eolaire sealadach an chórais ann.</td>
+        <td>Is teip iomlán é eolaire sealadach ar iarraidh: teastaíonn sé le haghaidh uaslódálacha chuig an scamall agus céimnithe.</td>
+      </tr>
+      <tr>
+        <td>Eolaire logaí</td>
+        <td>Cá scríobhann OPBS a chuid logaí agus an bhfuil an t-eolaire ann.</td>
+        <td>Oscail fillteán na logaí chun <code>main.log</code> a léamh; d'fhéadfadh eolaire ar iarraidh a bheith ina chomhartha ar fhadhb ceadanna.</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Cad le ceangal le tuairisc fhabht</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Tuarascáil Doctor</strong> &mdash; Cóipeáil tuarascáil / Sábháil tuarascáil, nó <code>OPBS.exe --cli doctor --json</code>.</li>
+      <li><strong style="color:#d0d7e3">An loga</strong> &mdash; <strong>Oscail fillteán log</strong> agus ceangail <code>main.log</code> timpeall an ama a theip sé.</li>
+      <li><strong style="color:#d0d7e3">Toradh na hoibríochta</strong> &mdash; le haghaidh athchóirithe a theip, JSON thoradh an athchóirithe agus aon aschur consóil; le haghaidh cúltaca a theip, toradh an taisc agus na rabhaidh.</li>
+      <li><strong style="color:#d0d7e3">Cad a bhí súil agat leis agus cad a tharla</strong> &mdash; na céimeanna a atáirgeann é.</li>
+    </ul>
+    <div class="callout warn">
+      <p><strong>Ná ceangail frásaí faire, rúin scamall ná ábhar cúltaca riamh.</strong></p>
+      <p>
+        Ní chuimsíonn Doctor frásaí faire, comharthaí ná ábhar comhad. Seiceáil
+        logaí agus comhaid tasc sula bhfoilsíonn tú iad go poiblí, agus scrios
+        conairí nó ainmneacha óstach is mian leat a choimeád príobháideach.
+      </p>
+    </div>
+    <p>
+      Tuairiscigh saincheisteanna ag
+      <a href="https://github.com/bobeire/opbs/issues" target="_blank">github.com/bobeire/opbs/issues</a>.
+    </p>
+
+    <h2 style="margin-top:32px">Rudaí eile is fiú a sheiceáil</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Fíoraigh an íomhá:</strong> léann <code>verify</code> an íomhá ó thús go deireadh arís gan scríobh chuig diosca.</li>
+      <li><strong style="color:#d0d7e3">Cruthaigh athchóiriú:</strong> athchóiríonn triail sceidealaithe chuig diosca trialach agus bailíochtaíonn sí na córais chomhad &mdash; féach <a href="prove-your-restore.html">Cruthaigh go n-oibríonn d'athchóiriú</a>.</li>
+      <li><strong style="color:#d0d7e3">Sláinte stórála:</strong> comhcheanglaíonn scór iontaofachta an Phainéil spás saor, sláine an tslabhra, fíorú, clúdach seiceála sonraí agus trialach, agus sláinte SMART.</li>
+      <li><strong style="color:#d0d7e3">Is léargas é Doctor, ní tástáil iomlán.</strong> Seiceálann sé láithreacht agus staid; ní ritheann sé cúltaca, athchóiriú ná síniú isteach OAuth ar do shon.</li>
+    </ul>
+
+    <div class="callout" style="margin-top:24px">
+      <p><strong>Gaolmhar</strong></p>
+      <p>
+        <a href="first-backup.html">Déan do chéad chúltaca</a> &middot;
+        <a href="wont-boot.html">Ní thosóidh mo PC</a> &middot;
+        <a href="cloud-backup.html">Cóipeanna lasmuigh den láthair agus an riail 3-2-1</a> &middot;
+        <a href="linux.html">Leaganacha Linux agus OPBS Rescue</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Baile</a> &middot;
+    <a href="guide.html">Treoir</a> &middot;
+    <a href="releases.html">Eisiúintí</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

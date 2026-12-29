@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ga">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Is dóchas é cúltaca nár athchóirigh tú riamh, ní plean. Cruthaíonn OPBS athchóirithe le trialacha sceidealaithe, seiceáil sonraí féinleigheasa i gcoinne lobhadh giotán, agus stórtha do-athraithe a bhraitheann rolladh siar — saor in aisce ar fad." />
+  <title>Cruthaigh d'athchóiriú — OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ga/prove-your-restore.html" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0c1220; color: #d0d7e3; line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #61d0ff; text-decoration: none; transition: color .15s; }
+    a:hover { color: #9be2ff; }
+    code {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      background: #152238; border-radius: 4px; padding: 1px 6px; font-size: 0.88em;
+    }
+    .wrapper { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+    section { padding: 72px 0; }
+    section.alt { background: #111b2c; }
+    h1, h2, h3 { color: #fff; font-weight: 700; line-height: 1.25; }
+    h1 { font-size: clamp(2rem, 4vw, 3rem); }
+    h2 { font-size: clamp(1.5rem, 2.5vw, 2rem); margin-bottom: 24px; }
+    h3 { font-size: 1.05rem; margin-bottom: 8px; }
+    p.lead { font-size: 1.1rem; color: #8fa5c0; max-width: 680px; }
+    p.body { color: #a3b1c6; font-size: 0.97rem; max-width: 740px; margin-top: 14px; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(12, 18, 32, 0.88); backdrop-filter: blur(10px);
+      border-bottom: 1px solid #1e2d44;
+    }
+    nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .logo { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.15rem; color: #fff; }
+    .logo img { height: 34px; border-radius: 6px; }
+    nav ul { list-style: none; display: flex; gap: 22px; }
+    nav ul li a { color: #a3b1c6; font-size: 0.88rem; font-weight: 500; }
+    nav ul li a:hover, nav ul li a.active { color: #fff; }
+
+    .hero {
+      padding: 88px 0 72px;
+      background: radial-gradient(ellipse at 30% 60%, #152238 0%, #0c1220 70%);
+    }
+    .hero-badge {
+      display: inline-block; background: #1a2d4a; border: 1px solid #2a4467;
+      border-radius: 24px; padding: 6px 16px; font-size: 0.82rem;
+      color: #61d0ff; margin-bottom: 18px;
+    }
+    .hero h1 { margin-bottom: 16px; }
+    .hero p { font-size: 1.15rem; color: #8fa5c0; max-width: 640px; margin-bottom: 32px; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 28px; border-radius: 8px; font-size: 0.95rem;
+      font-weight: 600; cursor: pointer; border: none; transition: background .2s;
+    }
+    .btn-primary { background: #1d8cf8; color: #fff; }
+    .btn-primary:hover { background: #3aa1ff; color: #fff; }
+    .btn-secondary { background: transparent; border: 1px solid #2a4467; color: #a3b1c6; }
+    .btn-secondary:hover { background: #182840; color: #fff; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-top: 8px; }
+    .card {
+      background: #0f1929; border: 1px solid #1e2d44; border-radius: 14px;
+      padding: 26px; transition: border-color .25s;
+    }
+    section.alt .card { background: #0c1524; }
+    .card:hover { border-color: #2a5a9a; }
+    .card p { font-size: 0.9rem; color: #8fa5c0; }
+
+    .layer {
+      display: flex; gap: 24px; align-items: flex-start;
+      background: #0f1929; border: 1px solid #1e2d44; border-radius: 14px;
+      padding: 28px; margin-top: 20px; max-width: 820px;
+    }
+    section.alt .layer { background: #0c1524; }
+    .layer .icon { font-size: 1.8rem; flex: 0 0 48px; text-align: center; }
+    .layer h3 { margin-bottom: 6px; }
+    .layer p { font-size: 0.93rem; color: #8fa5c0; }
+    .layer .tag {
+      display: inline-block; background: #1a2d4a; border-radius: 6px;
+      padding: 1px 10px; font-size: 0.75rem; color: #61d0ff; margin-left: 8px;
+      vertical-align: middle;
+    }
+
+    pre {
+      background: #111b2c; border: 1px solid #1e2d44; border-radius: 8px;
+      padding: 14px 16px; white-space: pre-wrap; word-break: break-word;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.85rem; color: #a3b1c6; margin: 10px 0 0; max-width: 780px;
+    }
+    .note {
+      background: #0f1929; border: 1px solid #1e2d44; border-left: 3px solid #1d8cf8;
+      border-radius: 0 10px 10px 0; padding: 18px 22px; margin-top: 28px;
+      font-size: 0.92rem; color: #8fa5c0; max-width: 780px;
+    }
+    .note strong { color: #d0d7e3; }
+
+    ul.plain { list-style: none; margin-top: 12px; max-width: 740px; }
+    ul.plain li { position: relative; padding: 6px 0 6px 28px; color: #a3b1c6; font-size: 0.95rem; }
+    ul.plain li::before { content: "✓"; position: absolute; left: 0; color: #3ecf8e; font-weight: 700; }
+    ul.plain.other li::before { content: "—"; color: #586a82; }
+
+    .quote {
+      max-width: 720px; margin: 36px auto 0; text-align: center;
+      font-size: 1.35rem; color: #fff; font-weight: 600; line-height: 1.4;
+    }
+    .quote .sub { display: block; font-size: 0.9rem; color: #8fa5c0; font-weight: 400; margin-top: 10px; }
+
+    .download-box {
+      background: linear-gradient(135deg, #152238, #0f1929);
+      border: 1px solid #2a4467; border-radius: 16px; padding: 48px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 36px; justify-content: space-between;
+    }
+    .download-box h2 { margin-bottom: 8px; flex: 1 1 320px; }
+    .download-box .meta { color: #8fa5c0; font-size: 0.9rem; margin-top: 6px; }
+
+    footer {
+      text-align: center; padding: 48px 0; font-size: 0.82rem; color: #586a82;
+      border-top: 1px solid #1e2d44;
+    }
+
+    @media (max-width: 720px) {
+      .hero { padding-top: 56px; text-align: center; }
+      .hero p { margin-inline: auto; }
+      .btn-group { justify-content: center; }
+      .download-box { flex-direction: column; text-align: center; }
+      .layer { flex-direction: column; gap: 12px; }
+      nav ul { gap: 14px; }
+      nav ul li a { font-size: 0.8rem; }
+    }
+  </style>
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/prove-your-restore.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/prove-your-restore.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/prove-your-restore.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/prove-your-restore.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/prove-your-restore.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/prove-your-restore.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/prove-your-restore.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/prove-your-restore.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/prove-your-restore.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/prove-your-restore.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/prove-your-restore.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/prove-your-restore.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Deilbhín OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html">Treoir</a></li>
+        <li><a href="index.html#features">Gnéithe</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Aistrigh</a></li>
+        <li><a href="benchmark.html">Tagarmharcanna</a></li>
+        <li><a href="prove-your-restore.html" class="active">Cruthaigh É</a></li>
+        <li><a href="index.html#download">Íoslódáil</a></li>
+        <li><a href="releases.html">Eisiúintí</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../prove-your-restore.html">EN</option>
+          <option value="../de/prove-your-restore.html">DE</option>
+          <option value="../es/prove-your-restore.html">ES</option>
+          <option value="../zh/prove-your-restore.html">ZH</option>
+          <option value="../fr/prove-your-restore.html">FR</option>
+          <option value="../pt/prove-your-restore.html">PT</option>
+          <option value="../ja/prove-your-restore.html">JA</option>
+          <option value="../pl/prove-your-restore.html">PL</option>
+          <option value="../ga/prove-your-restore.html" selected>GA</option>
+          <option value="../ru/prove-your-restore.html">RU</option>
+          <option value="../it/prove-your-restore.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Trialacha &middot; Seiceáil sonraí &middot; Ancaire &middot; Saor in aisce</span>
+    <h1>Is dóchas é cúltaca nár athchóirigh tú riamh,<br />ní plean.</h1>
+    <p>
+      Scríobhann an chuid is mó d'uirlisí cúltaca — saor in aisce nó íoctha — do
+      chuid íomhánna agus guíonn siad ádh ort. Dúnann OPBS an lúb: <strong style="color:#d0d7e3">athchóiríonn
+      sé do chuid cúltacaí ar sceideal i ndáiríre agus seiceálann sé an
+      toradh</strong>, deisíonn sé lobhadh giotán ciúin sula n-éiríonn sé ina
+      theip athchóirithe, agus coinníonn sé finné lasmuigh den ríomhaire a
+      ghabhann ransomware agus é ag rolladh do stair siar. Níl aon cheann de seo
+      ina shraith íoctha.
+    </p>
+    <div class="btn-group">
+      <a href="#layers" class="btn btn-primary">Conas a oibríonn sé</a>
+      <a href="benchmark.html" class="btn btn-secondary">Tagarmharcanna luais athchóirithe</a>
+    </div>
+  </div>
+</section>
+
+<section id="layers">
+  <div class="wrapper">
+    <h2>Trí shraith cruthaithe</h2>
+    <p class="lead">
+      Gabhann gach sraith an rud nach féidir leis an gceann roimpi a ghabháil.
+      Le chéile, claochlaíonn siad “críochnaíodh an cúltaca” ina “tá a fhios go
+      n-oibríonn an t-athchóiriú.”
+    </p>
+
+    <div class="layer" style="margin-top:32px">
+      <div class="icon">🪂</div>
+      <div>
+        <h3>1. Trialacha athchóirithe sceidealaithe <span class="tag">ní sheolann aon duine eile é seo saor in aisce</span></h3>
+        <p>
+          Tógann OPBS go tréimhsiúil do chúltaca is nuaí, <strong style="color:#d0d7e3">athchóiríonn
+          sé chuig diosca trialach a thugann tú féin dó é</strong> (scríobhtar
+          thar a shonraí), ansin <strong style="color:#d0d7e3">léann sé na córais
+          chomhad ar ais ón bhfíordhiosca</strong> agus bailíochtaíonn sé iad:
+          síniú earnáil tosaithe <code>0x55AA</code>, id OEM, draíocht
+          <code>FILE</code> agus bratach in úsáid ar thaifead 0 <code>$MFT</code>
+          NTFS, céimseata earnála/cnuasaire FAT. Is triail theipthe é athchóiriú
+          a chríochnaíonn ach a theipeann ar an mbailíochtú — taispeántar é, ní
+          shlogtar é. Áirítear íomhánna criptithe nuair a chumraíonn tú an frása
+          faire.
+        </p>
+        <pre>OPBS.exe --cli drill --dir D:\OPBS --disk 2 --verify</pre>
+        <p style="margin-top:10px">
+          Taifeadann gach triail stampa ama in aghaidh na híomhá
+          (<code>opbs-drill-history.json</code>); taispeánann an Painéal
+          suaitheantas “tástáilte le hathchóiriú”. Ní thugtar foláireamh ar
+          theipeanna ach tar éis N iarracht as a chéile a chailleadh (2 de réir
+          réamhshocraithe) — gan spam tosta, ach ní thugtar pas ciúin ar
+          shlabhra briste riamh. Ritheann trialacha i gcónaí le cur i bhfeidhm
+          deilt agus fíorú roimh scríobh cumasaithe.
+        </p>
+        <p style="margin-top:10px">
+          Taispeánann athchóirithe agus taifid trialach freisin bunús gabhála
+          an chúltaca foinse (mar shampla <code>snapshot-adapter:postgresql</code>,
+          <code>vss-writers</code> nó <code>live-crash</code>). Déanann
+          <strong>trialacha aistrithe</strong> sceidealaithe cleachtadh freisin
+          ar phlean aistrithe inléite amháin i gcoinne na híomhá is nuaí ar
+          sceideal.
+        </p>
+      </div>
+    </div>
+
+    <div class="layer">
+      <div class="icon">🧩</div>
+      <div>
+        <h3>2. Seiceáil sonraí féinleigheasa <span class="tag">deisiú lobhadh giotán</span></h3>
+        <p>
+          Déanann diosca crua iad féin a thruailliú go ciúin. Faigheann gach
+          cúltaca OPBS comhad coimhdeach comhionannais XOR
+          (<code>.opar</code>) — grúpaí de 31 bloc i stíl PAR2 thar na bearta
+          fráma stóráilte. Athléann seiceáil sceidealaithe nó dhíomhaoin gach
+          bloc, athsheiceálann sé CRCanna fráma agus amha, agus
+          <strong style="color:#d0d7e3">atógann sé aon bhloc amháin truaillithe ina
+          áit</strong> óna ghrúpa comhionannais. Oibríonn sé ar íomhánna
+          criptithe freisin — ní gá frása faire chun fíorú ná deisiú.
+        </p>
+        <pre>OPBS.exe --cli scrub --dir D:\OPBS --repair</pre>
+        <p style="margin-top:10px">
+          Sceidealaithe faoi Socruithe → Seiceáil sonraí sceidealaithe, le painéal
+          “Sláinte na seiceála sonraí” ar an bPainéal agus stair in aghaidh na
+          híomhá i <code>opbs-scrub.json</code>. Deisítear lobhadh ar an gcéad
+          seiceáil eile — ní fhaightear amach é ag am an athchóirithe.
+        </p>
+      </div>
+    </div>
+
+    <div class="layer">
+      <div class="icon">🔒</div>
+      <div>
+        <h3>3. Stórtha do-athraithe &amp; ancaire lasmuigh den ríomhaire <span class="tag">brath rolladh siar</span></h3>
+        <p>
+          Coinníonn stór OPBS cúltacaí aguisín-amháin taobh thiar de dhialann
+          shlabhraithe HMAC-SHA256 — ní chónaíonn an eochair sínithe laistigh
+          den stór riamh. Glasáiltear íomhánna ar feadh N lá; ní bhaineann
+          bearradh ach le cinn atá as feidhm, agus is ócáid iniúchta agus
+          sínithe é Díghlasáil. Ach ní féidir le dialann atá soiléir ó thaobh
+          claontachta amháin ionsaitheoir a ghabháil a <em>rollann an rud ar fad
+          siar</em>. Mar sin is féidir le gach cúltaca stóir <strong style="color:#d0d7e3">ancaire
+          lasmuigh den ríomhaire</strong> a scríobh — léargas de bhearta beachta
+          na dialainne chuig eolaire áitiúil, S3 nó SFTP nach féidir leis an
+          ionsaitheoir ar an meaisín cúltaca a athscríobh freisin.
+        </p>
+        <pre>OPBS.exe --cli repo init D:\BackupRepo --lock-days 30
+OPBS.exe --cli repo anchor D:\BackupRepo --to s3://my-witness/backups
+OPBS.exe --cli repo verify D:\BackupRepo --anchor s3://my-witness/backups</pre>
+        <p style="margin-top:10px">
+          Déanann <code>repo verify --anchor</code> comparáid beart ar bheart
+          idir an dialann bheo agus an finné: teipeann ar dhialann ghearrtha
+          (rolladh siar), ar thaifid athscríofa, ar cheanntásc athraithe nó ar
+          ancaire ar iarraidh le <code>anchor-mismatch</code>/<code>anchor-missing</code>.
+          Péireáil é le buicéad S3 faoi Object Lock agus bíonn na híomhánna féin
+          cosanta WORM sa néal.
+        </p>
+      </div>
+    </div>
+
+    <p class="quote">
+      “Críochnaíodh an cúltaca” is stádas é.<br />
+      “Tástáladh an t-athchóiriú aréir” is fíoras é.
+      <span class="sub">Déanann trialacha fíoras de. Coinníonn an tseiceáil sonraí na sonraí in-athchóirithe. Coinníonn ancaire an stair macánta.</span>
+    </p>
+  </div>
+</section>
+
+<section class="alt" id="stack">
+  <div class="wrapper">
+    <h2>An chuid eile den chruach sláine</h2>
+    <p class="lead">
+      Suíonn na trí phríomhshraith ar bhonn atá caighdeánach in OPBS — agus saor
+      in aisce freisin.
+    </p>
+    <div class="grid" style="margin-top:28px">
+      <div class="card">
+        <h3>✅ Fíorú in aghaidh an bhloc</h3>
+        <p>
+          Déantar CRC-seiceáil ar gach bloc a scríobhtar, agus athléann fíorú
+          sceidealaithe íomhánna ó thús go deireadh, ag stampáil
+          <code>FLAG_VERIFIED</code> a thaispeánann an Painéal in aghaidh na
+          híomhá.
+        </p>
+      </div>
+      <div class="card">
+        <h3>🛡 Brath claontachta</h3>
+        <p>
+          Athscríobhtar manifest d'eolaire na gcúltacaí tar éis gach cúltaca
+          agus bearradh; cuireann brath sraonadh in iúl bunanna deilte ar
+          iarraidh, comhaid athscríofa agus slabhraí briste sula mbíonn siad
+          ina bhfadhb.
+        </p>
+      </div>
+      <div class="card">
+        <h3>📊 Scór sláinte stórála</h3>
+        <p>
+          Scór iontaofachta 0–100 in aghaidh an chinn scríbe a chomhcheanglaíonn
+          spás saor, sláine an tslabhra, clúdach fíoraithe, seiceála sonraí agus
+          trialach, agus sláinte SMART — ionas go gcuirtear tiomántáin laga in
+          iúl sula dteipeann siad ort.
+        </p>
+      </div>
+      <div class="card">
+        <h3>🌐 Seiceálacha fleet</h3>
+        <p>
+          Rith an freastalaí fleet féin-óstáilte saor in aisce; seolann gach
+          meaisín sláinte cúltaca, comhsheasmhacht, torthaí trialach agus staid
+          as dáta. Sraith ghlas/bhuí/dhearg amháin in aghaidh an mheaisín le
+          scagairí cuardaigh/stáit/grúpa, foláirimh webhook nuair a éiríonn rud
+          criticiúil nó as dáta, polasaithe cúltaca le spriocdhíriú grúpa agus
+          rolladh amach céimithe, agus tascanna athchóirithe ceadaithe in
+          aghaidh an mheaisín a fhorghníomhaíonn meáin WinPE nó tarrthála Linux
+          agus a thuairiscíonn siad. <a href="fleet.html">Treoir fleet ↗</a>
+        </p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>Conas a sheasann sé seo i gcomparáid, go macánta.</strong>
+      Gearrann táirgí fiontraíochta táille ar dho-athraitheacht (Veeam, Datto)
+      agus tairgeann roinnt uirlisí tomhaltóra íoctha leaganacha páirteacha —
+      cosaint áitiúil de stíl “image guard”, leaganacha scamall amháin.
+      Ní thairgtear an meascán a sheolann OPBS saor in aisce — fíorthrialacha
+      athchóirithe sceidealaithe le bailíochtú córais chomhad, seiceáil sonraí
+      féinleigheasa le comhionannas, agus ancaire lasmuigh den ríomhaire a
+      bhraitheann rolladh siar — mar bheartán ar aon phraghas a fuaireamar. Sin
+      é an fáth a bhfuil an leathanach seo ann.
+    </div>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrapper">
+    <h2>Cuir ar siúl é i gceann cúig nóiméad</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li>Socruithe → Trialacha athchóirithe sceidealaithe: roghnaigh an diosca trialach (scríobhtar thar a shonraí) agus minicíocht.</li>
+      <li>Socruithe → Seiceáil sonraí sceidealaithe: roghnaigh eatramh; ritheann seiceáil dhíomhaoin go huathoibríoch nuair atá an meaisín ciúin ar shlí eile.</li>
+      <li><code>repo init</code> le heolaire stóir, socraigh sprioc ancaire (S3/SFTP/áitiúil lasmuigh den ríomhaire), agus déanann gach cúltaca stóir ath-ancaireacht féin.</li>
+      <li>Bunachair sonraí: cuir <a href="app-aware.html">garda gabhála feasach ar aipeanna</a> leis (oiriúnóir ionsuite PostgreSQL/MySQL/SQLite nó hooks réamh-/iar-) ionas go dtaifeadann an cúltaca bunús <code>snapshot-adapter</code> in ionad a bheith comhsheasmhach le tuairt amháin.</li>
+      <li>Roghnach: rith <code>fleet serve</code> ar aon mheaisín amháin agus dírig seiceálacha na gceann eile chuige - an painéal “ar thóg mo fleet cúltaca aréir?”.</li>
+    </ul>
+    <div class="note">
+      <strong>Tosaigh ón áit ina bhfuil tú.</strong> Fiú gan na sraitheanna stóir
+      agus ancaire, tugann trialacha sceidealaithe + seiceáil sonraí tú cheana ó
+      “tá cúltaca ann” go “cruthaíodh an t-athchóiriú, deisíodh na sonraí.”
+      Cuireann na hancaire scéal stair ransomware ina theannta sin.
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="download">
+  <div class="wrapper">
+    <div class="download-box">
+      <div>
+        <h2>Faigh OPBS</h2>
+        <p class="meta">Saor in aisce &middot; GPL-3.0 &middot; Trialacha, seiceáil sonraí agus ancaire san áireamh — gan sraith, gan díolachán breise</p>
+      </div>
+      <div class="btn-group">
+        <a id="dl-installer" href="https://github.com/bobeire/opbs/releases/latest" class="btn btn-primary" target="_blank">⬇ Íoslódáil OPBS</a>
+        <a href="macrium.html" class="btn btn-secondary">Ag teacht ó Macrium?</a>
+        <a href="benchmark.html" class="btn btn-secondary">Tagarmharcanna</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Baile</a> &middot;
+    <a href="macrium.html">Macrium</a> &middot;
+    <a href="releases.html">Eisiúintí</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+<script>
+  (async () => {
+    try {
+      const res = await fetch('https://api.github.com/repos/bobeire/opbs/releases/latest');
+      if (!res.ok) return;
+      const rel = await res.json();
+      const installer = (rel.assets || []).find(a => /^OPBS-Setup-.*\.exe$/.test(a.name));
+      if (installer) document.getElementById('dl-installer').href = installer.browser_download_url;
+    } catch (_) { /* keep fallback */ }
+  })();
+</script>
+
+</body>
+</html>

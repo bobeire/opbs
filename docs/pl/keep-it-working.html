@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Kopie zapasowe, które działają dalej: pełna kontra przyrostowa, harmonogramy, żeby nie trzeba było pamiętać, przechowywanie, żeby dysk się nie zapełnił, i weryfikacja, żeby dowiedzieć się, zanim jej potrzebujesz." />
+  <title>Kopie, które działają dalej — poradnik OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/pl/keep-it-working.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/keep-it-working.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/keep-it-working.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/keep-it-working.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/keep-it-working.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/keep-it-working.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/keep-it-working.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/keep-it-working.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/keep-it-working.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/keep-it-working.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/keep-it-working.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/keep-it-working.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/keep-it-working.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Ikona OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Poradnik</a></li>
+        <li><a href="index.html#features">Funkcje</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migracja</a></li>
+        <li><a href="prove-your-restore.html">Udowodnij</a></li>
+        <li><a href="index.html#download">Pobierz</a></li>
+        <li><a href="releases.html">Wydania</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../keep-it-working.html">EN</option>
+          <option value="../de/keep-it-working.html">DE</option>
+          <option value="../es/keep-it-working.html">ES</option>
+          <option value="../zh/keep-it-working.html">ZH</option>
+          <option value="../fr/keep-it-working.html">FR</option>
+          <option value="../pt/keep-it-working.html">PT</option>
+          <option value="../ja/keep-it-working.html">JA</option>
+          <option value="../pl/keep-it-working.html" selected>PL</option>
+          <option value="../ga/keep-it-working.html">GA</option>
+          <option value="../ru/keep-it-working.html">RU</option>
+          <option value="../it/keep-it-working.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Poradnik &middot; stała rutyna</span>
+    <h1>Kopie, które działają dalej</h1>
+    <p class="lead">
+      Pierwsza kopia to łatwa część. Chroni Cię ta dwudziesta, zrobiona
+      automatycznie, w zwykły wtorek, gdy nic się nie działo.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Najmniejsza rutyna, która naprawdę Cię chroni</h2>
+    <ol class="steps">
+      <li>
+        <h3>Jedna pełna kopia, potem przyrostowe</h3>
+        <p>
+          Pełna kopia przechwytuje wszystko. Przyrostowa przechwytuje tylko to,
+          co zmieniło się od poprzedniej &mdash; jest więc znacznie mniejsza i
+          szybsza, i to ona sprawia, że codzienna nocna kopia jest w ogóle
+          praktyczna.
+        </p>
+        <p>
+          Potrzebne są obie: przyrostowa sama w sobie to tylko lista różnic.
+          Trzymaj je razem, a OPBS automatycznie rozwiąże łańcuch przy
+          przywracaniu.
+        </p>
+      </li>
+
+      <li>
+        <h3>Zaplanuj ją, żeby nikt nie musiał pamiętać</h3>
+        <p>
+          <strong>Harmonogramy</strong> uruchamiają tę samą kopię bez nadzoru
+          &mdash; co noc, co tydzień, jak Ci pasuje. Kopia, którą zamierzałeś
+          zrobić, jest nic niewarta; kopia, która uruchamia się o 2:00, gdy
+          śpisz, jest warta bardzo wiele.
+        </p>
+        <div class="callout">
+          <p>
+            <strong>Zamknij przeglądarkę przed kopią, którą możesz przywrócić
+            na miejscu.</strong> Zaplanowana kopia nie zrobi tego za Ciebie,
+            więc jeśli polegasz na harmonogramach, przyjmij do wiadomości, że
+            pliki aplikacji mogą wrócić w trakcie zapisu &mdash; zwykle dotyczy
+            to profilu przeglądarki. Dlaczego tak jest, opisuje
+            <a href="first-backup.html">Zrób pierwszą kopię zapasową</a>.
+            W przypadku baz danych dodaj do zaplanowanego zadania
+            <a href="app-aware.html">zabezpieczenie świadome aplikacji</a>, aby
+            przechwycenie było skoordynowane z bazą danych, a nie tylko spójne
+            w razie awarii.
+          </p>
+        </div>
+      </li>
+
+      <li>
+        <h3>Trzymaj kopię poza siedzibą</h3>
+        <p>
+          Pożaru, kradzieży ani powodzi, które zabiorą komputer i leżące przy
+          nim kopie, nie uratuje przechowywanie ani weryfikacja. Dodaj miejsce
+          docelowe poza siedzibą &mdash; S3/zgodne z S3, SFTP, FTP/FTPS, WebDAV,
+          OneDrive lub Google Drive albo niezmienne repozytorium z kotwicą poza
+          komputerem &mdash; albo użyj
+          <a href="cloud-backup.html">kreatora kopii 3-2-1</a>, który tworzy
+          razem harmonogram lokalny i zdalny oraz sprawdza, czy nie mają tego
+          samego miejsca docelowego.
+        </p>
+      </li>
+
+      <li>
+        <h3>Ustaw zasady przechowywania, żeby dysk się nie zapełnił</h3>
+        <p>
+          Zachowaj kilka najnowszych pełnych łańcuchów, a OPBSowi pozwól
+          przyciąć resztę. Bez tego kopie gromadzą się, aż miejsce docelowe się
+          zapełni &mdash; a zapełnione miejsce docelowe po cichu przestaje być
+          miejscem docelowym kopii.
+        </p>
+      </li>
+
+      <li>
+        <h3>Zostaw włączoną weryfikację</h3>
+        <p>
+          Weryfikacja odczytuje obraz ponownie i sprawdza go blok po bloku.
+          Kosztuje czas w dniu tworzenia kopii. To jedyna rzecz, która mówi Ci,
+          że kopia jest zła, <em>zanim</em> nadejdzie dzień, w którym jej
+          potrzebujesz.
+        </p>
+      </li>
+
+      <li>
+        <h3>Sprawdzaj ją od czasu do czasu</h3>
+        <p>
+          Otwórz <strong>Repozytoria</strong>, aby zobaczyć, co masz, i od czasu
+          do czasu <a href="prove-your-restore.html">udowodnij, że przywracanie
+          działa</a>. Stan sprawdzania danych na pulpicie mówi też, kiedy
+          ostatnio uruchomiono sprawdzanie integralności.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Pełna czy przyrostowa?</h2>
+    <table class="guide">
+      <tr>
+        <th></th>
+        <th>Pełna</th>
+        <th>Przyrostowa</th>
+      </tr>
+      <tr>
+        <td>Co przechwytuje</td>
+        <td>Wszystko</td>
+        <td>Tylko to, co się zmieniło</td>
+      </tr>
+      <tr>
+        <td>Rozmiar</td>
+        <td>Duży</td>
+        <td>Mały</td>
+      </tr>
+      <tr>
+        <td>Szybkość</td>
+        <td>Wolniejsza</td>
+        <td>Znacznie szybsza</td>
+      </tr>
+      <tr>
+        <td>Sama w sobie</td>
+        <td>Można przywrócić</td>
+        <td>Nie można przywrócić &mdash; potrzebuje swojego łańcucha</td>
+      </tr>
+      <tr>
+        <td>Do czego</td>
+        <td>Pierwsza kopia i okazjonalne odświeżenie</td>
+        <td>Wszystko pomiędzy</td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>Trzymaj cały łańcuch razem.</strong></p>
+      <p>
+        Przyrostowa jest przydatna tylko razem z obrazami, na których się
+        opiera. Trzymaj je w tym samym folderze i nie usuwaj ręcznie starszych,
+        dopóki nowsze od nich zależą. Przechowywanie robi to za Ciebie
+        poprawnie.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Przed czym Cię to nie uchroni</h2>
+    <ul class="plain limit" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">Kopia na tym samym dysku co dane.</strong> Jeśli dysk padnie, zabierze kopię ze sobą.</li>
+      <li><strong style="color:#d0d7e3">Pożar, kradzież lub powódź, które zabiorą komputer i kopię razem.</strong> Jedna kopia w innym miejscu to różnica między złym popołudniem a złym rokiem.</li>
+      <li><strong style="color:#d0d7e3">Ransomware, który zaszyfruje też kopię.</strong> Podłączony dysk zewnętrzny jest osiągalny dla wszystkiego, co działa na komputerze. Rotuj dyski, trzymaj jeden offline albo użyj niezmiennego repozytorium z kotwicą poza komputerem lub S3 Object Lock, żeby historii nie dało się przepisać.</li>
+      <li><strong style="color:#d0d7e3">Kopia, której nigdy nie przywróciłeś.</strong> O tym jest reszta tego poradnika.</li>
+    </ul>
+
+    <div class="callout do" style="margin-top:28px">
+      <p><strong>Zrób to dzisiaj i przestań o tym myśleć.</strong></p>
+      <p>
+        Jedna pełna kopia na innym dysku, kopia poza siedzibą, harmonogram
+        przyrostowy, zasady przechowywania i włączona weryfikacja. To cała
+        rutyna &mdash; około piętnastu minut konfiguracji dla czegoś, co
+        decyduje, czy zły dzień da się przetrwać.
+      </p>
+      <p>
+        <a href="first-backup.html">Zrób pierwszą kopię zapasową</a> &middot;
+        <a href="prove-your-restore.html">Udowodnij, że przywracanie działa</a> &middot;
+        <a href="one-file.html">Potrzebuję tylko jednego pliku</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Strona główna</a> &middot;
+    <a href="guide.html">Poradnik</a> &middot;
+    <a href="releases.html">Wydania</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

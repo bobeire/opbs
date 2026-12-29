@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Recupere um arquivo de um backup do OPBS sem restaurar nada: navegue pela imagem, extraia um caminho ou monte-a como somente leitura. O que saber sobre permissões e datas." />
+  <title>Só preciso recuperar um arquivo — guia do OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/pt/one-file.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/one-file.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/one-file.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/one-file.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/one-file.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/one-file.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/one-file.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/one-file.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/one-file.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/one-file.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/one-file.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/one-file.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/one-file.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Ícone do OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Guia</a></li>
+        <li><a href="index.html#features">Recursos</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrar</a></li>
+        <li><a href="prove-your-restore.html">Comprove</a></li>
+        <li><a href="index.html#download">Download</a></li>
+        <li><a href="releases.html">Versões</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../one-file.html">EN</option>
+          <option value="../de/one-file.html">DE</option>
+          <option value="../es/one-file.html">ES</option>
+          <option value="../zh/one-file.html">ZH</option>
+          <option value="../fr/one-file.html">FR</option>
+          <option value="../pt/one-file.html" selected>PT</option>
+          <option value="../ja/one-file.html">JA</option>
+          <option value="../pl/one-file.html">PL</option>
+          <option value="../ga/one-file.html">GA</option>
+          <option value="../ru/one-file.html">RU</option>
+          <option value="../it/one-file.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Guia &middot; cerca de 2 minutos</span>
+    <h1>Só preciso recuperar um arquivo</h1>
+    <p class="lead">
+      Você não precisa restaurar nada. Um backup é um arquivo, e os arquivos dentro
+      dele podem ser abertos e copiados um de cada vez.
+    </p>
+    <img src="../images/browse-files.png" alt="A tela Navegar por arquivos do OPBS" style="width:100%;max-width:880px;border-radius:12px;border:1px solid #1e2d44;margin-top:28px" />
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout do">
+      <p><strong>Esta é a opção segura.</strong></p>
+      <p>
+        Nada é gravado em nenhum disco. Você abre o backup, olha dentro dele e
+        copia um arquivo para onde quiser. Se você não tiver certeza se precisa de
+        uma restauração completa, faça isto primeiro.
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">Três formas de fazer isso</h2>
+
+    <ol class="steps">
+      <li>
+        <h3>Navegar por arquivos, no aplicativo</h3>
+        <p>
+          Abra o OPBS e clique em <strong>Navegar por arquivos</strong>. Escolha a
+          imagem de backup, escolha a partição dentro dela, e você terá uma lista
+          de arquivos que pode percorrer exatamente como uma pasta. Selecione o que
+          quer e copie para fora.
+        </p>
+        <p>
+          Este é o caminho mais rápido e funciona enquanto o Windows está em
+          execução, porque ler um backup não toca nos discos de onde ele veio.
+        </p>
+      </li>
+
+      <li>
+        <h3>Linha de comando, para um caminho conhecido</h3>
+        <p>
+          Se você já sabe onde o arquivo está, extraia-o diretamente:
+        </p>
+        <pre>OPBS.exe --cli browse "D:\backups\pc-2026-11-03.opbs" --partition 2
+OPBS.exe --cli extract "D:\backups\pc-2026-11-03.opbs" --partition 2 --path "Users\you\Documents\tax-return.pdf" --out E:\rescued</pre>
+        <p>
+          O caminho é relativo à raiz dessa partição e é o caminho <em>dentro do
+          backup</em>, não o caminho no seu disco hoje.
+        </p>
+      </li>
+
+      <li>
+        <h3>Monte como uma unidade, quando quiser explorar</h3>
+        <p>
+          Uma montagem somente leitura anexa uma partição da imagem como uma letra
+          de unidade real. Não usa espaço extra em disco &mdash; os blocos são
+          descompactados sob demanda &mdash; e nada pode ser gravado nela.
+        </p>
+        <p>
+          Esta é a escolha certa quando você não tem certeza de qual arquivo quer e
+          prefere navegar. Ejete-a quando terminar.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Onde seus arquivos realmente estão</h2>
+    <p class="lead">
+      Um backup guarda partições inteiras, então a estrutura de pastas dentro dele
+      é a que a máquina tinha quando foi feito.
+    </p>
+    <table class="guide">
+      <tr>
+        <th>O que você quer</th>
+        <th>Onde procurar</th>
+      </tr>
+      <tr>
+        <td>Documentos, imagens, área de trabalho</td>
+        <td><code>Users\&lt;you&gt;\Documents</code>, <code>Users\&lt;you&gt;\Pictures</code>, <code>Users\&lt;you&gt;\Desktop</code></td>
+      </tr>
+      <tr>
+        <td>Favoritos e senhas do navegador</td>
+        <td><code>Users\&lt;you&gt;\AppData\Local</code> &mdash; a pasta do próprio navegador fica ali</td>
+      </tr>
+      <tr>
+        <td>Configurações de aplicativos</td>
+        <td><code>Users\&lt;you&gt;\AppData\Roaming</code></td>
+      </tr>
+      <tr>
+        <td>Algo em outra unidade</td>
+        <td>Está em uma partição diferente na mesma imagem &mdash; tente as outras partições</td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>Não tem certeza de qual partição?</strong></p>
+      <p>
+        A que contém o Windows e suas pastas de usuário é a grande partição NTFS.
+        As pequenas são partições de inicialização e recuperação; elas não contêm
+        seus documentos.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Duas coisas que surpreendem as pessoas</h2>
+
+    <div class="callout warn">
+      <p><strong>Arquivos extraídos não mantêm suas permissões originais.</strong></p>
+      <p>
+        Isso é proposital. Um backup feito em uma instalação do Windows carrega os
+        identificadores de conta daquela instalação; copiá-los para outra
+        instalação deixa pastas pertencentes a contas que não existem lá, e você
+        não consegue abrir seus próprios arquivos. Em vez disso, os arquivos
+        extraídos herdam as permissões da pasta para a qual você os extrai.
+      </p>
+    </div>
+
+    <div class="callout">
+      <p><strong>Arquivos extraídos recebem a data e a hora em que você os extraiu.</strong></p>
+      <p>
+        Também é proposital, pelo mesmo motivo. Uma restauração completa de
+        partição grava os blocos brutos e mantém tudo exatamente como foi capturado
+        &mdash; mas, para um único arquivo, as datas e permissões do destino são as
+        que você quer.
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">Se a máquina não iniciar</h2>
+    <p>
+      A mesma coisa funciona pela mídia de recuperação. Inicialize por ela, escolha
+      <strong>[0] Verificar esta máquina</strong> para ver o que está conectado e
+      depois <strong>[1] Restaurar esta máquina</strong> &mdash; a imagem abre para
+      navegação antes que qualquer coisa seja gravada, e você pode copiar arquivos
+      para fora a partir dali. Passos completos em
+      <a href="wont-boot.html">Meu PC não inicia</a>.
+    </p>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>Relacionado</strong></p>
+      <p>
+        Recuperar um arquivo é o motivo mais comum para abrir um backup. O segundo
+        mais comum é descobrir tarde demais que o backup estava ruim &mdash;
+        <a href="prove-your-restore.html">Comprove que sua restauração funciona</a>
+        é como você evita esse.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Início</a> &middot;
+    <a href="guide.html">Guia</a> &middot;
+    <a href="releases.html">Versões</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="最初の OPBS バックアップの作成：何を選択し、どこへ保存し、どのオプションが重要で、機能したかをどう確認するか。押すべきボタンを正確に示す短いガイド。" />
+  <title>最初のバックアップを作成する — OPBS ガイド</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ja/first-backup.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/first-backup.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/first-backup.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/first-backup.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/first-backup.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/first-backup.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/first-backup.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/first-backup.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/first-backup.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/first-backup.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/first-backup.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/first-backup.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/first-backup.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS アイコン" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">ガイド</a></li>
+        <li><a href="index.html#features">機能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">移行</a></li>
+        <li><a href="prove-your-restore.html">実証</a></li>
+        <li><a href="index.html#download">ダウンロード</a></li>
+        <li><a href="releases.html">リリース</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../first-backup.html">EN</option>
+          <option value="../de/first-backup.html">DE</option>
+          <option value="../es/first-backup.html">ES</option>
+          <option value="../zh/first-backup.html">ZH</option>
+          <option value="../fr/first-backup.html">FR</option>
+          <option value="../pt/first-backup.html">PT</option>
+          <option value="../ja/first-backup.html" selected>JA</option>
+          <option value="../pl/first-backup.html">PL</option>
+          <option value="../ga/first-backup.html">GA</option>
+          <option value="../ru/first-backup.html">RU</option>
+          <option value="../it/first-backup.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">ガイド &middot; 約 15 分</span>
+    <h1>最初のバックアップを作成する</h1>
+    <p class="lead">
+      今日作る 1 つの良いバックアップは、いつかやろうと思っていた完璧な計画よりも
+      価値があります。何をクリックすればよいか、そして本当に重要な 3 つの判断を
+      正確に示します。
+    </p>
+    <img src="../images/new-backup.png" alt="OPBS のバックアップ ウィザード" style="width:100%;max-width:880px;border-radius:12px;border:1px solid #1e2d44;margin-top:28px" />
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout do">
+      <p><strong>始める前に</strong></p>
+      <p>
+        ブラウザーと、開いてファイルに書き込んでいるその他のものをすべて閉じてください。
+        稼働中の Windows のバックアップはクラッシュ一貫性のある状態 — 停電が残すのと
+        同じ状態 — をキャプチャし、クリーンなシャットダウン状態ではありません。
+        その瞬間にアプリケーションが書き込んでいたものは、復元後に使えない状態で
+        戻る可能性があります。ドキュメントと閉じているアプリケーションは問題ありません。
+      </p>
+    </div>
+
+    <ol class="steps">
+      <li>
+        <h3>OPBS をインストールして開く</h3>
+        <p>
+          <a href="index.html#download">ダウンロード ページ</a>から — インストーラーでも
+          ポータブル exe でも同じプログラムです。アカウントもサインインも不要。
+          管理者権限で実行する許可を求められます：ディスクを読み取りイメージを
+          書き込むために必要です。
+        </p>
+      </li>
+
+      <li>
+        <h3><strong>新規バックアップ</strong>をクリック</h3>
+        <p>
+          ウィザードは 4 つを順に尋ねます：何をバックアップするか、どこへ保存するか、
+          どう実行するか、そして何かが書き込まれる前の確認ページ。
+        </p>
+      </li>
+
+      <li>
+        <h3>バックアップするものを選ぶ</h3>
+        <p>
+          Windows が動作している<strong>ディスク</strong>を選び、そのパーティションを
+          選択します。通常のマシンでは、小さなブート パーティション群と、Windows と
+          ファイルを収める大きなパーティションです — 現代の PC では通常 4 つの
+          パーティションです。
+        </p>
+        <p>
+          どのディスクか分かりませんか？ウィザードがモデルとサイズを表示します。
+          Windows のインストール先は、複数のパーティションがあり、大きな
+          <code>C:</code> があるディスクです。
+        </p>
+        <div class="callout">
+          <p>
+            <strong>ディスク全体を選択するのが安全な既定です。</strong>そうすれば
+            復元は、Windows の起動に必要な部分を含め、マシンを元とまったく同じ状態に
+            戻します。1 つのパーティションだけを選ぶのは、自分が何をしているか
+            正確に分かっている場合です。
+          </p>
+        </div>
+      </li>
+
+      <li>
+        <h3>保存先を選ぶ</h3>
+        <p>
+          これはバックアップが役立つかどうかを決める判断です。
+          <strong>別の物理ディスクに置いてください</strong> - 外付けドライブ、2 台目の
+          内蔵ディスク、ネットワーク共有、またはクラウド宛先（S3/S3 互換、SFTP、
+          FTP/FTPS、WebDAV、OneDrive、Google Drive -
+          <a href="cloud-backup.html">オフサイト ガイド</a>を参照）。
+        </p>
+        <div class="callout warn">
+          <p><strong>データと同じディスクにあるバックアップは、データを守りません。</strong></p>
+          <p>
+            ディスクが壊れれば、バックアップも道連れです。今ディスクが 1 台しかないなら、
+            それでもバックアップを作り、できるだけ早く別の場所へコピーしてください。
+          </p>
+        </div>
+      </li>
+
+      <li>
+        <h3>オプションを設定する</h3>
+        <p>
+          確認ページにすべてが表示されます。既定から変える価値があるのは 3 つで、
+          残りは興味が湧くまで待って構いません。
+        </p>
+        <table class="guide">
+          <tr>
+            <th>オプション</th>
+            <th>どうするか</th>
+            <th>理由</th>
+          </tr>
+          <tr>
+            <td>検証</td>
+            <td>有効にする</td>
+            <td>イメージを読み戻してチェックします。時間はかかりますが、バックアップが必要になるその日になって初めて分かるような失敗を捕まえます。</td>
+          </tr>
+          <tr>
+            <td>使用済みデータのみ</td>
+            <td>有効のままにする</td>
+            <td>空き領域をスキップするので、イメージは大幅に小さく、速くなります。空き領域に必要なものが入っていることはありません。</td>
+          </tr>
+          <tr>
+            <td>暗号化</td>
+            <td>ドライブを家の外に持ち出す場合のみ</td>
+            <td>ドライブを紛失したり盗まれたりしたときにイメージを守ります。パスフレーズを設定して忘れると、バックアップは読めなくなります - 回復手段はありません。</td>
+          </tr>
+        </table>
+        <p>
+          データベースをバックアップしますか？<strong>詳細オプション → アプリ対応
+          キャプチャ</strong>では、組み込みの PostgreSQL、MySQL/MariaDB、SQLite
+          アダプター、または独自の pre/post フックを使って、キャプチャを単なる
+          クラッシュ一貫性ではなくアプリケーション一貫性にできます -
+          <a href="app-aware.html">データベース対応の安全なバックアップ</a>を参照。
+        </p>
+      </li>
+
+      <li>
+        <h3>概要を確認して<strong>バックアップを開始</strong>をクリック</h3>
+        <p>
+          この時点までは何も書き込まれません。概要にはソース、宛先、圧縮、
+          検証の有無が表示されます。何か間違っていれば<strong>戻る</strong>を
+          使ってください。
+        </p>
+        <p>
+          速度と見積もり付きのライブ進行状況が表示されます。一般的な Windows
+          インストールの最初のバックアップは、ディスク上のデータ量と宛先の速度に
+          応じて、数十分から数時間かかります。
+        </p>
+      </li>
+
+      <li>
+        <h3>機能したことを確認する</h3>
+        <p>
+          完了すると、ダッシュボードの<strong>バックアップ数</strong>に新しい
+          バックアップが表示され、宛先には <code>.opbs</code> ファイルがあります。
+          検証が有効でバックアップが完了していれば、イメージはブロック レベルで
+          正常であることが分かっています。
+        </p>
+        <p>
+          ほとんどの人はここで止まります。代わりに次のステップを行ってください —
+          バックアップをトラブルからの脱出手段に変えるのはこれです。
+        </p>
+      </li>
+
+      <li>
+        <h3>回復メディアを作成する</h3>
+        <p>
+          <strong>回復メディア</strong>を開き、他用途に回さない USB スティックへ
+          書き込みます。Windows が起動しないときに起動するのがこれです — これが
+          なければ、外付けドライブのバックアップは開けないファイルにすぎません。
+        </p>
+        <p>
+          両方を 1 か所にまとめたい場合は、回復メディア画面が任意の 2 パーティション
+          レイアウトも提供します：小さなブート パーティションと、イメージ自体を置く
+          NTFS データ パーティションで、コピー手順も組み込まれています。ワンクリックの
+          単一パーティションが既定のままで、新しく作成したスティックは信頼する前に
+          一度起動確認してください。
+        </p>
+        <div class="callout">
+          <p>
+            <strong>スティックはドライブと一緒に保管してください。</strong>実際の
+            緊急時に最もよくある失敗は、バックアップが悪いことではありません —
+            バックアップが引き出しにあり、そこへたどり着くためにマシンを起動する
+            手段がないことです。
+          </p>
+        </div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>次に何が起こるか</h2>
+    <p class="lead">
+      バックアップは 1 回の出来事ではありません。実際にあなたを守る最小限の習慣を
+      紹介します。
+    </p>
+    <ul class="plain" style="margin-top:20px">
+      <li><strong style="color:#d0d7e3">最初の完全バックアップの後は増分を使います。</strong>変更されたものだけをキャプチャするので、速く小さく済みます。</li>
+      <li><strong style="color:#d0d7e3">1 つ以上を保持します。</strong>1 つのバックアップが、まさにこれから起きる問題を取り込んでしまったものかもしれません。</li>
+      <li><strong style="color:#d0d7e3">その場で復元する可能性があるバックアップの前にはアプリケーションを閉じます。</strong>アプリケーションのファイルが使えない状態で戻る可能性があるのは、このケースだけです。</li>
+      <li><strong style="color:#d0d7e3">覚えていられないならスケジュールします。</strong>スケジュールは同じバックアップを無人で実行します。</li>
+      <li><strong style="color:#d0d7e3">オフサイトに 1 コピーを保管します。</strong><a href="cloud-backup.html">3-2-1 バックアップ ウィザード</a>はオンサイトとオフサイトのスケジュールを一緒に作成し、コピーが本当に異なるメディアにあり、マシンの外にあることを確認します。</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>正直な限界</h2>
+    <ul class="plain limit" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">これはイメージであり、ファイル同期ではありません。</strong>OPBS はパーティション全体をキャプチャします。後からイメージを参照して個々のファイルを取り出すことはできますが、フォルダーをクラウド ストレージへコピーする代わりにはなりません。</li>
+      <li><strong style="color:#d0d7e3">ライブ バックアップは、アプリ対応にしない限りクラッシュ一貫性です。</strong>まずアプリケーションを閉じるのが簡単な緩和策です。データベースにはオプトインの<a href="app-aware.html">アプリ対応キャプチャ ガード</a>（組み込みの PostgreSQL/MySQL/SQLite アダプターまたはカスタム pre/post フック）を使ってください。ガードされていないデータベース ファイルは警告としてフラグ付けされます。</li>
+      <li><strong style="color:#d0d7e3">Windows が主体で、Linux は実験的です。</strong>macOS 版はありません。Linux にはデスクトップ ビルド（AppImage/.deb）、CLI、スタンドアロンの <a href="linux.html">OPBS Rescue</a> ライブ ISO がありますが、Linux デスクトップ GUI からの実ディスク復元と VSS はまだ移植されていません - このガイドの手順は Windows 向けです。</li>
+      <li><strong style="color:#d0d7e3">一度も復元したことのないバックアップは、計画ではなく願望です。</strong>OPBS は復元が機能することを証明できます — <a href="prove-your-restore.html">実証</a>をご覧ください。</li>
+    </ul>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>次へ</strong></p>
+      <p>
+        <a href="wont-boot.html">PC が起動しない — ファイルを取り戻す</a>は、
+        これが重要になる日のためのガイドです。何も問題がない今のうちに読んでおくのが、
+        最善のタイミングです。
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">ホーム</a> &middot;
+    <a href="guide.html">ガイド</a> &middot;
+    <a href="releases.html">リリース</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

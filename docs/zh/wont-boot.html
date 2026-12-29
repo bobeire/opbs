@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="你的 PC 无法启动，而你有一份 OPBS 备份。先做什么、如何启动恢复介质、如何取回文件或还原整台机器，以及之后会遇到什么。" />
+  <title>我的 PC 无法启动——取回我的文件 — OPBS 指南</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/zh/wont-boot.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/wont-boot.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/wont-boot.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/wont-boot.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/wont-boot.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/wont-boot.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/wont-boot.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/wont-boot.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/wont-boot.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/wont-boot.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/wont-boot.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/wont-boot.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/wont-boot.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS 图标" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">指南</a></li>
+        <li><a href="index.html#features">功能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">迁移</a></li>
+        <li><a href="prove-your-restore.html">验证一下</a></li>
+        <li><a href="index.html#download">下载</a></li>
+        <li><a href="releases.html">版本发布</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../wont-boot.html">EN</option>
+          <option value="../de/wont-boot.html">DE</option>
+          <option value="../es/wont-boot.html">ES</option>
+          <option value="../zh/wont-boot.html" selected>ZH</option>
+          <option value="../fr/wont-boot.html">FR</option>
+          <option value="../pt/wont-boot.html">PT</option>
+          <option value="../ja/wont-boot.html">JA</option>
+          <option value="../pl/wont-boot.html">PL</option>
+          <option value="../ga/wont-boot.html">GA</option>
+          <option value="../ru/wont-boot.html">RU</option>
+          <option value="../it/wont-boot.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">指南 &middot; 关键时刻</span>
+    <h1>我的 PC 无法启动</h1>
+    <p class="lead">
+      这里没有哪一步紧急到需要匆忙操作。下面的顺序能把损失降到最低——在改动任何
+      东西之前，先读一遍。
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout warn">
+      <p><strong>在重装 Windows 之前先停下。</strong></p>
+      <p>
+        重装、对 PC 执行“重置”，或让修复工具重新分区磁盘，都会覆盖掉你正想恢复的
+        东西。如果有人正准备做其中任何一件事，请阻止他。
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">你需要什么</h2>
+    <ul class="plain" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">你的备份</strong>——你放在外置驱动器或网络共享上的 <code>.opbs</code> 文件。</li>
+      <li><strong style="color:#d0d7e3">OPBS 恢复 U 盘</strong>——第一次备份之后制作的那支 U 盘。</li>
+      <li><strong style="color:#d0d7e3">或者一支同时装有两者的 U 盘</strong>——如果你按双分区布局制作并复制了镜像，启动环境和备份就在同一个设备上：启动它，还原向导会在其数据分区的 <code>OPBS-Images\</code> 中找到镜像。</li>
+      <li>如果你从未制作过 U 盘：在<strong>任何一台能运行 OPBS 的 Windows PC</strong> 上制作一支。不必是那台坏掉的机器。打开 OPBS → <strong>恢复介质</strong>，将它写入一支备用 U 盘。</li>
+      <li><strong style="color:#d0d7e3">没有 Windows PC 来制作 WinPE？</strong>每个版本还附带 <a href="linux.html">OPBS Rescue</a>，这是一个面向 amd64 和 arm64 的独立控制台 live ISO（带 Secure Boot 签名的 shim/GRUB）。用 <code>dd</code>、balenaEtcher 或 Rufus 将它写入 U 盘，并按同样的方式启动。</li>
+      <li><strong style="color:#d0d7e3">Windows 还能启动？</strong>你可以跳过 U 盘：还原向导可以暂存还原任务，然后重启进入 Windows 恢复环境来执行，所选的还原模式和 ReDeploy 选项都会一并带上。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>第 1 步——从恢复 U 盘启动</h2>
+    <ol class="steps">
+      <li>
+        <h3>插入 U 盘并打开机器</h3>
+        <p>
+          在机器启动时按启动菜单键。具体按键取决于机器——<code>Esc</code>、
+          <code>F12</code>、<code>F10</code>、<code>F2</code> 或 <code>Del</code>
+          比较常见，通常第一屏上会显示。
+        </p>
+      </li>
+      <li>
+        <h3>从列表中选择 U 盘</h3>
+        <p>
+          它可能显示为 U 盘的名称，或显示为“UEFI: …”。如果有两个条目，选择 UEFI
+          那个。
+        </p>
+        <div class="callout warn">
+          <p><strong>启动菜单里没有 USB 条目？</strong></p>
+          <p>
+            有些机器不会把可移动驱动器加入启动菜单。请改用<strong>从文件启动（Boot
+            from File）</strong>（通常也在同一个菜单里，或在固件设置中），然后浏览到
+            U 盘上的 <code>\EFI\BOOT\BOOTX64.EFI</code> 并选中它。该文件就是引导加载
+            程序；运行它就会像选择菜单条目一样启动 OPBS 恢复环境。
+          </p>
+        </div>
+      </li>
+      <li>
+        <h3>等待 OPBS 恢复菜单出现</h3>
+        <p>
+          第一分钟是设备初始化，看起来可能像什么都没发生。它并没有卡住。
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>第 2 步——确定你真正需要什么</h2>
+    <p class="lead">
+      这是两件非常不同的事。如果第一件才是你想要的，就不要做第二件。
+    </p>
+    <div class="callout">
+      <p><strong>不确定机器里有什么？先选择 [0] 检查本机。</strong></p>
+      <p>
+        它是只读的——不会写入、锁定或卸载任何东西。它会列出本机能看到的磁盘和分区，
+        以及在已连接的驱动器上找到了多少个备份镜像。先看清楚再决定。
+      </p>
+    </div>
+    <table class="guide">
+      <tr>
+        <th>如果你想要……</th>
+        <th>这样做</th>
+        <th>时间</th>
+      </tr>
+      <tr>
+        <td><strong style="color:#d0d7e3">取回你的文件</strong></td>
+        <td>选项 1，然后浏览镜像并把文件复制出来。不会覆盖任何东西。</td>
+        <td>几分钟</td>
+      </tr>
+      <tr>
+        <td><strong style="color:#d0d7e3">让整台机器恢复原样</strong></td>
+        <td>选项 1，然后还原你备份过的分区。</td>
+        <td>几十分钟到几小时</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>第 3 步——取回文件，而不还原任何东西</h2>
+    <p class="lead">
+      最安全的选项优先。坏掉的机器上的任何东西都不会被改动。
+    </p>
+    <ol class="steps">
+      <li>
+        <h3>选择 <strong>[1] 从备份镜像还原本机</strong></h3>
+        <p>
+          向导会要求提供镜像。把它指向外置驱动器上的备份——恢复环境给驱动器分配的
+          盘符与 Windows 不同，所以请根据容量和名称来识别驱动器，不要想当然地认为是
+          <code>D:</code>。
+        </p>
+      </li>
+      <li>
+        <h3>浏览镜像，而不是还原它</h3>
+        <p>
+          打开镜像，你会看到其中包含的分区，以及里面的文件，和当时一模一样。把你需要
+          的东西复制到另一个驱动器——要不同于存放备份的那个。
+        </p>
+      </li>
+      <li>
+        <h3>先复制出重要的东西</h3>
+        <p>
+          文档、照片、桌面，以及浏览器配置文件（如果你想要书签和密码）。然后，如果你
+          想把机器恢复回来，再回到这里执行还原。
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout">
+      <p><strong>为什么先取文件</strong></p>
+      <p>
+        还原会覆盖目标。如果备份或目标有任何地方不符合你的预期，先把重要文件取出来，
+        就能让你即使犯错也毫无损失。
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>第 4 步——还原整台机器</h2>
+    <img src="../images/restore.png" alt="OPBS 还原界面" style="width:100%;max-width:880px;border-radius:12px;border:1px solid #1e2d44;margin:18px 0 28px" />
+    <ol class="steps">
+      <li>
+        <h3>选择 [1]，挑选镜像，然后选择分区</h3>
+        <p>
+          还原你备份过的相同分区——通常就是全部分区。向导会显示捕获时的布局，以及每个
+          分区将落到哪里。
+        </p>
+      </li>
+      <li>
+        <h3>保持校验开启</h3>
+        <p>
+          它在写入每个块时，会用镜像中保存的校验和进行核对。在这样的日子里，你需要的是
+          确定，而不是侥幸。
+        </p>
+      </li>
+      <li>
+        <h3>阅读确认信息，然后让它运行</h3>
+        <p>
+          目标会被覆盖。其他一切保持不动。整个过程中屏幕会显示进度和速度，结束时界面
+          会停留——包括任何警告——然后机器才会重启。
+        </p>
+      </li>
+      <li>
+        <h3>重启时拔出 U 盘</h3>
+        <p>
+          菜单中的 <strong>[4] 重启</strong>会要求你这样做，并等待你操作。如果 U 盘还
+          插着，机器会再次启动恢复环境，而不是 Windows。
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout warn">
+      <p><strong>第一次启动回来时你可能会看到</strong></p>
+      <p>
+        Windows 可能会提示<em>“重新启动以修复驱动器错误”</em>并运行磁盘检查。如果
+        备份是在运行中的 Windows 上制作的——这很正常——镜像会带有 NTFS 的脏标志，
+        Windows 想要修复它看到的内容。这个提示来自实时捕获，而不是还原过程。
+      </p>
+      <p>
+        修复过程还可能丢弃备份时正在写入的文件。这就是为什么在备份前关闭应用程序很
+        重要。
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>没有 Windows PC？启动 Linux 救援 ISO</h2>
+    <p class="lead">
+      OPBS Rescue 是一个仅提供控制台的 Debian live ISO，每个版本都会为 amd64 和
+      arm64 发布。它不需要 Windows ADK，并且可在启用 Secure Boot 的情况下启动：amd64
+      （签名的 shim + GRUB；也支持传统 BIOS）和 arm64（UEFI）。
+    </p>
+    <ol class="steps">
+      <li>
+        <h3>将 ISO 写入 U 盘</h3>
+        <p>
+          在任何 Linux 机器上，使用 OPBS 桌面应用的
+          <strong>恢复介质</strong>页面，或：
+        </p>
+        <pre>sudo node bin/opbs media create --iso OPBS-Rescue-&lt;version&gt;-amd64.iso --usb /dev/sdX --yes</pre>
+        <p>
+          在 Windows 或其他机器上，用 Rufus、balenaEtcher 或 <code>dd</code> 写入。
+          在 Linux 上，加上 <code>--data-partition</code>（或在 GUI 中勾选相应选项）
+          即可在末尾的空间中创建一个 exFAT 的 <code>OPBS-DATA</code> 分区，用于在
+          同一支 U 盘上存放镜像；这需要 <code>mkfs.exfat</code>
+          （<code>exfatprogs</code>）。
+        </p>
+      </li>
+      <li>
+        <h3>启动它并选择控制台条目</h3>
+        <p>
+          GRUB 提供屏幕 + 键盘条目和串口/无头条目（amd64 上为 <code>ttyS0</code>，
+          arm64 上为 <code>ttyAMA0</code>）。所连接的文件系统会以只读方式挂载；在你
+          选择还原之前不会写入任何内容。
+        </p>
+      </li>
+      <li>
+        <h3>使用救援菜单</h3>
+        <p>
+          菜单提供引导式还原向导、暂存还原、只读的本机检查、BitLocker 解锁
+          （<code>cryptsetup bitlk</code>，解锁后位于 BitLocker 驱动器上的镜像即可
+          见）、向所连接驱动器进行实时崩溃一致备份、命令提示符、将日志保存到驱动器、
+          重启和关机。
+        </p>
+        <p>
+          将 <code>OPBS-restore.json</code> 暂存到任意已连接的文件系统上，ISO 就会
+          自动执行该还原并在成功后关机；<code>OPBS-fleet-restore.json</code> 则会
+          获取并执行本机获批的机群还原任务。完整细节：
+          <a href="linux.html">Linux 与救援指南</a>。
+        </p>
+      </li>
+    </ol>
+    <div class="callout">
+      <p><strong>Windows 还能启动？</strong>你完全不需要 U 盘：还原向导可以暂存还原任务，并重启进入 Windows 恢复环境来执行。所选选项——包括 <code>delta-exact</code>/<code>delta-ntfs</code> 和 ReDeploy 驱动适配——都会随暂存任务一起带上。</p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>如果它仍然无法启动</h2>
+    <ul class="plain" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">再试一次启动菜单。</strong>还原之后，固件有时会继续从旧条目启动。请重新选择内置磁盘。</li>
+      <li><strong style="color:#d0d7e3">检查还原是否完成。</strong>重新启动 U 盘，查看 OPBS 留下的报告——恢复运行的日志会保留在已还原的驱动器上，并在 OPBS 下次启动时显示。</li>
+      <li><strong style="color:#d0d7e3">缺少启动分区是常见原因。</strong>只还原 <code>C:</code> 不会修复 Windows 启动所依赖的那些小分区。如果你备份了它们，也请一并还原。</li>
+      <li><strong style="color:#d0d7e3">你的文件没有丢。</strong>如果机器无法启动但你已经走到了这里，第 3 步依然有效：浏览镜像并复制出来。</li>
+    </ul>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>为了下一次</strong></p>
+      <p>
+        <a href="first-backup.html">制作第一次备份</a>涵盖了让这样的日子变得轻松的
+        选择——把镜像放在哪里，以及那支能把坏掉的机器变成一个下午就能解决的 U 盘。
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">首页</a> &middot;
+    <a href="guide.html">指南</a> &middot;
+    <a href="releases.html">版本发布</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

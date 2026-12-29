@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Ripristino delta sulla destinazione in OPBS (delta-exact e delta-ntfs): salta i blocchi già identici sulla destinazione, o i cluster liberi in entrambe le bitmap NTFS, quando ripristini un'immagine OPBS." />
+  <title>Ripristino delta sulla destinazione — Guida OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/it/delta-restore.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/delta-restore.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/delta-restore.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/delta-restore.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/delta-restore.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/delta-restore.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/delta-restore.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/delta-restore.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/delta-restore.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/delta-restore.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/delta-restore.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/delta-restore.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/delta-restore.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Icona OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Guida</a></li>
+        <li><a href="index.html#features">Funzionalità</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migra</a></li>
+        <li><a href="prove-your-restore.html">Dimostralo</a></li>
+        <li><a href="index.html#download">Download</a></li>
+        <li><a href="releases.html">Versioni</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../delta-restore.html">EN</option>
+          <option value="../de/delta-restore.html">DE</option>
+          <option value="../es/delta-restore.html">ES</option>
+          <option value="../zh/delta-restore.html">ZH</option>
+          <option value="../fr/delta-restore.html">FR</option>
+          <option value="../pt/delta-restore.html">PT</option>
+          <option value="../ja/delta-restore.html">JA</option>
+          <option value="../pl/delta-restore.html">PL</option>
+          <option value="../ga/delta-restore.html">GA</option>
+          <option value="../ru/delta-restore.html">RU</option>
+          <option value="../it/delta-restore.html" selected>IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Guida &middot; opzioni di ripristino</span>
+    <h1>Ripristino delta sulla destinazione</h1>
+    <p class="lead">
+      Un ripristino normalmente scrive ogni blocco dell'immagine. Le modalità
+      delta leggono prima la destinazione e saltano i blocchi già corretti
+      &mdash; su richiesta, disattivate per impostazione predefinita e comunque
+      sempre verificate.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Tre modalità di ripristino</h2>
+    <table class="guide">
+      <tr>
+        <th>Modalità</th>
+        <th>Cosa fa</th>
+        <th>Quando il risultato è identico</th>
+      </tr>
+      <tr>
+        <td><code>full</code> (impostazione predefinita)</td>
+        <td>Scrive ogni blocco dell'immagine. I blocchi assenti dall'immagine vengono azzerati quando <code>clearFreeSpace</code> è attivo (impostazione predefinita).</td>
+        <td>Il riferimento.</td>
+      </tr>
+      <tr>
+        <td><code>delta-exact</code></td>
+        <td>Legge ogni blocco di destinazione e lo confronta con il blocco dell'immagine (SHA-256). I blocchi identici vengono saltati; quelli diversi o illeggibili vengono scritti normalmente; l'avanzamento continua comunque.</td>
+        <td>
+          <strong>Identico byte per byte</strong> a un ripristino completo con
+          la stessa impostazione <code>clearFreeSpace</code> &mdash; compresi i
+          byte dello spazio libero.
+        </td>
+      </tr>
+      <tr>
+        <td><code>delta-ntfs</code></td>
+        <td>
+          Tutto ciò che fa <code>delta-exact</code>, più: legge la
+          <code>$Bitmap</code> NTFS sia dall'immagine sia dalla destinazione e
+          salta i blocchi i cui cluster sono marcati liberi in
+          <strong>entrambi</strong> i filesystem &mdash; durante la scrittura e
+          durante la fase di azzeramento dello spazio libero.
+        </td>
+        <td>
+          Corretto per i dati allocati, ma i blocchi liberi in entrambi vengono
+          lasciati intatti <em>anche con <code>clearFreeSpace</code> attivo</em>.
+          Vecchi byte possono restare nello spazio inutilizzato.
+        </td>
+      </tr>
+    </table>
+
+    <div class="callout warn">
+      <p><strong>Non usare <code>delta-ntfs</code> quando il contenuto dello spazio libero conta.</strong></p>
+      <p>
+        Azzerare lo spazio libero, consegnare un disco a qualcun altro o
+        conservare una copia esatta dello spazio non allocato richiede
+        <code>full</code> o <code>delta-exact</code>. <code>delta-ntfs</code>
+        è un'ottimizzazione di velocità: scambia vecchi byte dello spazio
+        libero con meno scritture.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Come sceglierla</h2>
+    <ol class="steps">
+      <li>
+        <h3>Procedura guidata di ripristino</h3>
+        <p>
+          Nel passaggio delle opzioni di ripristino, scegli <strong>Modalità di
+          ripristino</strong>: <em>Completo (scrivi ogni blocco)</em>,
+          <em>Delta exact</em> o <em>Delta NTFS</em>. La selezione viene passata
+          all'operazione di ripristino e, quando un ripristino è preparato,
+          passa anche nell'operazione di ripristino WinRE.
+        </p>
+      </li>
+      <li>
+        <h3>Generatore di configurazione / JSON</h3>
+        <p>
+          La scheda Ripristina del Generatore di configurazione ha la stessa
+          scelta e scrive <code>"restoreMode": "delta-exact"</code> o
+          <code>"delta-ntfs"</code> (omesso quando è <code>full</code>). Una
+          configurazione di ripristino scritta a mano può impostarla
+          direttamente:
+        </p>
+        <pre>{
+  "imagePath": "D:\\OPBS\\pc.opbs",
+  "targetDiskIndex": 1,
+  "targetPartitions": [0, 1, 2],
+  "restoreMode": "delta-exact",
+  "clearFreeSpace": true
+}</pre>
+      </li>
+      <li>
+        <h3>Riga di comando</h3>
+        <pre>OPBS.exe --cli restore restore.json --restore-delta exact
+OPBS.exe --cli restore restore.json --restore-delta ntfs
+OPBS.exe --cli restore restore.json --restore-delta full</pre>
+        <p><code>exact</code> corrisponde a <code>delta-exact</code>, <code>ntfs</code> a <code>delta-ntfs</code>; qualsiasi altro valore viene rifiutato con un messaggio chiaro.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Cosa vedrai</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li>In caso di successo, gli avvisi del ripristino includono un dettaglio, ad esempio <code>Delta restore skipped 15 block(s) (3 unchanged, 12 free in both filesystems)</code>. <code>blocksWritten</code> nel risultato conta solo i blocchi effettivamente scritti.</li>
+      <li>Se <code>delta-ntfs</code> non riesce a leggere nessuna delle due mappe di allocazione (un volume non NTFS, una destinazione nuova o vuota, metadati illeggibili), avvisa con <code>Delta NTFS: cannot read the image/target NTFS allocation map …; comparing blocks byte-for-byte instead</code> e torna a <code>delta-exact</code>. Non salta mai più di quanto possa dimostrare libero.</li>
+      <li>Un blocco di destinazione che non può essere letto viene scritto, non saltato.</li>
+      <li>I contenitori Macrium (<code>.mrimg</code>/<code>.mrimgx</code>) vengono rifiutati nelle modalità delta con <code>Delta restore is only supported for OPBS images, not Macrium containers</code> &mdash; dal motore e dall'helper.</li>
+      <li>Il ripristino completo resta l'impostazione predefinita; nulla cambia se non selezioni una modalità delta.</li>
+    </ul>
+
+    <h2 style="margin-top:32px">Quando aiuta ciascuna modalità</h2>
+    <table class="guide">
+      <tr>
+        <th>Situazione</th>
+        <th>Buona scelta</th>
+      </tr>
+      <tr>
+        <td>Ripristinare di nuovo un backup più recente sullo stesso disco o partizione che corrisponde ancora in gran parte</td>
+        <td><code>delta-exact</code> (impostazione predefinita sicura per il delta) o <code>delta-ntfs</code> se l'esattezza dello spazio libero non conta</td>
+      </tr>
+      <tr>
+        <td>Ripristinare su un disco vuoto o appena formattato</td>
+        <td><code>full</code> &mdash; non c'è nulla con cui confrontare e nessuna bitmap NTFS da leggere</td>
+      </tr>
+      <tr>
+        <td>Prima di azzerare lo spazio libero, di rivendere un disco o quando la destinazione conteneva file eliminati sensibili</td>
+        <td><code>full</code> (con <code>clearFreeSpace</code> attivo)</td>
+      </tr>
+      <tr>
+        <td>Massima velocità quando il disco di destinazione legge molto più veloce di quanto scriva</td>
+        <td><code>delta-exact</code> / <code>delta-ntfs</code> &mdash; misura sul tuo hardware; su alcuni supporti leggere la destinazione costa più delle scritture risparmiate</td>
+      </tr>
+    </table>
+
+    <h2 style="margin-top:32px">Limiti dichiarati con onestà</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Solo immagini OPBS.</strong> I contenitori Macrium usano il proprio lettore e vengono rifiutati nelle modalità delta.</li>
+      <li><strong style="color:#d0d7e3">Il delta confronta la destinazione così com'è ora.</strong> Non è una funzione delle catene e non cambia il modo in cui i backup incrementali vengono creati o applicati.</li>
+      <li><strong style="color:#d0d7e3">Il delta NTFS dipende da entrambe le bitmap.</strong> Se l'immagine o il volume di destinazione non è NTFS, o una bitmap non può essere risolta, si usa solo il confronto byte per byte.</li>
+      <li><strong style="color:#d0d7e3">La verifica viene comunque eseguita.</strong> I blocchi scritti vengono ancora controllati tramite CRC e l'eventuale verifica successiva al ripristino rilegge comunque la destinazione.</li>
+    </ul>
+
+    <div class="callout" style="margin-top:24px">
+      <p><strong>Correlati</strong></p>
+      <p>
+        <a href="prove-your-restore.html">Dimostra che il ripristino funziona</a> &mdash;
+        simulazioni e controllo dati &middot;
+        <a href="wont-boot.html">Il mio PC non si avvia</a> &mdash;
+        avviare il supporto di ripristino &middot;
+        <a href="redeploy.html">Adattamento hardware ReDeploy</a> &mdash;
+        spostare un Windows ripristinato su hardware diverso.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">Solo GPL-3.0</a> &middot;
+    <a href="index.html">Home</a> &middot;
+    <a href="guide.html">Guida</a> &middot;
+    <a href="releases.html">Versioni</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

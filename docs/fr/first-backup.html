@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Faites votre première sauvegarde OPBS : que sélectionner, où la placer, quelles options comptent et comment vérifier que cela a fonctionné. Un guide court avec les boutons exacts sur lesquels cliquer." />
+  <title>Faites votre première sauvegarde — guide OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/fr/first-backup.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/first-backup.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/first-backup.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/first-backup.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/first-backup.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/first-backup.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/first-backup.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/first-backup.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/first-backup.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/first-backup.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/first-backup.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/first-backup.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/first-backup.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Icône OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Guide</a></li>
+        <li><a href="index.html#features">Fonctionnalités</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrer</a></li>
+        <li><a href="prove-your-restore.html">Prouvez-le</a></li>
+        <li><a href="index.html#download">Télécharger</a></li>
+        <li><a href="releases.html">Versions</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../first-backup.html">EN</option>
+          <option value="../de/first-backup.html">DE</option>
+          <option value="../es/first-backup.html">ES</option>
+          <option value="../zh/first-backup.html">ZH</option>
+          <option value="../fr/first-backup.html" selected>FR</option>
+          <option value="../pt/first-backup.html">PT</option>
+          <option value="../ja/first-backup.html">JA</option>
+          <option value="../pl/first-backup.html">PL</option>
+          <option value="../ga/first-backup.html">GA</option>
+          <option value="../ru/first-backup.html">RU</option>
+          <option value="../it/first-backup.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Guide &middot; environ 15 minutes</span>
+    <h1>Faites votre première sauvegarde</h1>
+    <p class="lead">
+      Une bonne sauvegarde, faite aujourd'hui, vaut plus qu'un plan parfait que
+      vous comptiez réaliser un jour. Voici exactement quoi cliquer, et les
+      trois décisions qui comptent vraiment.
+    </p>
+    <img src="../images/new-backup.png" alt="L'assistant de sauvegarde OPBS" style="width:100%;max-width:880px;border-radius:12px;border:1px solid #1e2d44;margin-top:28px" />
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout do">
+      <p><strong>Avant de commencer</strong></p>
+      <p>
+        Fermez votre navigateur et tout autre programme ouvert qui écrit des
+        fichiers. Une sauvegarde d'un Windows en cours d'exécution capture un
+        état cohérent après plantage — le même que laisse une coupure de courant
+        — et non un arrêt propre. Tout ce qu'une application était en train
+        d'écrire à cet instant peut revenir inutilisable après une restauration.
+        Les documents et applications fermées sont intacts.
+      </p>
+    </div>
+
+    <ol class="steps">
+      <li>
+        <h3>Installez OPBS et ouvrez-le</h3>
+        <p>
+          Depuis la <a href="index.html#download">page de téléchargement</a> —
+          l'installateur ou l'exe portable, c'est le même programme. Pas de
+          compte, pas de connexion. Il vous sera demandé d'autoriser son
+          exécution avec les droits d'administrateur : ils sont nécessaires pour
+          lire les disques et écrire les images.
+        </p>
+      </li>
+
+      <li>
+        <h3>Cliquez sur <strong>Nouvelle sauvegarde</strong></h3>
+        <p>
+          L'assistant demande quatre choses dans l'ordre : quoi sauvegarder, où
+          la placer, comment procéder, et une page de confirmation avant que
+          quoi que ce soit ne soit écrit.
+        </p>
+      </li>
+
+      <li>
+        <h3>Choisissez quoi sauvegarder</h3>
+        <p>
+          Sélectionnez le <strong>disque</strong> sur lequel Windows s'exécute et
+          cochez ses partitions. Sur une machine normale, il s'agit des petites
+          partitions d'amorçage plus la grande qui contient Windows et vos
+          fichiers — généralement quatre partitions sur un PC moderne.
+        </p>
+        <p>
+          Vous ne savez pas quel disque ? L'assistant affiche le modèle et la
+          taille. Celui qui contient votre installation de Windows est celui qui
+          a plus d'une partition et un grand <code>C:</code>.
+        </p>
+        <div class="callout">
+          <p>
+            <strong>Sélectionner le disque entier est le choix sûr par défaut.</strong>
+            Une restauration remet alors la machine exactement dans l'état où
+            elle était, y compris les éléments dont Windows a besoin pour
+            démarrer. Ne sélectionner qu'une seule partition est réservé aux cas
+            où vous savez précisément ce que vous faites.
+          </p>
+        </div>
+      </li>
+
+      <li>
+        <h3>Choisissez où la placer</h3>
+        <p>
+          C'est la décision qui détermine si la sauvegarde vous sera utile.
+          <strong>Placez-la sur un autre disque physique</strong> - un lecteur
+          externe, un second disque interne, un partage réseau ou une destination
+          cloud (S3/compatible S3, SFTP, FTP/FTPS, WebDAV, OneDrive ou Google
+          Drive - voir le <a href="cloud-backup.html">guide hors site</a>).
+        </p>
+        <div class="callout warn">
+          <p><strong>Une sauvegarde sur le même disque que les données ne protège pas les données.</strong></p>
+          <p>
+            Si le disque meurt, il emporte la sauvegarde avec lui. Si vous n'avez
+            qu'un seul disque pour l'instant, faites quand même la sauvegarde et
+            copiez-la ailleurs dès que possible.
+          </p>
+        </div>
+      </li>
+
+      <li>
+        <h3>Définissez les options</h3>
+        <p>
+          La page de confirmation liste tout. Trois options valent la peine
+          d'être modifiées par rapport aux valeurs par défaut ; le reste peut
+          attendre que la curiosité vous vienne.
+        </p>
+        <table class="guide">
+          <tr>
+            <th>Option</th>
+            <th>Que faire</th>
+            <th>Pourquoi</th>
+          </tr>
+          <tr>
+            <td>Vérification</td>
+            <td>Activez-la</td>
+            <td>Relit l'image et la vérifie. Prend plus de temps. Détecte la défaillance qui, sinon, n'apparaîtrait que le jour où vous avez besoin de la sauvegarde.</td>
+          </tr>
+          <tr>
+            <td>Données utilisées uniquement</td>
+            <td>Laissez-la activée</td>
+            <td>Ignore l'espace vide, l'image est donc bien plus petite et plus rapide. L'espace libre ne peut rien contenir dont vous avez besoin.</td>
+          </tr>
+          <tr>
+            <td>Chiffrement</td>
+            <td>Seulement si le disque quitte la maison</td>
+            <td>Protège l'image si le disque est perdu ou volé. Si vous définissez une phrase secrète et l'oubliez, la sauvegarde est illisible - il n'existe aucune récupération.</td>
+          </tr>
+        </table>
+        <p>
+          Vous sauvegardez une base de données ? <strong>Options avancées →
+          Capture adaptée aux applications</strong> peut utiliser un adaptateur
+          intégré PostgreSQL, MySQL/MariaDB ou SQLite, ou vos propres hooks
+          pré/post, afin que la capture soit cohérente avec l'application plutôt
+          que simplement cohérente après plantage - voir
+          <a href="app-aware.html">Sauvegardes sûres pour les bases de données</a>.
+        </p>
+      </li>
+
+      <li>
+        <h3>Lisez le résumé, puis cliquez sur <strong>Démarrer la sauvegarde</strong></h3>
+        <p>
+          Rien n'est écrit avant ce point. Le résumé affiche la source, la
+          destination, la compression et si la vérification est activée. Si un
+          élément est erroné, utilisez <strong>Retour</strong>.
+        </p>
+        <p>
+          Vous verrez la progression en direct avec une vitesse et une
+          estimation. Une première sauvegarde d'une installation Windows typique
+          prend de quelques dizaines de minutes à deux heures environ, selon ce
+          que contient le disque et la vitesse de la destination.
+        </p>
+      </li>
+
+      <li>
+        <h3>Vérifiez que cela a fonctionné</h3>
+        <p>
+          À la fin, le Tableau de bord affiche la nouvelle sauvegarde sous
+          <strong>Nombre de sauvegardes</strong>, et la destination contient un
+          fichier <code>.opbs</code>. Si la vérification était activée et que la
+          sauvegarde s'est terminée, l'image est reconnue comme bonne au niveau
+          des blocs.
+        </p>
+        <p>
+          C'est le moment où la plupart des gens s'arrêtent. Faites plutôt
+          l'étape suivante — c'est elle qui transforme une sauvegarde en porte
+          de sortie en cas de problème.
+        </p>
+      </li>
+
+      <li>
+        <h3>Créez un support de récupération</h3>
+        <p>
+          Ouvrez <strong>Support de récupération</strong> et écrivez-le sur une
+          clé USB que vous ne réutiliserez pas à d'autres fins. C'est depuis
+          cette clé que vous démarrerez si Windows refuse de démarrer — et sans
+          elle, une sauvegarde sur un lecteur externe n'est qu'un fichier que
+          vous ne pouvez pas ouvrir.
+        </p>
+        <p>
+          Si vous préférez réunir les deux au même endroit, l'écran Support de
+          récupération propose aussi une disposition facultative à deux
+          partitions : une petite partition d'amorçage plus une partition de
+          données NTFS pour l'image elle-même, avec l'étape de copie intégrée.
+          La partition unique en un clic reste la valeur par défaut, et une clé
+          fraîchement créée doit être démarrée une fois avant que vous comptiez
+          sur elle.
+        </p>
+        <div class="callout">
+          <p>
+            <strong>Gardez la clé avec le disque.</strong> La défaillance la plus
+            fréquente en situation d'urgence réelle n'est pas une mauvaise
+            sauvegarde — c'est une sauvegarde dans un tiroir et aucun moyen de
+            démarrer la machine pour y accéder.
+          </p>
+        </div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Et ensuite ?</h2>
+    <p class="lead">
+      Les sauvegardes ne sont pas un événement unique. Voici la plus petite
+      routine qui vous protège réellement.
+    </p>
+    <ul class="plain" style="margin-top:20px">
+      <li><strong style="color:#d0d7e3">Après la première sauvegarde complète, utilisez des incrémentales.</strong> Elles ne capturent que ce qui a changé, elles sont donc rapides et petites.</li>
+      <li><strong style="color:#d0d7e3">Gardez-en plus d'une.</strong> Une sauvegarde unique peut être celle qui a capturé le problème que vous êtes sur le point d'avoir.</li>
+      <li><strong style="color:#d0d7e3">Fermez les applications avant une sauvegarde que vous pourriez restaurer sur place.</strong> C'est le seul cas où les fichiers d'une application peuvent revenir inutilisables.</li>
+      <li><strong style="color:#d0d7e3">Planifiez-la si vous ne vous en souviendrez pas.</strong> Les planifications exécutent la même sauvegarde sans surveillance.</li>
+      <li><strong style="color:#d0d7e3">Gardez une copie hors site.</strong> L'<a href="cloud-backup.html">assistant de sauvegarde 3-2-1</a> crée ensemble une planification locale et une planification hors site, et vérifie que les copies reposent bien sur des supports différents et quelque part hors de la machine.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Limites honnêtes</h2>
+    <ul class="plain limit" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">C'est une image, pas une synchronisation de fichiers.</strong> OPBS capture des partitions entières. Vous pouvez ensuite parcourir une image et en extraire des fichiers isolés, mais cela ne remplace pas la copie d'un dossier vers un stockage cloud.</li>
+      <li><strong style="color:#d0d7e3">Une sauvegarde en direct est cohérente après plantage, sauf si vous la rendez adaptée aux applications.</strong> Fermer d'abord les applications est la mesure d'atténuation simple ; pour les bases de données, utilisez la <a href="app-aware.html">protection de capture adaptée aux applications</a> facultative (adaptateurs intégrés PostgreSQL/MySQL/SQLite ou hooks pré/post personnalisés). Les fichiers de base de données non protégés sont signalés par des avertissements.</li>
+      <li><strong style="color:#d0d7e3">Windows d'abord ; Linux est expérimental.</strong> Il n'existe pas de version macOS. Linux dispose d'une version de bureau (AppImage/.deb), d'une CLI et des ISO live autonomes <a href="linux.html">OPBS Rescue</a>, mais la restauration sur disque réel depuis l'interface de bureau Linux et VSS ne sont pas encore portés - les étapes de ce guide concernent Windows.</li>
+      <li><strong style="color:#d0d7e3">Une sauvegarde que vous n'avez jamais restaurée est un espoir, pas un plan.</strong> OPBS peut prouver que les restaurations fonctionnent pour vous — voir <a href="prove-your-restore.html">Prouvez-le</a>.</li>
+    </ul>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>Suivant</strong></p>
+      <p>
+        <a href="wont-boot.html">Mon PC ne démarre pas — récupérez mes fichiers</a>
+        est le guide pour le jour où cela compte. Le lire maintenant, alors que
+        tout va bien, est le meilleur moment possible.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Accueil</a> &middot;
+    <a href="guide.html">Guide</a> &middot;
+    <a href="releases.html">Versions</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

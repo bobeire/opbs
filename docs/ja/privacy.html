@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS プライバシー ポリシー — テレメトリはなく、アプリが行う可能性のあるすべてのネットワーク接続を一覧にしています。" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ja/privacy.html" />
+  <title>プライバシー ポリシー — OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0c1220; color: #d0d7e3; line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #61d0ff; text-decoration: none; }
+    a:hover { color: #9be2ff; }
+    .wrapper { max-width: 860px; margin: 0 auto; padding: 0 24px; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(12, 18, 32, 0.88); backdrop-filter: blur(10px);
+      border-bottom: 1px solid #1e2d44;
+    }
+    nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .logo { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.15rem; color: #fff; }
+    .logo img { height: 34px; border-radius: 6px; }
+    nav ul { list-style: none; display: flex; gap: 28px; }
+    nav ul li a { color: #a3b1c6; font-size: 0.92rem; font-weight: 500; }
+    nav ul li a:hover { color: #fff; }
+
+    main { padding: 56px 0 72px; }
+    h1 { color: #fff; font-size: 1.9rem; margin-bottom: 8px; }
+    .sub { color: #8fa5c0; margin-bottom: 36px; }
+    h2 { color: #fff; font-size: 1.15rem; margin: 36px 0 10px; }
+    p, li { color: #b6c3d6; }
+    p + p { margin-top: 12px; }
+    ul { margin: 10px 0 0 22px; }
+    li { margin-bottom: 10px; }
+    li strong { color: #fff; }
+    code {
+      background: #111b2c; border: 1px solid #1e2d44; border-radius: 5px;
+      padding: 1px 5px; font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.86em; color: #a3b1c6;
+    }
+
+    footer { text-align: center; padding: 48px 0; font-size: 0.82rem; color: #586a82; border-top: 1px solid #1e2d44; }
+  </style>
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/privacy.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/privacy.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/privacy.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/privacy.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/privacy.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/privacy.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/privacy.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/privacy.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/privacy.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/privacy.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/privacy.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/privacy.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS アイコン" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html">ガイド</a></li>
+        <li><a href="index.html#features">機能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">移行</a></li>
+        <li><a href="benchmark.html">ベンチマーク</a></li>
+        <li><a href="prove-your-restore.html">実証</a></li>
+        <li><a href="index.html#download">ダウンロード</a></li>
+        <li><a href="releases.html">リリース</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../privacy.html">EN</option>
+          <option value="../de/privacy.html">DE</option>
+          <option value="../es/privacy.html">ES</option>
+          <option value="../zh/privacy.html">ZH</option>
+          <option value="../fr/privacy.html">FR</option>
+          <option value="../pt/privacy.html">PT</option>
+          <option value="../ja/privacy.html" selected>JA</option>
+          <option value="../pl/privacy.html">PL</option>
+          <option value="../ga/privacy.html">GA</option>
+          <option value="../ru/privacy.html">RU</option>
+          <option value="../it/privacy.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<main class="wrapper">
+  <h1>プライバシー ポリシー</h1>
+  <p class="sub">2026-12-29 より有効、OPBS 1.21.0 以降が対象です。</p>
+
+  <h2>既定ではテレメトリなし</h2>
+  <p>
+    OPBS には分析も利用状況の報告もアカウントもなく、RHITCS があなた、
+    お使いのマシン、またはバックアップに関する情報を受け取ることはありません。
+    アプリ内の何かがバックアップの内容、ファイル名、パーティション レイアウト、
+    設定を RHITCS へ送信することはありません。
+  </p>
+  <p>
+    <strong>オプトインのエラー報告は既定でオフです。</strong>設定で有効にして
+    エンドポイント URL を入力した場合に限り、キャッチされなかったエラーと
+    未処理の Promise 拒否がバッチ化され、絶対パスをマスクした形
+    （<code>&lt;path&gt;</code>）でそのエンドポイントへ送信されます。無効のとき、
+    またはエンドポイントが設定されていないときは何も送信されません。
+    RHITCS があなた用のエンドポイントを運用していることはありません。
+  </p>
+
+  <h2>アプリが行う可能性のあるネットワーク接続</h2>
+  <p>
+    OPBS はオフライン ファーストのプログラムです。以下は、アプリが自発的に
+    開始できる接続の完全な一覧です：
+  </p>
+  <ul>
+    <li>
+      <strong>更新の確認。</strong><em>起動時に更新を確認する</em>が有効な場合
+      （既定）、アプリは GitHub のリリース API に <code>bobeire/opbs</code> の
+      最新リリースを問い合わせます。他の HTTPS リクエストと同様、GitHub には
+      要求元の IP アドレスとユーザー エージェントが見えます。この確認は設定で
+      オフにできます。手動の<em>更新を確認</em>ボタンは引き続き機能します。
+    </li>
+    <li>
+      <strong>更新のダウンロード。</strong>更新のプロンプトを承諾した場合にのみ
+      行われます。インストーラーは GitHub Releases からダウンロードされます。
+    </li>
+    <li>
+      <strong>WinFsp ランタイムのインストール。</strong><em>WinFsp をインストール</em>
+      を選ぶと、アプリは WinFsp プロジェクトが GitHub で公開している MSI を
+      ダウンロードし、UAC プロンプトの後で実行します。リクエスト自体のほかに
+      あなたに関する情報が送られることはありません。
+    </li>
+    <li>
+      <strong>Windows ADK と Node.js ランタイムのインストール。</strong>これらの
+      オプションを選ぶと、インストーラーはそれぞれ Microsoft または nodejs.org
+      からダウンロードされます。
+    </li>
+    <li>
+      <strong>設定した宛先。</strong>ローカル/UNC/SMB 共有、S3 と S3 互換
+      エンドポイント（プロバイダー プリセットを含む）、SFTP、FTP/FTPS、
+      WebDAV/WebDAVS、OneDrive、Google Drive には、それらを設定または使用した
+      ときにだけ接続します。認証情報とクラウド プロファイルは設定ファイルに
+      ローカル保存され、指定したサービスにのみ送信されます。OneDrive または
+      Google Drive へのサインインにはご自身の OAuth クライアント ID を使い、
+      ブラウザーでプロバイダーのサインイン ページを開きます。リフレッシュ
+      トークンと Google クライアント シークレットは保存時に暗号化されます。
+      リポジトリのアンカーは、選択した S3/SFTP/ローカル宛先を使用します。
+    </li>
+    <li>
+      <strong>設定した通知。</strong>通知を有効にすると、ジョブの結果を入力した
+      Webhook URL へ投稿するか、設定した SMTP サーバー経由で、指定した認証情報を
+      使ってメール送信できます。
+    </li>
+    <li>
+      <strong>ご自身のフリート サーバー。</strong>このマシンをフリート サーバーに
+      登録すると、チェックイン（バックアップの状態、一貫性の来歴、演習結果、
+      SMART の状態、設定済みのグループ）と、ポリシー、アクション、
+      復元割り当てのリクエストが、設定したサーバー URL へ送られます。
+      フリート サーバーはセルフホスト型で、明示的に <code>--host 0.0.0.0</code>
+      を付けて起動しない限り localhost にバインドされます。
+    </li>
+    <li>
+      <strong>オプトインのエラー報告。</strong>有効にすると、機密情報を取り除いた
+      エラー レポートが設定したエンドポイント URL へ送信されます（上記参照）。
+    </li>
+  </ul>
+
+  <h2>お使いのマシンに保持されるデータ</h2>
+  <p>
+    設定、ログ、バックアップ ジョブのメタデータ、分析、および演習・データ検査・
+    移行の履歴サイドカーは、ドキュメントに記載のとおりユーザー プロファイル内
+    またはイメージの隣に保存され、イメージは書き込むと選択した場所に置かれます。
+    クラウド OAuth リフレッシュ トークン、Google クライアント シークレット、
+    スケジュール演習のパスフレーズなど、保存される機密情報は保存時に暗号化
+    されます。アプリとそのデータ ディレクトリを削除すると、それらも削除されます。
+    作成したバックアップはあなたのものであり、アンインストールによって
+    変更されることはありません。
+  </p>
+
+  <h2>第三者サービス</h2>
+  <p>
+    GitHub はソース、リリース、更新確認をホストし、Microsoft は Windows ADK を
+    提供し、WinFsp プロジェクトは GitHub 上でホストされ、OpenJS Foundation は
+    Node.js をホストしています。設定したサービス &mdash; クラウドまたは
+    ネットワーク ストレージのプロバイダー（例：Microsoft OneDrive、Google Drive、
+    S3 互換プロバイダー、SFTP/FTP/WebDAV サーバー）、SMTP サーバー、Webhook の
+    受信先、フリート サーバー &mdash; は、そこへ向けたリクエストだけを受け取り、
+    それぞれ独自のプライバシー ポリシーを持っています。その他の第三者は
+    関与していません。
+  </p>
+
+  <h2>お問い合わせ</h2>
+  <p>
+    ご質問や訂正は、
+    <a href="https://github.com/bobeire/opbs/issues" target="_blank">github.com/bobeire/opbs/issues</a>
+    で issue を作成してください。
+  </p>
+</main>
+
+<footer class="wrapper">
+  &copy; 2026 RHITCS &middot;
+  <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+  <a href="code-signing.html">コード署名ポリシー</a> &middot;
+  <a href="privacy.html">プライバシー</a> &middot;
+  <a href="releases.html">リリース</a> &middot;
+  <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+</footer>
+
+</body>
+</html>

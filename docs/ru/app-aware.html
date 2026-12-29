@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Резервное копирование баз данных с учётом приложений в OPBS: встроенные адаптеры снимков PostgreSQL, MySQL/MariaDB и SQLite, пользовательские хуки до и после снимка, происхождение согласованности, предупреждения о следах баз данных и пробные восстановления." />
+  <title>Безопасное резервное копирование баз данных — руководство OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ru/app-aware.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/app-aware.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/app-aware.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/app-aware.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/app-aware.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/app-aware.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/app-aware.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/app-aware.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/app-aware.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/app-aware.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/app-aware.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/app-aware.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/app-aware.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Значок OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Руководство</a></li>
+        <li><a href="index.html#features">Возможности</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Миграция</a></li>
+        <li><a href="prove-your-restore.html">Докажите</a></li>
+        <li><a href="index.html#download">Скачать</a></li>
+        <li><a href="releases.html">Релизы</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../app-aware.html">EN</option>
+          <option value="../de/app-aware.html">DE</option>
+          <option value="../es/app-aware.html">ES</option>
+          <option value="../zh/app-aware.html">ZH</option>
+          <option value="../fr/app-aware.html">FR</option>
+          <option value="../pt/app-aware.html">PT</option>
+          <option value="../ja/app-aware.html">JA</option>
+          <option value="../pl/app-aware.html">PL</option>
+          <option value="../ga/app-aware.html">GA</option>
+          <option value="../ru/app-aware.html" selected>RU</option>
+          <option value="../it/app-aware.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Руководство &middot; базы данных и захват с учётом приложений</span>
+    <h1>Безопасное резервное копирование баз данных</h1>
+    <p class="lead">
+      Снимок VSS или чтение блоков на лету дают лишь
+      <strong>согласованную на случай сбоя</strong> копию для приложения, которое
+      не идёт навстречу. OPBS может согласовать захват с PostgreSQL,
+      MySQL/MariaDB или SQLite &mdash; или с вашими собственными хуками до и
+      после снимка &mdash; и записывает, как была снята каждая копия.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Три уровня согласованности</h2>
+    <table class="guide">
+      <tr>
+        <th>Уровень</th>
+        <th>Что вы получаете</th>
+      </tr>
+      <tr>
+        <td>Согласованность при сбое (по умолчанию)</td>
+        <td>
+          Снимок Windows VSS или чтение на лету в Linux. Для приложений,
+          понимающих VSS (SQL Server, Exchange и другие приложения с собственными
+          писателями VSS), путь по умолчанию
+          <code>vssConsistency: "application"</code> собирает метаданные
+          писателей и подключает их; для всего остального база данных видит
+          внезапное отключение питания. Её собственное восстановление по
+          WAL/redo/журналу должно сделать восстановленные файлы пригодными.
+        </td>
+      </tr>
+      <tr>
+        <td>Адаптер с учётом приложений</td>
+        <td>
+          Встроенный адаптер держит сеанс базы данных открытым на время
+          снимка/захвата: режим резервного копирования PostgreSQL, блокировка
+          резервного копирования или блокировка чтения MySQL/MariaDB либо
+          транзакция записи SQLite. Снимается, как только замораживается снимок
+          VSS (или после чтения при захвате на лету в Linux).
+        </td>
+      </tr>
+      <tr>
+        <td>Хуки с учётом приложений</td>
+        <td>
+          Ваши собственные абсолютные команды pre и post замораживают или
+          останавливают приложение на время захвата и освобождают его после. OPBS
+          проверяет, запускает и отчитывается о них; он не может превратить
+          неатомарный хук в гарантию.
+        </td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>Штатное резервное копирование средствами СУБД остаётся основным инструментом для восстановления на момент времени.</strong></p>
+      <p>
+        Захват с учётом приложений в OPBS делает поблочный образ согласованным с
+        базой данных на момент снимка; это не замена
+        <code>pg_dump</code>/pgBackRest, <code>mysqldump</code>/XtraBackup или API
+        резервного копирования SQLite. Используйте и то и другое, когда база
+        данных действительно важна.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Включите встроенный адаптер</h2>
+    <ol class="steps">
+      <li>
+        <h3>Откройте редактор захвата с учётом приложений</h3>
+        <p>
+          В мастере резервного копирования (<strong>Дополнительные
+          параметры</strong>), редакторе расписаний (<strong>Дополнительные
+          параметры</strong>) или в конструкторе конфигураций &rarr; Копия &rarr;
+          Дополнительные параметры установите для <strong>Защита квиесценции базы
+          данных</strong> значение <strong>Встроенный адаптер базы данных</strong>.
+          Хуки и адаптеры взаимоисключающи.
+        </p>
+      </li>
+      <li>
+        <h3>Выберите базу данных и подключение</h3>
+        <p>
+          <strong>PostgreSQL:</strong> протокол <code>pg15</code> (по умолчанию,
+          <code>pg_backup_start</code> / <code>pg_backup_stop</code>) или
+          <code>legacy</code> для серверов до 15; поля <code>user</code> и
+          <code>database</code> обязательны. Режим резервного копирования отмечает
+          согласованное начало и управляет хранением WAL &mdash; включите в один
+          и тот же набор снимка каталог данных, <code>pg_wal</code> и все
+          пространства таблиц и используйте учётную запись, которой разрешено
+          вызывать функции управления резервным копированием.
+        </p>
+        <p>
+          <strong>MySQL / MariaDB:</strong> <code>lockMode</code>
+          <code>instance</code> (по умолчанию; <code>LOCK INSTANCE FOR BACKUP</code>,
+          требует <code>BACKUP_ADMIN</code>, блокирует DDL, пока redo/WAL InnoDB
+          обеспечивает точку восстановления) или <code>flush-read-lock</code>
+          (<code>FLUSH TABLES WITH READ LOCK</code>, блокирует запись; для MyISAM
+          или старой MariaDB, требует <code>RELOAD</code>).
+        </p>
+        <p>
+          <strong>SQLite:</strong> перечислите абсолютные пути к файлам базы
+          данных (до 64). OPBS выполняет <code>BEGIN IMMEDIATE</code> для каждого
+          файла и откатывает при освобождении; читатели продолжают работать.
+          Файлы WAL/<code>-wal</code>/<code>-shm</code> должны находиться на
+          захватываемых томах.
+        </p>
+      </li>
+      <li>
+        <h3>Указывайте файл пароля, а не сам пароль</h3>
+        <p>
+          Параметр адаптера <code>passwordFile</code> — это абсолютный путь к
+          защищённому однострочному файлу пароля, который привилегированный
+          помощник читает во время запуска. Пароли никогда не вводятся в задание
+          и не записываются в JSON задания. Необязательный <code>ssl</code>
+          принимает <code>caFile</code> и <code>rejectUnauthorized</code>
+          (проверка включена по умолчанию).
+        </p>
+      </li>
+      <li>
+        <h3>Проверьте тайм-ауты и политику при сбое</h3>
+        <p>
+          <code>timeoutSeconds</code> (1&ndash;600, по умолчанию 60) ограничивает
+          ожидание подключения, запроса и занятости.
+          <code>onReleaseFailure</code> — это <code>fail</code> (по умолчанию) или
+          <code>warn</code>; неудачное освобождение с <code>warn</code> сохраняет
+          копию, но предупреждает, что приложение может остаться в замороженном
+          состоянии. Если шаг запуска не удался, копирование прерывается до
+          снимка/захвата.
+        </p>
+      </li>
+    </ol>
+
+    <p>Пример адаптера PostgreSQL (Конструктор конфигураций &rarr; вид JSON / конфигурация копии):</p>
+    <pre>"snapshotAdapter": {
+  "type": "postgresql",
+  "connection": {
+    "host": "127.0.0.1",
+    "port": 5432,
+    "user": "opbs_backup",
+    "database": "postgres",
+    "passwordFile": "C:\\ProgramData\\OPBS\\pg-backup.pass"
+  },
+  "protocol": "pg15",
+  "timeoutSeconds": 60,
+  "onReleaseFailure": "fail"
+}</pre>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Или напишите собственные хуки pre/post</h2>
+    <p>
+      Выберите <strong>Пользовательские хуки pre/post</strong>, когда приложение
+      не входит во встроенные адаптеры. Требуются обе команды — <code>pre</code>
+      и <code>post</code> — с абсолютным путём к исполняемому файлу (без поиска в
+      PATH и без разбора оболочкой), необязательными аргументами и рабочим
+      каталогом, а также тайм-аутом 1&ndash;600 секунд (по умолчанию 30).
+    </p>
+    <pre>"snapshotHooks": {
+  "pre": {
+    "command": "C:\\opbs\\hooks\\my-db-quiesce.exe",
+    "args": ["start"],
+    "cwd": "C:\\opbs\\hooks",
+    "timeoutSeconds": 30
+  },
+  "post": {
+    "command": "C:\\opbs\\hooks\\my-db-quiesce.exe",
+    "args": ["stop"],
+    "cwd": "C:\\opbs\\hooks",
+    "timeoutSeconds": 30
+  },
+  "onPostFailure": "fail"
+}</pre>
+    <ul class="plain" style="margin-top:8px">
+      <li>Хуки получают в среде переменные <code>OPBS_HOOK_PHASE</code> (<code>pre</code> или <code>post</code>) и <code>OPBS_IMAGE_PATH</code>; stdout/stderr захватываются (до 8 КиБ) и включаются в сообщения об ошибках.</li>
+      <li>В Windows приложение освобождается сразу после замораживания снимка VSS, до долгого копирования блоков; при захвате на лету в Linux оно остаётся замороженным на всё время чтения.</li>
+      <li><strong style="color:#d0d7e3">Только локально.</strong> Хуки и адаптеры выполняются только в помощнике резервного копирования этой машины. Политики флота, содержащие их, отклоняются &mdash; сервер флота никогда не может доставить исполняемые команды или пароли.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Что OPBS записывает и о чём предупреждает</h2>
+
+    <h3 style="margin-top:8px">Происхождение согласованности</h3>
+    <p>
+      Каждый результат резервного копирования записывает, как был согласован
+      захват источника, и это происхождение следует за образом в аналитику,
+      столбец <strong>Согласованность</strong> на Панели, контрольные отчёты
+      флота, результаты восстановления, историю пробных восстановлений и
+      итоговую сводку мастера восстановления.
+    </p>
+    <table class="guide">
+      <tr>
+        <th>Режим</th>
+        <th>Значение</th>
+      </tr>
+      <tr>
+        <td><code>vss-writers</code></td>
+        <td>Набор снимков Windows VSS, согласованных с приложениями (писатели подключены).</td>
+      </tr>
+      <tr>
+        <td><code>vss-crash</code></td>
+        <td>Снимок Windows VSS, согласованный при сбое (<code>vssConsistency: "crash"</code>).</td>
+      </tr>
+      <tr>
+        <td><code>local-hooks</code></td>
+        <td>Хук pre завершён; результат post находится в <code>snapshotHooks</code>.</td>
+      </tr>
+      <tr>
+        <td><code>snapshot-adapter</code></td>
+        <td>Адаптер запущен (с <code>adapter: postgresql|mysql|sqlite</code>); результат освобождения — в <code>snapshotAdapter</code>.</td>
+      </tr>
+      <tr>
+        <td><code>mixed</code></td>
+        <td>Некоторые разделы сняты снимком, другие прочитаны на лету без защиты.</td>
+      </tr>
+      <tr>
+        <td><code>live-crash</code></td>
+        <td>Нет ни снимка, ни защиты (захват на лету в Linux, том с пропуском снимка или запасной вариант на лету).</td>
+      </tr>
+    </table>
+
+    <h3 style="margin-top:24px">Обнаружение следов баз данных</h3>
+    <p>
+      <strong>Обнаружение следов баз данных</strong> (<code>databaseScan</code>) по
+      умолчанию равно <code>common</code> (ограниченные проверки общих путей к
+      данным и службам), <code>image</code> добавляет включаемое глубокое
+      сканирование NTFS MFT конечного образа, а <code>off</code> отключает его.
+      Когда файлы PostgreSQL, MySQL/MariaDB или SQLite обнаруживаются в
+      незащищённом захвате, OPBS добавляет предупреждение со списком
+      путей-свидетельств &mdash; образ лишь согласован при сбое для этой базы
+      данных и может потребовать аварийного восстановления, но он не непригоден.
+      Предупреждения никогда не приводят к сбою копирования.
+    </p>
+
+    <div class="callout">
+      <p><strong>Проверено в CI и готово к репетиции.</strong></p>
+      <p>
+        Настоящее восстановление SQLite WAL выполняется в стандартном наборе
+        тестов; пробные восстановления адаптеров PostgreSQL 16 и MySQL 8
+        выполняются на реальных контейнерах служб в CI.
+        <a href="prove-your-restore.html">Пробное восстановление</a> записывает
+        происхождение захвата источника, а руководства по восстановлению для
+        каждой СУБД находятся в
+        <a href="https://github.com/bobeire/opbs/blob/main/docs/app-aware-restore-runbooks.md" target="_blank">docs/app-aware-restore-runbooks.md</a>.
+      </p>
+    </div>
+
+    <h2 style="margin-top:28px">Честные ограничения</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Универсальной заморозки приложений нет.</strong> Защита охватывает только тот адаптер или хук, который вы настроили; при захвате на лету в Linux блокировка удерживается на всё время чтения, поэтому планируйте соответственно.</li>
+      <li><strong style="color:#d0d7e3">Хуки — это доверенные локальные команды.</strong> OPBS сообщает об успехе, сбое и тайм-ауте, но если хук лжёт или падает посреди протокола, OPBS не может исправить приложение — он только сообщает об этом.</li>
+      <li><strong style="color:#d0d7e3">Только локально по замыслу.</strong> Политики флота отклоняют хуки и адаптеры; контрольные отчёты сообщают только о согласованности и происхождении следов баз данных.</li>
+      <li><strong style="color:#d0d7e3">Проверьте восстановление.</strong> После включения защиты выполните копирование и пробное восстановление, а затем дайте базе данных выполнить собственную проверку восстановления.</li>
+    </ul>
+    <p>
+      Полное описание и справочник по полям:
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/app-aware-backup.md" target="_blank">docs/app-aware-backup.md</a>.
+    </p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Главная</a> &middot;
+    <a href="guide.html">Руководство</a> &middot;
+    <a href="releases.html">Релизы</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

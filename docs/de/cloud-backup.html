@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS-Offsite-Sicherungen und die 3-2-1-Regel: unterstützte Cloud- und Netzwerkziele (S3, SFTP, FTP/FTPS, WebDAV, OneDrive, Google Drive), der 3-2-1-Sicherungsassistent, Wiederherstellung aus der Cloud und ehrliche Grenzen." />
+  <title>Offsite-Kopien und die 3-2-1-Regel — OPBS-Anleitung</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/de/cloud-backup.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/cloud-backup.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/cloud-backup.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/cloud-backup.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/cloud-backup.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/cloud-backup.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/cloud-backup.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/cloud-backup.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/cloud-backup.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/cloud-backup.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/cloud-backup.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/cloud-backup.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/cloud-backup.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS-Symbol" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Anleitung</a></li>
+        <li><a href="index.html#features">Funktionen</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrieren</a></li>
+        <li><a href="prove-your-restore.html">Beweisen</a></li>
+        <li><a href="index.html#download">Download</a></li>
+        <li><a href="releases.html">Versionen</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../cloud-backup.html">EN</option>
+          <option value="../de/cloud-backup.html" selected>DE</option>
+          <option value="../es/cloud-backup.html">ES</option>
+          <option value="../zh/cloud-backup.html">ZH</option>
+          <option value="../fr/cloud-backup.html">FR</option>
+          <option value="../pt/cloud-backup.html">PT</option>
+          <option value="../ja/cloud-backup.html">JA</option>
+          <option value="../pl/cloud-backup.html">PL</option>
+          <option value="../ga/cloud-backup.html">GA</option>
+          <option value="../ru/cloud-backup.html">RU</option>
+          <option value="../it/cloud-backup.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Anleitung &middot; Offsite &amp; die 3-2-1-Regel</span>
+    <h1>Offsite-Kopien und die 3-2-1-Regel</h1>
+    <p class="lead">
+      Eine Sicherung, die nur neben dem Rechner liegt, ist ein Feuer, ein
+      Diebstahl oder ein Hochwasser davon entfernt, weg zu sein. OPBS schreibt
+      an die Cloud- und Netzwerkziele, die Sie bereits nutzen &mdash; und ein
+      Assistent baut die klassische 3-2-1-Einrichtung für Sie.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout do">
+      <p><strong>3-2-1 in einem Satz.</strong></p>
+      <p>
+        Bewahren Sie <strong>3</strong> Kopien Ihrer Daten auf <strong>2</strong>
+        verschiedenen Medienarten auf, mit <strong>1</strong> Kopie außer Haus.
+        Ein einzelner Datenträger, Rechner, Brand oder Ransomware-Vorfall kann
+        dann höchstens ein oder zwei davon zerstören.
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">Den 3-2-1-Sicherungsassistenten nutzen</h2>
+    <ol class="steps">
+      <li>
+        <h3>Den Assistenten öffnen</h3>
+        <p>
+          Von der Übersicht aus &mdash; über die Karte
+          <strong>3-2-1-Sicherungsregel</strong> in der Standardansicht oder die
+          Aktion „3-2-1-Sicherungsassistent“ in der erweiterten Übersicht. Er
+          fragt vier Dinge ab und erstellt am Ende die Zeitpläne.
+        </p>
+      </li>
+      <li>
+        <h3>Die Quelle wählen</h3>
+        <p>
+          Wählen Sie den zu schützenden Datenträger und die zu sichernden
+          Partitionen und optional eine Verschlüsselungs-Passphrase für beide
+          Kopien. Dieselbe Passphrase schützt die lokalen und die externen
+          Images.
+        </p>
+      </li>
+      <li>
+        <h3>Die lokale Kopie wählen</h3>
+        <p>
+          Einen Ordner auf einem anderen Datenträger oder einem externen
+          Laufwerk &mdash; nicht den Datenträger, der gesichert wird. Die
+          Zielauswahl listet gespeicherte Ziele aus Einstellungen &rarr; Cloud
+          &amp; Ziele und zuletzt verwendete Pfade auf.
+        </p>
+      </li>
+      <li>
+        <h3>Die externe Kopie wählen</h3>
+        <p>
+          Eine Cloud- oder Netzwerk-URI wie <code>s3://bucket/prefix</code>,
+          <code>webdavs://host/path</code>, <code>onedrive://folder</code>,
+          <code>gdrive://folder</code>, <code>sftp://user@host/path</code> oder
+          <code>\\server\share</code> &mdash; oder ein lokales/Wechsel-Laufwerk,
+          wenn Sie es extern rotieren. Bei einem lokalen Laufwerk aktivieren Sie
+          <em>Dieses lokale/Wechsel-Laufwerk wird extern aufbewahrt</em>.
+        </p>
+      </li>
+      <li>
+        <h3>Planen und prüfen</h3>
+        <p>
+          Wählen Sie täglich oder wöchentlich, die Tage und die Uhrzeit sowie
+          ein Namenspräfix. Der Prüfschritt ist eine Live-Checkliste:
+          <strong>Kopien: 3/3</strong>, <strong>Verschiedene Medien: 2/2</strong>
+          und <strong>Externe Kopie: ja/nein</strong>. Er warnt, wenn eine
+          Sicherung auf den Quelldatenträger zeigt, wenn beide Ziele dasselbe
+          sind oder wenn das „externe“ Ziel bloß lokal ist. Der Prüfbildschirm
+          hat <strong>Bearbeiten</strong>-Links zurück zu den früheren Schritten.
+        </p>
+        <p>
+          <strong>Zeitpläne erstellen</strong> fügt zwei geplante Sicherungen
+          hinzu &mdash; lokal und extern &mdash; und bietet <strong>Zeitpläne
+          öffnen</strong> an, um sie zu sehen oder anzupassen.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Unterstützte Ziele</h2>
+    <p class="lead">
+      Dieselben URIs funktionieren für Sicherungen, Wiederherstellung aus der
+      Cloud, Zusammenführen, Bereinigen und den Befehl <code>store</code>.
+    </p>
+    <table class="guide">
+      <tr>
+        <th>Ziel</th>
+        <th>So funktioniert es</th>
+      </tr>
+      <tr>
+        <td>Lokaler Ordner / externes Laufwerk</td>
+        <td>Ein Dateisystempfad oder <code>file://</code>-URI.</td>
+      </tr>
+      <tr>
+        <td>Netzwerkfreigabe</td>
+        <td>UNC <code>\\server\share</code> oder <code>smb://server/share</code>.</td>
+      </tr>
+      <tr>
+        <td>S3 und S3-kompatibel</td>
+        <td>
+          <code>s3://bucket/prefix</code>. Das Image wird lokal geschrieben und
+          dann hochgeladen (SigV4, gestreamtes Multipart oberhalb von 16 MB). Die
+          Einstellungen bieten Vorgaben für Amazon S3, Backblaze B2, Cloudflare
+          R2, Wasabi, DigitalOcean Spaces und benutzerdefinierte
+          MinIO/Ceph-Endpunkte sowie eine optionale
+          <strong>S3 Object Lock</strong>-Aufbewahrung (echtes WORM).
+        </td>
+      </tr>
+      <tr>
+        <td>SFTP</td>
+        <td>
+          <code>sftp://user@host/path</code> streamt das fertige Image über den
+          <code>ssh2</code>-Client. Zugangsdaten kommen aus den Einstellungen
+          oder <code>SFTP_USER</code> / <code>SFTP_PASSWORD</code> /
+          <code>SFTP_PRIVATE_KEY</code>.
+        </td>
+      </tr>
+      <tr>
+        <td>FTP / FTPS</td>
+        <td>
+          <code>ftp://</code> oder <code>ftps://</code> streamt über
+          <code>basic-ftp</code>. FTPS (explizites TLS) ist der Standard;
+          einfaches FTP ist optional. Einstellungsprofil oder
+          <code>FTP_USER</code> / <code>FTP_PASSWORD</code> /
+          <code>FTP_SECURE</code>.
+        </td>
+      </tr>
+      <tr>
+        <td>WebDAV / WebDAVS</td>
+        <td>
+          <code>webdav://</code> oder <code>webdavs://</code> mit Basic-Auth
+          und App-Passwörtern für Nextcloud, ownCloud, pCloud oder ein NAS.
+          Einstellungsprofil oder <code>WEBDAV_USER</code> /
+          <code>WEBDAV_PASSWORD</code>.
+        </td>
+      </tr>
+      <tr>
+        <td>OneDrive</td>
+        <td>
+          <code>onedrive://folder</code>. Geben Sie <em>Ihre eigene</em>
+          Entra-Public-Client-ID unter Einstellungen &rarr; Cloud &amp; Ziele ein
+          und klicken Sie auf <strong>Anmelden</strong> (Browser-Loopback-PKCE).
+          Speichert im App-Ordner mit fortsetzbaren Uploads. Headless-CLI-Läufe
+          können <code>OPBS_ONEDRIVE_CLIENT_ID</code> /
+          <code>OPBS_ONEDRIVE_REFRESH_TOKEN</code> verwenden.
+        </td>
+      </tr>
+      <tr>
+        <td>Google Drive</td>
+        <td>
+          <code>gdrive://folder</code>. Geben Sie Ihre eigene
+          OAuth-Desktop-Client-ID und Ihr Secret in den Einstellungen ein und
+          melden Sie sich an; nutzt den <code>drive.file</code>-Bereich und
+          fortsetzbare Uploads. Headless-Läufe können
+          <code>OPBS_GDRIVE_CLIENT_ID</code> /
+          <code>OPBS_GDRIVE_CLIENT_SECRET</code> /
+          <code>OPBS_GDRIVE_REFRESH_TOKEN</code> verwenden. Refresh-Tokens und
+          das Client-Secret werden im Ruhezustand verschlüsselt.
+        </td>
+      </tr>
+    </table>
+
+    <div class="callout warn">
+      <p><strong>OPBS enthält keine Cloud-Zugangsdaten.</strong></p>
+      <p>
+        OneDrive und Google Drive verwenden die Client-ID, die Sie in Ihrer
+        eigenen Anbieter-Konsole erstellen. Die Anmeldeseite und der
+        Einwilligungsbildschirm gehören Microsoft oder Google; OPBS erhält nur
+        die Tokens. Konfigurieren und testen Sie ein Cloud-Ziel und führen Sie
+        eine kleine Wiederherstellung daraus durch, bevor Sie sich darauf als
+        Ihre einzige Offsite-Kopie verlassen.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Ziele einmal einrichten</h2>
+    <p>
+      Öffnen Sie <strong>Einstellungen &rarr; Cloud &amp; Ziele</strong>.
+      Gespeicherte Profile für S3/S3-kompatibel, SFTP, FTP/FTPS, WebDAV,
+      OneDrive und Google Drive erscheinen in der Zielauswahl des
+      Sicherungsassistenten, der Zeitpläne, des Konfigurationsassistenten, des
+      Wiederherstellungsassistenten und des 3-2-1-Assistenten. Dieselbe Seite hat
+      <strong>Verbindung testen</strong>-Schaltflächen und Cloud-Statuskarten,
+      die zeigen, ob jedes Profil konfiguriert ist.
+    </p>
+    <p>
+      Für CLI- oder skriptgesteuerte Läufe können Zugangsdaten aus
+      Umgebungsvariablen stammen (siehe Tabelle oben) statt aus der
+      Einstellungsdatei. Für die Cloud-Wiederherstellung akzeptiert der
+      Wiederherstellungsassistent dieselbe URI als Image-Pfad; OPBS lädt das
+      Image und seine Delta-Kette zuerst in ein temporäres Verzeichnis herunter
+      und führt dann die gewöhnliche lokale Wiederherstellung aus.
+    </p>
+
+    <h2 style="margin-top:32px">Die Offsite-Kopie schwer zerstörbar machen</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">S3 Object Lock</strong> hält hochgeladene Objekte für einen Aufbewahrungszeitraum unveränderlich &mdash; echtes WORM, durchgesetzt von S3 selbst.</li>
+      <li><strong style="color:#d0d7e3">Unveränderliche Repositories mit einer Verankerung außerhalb des Rechners</strong> erkennen, wenn ein Angreifer den gesamten Sicherungsverlauf zurückrollt. Siehe <a href="prove-your-restore.html">Beweisen Sie, dass Ihre Wiederherstellung funktioniert</a> und die Repository-Befehle in der README.</li>
+      <li><strong style="color:#d0d7e3">Getrennte Zugangsdaten.</strong> Geben Sie OPBS Zugangsdaten, die in den Sicherungs-Bucket oder -Ordner schreiben können, und halten Sie Lösch-/Aufbewahrungsrechte unter einem anderen Konto, wenn Ihr Anbieter das erlaubt.</li>
+    </ul>
+
+    <h2 style="margin-top:32px">Ehrliche Grenzen</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Cloud-Uploads werden zuerst lokal zwischengespeichert.</strong> S3/FTP/SFTP/WebDAV und die OAuth-Laufwerke brauchen während des Hochladens Platz im temporären Verzeichnis; ein sehr großes Image benötigt diesen freien Speicher.</li>
+      <li><strong style="color:#d0d7e3">Ihr OAuth-Client liegt in Ihrer Verantwortung.</strong> OneDrive und Google Drive brauchen eine Client-ID (und ein Secret für Google), die in Ihrer Anbieter-Konsole erstellt und aktiv gehalten werden muss. Wenn Sie den Zugriff der App widerrufen, schlägt der nächste Lauf fehl, bis Sie sich erneut anmelden.</li>
+      <li><strong style="color:#d0d7e3">Testen Sie den Wiederherstellungsweg, nicht nur den Upload.</strong> Die 3-2-1-Regel zählt Kopien, die Sie tatsächlich wiederherstellen können. Stellen Sie einmal eine Datei oder ein kleines Testimage aus jedem Ziel wieder her.</li>
+      <li><strong style="color:#d0d7e3">Kein Cloud-Ziel für versionierte Datei-/Ordnersicherungen.</strong> Die Image-Sicherungsengine nutzt Cloud-URIs; das versionierte <a href="https://github.com/bobeire/opbs/blob/main/docs/file-backup.md" target="_blank">Dateien &amp; Ordner</a>-Repository ist in dieser Version nur lokal.</li>
+    </ul>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>Weiter</strong></p>
+      <p>
+        <a href="prove-your-restore.html">Beweisen Sie, dass Ihre Wiederherstellung funktioniert</a> zeigt, wie Sie OPBS prüfen lassen, dass die Kopien lesbar sind &middot;
+        <a href="keep-it-working.html">Sicherungen, die weiter funktionieren</a> behandelt Zeitpläne und Aufbewahrung &middot;
+        <a href="first-backup.html">Ihre erste Sicherung erstellen</a> beginnt bei null.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Start</a> &middot;
+    <a href="guide.html">Anleitung</a> &middot;
+    <a href="releases.html">Versionen</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

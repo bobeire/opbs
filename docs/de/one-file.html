@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Eine einzelne Datei aus einer OPBS-Sicherung zurückholen, ohne etwas wiederherzustellen: das Image durchsuchen, einen Pfad extrahieren oder es schreibgeschützt mounten. Was Sie über Berechtigungen und Zeitstempel wissen sollten." />
+  <title>Ich brauche nur eine Datei zurück — OPBS-Anleitung</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/de/one-file.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/one-file.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/one-file.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/one-file.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/one-file.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/one-file.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/one-file.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/one-file.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/one-file.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/one-file.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/one-file.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/one-file.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/one-file.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS-Symbol" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Anleitung</a></li>
+        <li><a href="index.html#features">Funktionen</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrieren</a></li>
+        <li><a href="prove-your-restore.html">Beweisen</a></li>
+        <li><a href="index.html#download">Download</a></li>
+        <li><a href="releases.html">Versionen</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../one-file.html">EN</option>
+          <option value="../de/one-file.html" selected>DE</option>
+          <option value="../es/one-file.html">ES</option>
+          <option value="../zh/one-file.html">ZH</option>
+          <option value="../fr/one-file.html">FR</option>
+          <option value="../pt/one-file.html">PT</option>
+          <option value="../ja/one-file.html">JA</option>
+          <option value="../pl/one-file.html">PL</option>
+          <option value="../ga/one-file.html">GA</option>
+          <option value="../ru/one-file.html">RU</option>
+          <option value="../it/one-file.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Anleitung &middot; etwa 2 Minuten</span>
+    <h1>Ich brauche nur eine Datei zurück</h1>
+    <p class="lead">
+      Sie müssen nichts wiederherstellen. Eine Sicherung ist eine Datei, und die
+      Dateien darin können einzeln geöffnet und heraus kopiert werden.
+    </p>
+    <img src="../images/browse-files.png" alt="Der OPBS-Bildschirm „Dateien durchsuchen“" style="width:100%;max-width:880px;border-radius:12px;border:1px solid #1e2d44;margin-top:28px" />
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout do">
+      <p><strong>Das ist die sichere Option.</strong></p>
+      <p>
+        Nichts wird auf einen Datenträger geschrieben. Sie öffnen die Sicherung,
+        schauen hinein und kopieren eine Datei dorthin, wo Sie sie haben wollen.
+        Wenn Sie nicht sicher sind, ob Sie eine vollständige Wiederherstellung
+        brauchen, tun Sie das zuerst.
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">Drei Wege dorthin</h2>
+
+    <ol class="steps">
+      <li>
+        <h3>Dateien durchsuchen in der App</h3>
+        <p>
+          Öffnen Sie OPBS und klicken Sie auf <strong>Dateien durchsuchen</strong>.
+          Wählen Sie das Sicherungsimage, wählen Sie die Partition darin, und
+          Sie erhalten eine Dateiliste, durch die Sie genau wie durch einen
+          Ordner navigieren können. Wählen Sie aus, was Sie wollen, und kopieren
+          Sie es heraus.
+        </p>
+        <p>
+          Das ist der schnellste Weg, und er funktioniert, während Windows läuft,
+          weil das Lesen einer Sicherung die Datenträger nicht anfasst, von denen
+          sie stammt.
+        </p>
+      </li>
+
+      <li>
+        <h3>Kommandozeile bei bekanntem Pfad</h3>
+        <p>
+          Wenn Sie bereits wissen, wo die Datei liegt, extrahieren Sie sie
+          direkt:
+        </p>
+        <pre>OPBS.exe --cli browse "D:\backups\pc-2026-11-03.opbs" --partition 2
+OPBS.exe --cli extract "D:\backups\pc-2026-11-03.opbs" --partition 2 --path "Users\you\Documents\tax-return.pdf" --out E:\rescued</pre>
+        <p>
+          Der Pfad ist relativ zur Wurzel dieser Partition, und es ist der Pfad
+          <em>innerhalb der Sicherung</em>, nicht der Pfad auf Ihrem Datenträger
+          von heute.
+        </p>
+      </li>
+
+      <li>
+        <h3>Als Laufwerk mounten, wenn Sie sich umsehen wollen</h3>
+        <p>
+          Ein schreibgeschützter Mount bindet eine Partition aus dem Image als
+          echten Laufwerksbuchstaben ein. Er verbraucht keinen zusätzlichen
+          Speicherplatz &mdash; Blöcke werden bei Bedarf dekomprimiert &mdash;
+          und es kann nichts hineingeschrieben werden.
+        </p>
+        <p>
+          Das ist die richtige Wahl, wenn Sie nicht sicher sind, welche Datei Sie
+          wollen, und lieber stöbern. Werfen Sie es aus, wenn Sie fertig sind.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Wo Ihre Dateien tatsächlich liegen</h2>
+    <p class="lead">
+      Eine Sicherung enthält ganze Partitionen, daher ist die Ordnerstruktur
+      darin die, die der Rechner hatte, als sie erstellt wurde.
+    </p>
+    <table class="guide">
+      <tr>
+        <th>Was Sie wollen</th>
+        <th>Wo Sie nachsehen</th>
+      </tr>
+      <tr>
+        <td>Dokumente, Bilder, Desktop</td>
+        <td><code>Users\&lt;you&gt;\Documents</code>, <code>Users\&lt;you&gt;\Pictures</code>, <code>Users\&lt;you&gt;\Desktop</code></td>
+      </tr>
+      <tr>
+        <td>Lesezeichen und Passwörter des Browsers</td>
+        <td><code>Users\&lt;you&gt;\AppData\Local</code> &mdash; der Ordner des Browsers dort</td>
+      </tr>
+      <tr>
+        <td>App-Einstellungen</td>
+        <td><code>Users\&lt;you&gt;\AppData\Roaming</code></td>
+      </tr>
+      <tr>
+        <td>Etwas auf einem anderen Laufwerk</td>
+        <td>Es liegt in einer anderen Partition im selben Image &mdash; probieren Sie die anderen Partitionen</td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>Nicht sicher, welche Partition?</strong></p>
+      <p>
+        Die, die Windows und Ihre Benutzerordner enthält, ist die große
+        NTFS-Partition. Die kleinen sind Start- und
+        Wiederherstellungspartitionen; Ihre Dokumente sind nicht darin.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Zwei Dinge, die Leute überraschen</h2>
+
+    <div class="callout warn">
+      <p><strong>Extrahierte Dateien behalten ihre ursprünglichen Berechtigungen nicht.</strong></p>
+      <p>
+        Das ist Absicht. Eine Sicherung, die auf einer Windows-Installation
+        erstellt wurde, trägt die Konto-IDs dieser Installation; kopiert man sie
+        auf eine andere Installation, bleiben Ordner im Besitz von Konten, die es
+        dort nicht gibt, und Sie können Ihre eigenen Dateien nicht öffnen.
+        Extrahierte Dateien erben stattdessen die Berechtigungen des Ordners, in
+        den Sie sie extrahieren.
+      </p>
+    </div>
+
+    <div class="callout">
+      <p><strong>Extrahierte Dateien bekommen die Uhrzeit, zu der Sie sie extrahiert haben.</strong></p>
+      <p>
+        Ebenfalls Absicht, aus demselben Grund. Eine vollständige
+        Partitionswiederherstellung schreibt die Rohblöcke und behält alles
+        genau wie erfasst &mdash; aber bei einer einzelnen Datei sind die
+        Zeitstempel und Berechtigungen des Ziels die, die Sie wollen.
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">Wenn der Rechner nicht startet</h2>
+    <p>
+      Dasselbe funktioniert vom Wiederherstellungsmedium aus. Booten Sie es,
+      wählen Sie <strong>[0] Diesen Rechner prüfen</strong>, um zu sehen, was
+      angeschlossen ist, dann <strong>[1] Diesen Rechner wiederherstellen</strong>
+      &mdash; das Image öffnet sich zum Durchsuchen, bevor etwas geschrieben
+      wird, und Sie können Dateien von dort heraus kopieren. Vollständige
+      Schritte in <a href="wont-boot.html">Mein PC startet nicht</a>.
+    </p>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>Verwandtes</strong></p>
+      <p>
+        Eine einzelne Datei zurückzuholen ist der häufigste Grund, eine Sicherung
+        zu öffnen. Der zweithäufigste ist, zu spät festzustellen, dass die
+        Sicherung schlecht war &mdash; <a href="prove-your-restore.html">Beweisen
+        Sie, dass Ihre Wiederherstellung funktioniert</a> zeigt Ihnen, wie Sie
+        das vermeiden.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Start</a> &middot;
+    <a href="guide.html">Anleitung</a> &middot;
+    <a href="releases.html">Versionen</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

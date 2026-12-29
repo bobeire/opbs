@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Eine Macrium-Reflect-Image ohne installiertes Macrium wiederherstellen. OPBS öffnet .mrimg (Reflect 7/8) und .mrimgx (Reflect X) - vollständig, differenziell und inkrementell, einschließlich verschlüsselter Reflect-X-Images, stichprobenverifizierter Reflect-7-Images mit niedriger Iterationszahl und verifier-geschützter Reflect-8-.mrimg - und durchsucht, mountet oder stellt sie wiederher. Kostenlos, Open Source, Windows." />
+  <title>.mrimg und .mrimgx ohne Macrium wiederherstellen - OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/de/macrium.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="OPBS" />
+  <meta property="og:title" content=".mrimg und .mrimgx ohne Macrium wiederherstellen - OPBS" />
+  <meta property="og:description" content="Macrium Reflect Free ist weg, aber Ihre Images lassen sich weiter wiederherstellen. OPBS liest Reflect-7/8- und Reflect-X-Container, einschließlich verschlüsselter Reflect X, stichprobenverifizierter Reflect 7 mit niedriger Iteration und verifier-geschützter Reflect 8 .mrimg sowie Delta-Ketten - kostenlos und Open Source." />
+  <meta property="og:url" content="https://opbs.rhitcs.com/macrium.html" />
+  <meta name="twitter:card" content="summary" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Kann ich eine Macrium-Image ohne installiertes Macrium wiederherstellen?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Ja. OPBS liest beide Macrium-Container - .mrimg von Reflect 7/8 und .mrimgx von Reflect X - und stellt vollständige, differenzielle und inkrementelle Mitglieder wieder her. Keine Reflect-Installation, Lizenz oder Konto nötig. Jeder Block wird dekomprimiert und gegen die MD5-Prüfsummen geprüft, die Macrium im Image gespeichert hat, bevor er das Ziel erreicht."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Öffnet OPBS passwortgeschützte Macrium-Images?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Reflect X (.mrimgx): ja. Geben Sie die Passphrase ein und durchsuchen, extrahieren, mounten oder stellen Sie wieder her, Delta-Sets inklusive - implementiert nach Macriums veröffentlichter Formatdokumentation. Passwortgeschützte Reflect-7/8-.mrimg-Images öffnen sich für stichprobenverifizierte Varianten: Reflect 7 mit niedriger Iterationszahl und das verifier-geschützte Reflect-8-Layout (262.144 Iterationen, wenn das XML die Anzahl auslässt). Durchsuchen und Mounten wurden an echten verschlüsselten Stichproben bestätigt, und die Blockentschlüsselung wurde gegen Macriums gespeicherte MD5s geprüft. Andere Layouts mit hoher Iteration/ESSIV-ähnlich sowie unverifizierte Verschlüsselungslayouts werden erkannt und abgelehnt, bevor etwas geschrieben wird. Die vollständige Wiederherstellung/Extraktion verschlüsselter .mrimg-Images wurde nicht separat zur Laufzeit verifiziert."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Brauche ich das gesamte Sicherungsset, um eine differenzielle oder inkrementelle Sicherung wiederherzustellen?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Ja. Ein differenzielles oder inkrementelles Mitglied ist nur die halbe Geschichte, daher müssen das Basis-Image und alle früheren Mitglieder auf dem Datenträger liegen. OPBS löst die Kette automatisch auf - Reflect 7/8 über die Benennung -00-00/-01-01, Reflect X über das Sicherungsset-Manifest - und zeigt den vollständigen logischen Volume-Zustand. Ein fehlendes Mitglied wird von vornherein abgelehnt, statt mitten in einer Wiederherstellung entdeckt zu werden."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Kann ich eine einzelne Datei extrahieren, statt einen ganzen Datenträger wiederherzustellen?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Ja. Durchsuchen und extrahieren Sie einen einzelnen Pfad über die CLI, oder mounten Sie eine Partition schreibgeschützt über WinFsp auf einen Laufwerksbuchstaben; dabei werden nur die benötigten Blöcke dekomprimiert und kein zusätzlicher Speicherplatz verbraucht. NTFS-Sparse-Runs, LZNT1-Komprimierung und alternative Datenströme werden unterstützt."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Kann ich auf den Datenträger wiederherstellen, von dem Windows läuft?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Nicht, während Windows läuft - dieses Volume kann aus dem Betriebssystem heraus nicht gesperrt oder überschrieben werden. Booten Sie das OPBS-Rettungsmedium oder nutzen Sie die In-App-Funktion „Nach Neustart in die Wiederherstellung wiederherstellen“, die die Wiederherstellung vorbereitet und in die Windows-Wiederherstellungsumgebung neu startet, wo das Volume frei ist."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Ist OPBS wirklich kostenlos?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Ja. GPL-3.0, Quellcode auf GitHub, kein Konto, keine Telemetrie, kein Ablaufdatum. Die Wiederherstellung Ihrer eigenen Macrium-Images kostet nichts und wird es immer nicht."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0c1220; color: #d0d7e3; line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #61d0ff; text-decoration: none; transition: color .15s; }
+    a:hover { color: #9be2ff; }
+    code {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      background: #152238; border-radius: 4px; padding: 1px 6px; font-size: 0.88em;
+    }
+    .wrapper { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+    section { padding: 72px 0; }
+    section.alt { background: #111b2c; }
+    h1, h2, h3 { color: #fff; font-weight: 700; line-height: 1.25; }
+    h1 { font-size: clamp(2rem, 4vw, 3rem); }
+    h2 { font-size: clamp(1.5rem, 2.5vw, 2rem); margin-bottom: 24px; }
+    h3 { font-size: 1.05rem; margin-bottom: 8px; }
+    p.lead { font-size: 1.1rem; color: #8fa5c0; max-width: 640px; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(12, 18, 32, 0.88); backdrop-filter: blur(10px);
+      border-bottom: 1px solid #1e2d44;
+    }
+    nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .logo { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.15rem; color: #fff; }
+    .logo img { height: 34px; border-radius: 6px; }
+    nav ul { list-style: none; display: flex; gap: 28px; }
+    nav ul li a { color: #a3b1c6; font-size: 0.92rem; font-weight: 500; }
+    nav ul li a:hover, nav ul li a.active { color: #fff; }
+
+    .hero {
+      padding: 88px 0 72px;
+      background: radial-gradient(ellipse at 30% 60%, #152238 0%, #0c1220 70%);
+    }
+    .hero-badge {
+      display: inline-block; background: #1a2d4a; border: 1px solid #2a4467;
+      border-radius: 24px; padding: 6px 16px; font-size: 0.82rem;
+      color: #61d0ff; margin-bottom: 18px;
+    }
+    .hero h1 { margin-bottom: 16px; }
+    .hero p { font-size: 1.15rem; color: #8fa5c0; max-width: 620px; margin-bottom: 32px; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 28px; border-radius: 8px; font-size: 0.95rem;
+      font-weight: 600; cursor: pointer; border: none; transition: background .2s;
+    }
+    .btn-primary { background: #1d8cf8; color: #fff; }
+    .btn-primary:hover { background: #3aa1ff; color: #fff; }
+    .btn-secondary { background: transparent; border: 1px solid #2a4467; color: #a3b1c6; }
+    .btn-secondary:hover { background: #182840; color: #fff; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-top: 8px; }
+    .card {
+      background: #0f1929; border: 1px solid #1e2d44; border-radius: 14px;
+      padding: 26px; transition: border-color .25s;
+    }
+    section.alt .card { background: #0c1524; }
+    .card:hover { border-color: #2a5a9a; }
+    .card p { font-size: 0.9rem; color: #8fa5c0; }
+
+    .timeline { list-style: none; margin-top: 8px; max-width: 680px; }
+    .timeline li {
+      position: relative; padding: 0 0 22px 28px;
+      border-left: 2px solid #1e2d44; margin-left: 8px;
+    }
+    .timeline li:last-child { padding-bottom: 0; }
+    .timeline li::before {
+      content: ""; position: absolute; left: -7px; top: 6px;
+      width: 12px; height: 12px; border-radius: 50%;
+      background: #1d8cf8; border: 2px solid #0c1220;
+    }
+    .timeline .when { color: #61d0ff; font-weight: 600; font-size: 0.9rem; }
+    .timeline .what { color: #a3b1c6; font-size: 0.95rem; }
+
+    table.compat {
+      width: 100%; max-width: 780px; border-collapse: collapse;
+      margin-top: 24px; font-size: 0.95rem;
+    }
+    table.compat th, table.compat td {
+      padding: 11px 14px; text-align: left;
+      border-bottom: 1px solid #1e2d44;
+    }
+    table.compat th {
+      color: #d0d7e3; font-weight: 600; font-size: 0.85rem;
+      text-transform: uppercase; letter-spacing: 0.04em;
+      background: #131c2e;
+    }
+    table.compat td { color: #a3b1c6; }
+    table.compat td.container { color: #8fa5c0; font-family: ui-monospace, monospace; font-size: 0.88rem; }
+    table.compat .ok { color: #3fb950; font-weight: 700; }
+    table.compat .no { color: #f0883e; font-weight: 700; }
+    table.compat .note {
+      color: #8fa5c0; font-size: 0.88rem; margin-top: 14px; max-width: 720px;
+    }
+
+    ol.steps { list-style: none; counter-reset: step; margin-top: 8px; }
+    ol.steps li {
+      counter-increment: step; position: relative;
+      padding: 0 0 28px 56px; max-width: 720px;
+    }
+    ol.steps li:last-child { padding-bottom: 0; }
+    ol.steps li::before {
+      content: counter(step); position: absolute; left: 0; top: 0;
+      width: 36px; height: 36px; border-radius: 50%;
+      background: #1a2d4a; border: 1px solid #2a4467; color: #61d0ff;
+      font-weight: 700; display: flex; align-items: center; justify-content: center;
+    }
+    ol.steps h3 { margin-bottom: 4px; }
+    ol.steps p { color: #8fa5c0; font-size: 0.95rem; }
+    pre {
+      background: #111b2c; border: 1px solid #1e2d44; border-radius: 8px;
+      padding: 14px 16px; white-space: pre-wrap; word-break: break-word;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.85rem; color: #a3b1c6; margin: 10px 0 0;
+    }
+
+    .note {
+      background: #0f1929; border: 1px solid #1e2d44; border-left: 3px solid #1d8cf8;
+      border-radius: 0 10px 10px 0; padding: 18px 22px; margin-top: 28px;
+      font-size: 0.92rem; color: #8fa5c0; max-width: 760px;
+    }
+    .note strong { color: #d0d7e3; }
+    .note.warn { border-left-color: #e0a030; }
+
+    ul.plain { list-style: none; margin-top: 8px; max-width: 720px; }
+    ul.plain li {
+      position: relative; padding: 6px 0 6px 28px; color: #a3b1c6; font-size: 0.95rem;
+    }
+    ul.plain li::before { content: "✓"; position: absolute; left: 0; color: #3ecf8e; font-weight: 700; }
+    ul.plain.limit li::before { content: "—"; color: #e0a030; }
+
+    details.faq {
+      background: #0f1929; border: 1px solid #1e2d44; border-radius: 12px;
+      margin-top: 12px; max-width: 840px;
+    }
+    details.faq summary {
+      cursor: pointer; list-style: none; position: relative;
+      padding: 18px 52px 18px 22px; font-weight: 600; color: #d0d7e3;
+    }
+    details.faq summary::-webkit-details-marker { display: none; }
+    details.faq summary::after {
+      content: "+"; position: absolute; right: 22px; top: 50%;
+      transform: translateY(-50%); color: #61d0ff; font-size: 1.15rem;
+    }
+    details.faq[open] summary::after { content: "−"; }
+    details.faq .answer {
+      padding: 0 22px 20px; color: #8fa5c0; font-size: 0.93rem; max-width: 760px;
+    }
+    details.faq .answer p + p { margin-top: 10px; }
+
+    .download-box {
+      background: linear-gradient(135deg, #152238, #0f1929);
+      border: 1px solid #2a4467; border-radius: 16px; padding: 48px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 36px; justify-content: space-between;
+    }
+    .download-box h2 { margin-bottom: 8px; flex: 1 1 320px; }
+    .download-box .meta { color: #8fa5c0; font-size: 0.9rem; margin-top: 6px; }
+
+    footer {
+      text-align: center; padding: 48px 0; font-size: 0.82rem; color: #586a82;
+      border-top: 1px solid #1e2d44;
+    }
+
+    @media (max-width: 720px) {
+      .hero { padding-top: 56px; text-align: center; }
+      .hero p { margin-inline: auto; }
+      .btn-group { justify-content: center; }
+      .download-box { flex-direction: column; text-align: center; }
+    }
+  </style>
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/macrium.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/macrium.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/macrium.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/macrium.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/macrium.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/macrium.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/macrium.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/macrium.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/macrium.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/macrium.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/macrium.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/macrium.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS-Symbol" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html">Anleitung</a></li>
+        <li><a href="index.html#features">Funktionen</a></li>
+        <li><a href="macrium.html" class="active">Macrium</a></li>
+        <li><a href="migrate.html">Migrieren</a></li>
+        <li><a href="benchmark.html">Benchmarks</a></li>
+        <li><a href="prove-your-restore.html">Beweisen</a></li>
+        <li><a href="index.html#download">Download</a></li>
+        <li><a href="releases.html">Versionen</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../macrium.html">EN</option>
+          <option value="../de/macrium.html" selected>DE</option>
+          <option value="../es/macrium.html">ES</option>
+          <option value="../zh/macrium.html">ZH</option>
+          <option value="../fr/macrium.html">FR</option>
+          <option value="../pt/macrium.html">PT</option>
+          <option value="../ja/macrium.html">JA</option>
+          <option value="../pl/macrium.html">PL</option>
+          <option value="../ga/macrium.html">GA</option>
+          <option value="../ru/macrium.html">RU</option>
+          <option value="../it/macrium.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">.mrimg / .mrimgx ohne Macrium wiederherstellen</span>
+    <h1>Ihre Macrium-Images funktionieren noch.<br />Halten Sie sie kostenlos.</h1>
+    <p>
+      Macrium Reflect Free wurde eingestellt. OPBS ist ein kostenloses
+      Open-Source-Imaging-Werkzeug für Windows, das
+      <strong style="color:#d0d7e3">Ihre vorhandenen <code>.mrimg</code>- und
+      <code>.mrimgx</code>-Images liest, durchsucht, mountet und
+      wiederherstellt</strong> — einschließlich differenzieller und
+      inkrementeller Ketten. Verschlüsselte Reflect-X-Images öffnen sich mit
+      einer Passphrase; passwortgeschützte Reflect-7/8-<code>.mrimg</code>-Images
+      öffnen sich bei den stichprobenverifizierten Varianten Reflect 7 mit
+      niedriger Iteration und verifier-geschütztem Reflect 8 (262.144 Iterationen)
+      (Durchsuchen/Mounten verifiziert). Kein Abonnement, kein Konto, kein
+      Entfernungstermin.
+    </p>
+    <div class="btn-group">
+      <a href="https://github.com/bobeire/opbs/releases/latest" class="btn btn-primary" target="_blank">
+        ⬇ OPBS herunterladen
+      </a>
+      <a href="#migrate" class="btn btn-secondary">So migrieren Sie</a>
+    </div>
+  </div>
+</section>
+
+<section id="compat">
+  <div class="wrapper">
+    <h2>Kompatibilität auf einen Blick</h2>
+    <p class="lead">
+      Was heute wiederhergestellt wird — einmal beantwortet, gleich vorweg.
+    </p>
+    <table class="compat">
+      <thead>
+        <tr>
+          <th>Macrium-Version</th>
+          <th>Container</th>
+          <th>Vollständig</th>
+          <th>Differenziell</th>
+          <th>Inkrementell</th>
+          <th>Passwortgeschützt</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Reflect 7</td>
+          <td class="container">.mrimg</td>
+          <td class="ok">&#10003;</td>
+          <td class="ok">&#10003;</td>
+          <td class="ok">&#10003;</td>
+          <td class="ok">&#10003; (Passphrase, stichprobenverifiziert)</td>
+        </tr>
+        <tr>
+          <td>Reflect 8</td>
+          <td class="container">.mrimg</td>
+          <td class="ok">&#10003;</td>
+          <td class="ok">&#10003;</td>
+          <td class="ok">&#10003;</td>
+          <td class="ok">&#10003; (Passphrase, verifier-geschützte Stichprobe)</td>
+        </tr>
+        <tr>
+          <td>Reflect X</td>
+          <td class="container">.mrimgx</td>
+          <td class="ok">&#10003;</td>
+          <td class="ok">&#10003; (Delta)</td>
+          <td class="ok">&#10003; (Delta)</td>
+          <td class="ok">&#10003; (Passphrase)</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note">
+      Jeder Block wird dekomprimiert und per MD5 gegen die im Image gespeicherten
+      Prüfsummen verifiziert, bevor er das Ziel erreicht. Datei-und-Ordner-Sicherungen,
+      geteilte Multi-Part-Container von Reflect X und Images, deren Kettenmitglieder
+      auf dem Datenträger fehlen, werden erkannt und mit einer klaren
+      Fehlermeldung abgelehnt, bevor ein einziges Zielbyte geschrieben wird - eine
+      Ablehnung, mit der Sie planen können, statt einer halbfertigen
+      Wiederherstellung. Geteilte Reflect-7/8-v7-Sets (<code>-00-00</code>,
+      <code>-00-01</code>, …) werden über die zugehörigen Teildateien geroutet und lassen
+      sich wie Einzeldatei-Images durchsuchen und wiederherstellen.
+      Reflect-7/8-Images werden gegen ihre eigenen MD5-Prüfsummen pro Block
+      validiert; Reflect X gegen Macriums offizielles Demo-Image.
+    </p>
+    <p class="note">
+      <strong>Passwortgeschützte Reflect-X-Images öffnen sich mit ihrer
+      Passphrase</strong> — durchsuchen, extrahieren, mounten und wiederherstellen,
+      Delta-Sets inklusive. Der Schlüssel wird aus der Passphrase so abgeleitet,
+      wie Macriums eigene veröffentlichte Formatdokumentation es festlegt
+      (PBKDF2-HMAC-SHA256 + AES-CBC), und nur der abgeleitete Schlüssel wird an
+      den erhöhten Helper übergeben. Dies ist an einem echten verschlüsselten
+      Image validiert, das Macrium Reflect X geschrieben hat: Alle seine 122.864
+      Blöcke entschlüsseln sich zu den MD5-Prüfsummen, die Macrium selbst im
+      Image gespeichert hat, und sein NTFS-Volume lässt sich normal durchsuchen
+      und extrahieren.
+    </p>
+    <p class="note">
+      <strong>Passwortgeschützte Reflect-7/8-<code>.mrimg</code> öffnen sich mit
+      ihrer Passphrase bei den stichprobenverifizierten Varianten</strong> —
+      Reflect 7 mit niedriger Iteration und das Reflect-8-Layout, das mit 262.144
+      Iterationen beobachtet wurde. Durchsuchen und Mounten wurden an echten
+      verschlüsselten Stichproben bestätigt; der Verifier des abgeleiteten
+      Schlüssels, der Block-IV und die AES-CBC-Entschlüsselung wurden gegen
+      Macriums eigene gespeicherte MD5s geprüft. Wenn das Image seine
+      Iterationszahl auslässt, versucht OPBS die Metadaten-Anzahl und die
+      stichprobenverifizierte Anzahl 262.144 und akzeptiert einen abgeleiteten
+      Schlüssel nur, wenn er den gespeicherten Verifier des Images reproduziert.
+      Andere Layouts mit hoher Iteration/ESSIV-ähnlich und anderweitig
+      unverifizierte Layouts werden von vornherein abgelehnt. Die vollständige
+      Wiederherstellung/Extraktion verschlüsselter v7/V8-Images wurde nicht
+      separat zur Laufzeit verifiziert.
+    </p>
+  </div>
+</section>
+
+<section class="alt" id="story">
+  <div class="wrapper">
+    <h2>Was ist mit Macrium Reflect Free passiert?</h2>
+    <p class="lead">
+      Die Images auf Ihrem Datenträger sind nie abgelaufen — nur das kostenlose
+      Werkzeug, das sie gelesen hat.
+    </p>
+    <ul class="timeline" style="margin-top:32px">
+      <li>
+        <div class="when">1. Januar 2024</div>
+        <div class="what">Letzte Sicherheitsupdates für Macrium Reflect Free. Weitere Fehlerbehebungen wurden nicht versprochen.</div>
+      </li>
+      <li>
+        <div class="when">2024 – 2025</div>
+        <div class="what">Der offizielle kostenlose Download wurde von macrium.com entfernt. Bestehende Installationen liefen ohne Support weiter.</div>
+      </li>
+      <li>
+        <div class="when">Februar 2026</div>
+        <div class="what">Der erweiterte Support für Reflect 8 endete.</div>
+      </li>
+      <li>
+        <div class="when">Heute</div>
+        <div class="what">Macrium Reflect X Home ist ein kostenpflichtiges Abonnement. Es gibt keine kostenlose Edition mehr.</div>
+      </li>
+    </ul>
+    <div class="note">
+      <strong>Mit Ihren alten Sicherungen ist nichts falsch.</strong> Eine
+      <code>.mrimg</code>- oder <code>.mrimgx</code>-Datei ist einfach eine Datei
+      — sie telefoniert nicht nach Hause und hört nicht auf zu funktionieren.
+      Verloren haben Sie einen kostenlosen Weg, sie wieder zu öffnen. Genau
+      diese Lücke füllt OPBS.
+    </div>
+  </div>
+</section>
+
+<section id="read">
+  <div class="wrapper">
+    <h2>OPBS liest die Images, die Sie bereits haben</h2>
+    <p class="lead">
+      Beide Container, beide Kettenstile, aus der GUI, der CLI und dem
+      Konfigurationsassistenten.
+    </p>
+    <div class="grid">
+      <div class="card">
+        <h3>💿 Reflect 7 / 8 <code>.mrimg</code></h3>
+        <p>
+          Ein Clean-Room-Dekoder für Macriums QuickLZ-1.31-Container, validiert
+          gegen die MD5s pro Block, die im Image selbst gespeichert sind.
+          Vollständige, differenzielle und inkrementelle Sicherungen öffnen sich
+          alle.
+        </p>
+      </div>
+      <div class="card">
+        <h3>💽 Reflect X <code>.mrimgx</code></h3>
+        <p>
+          Geparst aus dem offiziellen Layout — Footer, Metadaten,
+          <code>$INDEX</code>-zstd-Blöcke — validiert gegen das offizielle
+          Macrium-Demo-Image. <code>mrimg info</code> meldet Datenträgergeometrie
+          und Sicherungstyp.
+        </p>
+      </div>
+      <div class="card">
+        <h3>🔗 Differenzielle &amp; inkrementelle Ketten</h3>
+        <p>
+          Öffnen Sie ein beliebiges Mitglied, und OPBS löst seine Basis
+          automatisch auf: v7/8-Ketten über die Benennung
+          <code>&lt;id&gt;-&lt;inc&gt;-&lt;inc&gt;.mrimg</code>,
+          Reflect-X-Delta-Sets über das Sicherungsset-Manifest. Sie sehen und
+          wiederherstellen immer den vollständigen logischen Volume-Zustand.
+        </p>
+      </div>
+      <div class="card">
+        <h3>🔍 Dateien durchsuchen &amp; extrahieren</h3>
+        <p>
+          Holen Sie eine einzelne Datei aus einer zehn Jahre alten Macrium-Image,
+          ohne einen ganzen Datenträger wiederherzustellen. NTFS-Sparse-Runs,
+          LZNT1-Komprimierung, alternative Datenströme — alles dabei.
+        </p>
+      </div>
+      <div class="card">
+        <h3>💾 Schreibgeschützt mounten</h3>
+        <p>
+          Hängen Sie eine Partition aus einer Macrium-Image über WinFsp als
+          echten Laufwerksbuchstaben ein, ohne zusätzlichen Speicherplatz —
+          Lesezugriffe werden bei Bedarf bedient, indem nur die benötigten
+          Blöcke dekomprimiert werden. Die eigene Mount-Funktion von Reflect 7/8
+          hängt von einem Treiber ab, den das aktuelle Windows 11 blockiert;
+          Nutzer stoßen auf diese Wand. WinFsp ist ordnungsgemäß signiert und
+          mountet alte Images auf modernem Windows.
+        </p>
+      </div>
+      <div class="card">
+        <h3>🛠 Vollständige Datenträger wiederherstellen</h3>
+        <p>
+          Die Platzierung wird aus der Geometrie und Partitionstabelle des Images
+          gelesen. Jeder Block wird dekomprimiert und per MD5 verifiziert, bevor
+          er auf dem Ziel landet. Funktioniert aus dem Wiederherstellungsassistenten,
+          der CLI und dem Konfigurationsassistenten.
+        </p>
+      </div>
+    </div>
+
+    <div class="note">
+      <strong>An echten Images validiert.</strong> Der Macrium-Reader wird von
+      einer Testsuite mit echten Stichproben abgedeckt (Reflect-8-<code>.mrimg</code>,
+      Reflect-X-<code>.mrimgx</code>, verschlüsselte Reflect-7- mit niedriger
+      Iteration und verifier-geschützte Reflect-8-<code>.mrimg</code>-Stichproben
+      sowie das offizielle Macrium-Demo), die die Blockdekodierung gegen
+      gespeicherte MD5s prüft — und sauber überspringt, wenn keine Stichproben
+      vorhanden sind, damit die Suite ehrlich bleibt.
+    </div>
+    <div class="note">
+      <strong>Und es ist schnell.</strong> Gemessen an echten Images: 152–210&nbsp;MB/s
+      beim Lesen von Reflect&nbsp;X und 167&nbsp;MB/s bei einem
+      1,25&nbsp;GB großen Reflect-7/8-Datenträgerimage — mit jedem Block per MD5
+      gegen Macriums eigene Prüfsummen verifiziert.
+      <a href="benchmark.html">Sehen Sie den Benchmark und reproduzieren Sie ihn ↗</a>
+    </div>
+    <div class="note warn">
+      <strong>Im Voraus abgelehnt, nie mitten in der Wiederherstellung:</strong>
+      unverifizierte Macrium-Verschlüsselungsvarianten (einschließlich Layouts mit
+      hoher Iteration außerhalb des stichprobenverifizierten Reflect-8-Pfads),
+      geteilte Multi-Part-Container von Reflect X und Datei-und-Ordner-Images
+      (File Backup) werden nicht unterstützt. OPBS erkennt sie am Dateiinhalt und
+      lehnt mit einer klaren Meldung ab, bevor der Datenträger berührt wird,
+      statt auf halbem Weg mit einem verwirrenden Parse-Fehler zu scheitern.
+      Passwortgeschützte Reflect-X-Images und die stichprobenverifizierten
+      Reflect-7- mit niedriger Iteration / verifier-geschützten
+      Reflect-8-<code>.mrimg</code>-Varianten öffnen sich mit einer Passphrase.
+    </div>
+    <div class="note">
+      <strong>Berechtigungen zwischen Installationen.</strong> Das Wiederherstellen
+      von Dateien mit ihren NTFS-Berechtigungen von einer Windows-Installation auf
+      eine andere ist eine bekannte Falle: Die beiden Installationen teilen sich
+      keine Konto-SIDs, sodass der wiederhergestellte Ordner einem Konto gehören
+      kann, das auf dem Zielrechner nicht existiert. Die Dateiextraktion von OPBS
+      kopiert daher <em>keine</em> Sicherheitsdeskriptoren — extrahierte Dateien
+      sind neue Dateien, die Berechtigungen und Besitzer des Zielordners erben
+      (und dessen Zeitstempel, nicht die des Images). Eine vollständige
+      Partitionswiederherstellung schreibt Rohblöcke, sodass die
+      Dateisystemberechtigungen genau wie erfasst mitreisen; und wenn Sie ein
+      Benutzerprofil auf eine neue Installation umziehen, schreibt
+      <code>OPBS.exe --cli migrate</code> den Besitzer der kopierten Ordner auf
+      das Zielkonto um, statt fremde SIDs zu hinterlassen.
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="migrate">
+  <div class="wrapper">
+    <h2>In drei Schritten migrieren</h2>
+    <ol class="steps" style="margin-top:32px">
+      <li>
+        <h3>OPBS installieren</h3>
+        <p>
+          Kostenlos, GPL-3.0, Windows 10 / 11; Linux-Builds sind experimentell.
+          Kein Konto, kein Nachhause-Telefonieren, keine Nörgelei. Der Installer
+          und eine portable EXE finden Sie auf der
+          <a href="https://github.com/bobeire/opbs/releases/latest" target="_blank">Versionsseite</a>.
+        </p>
+      </li>
+      <li>
+        <h3>Auf Ihre Macrium-Images zeigen</h3>
+        <p>
+          Wählen Sie im Wiederherstellungsassistenten einfach die
+          <code>.mrimg</code>-/<code>.mrimgx</code>-Datei — die Auswahllisten
+          führen sie neben nativen <code>.opbs</code>-Images auf. Lieber die
+          Befehlszeile?
+        </p>
+        <pre>OPBS.exe --cli mrimg info "D:\Images\win11-00-00.mrimg"
+OPBS.exe --cli browse "D:\Images\win11-01-01.mrimg" --partition 2</pre>
+      </li>
+      <li>
+        <h3>Wiederherstellen, mounten oder extrahieren</h3>
+        <p>
+          Vollständige Datenträgerwiederherstellung auf ein beliebiges Ziel, ein
+          schreibgeschützter WinFsp-Mount, um einzelne Dateien herauszuholen,
+          oder eine gezielte Extraktion — Ihre alten Sicherungen werden wieder
+          gewöhnliche, nutzbare Dateien.
+        </p>
+        <pre>OPBS.exe --cli extract "D:\Images\win11-00-00.mrimg" --partition 1 --path "Users\me\notes.txt" --out D:\restored\notes.txt</pre>
+      </li>
+    </ol>
+    <div class="note">
+      <strong>Erstellen Sie dann neue Sicherungen mit OPBS.</strong> Neue
+      Sicherungen nutzen das offene <code>.opbs</code>-Format — verschlüsselte
+      inkrementelle Ketten, geplante Wiederherstellungsübungen,
+      Bit-Rot-Datenprüfung —, aber behalten Sie Ihre Macrium-Images so lange, wie
+      Sie möchten: OPBS stellt sie weiterhin wieder her.
+      <a href="prove-your-restore.html">Wie OPBS beweist, dass Wiederherstellungen funktionieren ↗</a>
+    </div>
+  </div>
+</section>
+
+<section id="free">
+  <div class="wrapper">
+    <h2>Kostenlos heißt kostenlos — und beweisbar</h2>
+    <p class="lead">
+      OPBS ersetzt nicht nur das Reflect Free, das Sie verloren haben. Es enthält
+      Integritätsfunktionen, für die sogar die meisten kostenpflichtigen Werkzeuge
+      Geld verlangen.
+    </p>
+    <div class="grid">
+      <div class="card">
+        <h3>🪂 Geplante Wiederherstellungsübungen</h3>
+        <p>
+          OPBS stellt regelmäßig Ihre neueste Sicherung auf einen
+          Scratch-Datenträger wieder her, den Sie dafür widmen, und validiert das
+          Ergebnis — auch bei verschlüsselten Images. Eine Sicherung, die Sie nie
+          wiederhergestellt haben, ist eine Hoffnung, kein Plan.
+        </p>
+      </div>
+      <div class="card">
+        <h3>🧩 Bit-Rot-Datenprüfung &amp; Selbstheilung</h3>
+        <p>
+          Jede Sicherung erhält eine XOR-Paritäts-Begleitdatei. Eine geplante
+          oder im Leerlauf laufende Datenprüfung liest jeden Block neu und baut
+          jeden einzelnen beschädigten Block direkt vor Ort wieder auf — sie
+          repariert Rot still, bevor es zu einer fehlgeschlagenen
+          Wiederherstellung wird.
+        </p>
+      </div>
+      <div class="card">
+        <h3>🔒 Unveränderliche Repositories</h3>
+        <p>
+          Append-only-Repositories mit einem HMAC-verketteten Journal und einer
+          optionalen Verankerung außerhalb des Rechners, die Rollbacks erkennt —
+          plus S3-Object-Lock-WORM-Unterstützung. Ransomware, die Ihr NAS findet,
+          kann Ihren Verlauf trotzdem nicht umschreiben.
+        </p>
+      </div>
+      <div class="card">
+        <h3>🔓 Keine Bedingungen</h3>
+        <p>
+          GPL-3.0, Open Source, kein Abonnement, kein Konto, keine Telemetrie,
+          keine „kostenlose“ Stufe, die abläuft. Lesen Sie den Code, bauen Sie es
+          selbst oder nutzen Sie einfach den Installer.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="limits">
+  <div class="wrapper">
+    <h2>Ehrliche Grenzen</h2>
+    <p class="lead">
+      Ein kurzes Wort dazu, was OPBS nicht ist — denn ein Sicherungswerkzeug, das
+      zu viel verspricht, ist schlechter als eines, das es nicht tut.
+    </p>
+    <ul class="plain" style="margin-top:24px">
+      <li><strong style="color:#d0d7e3">Kein Macrium-Klon.</strong> OPBS liest und stellt Macrium-Images wieder her, schreibt neue Sicherungen aber in seinem eigenen offenen <code>.opbs</code>-Format.</li>
+      <li><strong style="color:#d0d7e3">Lehnt ab, was es nicht sicher kann:</strong> unverifizierte Macrium-Verschlüsselungsvarianten (einschließlich Layouts mit hoher Iteration außerhalb des stichprobenverifizierten Reflect-8-Pfads), geteilte Multi-Part-Container von Reflect X und Datei-und-Ordner-Macrium-Images (siehe oben). Geteilte Reflect-7/8-v7-Sets <em>werden</em> unterstützt.</li>
+      <li><strong style="color:#d0d7e3">Windows zuerst, und noch jung:</strong> Der Windows-Build ist das ausgereifte Ziel (Linux-Builds sind experimentell), und obwohl OPBS eine echte Testsuite und Validierung mit echten Stichproben hat, ist es nicht seit 20 Jahren im Feld.</li>
+    </ul>
+    <ul class="plain limit" style="margin-top:8px">
+      <li>Wenn Sie Enterprise-Supportverträge oder zertifizierte Compliance brauchen, ist ein bezahlter Anbieter die richtige Wahl.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt" id="faq">
+  <div class="wrapper">
+    <h2>Eine Macrium-Image ohne Macrium wiederherstellen</h2>
+    <p class="lead">
+      Die Fragen, die Leute tatsächlich stellen, wenn die kostenlose Edition weg
+      ist und die Images noch im Regal liegen.
+    </p>
+
+    <details class="faq" open>
+      <summary>Kann ich eine Macrium-Image ohne installiertes Macrium wiederherstellen?</summary>
+      <div class="answer">
+        <p>
+          Ja. OPBS liest beide Container — <code>.mrimg</code> von Reflect 7/8
+          und <code>.mrimgx</code> von Reflect X — und stellt vollständige,
+          differenzielle und inkrementelle Mitglieder wieder her. Keine
+          Reflect-Installation, Lizenz oder Konto ist beteiligt.
+        </p>
+        <p>
+          Jeder Block wird dekomprimiert und gegen die MD5-Prüfsummen geprüft,
+          die Macrium im Image gespeichert hat, bevor er das Ziel erreicht,
+          sodass ein beschädigtes Image eine saubere Ablehnung ist statt ein
+          halb geschriebener Datenträger.
+        </p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>Öffnet es passwortgeschützte Macrium-Images?</summary>
+      <div class="answer">
+        <p>
+          <strong style="color:#d0d7e3">Reflect X (<code>.mrimgx</code>): ja.</strong>
+          Geben Sie die Passphrase ein und durchsuchen, extrahieren, mounten oder
+          stellen Sie wieder her — Delta-Sets inklusive. Dies ist nach Macriums
+          veröffentlichter Formatdokumentation implementiert und an einem echten
+          verschlüsselten Image validiert: Alle seine 122.864 Blöcke entschlüsseln
+          sich zu der Prüfsumme, die Macrium selbst gespeichert hat.
+        </p>
+        <p>
+          <strong style="color:#d0d7e3">Reflect 7/8 (<code>.mrimg</code>): Die
+          Varianten Reflect 7 mit niedriger Iteration und verifier-geschütztes
+          Reflect 8 (262.144 Iterationen) sind stichprobenverifiziert.</strong>
+          Geben Sie die Passphrase ein, um zu durchsuchen und zu mounten; die
+          Blockentschlüsselung wurde gegen Macriums gespeicherte MD5s geprüft.
+          Wenn die Iterationszahl fehlt, akzeptiert OPBS einen abgeleiteten
+          Schlüssel nur, wenn er den gespeicherten Verifier des Images
+          reproduziert. Andere Layouts mit hoher Iteration/ESSIV-ähnlich und
+          unverifizierte Layouts werden von vornherein abgelehnt. Die vollständige
+          Wiederherstellung/Extraktion verschlüsselter <code>.mrimg</code>-Images
+          wurde nicht separat zur Laufzeit verifiziert.
+        </p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>Brauche ich das ganze Sicherungsset für eine differenzielle oder inkrementelle Sicherung?</summary>
+      <div class="answer">
+        <p>
+          Ja — ein differenzielles oder inkrementelles Mitglied ist nur die halbe
+          Geschichte, daher müssen das Basis-Image und alle früheren Mitglieder
+          auf dem Datenträger liegen. OPBS löst die Kette automatisch auf
+          (Reflect 7/8 über die Benennung <code>-00-00</code> /
+          <code>-01-01</code>, Reflect X über das Sicherungsset-Manifest) und
+          zeigt den vollständigen logischen Volume-Zustand, nicht nur das Delta.
+        </p>
+        <p>
+          Wenn ein Mitglied fehlt, wird die Wiederherstellung von vornherein mit
+          dem Dateinamen abgelehnt, den sie benötigt.
+        </p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>Kann ich eine einzelne Datei herausziehen, statt einen ganzen Datenträger wiederherzustellen?</summary>
+      <div class="answer">
+        <p>
+          Ja. Durchsuchen und extrahieren Sie einen einzelnen Pfad über die CLI,
+          oder mounten Sie eine Partition schreibgeschützt über WinFsp auf einen
+          Laufwerksbuchstaben — Lesezugriffe werden bei Bedarf bedient, indem nur
+          die benötigten Blöcke dekomprimiert werden, sodass kein zusätzlicher
+          Speicherplatz verbraucht wird. NTFS-Sparse-Runs, LZNT1-Komprimierung und
+          alternative Datenströme werden behandelt.
+        </p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>Kann ich auf den Datenträger wiederherstellen, von dem Windows läuft?</summary>
+      <div class="answer">
+        <p>
+          Nicht, während Windows läuft — dieses Volume kann aus dem Betriebssystem
+          heraus nicht gesperrt oder überschrieben werden. Booten Sie das
+          OPBS-Rettungsmedium oder nutzen Sie die In-App-Funktion
+          <strong style="color:#d0d7e3">Nach Neustart in die Wiederherstellung
+          wiederherstellen</strong>, die die Wiederherstellung vorbereitet und in
+          die Windows-Wiederherstellungsumgebung neu startet, wo das Volume frei
+          ist.
+        </p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>Ist OPBS wirklich kostenlos?</summary>
+      <div class="answer">
+        <p>
+          Ja. GPL-3.0, Quellcode auf GitHub, kein Konto, keine Telemetrie, kein
+          Ablaufdatum. Die Wiederherstellung Ihrer eigenen Macrium-Images kostet
+          nichts und wird es immer nicht.
+        </p>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrapper">
+    <div class="download-box">
+      <div>
+        <h2>OPBS holen</h2>
+        <p class="meta">Kostenlos &middot; GPL-3.0 &middot; Windows 10 / 11 &middot; Linux (experimentell) &middot; Stellt Macrium-7/8/X-Images wieder her</p>
+      </div>
+      <div class="btn-group">
+        <a id="dl-installer"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-primary" target="_blank">
+          ⬇ Installer (.exe)
+        </a>
+        <a id="dl-portable"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-secondary" target="_blank">
+          Portable (.exe)
+        </a>
+        <a href="index.html#features" class="btn btn-secondary">
+          Alle Funktionen
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Start</a> &middot;
+    <a href="releases.html">Versionen</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+<script>
+  // Point the download buttons at the newest release's assets.
+  // Falls back to the releases page if the API is unreachable.
+  (async () => {
+    try {
+      const res = await fetch('https://api.github.com/repos/bobeire/opbs/releases/latest');
+      if (!res.ok) return;
+      const rel = await res.json();
+      const installer = (rel.assets || []).find(a => /^OPBS-Setup-.*\.exe$/.test(a.name));
+      const portable  = (rel.assets || []).find(a => /^OPBS-[0-9].*\.exe$/.test(a.name));
+      if (installer) document.getElementById('dl-installer').href = installer.browser_download_url;
+      if (portable)  document.getElementById('dl-portable').href  = portable.browser_download_url;
+    } catch (_) { /* keep releases/latest fallback */ }
+  })();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="无需安装 Macrium 即可还原 Macrium Reflect 镜像。OPBS 可打开 .mrimg（Reflect 7/8）和 .mrimgx（Reflect X）文件——包括完整、差异和增量备份，加密的 Reflect X，以及经样本验证的低迭代 Reflect 7 和经校验器确认的 Reflect 8 .mrimg——并可浏览、挂载或还原它们。免费、开源、Windows。" />
+  <title>无需 Macrium 即可还原 .mrimg 和 .mrimgx — OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/zh/macrium.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="OPBS" />
+  <meta property="og:title" content="无需 Macrium 即可还原 .mrimg 和 .mrimgx — OPBS" />
+  <meta property="og:description" content="Macrium Reflect Free 已经消失，但你的镜像仍然可以还原。OPBS 可读取 Reflect 7/8 和 Reflect X 容器（包括加密的 Reflect X、经样本验证的低迭代 Reflect 7 和经校验器确认的 Reflect 8 .mrimg）以及差异链——免费且开源。" />
+  <meta property="og:url" content="https://opbs.rhitcs.com/macrium.html" />
+  <meta name="twitter:card" content="summary" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "我可以在没有安装 Macrium 的情况下还原 Macrium 镜像吗？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "可以。OPBS 可读取两种 Macrium 容器——Reflect 7/8 的 .mrimg 和 Reflect X 的 .mrimgx——并还原其中的完整、差异和增量成员。不需要安装 Reflect，也不需要许可证或账户。每个块在到达目标之前都会解压，并对照 Macrium 存储在镜像内部的 MD5 摘要进行检查。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "OPBS 能打开受密码保护的 Macrium 镜像吗？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Reflect X（.mrimgx）可以：输入口令即可浏览、提取、挂载或还原，包括增量集——依据 Macrium 公开的格式文档实现。受密码保护的 Reflect 7/8 .mrimg 镜像可打开经样本验证的变体：低迭代 v7，以及经校验器确认的 Reflect 8 布局（当 XML 省略迭代次数时为 262,144 次迭代）。浏览和挂载已在真实加密样本上确认，块的解密结果也对照了 Macrium 存储的 MD5。其他高迭代/类 ESSIV 和未经核实的加密布局会在写入任何内容之前被检测并拒绝。对加密 .mrimg 镜像的完整还原/提取尚未单独进行运行时验证。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "还原差异或增量备份需要整套备份吗？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "需要。差异或增量成员只是画面的一半，因此基础镜像和任何更早的成员都必须在磁盘上。OPBS 会自动解析链——Reflect 7/8 依据 -00-00/-01-01 命名，Reflect X 依据备份集清单——并显示完整的逻辑卷状态。缺失的成员会在开始之前被拒绝，而不是在还原进行到一半时才发现。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "我可以只提取一个文件，而不还原整个磁盘吗？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "可以。通过 CLI 浏览并提取单个路径，或通过 WinFsp 把分区只读挂载为盘符，只解压所需的块，不占用额外磁盘空间。支持 NTFS 稀疏区段、LZNT1 压缩和备用数据流。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "我可以还原到 Windows 正在运行的磁盘上吗？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "在 Windows 运行时不可以——该卷无法从操作系统内部锁定或覆盖。请启动 OPBS 恢复介质，或使用应用内的重启后还原到恢复环境功能，它会暂存还原并重启进入 Windows 恢复环境，在那里该卷是空闲的。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "OPBS 真的免费吗？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "是的。GPL-3.0，源代码在 GitHub 上，没有账户、没有遥测、没有到期日。还原你自己的 Macrium 镜像不花任何钱，而且永远如此。"
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0c1220; color: #d0d7e3; line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #61d0ff; text-decoration: none; transition: color .15s; }
+    a:hover { color: #9be2ff; }
+    code {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      background: #152238; border-radius: 4px; padding: 1px 6px; font-size: 0.88em;
+    }
+    .wrapper { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+    section { padding: 72px 0; }
+    section.alt { background: #111b2c; }
+    h1, h2, h3 { color: #fff; font-weight: 700; line-height: 1.25; }
+    h1 { font-size: clamp(2rem, 4vw, 3rem); }
+    h2 { font-size: clamp(1.5rem, 2.5vw, 2rem); margin-bottom: 24px; }
+    h3 { font-size: 1.05rem; margin-bottom: 8px; }
+    p.lead { font-size: 1.1rem; color: #8fa5c0; max-width: 640px; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(12, 18, 32, 0.88); backdrop-filter: blur(10px);
+      border-bottom: 1px solid #1e2d44;
+    }
+    nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .logo { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.15rem; color: #fff; }
+    .logo img { height: 34px; border-radius: 6px; }
+    nav ul { list-style: none; display: flex; gap: 28px; }
+    nav ul li a { color: #a3b1c6; font-size: 0.92rem; font-weight: 500; }
+    nav ul li a:hover, nav ul li a.active { color: #fff; }
+
+    .hero {
+      padding: 88px 0 72px;
+      background: radial-gradient(ellipse at 30% 60%, #152238 0%, #0c1220 70%);
+    }
+    .hero-badge {
+      display: inline-block; background: #1a2d4a; border: 1px solid #2a4467;
+      border-radius: 24px; padding: 6px 16px; font-size: 0.82rem;
+      color: #61d0ff; margin-bottom: 18px;
+    }
+    .hero h1 { margin-bottom: 16px; }
+    .hero p { font-size: 1.15rem; color: #8fa5c0; max-width: 620px; margin-bottom: 32px; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 28px; border-radius: 8px; font-size: 0.95rem;
+      font-weight: 600; cursor: pointer; border: none; transition: background .2s;
+    }
+    .btn-primary { background: #1d8cf8; color: #fff; }
+    .btn-primary:hover { background: #3aa1ff; color: #fff; }
+    .btn-secondary { background: transparent; border: 1px solid #2a4467; color: #a3b1c6; }
+    .btn-secondary:hover { background: #182840; color: #fff; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-top: 8px; }
+    .card {
+      background: #0f1929; border: 1px solid #1e2d44; border-radius: 14px;
+      padding: 26px; transition: border-color .25s;
+    }
+    section.alt .card { background: #0c1524; }
+    .card:hover { border-color: #2a5a9a; }
+    .card p { font-size: 0.9rem; color: #8fa5c0; }
+
+    .timeline { list-style: none; margin-top: 8px; max-width: 680px; }
+    .timeline li {
+      position: relative; padding: 0 0 22px 28px;
+      border-left: 2px solid #1e2d44; margin-left: 8px;
+    }
+    .timeline li:last-child { padding-bottom: 0; }
+    .timeline li::before {
+      content: ""; position: absolute; left: -7px; top: 6px;
+      width: 12px; height: 12px; border-radius: 50%;
+      background: #1d8cf8; border: 2px solid #0c1220;
+    }
+    .timeline .when { color: #61d0ff; font-weight: 600; font-size: 0.9rem; }
+    .timeline .what { color: #a3b1c6; font-size: 0.95rem; }
+
+    table.compat {
+      width: 100%; max-width: 780px; border-collapse: collapse;
+      margin-top: 24px; font-size: 0.95rem;
+    }
+    table.compat th, table.compat td {
+      padding: 11px 14px; text-align: left;
+      border-bottom: 1px solid #1e2d44;
+    }
+    table.compat th {
+      color: #d0d7e3; font-weight: 600; font-size: 0.85rem;
+      text-transform: uppercase; letter-spacing: 0.04em;
+      background: #131c2e;
+    }
+    table.compat td { color: #a3b1c6; }
+    table.compat td.container { color: #8fa5c0; font-family: ui-monospace, monospace; font-size: 0.88rem; }
+    table.compat .ok { color: #3fb950; font-weight: 700; }
+    table.compat .no { color: #f0883e; font-weight: 700; }
+    table.compat .note {
+      color: #8fa5c0; font-size: 0.88rem; margin-top: 14px; max-width: 720px;
+    }
+
+    ol.steps { list-style: none; counter-reset: step; margin-top: 8px; }
+    ol.steps li {
+      counter-increment: step; position: relative;
+      padding: 0 0 28px 56px; max-width: 720px;
+    }
+    ol.steps li:last-child { padding-bottom: 0; }
+    ol.steps li::before {
+      content: counter(step); position: absolute; left: 0; top: 0;
+      width: 36px; height: 36px; border-radius: 50%;
+      background: #1a2d4a; border: 1px solid #2a4467; color: #61d0ff;
+      font-weight: 700; display: flex; align-items: center; justify-content: center;
+    }
+    ol.steps h3 { margin-bottom: 4px; }
+    ol.steps p { color: #8fa5c0; font-size: 0.95rem; }
+    pre {
+      background: #111b2c; border: 1px solid #1e2d44; border-radius: 8px;
+      padding: 14px 16px; white-space: pre-wrap; word-break: break-word;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.85rem; color: #a3b1c6; margin: 10px 0 0;
+    }
+
+    .note {
+      background: #0f1929; border: 1px solid #1e2d44; border-left: 3px solid #1d8cf8;
+      border-radius: 0 10px 10px 0; padding: 18px 22px; margin-top: 28px;
+      font-size: 0.92rem; color: #8fa5c0; max-width: 760px;
+    }
+    .note strong { color: #d0d7e3; }
+    .note.warn { border-left-color: #e0a030; }
+
+    ul.plain { list-style: none; margin-top: 8px; max-width: 720px; }
+    ul.plain li {
+      position: relative; padding: 6px 0 6px 28px; color: #a3b1c6; font-size: 0.95rem;
+    }
+    ul.plain li::before { content: "✓"; position: absolute; left: 0; color: #3ecf8e; font-weight: 700; }
+    ul.plain.limit li::before { content: "—"; color: #e0a030; }
+
+    details.faq {
+      background: #0f1929; border: 1px solid #1e2d44; border-radius: 12px;
+      margin-top: 12px; max-width: 840px;
+    }
+    details.faq summary {
+      cursor: pointer; list-style: none; position: relative;
+      padding: 18px 52px 18px 22px; font-weight: 600; color: #d0d7e3;
+    }
+    details.faq summary::-webkit-details-marker { display: none; }
+    details.faq summary::after {
+      content: "+"; position: absolute; right: 22px; top: 50%;
+      transform: translateY(-50%); color: #61d0ff; font-size: 1.15rem;
+    }
+    details.faq[open] summary::after { content: "−"; }
+    details.faq .answer {
+      padding: 0 22px 20px; color: #8fa5c0; font-size: 0.93rem; max-width: 760px;
+    }
+    details.faq .answer p + p { margin-top: 10px; }
+
+    .download-box {
+      background: linear-gradient(135deg, #152238, #0f1929);
+      border: 1px solid #2a4467; border-radius: 16px; padding: 48px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 36px; justify-content: space-between;
+    }
+    .download-box h2 { margin-bottom: 8px; flex: 1 1 320px; }
+    .download-box .meta { color: #8fa5c0; font-size: 0.9rem; margin-top: 6px; }
+
+    footer {
+      text-align: center; padding: 48px 0; font-size: 0.82rem; color: #586a82;
+      border-top: 1px solid #1e2d44;
+    }
+
+    @media (max-width: 720px) {
+      .hero { padding-top: 56px; text-align: center; }
+      .hero p { margin-inline: auto; }
+      .btn-group { justify-content: center; }
+      .download-box { flex-direction: column; text-align: center; }
+    }
+  </style>
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/macrium.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/macrium.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/macrium.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/macrium.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/macrium.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/macrium.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/macrium.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/macrium.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/macrium.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/macrium.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/macrium.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/macrium.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS 图标" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html">指南</a></li>
+        <li><a href="index.html#features">功能</a></li>
+        <li><a href="macrium.html" class="active">Macrium</a></li>
+        <li><a href="migrate.html">迁移</a></li>
+        <li><a href="benchmark.html">基准测试</a></li>
+        <li><a href="prove-your-restore.html">验证一下</a></li>
+        <li><a href="index.html#download">下载</a></li>
+        <li><a href="releases.html">版本发布</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../macrium.html">EN</option>
+          <option value="../de/macrium.html">DE</option>
+          <option value="../es/macrium.html">ES</option>
+          <option value="../zh/macrium.html" selected>ZH</option>
+          <option value="../fr/macrium.html">FR</option>
+          <option value="../pt/macrium.html">PT</option>
+          <option value="../ja/macrium.html">JA</option>
+          <option value="../pl/macrium.html">PL</option>
+          <option value="../ga/macrium.html">GA</option>
+          <option value="../ru/macrium.html">RU</option>
+          <option value="../it/macrium.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">无需 Macrium 即可还原 .mrimg / .mrimgx</span>
+    <h1>你的 Macrium 镜像仍然可用。<br />让它们继续免费。</h1>
+    <p>
+      Macrium Reflect Free 已停止开发。OPBS 是一款免费、开源的 Windows 镜像工具，
+      可以读取、浏览、挂载并<strong style="color:#d0d7e3">还原你现有的
+      <code>.mrimg</code> 和 <code>.mrimgx</code> 镜像</strong>——包括差异链和增量
+      链。加密的 Reflect X 镜像可凭口令打开；受密码保护的 Reflect 7/8
+      <code>.mrimg</code> 镜像可在经样本验证的低迭代 v7 和经校验器确认的 Reflect 8
+      （262,144 次迭代）变体上打开（已通过浏览/挂载验证）。没有订阅，没有账户，
+      也没有停止支持的日期。
+    </p>
+    <div class="btn-group">
+      <a href="https://github.com/bobeire/opbs/releases/latest" class="btn btn-primary" target="_blank">
+        ⬇ 下载 OPBS
+      </a>
+      <a href="#migrate" class="btn btn-secondary">如何迁移</a>
+    </div>
+  </div>
+</section>
+
+<section id="compat">
+  <div class="wrapper">
+    <h2>兼容性一览</h2>
+    <p class="lead">
+      今天能还原什么——一次说清楚，放在前面。
+    </p>
+    <table class="compat">
+      <thead>
+        <tr>
+          <th>Macrium 版本</th>
+          <th>容器</th>
+          <th>完整</th>
+          <th>差异</th>
+          <th>增量</th>
+          <th>受密码保护</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Reflect 7</td>
+          <td class="container">.mrimg</td>
+          <td class="ok">&#10003;</td>
+          <td class="ok">&#10003;</td>
+          <td class="ok">&#10003;</td>
+          <td class="ok">&#10003;（口令，已通过样本验证）</td>
+        </tr>
+        <tr>
+          <td>Reflect 8</td>
+          <td class="container">.mrimg</td>
+          <td class="ok">&#10003;</td>
+          <td class="ok">&#10003;</td>
+          <td class="ok">&#10003;</td>
+          <td class="ok">&#10003;（口令，经校验器确认的样本）</td>
+        </tr>
+        <tr>
+          <td>Reflect X</td>
+          <td class="container">.mrimgx</td>
+          <td class="ok">&#10003;</td>
+          <td class="ok">&#10003;（增量）</td>
+          <td class="ok">&#10003;（增量）</td>
+          <td class="ok">&#10003;（口令）</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note">
+      每个块在到达目标之前都会解压，并对照存储在镜像内部的校验和进行 MD5 校验。
+      文件和文件夹备份、拆分的 Reflect X 多分卷容器，以及链成员缺失的磁盘镜像，
+      都会在写入任何目标字节之前被检测到并以清晰的错误拒绝——这种拒绝让你可以
+      提前规划，而不是得到一个半途而废的还原。Reflect 7/8 v7 拆分集
+      （<code>-00-00</code>、<code>-00-01</code>……）会自动路由到同级分卷，并且
+      可以像单文件镜像一样浏览/还原。Reflect 7/8 镜像依据其自身的逐块 MD5 进行
+      验证；Reflect X 依据 Macrium 的官方演示镜像进行验证。
+    </p>
+    <p class="note">
+      <strong>受密码保护的 Reflect&nbsp;X 镜像可凭口令打开</strong>——可浏览、提取、
+      挂载和还原，包括增量集。密钥按照 Macrium 公开的格式文档所规定的方式从口令
+      派生（PBKDF2-HMAC-SHA256 + AES-CBC），只有派生出的密钥会传给提权后的助手
+      进程。这一点已在一张由 Macrium Reflect&nbsp;X 写入的真实加密镜像上验证：
+      它的全部 122,864 个块都解密出 Macrium 自己存储在镜像中的 MD5 摘要，其 NTFS
+      卷也可正常浏览和提取。
+    </p>
+    <p class="note">
+      <strong>受密码保护的 Reflect 7/8 <code>.mrimg</code> 可在经样本验证的变体上
+      凭口令打开</strong>——低迭代 v7，以及观察到使用 262,144 次迭代的 Reflect 8
+      布局。浏览和挂载已在真实加密样本上确认；派生密钥校验器、块 IV 和 AES-CBC
+      解密都对照过 Macrium 自己存储的 MD5。当镜像省略迭代次数时，OPBS 会尝试元数据
+      中的次数和经样本验证的 262,144 次，只有当派生密钥能够复现镜像中存储的校验器
+      时才接受它。其他高迭代/类 ESSIV 及其他未经核实的布局会被提前拒绝。对加密
+      v7/V8 镜像的完整还原/提取尚未单独进行运行时验证。
+    </p>
+  </div>
+</section>
+
+<section class="alt" id="story">
+  <div class="wrapper">
+    <h2>Macrium Reflect Free 发生了什么？</h2>
+    <p class="lead">
+      你磁盘上的镜像从未过期——过期的只是读取它们的免费工具。
+    </p>
+    <ul class="timeline" style="margin-top:32px">
+      <li>
+        <div class="when">2024 年 1 月 1 日</div>
+        <div class="what">Macrium Reflect Free 的最后一个安全补丁。之后不再承诺任何修复。</div>
+      </li>
+      <li>
+        <div class="when">2024 – 2025</div>
+        <div class="what">官方免费下载从 macrium.com 撤下。现有安装仍可继续工作，但不再受支持。</div>
+      </li>
+      <li>
+        <div class="when">2026 年 2 月</div>
+        <div class="what">Reflect 8 的扩展支持结束。</div>
+      </li>
+      <li>
+        <div class="when">今天</div>
+        <div class="what">Macrium Reflect X Home 采用付费订阅制。已经没有免费版本了。</div>
+      </li>
+    </ul>
+    <div class="note">
+      <strong>你的旧备份没有任何问题。</strong><code>.mrimg</code> 或
+      <code>.mrimgx</code> 文件就只是一个文件——它不会回传信息，也不会停止工作。
+      你失去的只是免费再次打开它的方法。这正是 OPBS 填补的空白。
+    </div>
+  </div>
+</section>
+
+<section id="read">
+  <div class="wrapper">
+    <h2>OPBS 读取你已有的镜像</h2>
+    <p class="lead">
+      两种容器，两种链式风格，均可通过 GUI、CLI 和配置生成器使用。
+    </p>
+    <div class="grid">
+      <div class="card">
+        <h3>💿 Reflect 7 / 8 <code>.mrimg</code></h3>
+        <p>
+          针对 Macrium 的 QuickLZ 1.31 容器进行净室实现的解码器，已对照存储在镜像
+          内部的逐块 MD5 进行验证。完整、差异和增量备份都能打开。
+        </p>
+      </div>
+      <div class="card">
+        <h3>💽 Reflect X <code>.mrimgx</code></h3>
+        <p>
+          按照官方布局解析——footer、元数据、<code>$INDEX</code> zstd 块——已对照
+          Macrium 官方演示镜像进行验证。<code>mrimg info</code> 会报告磁盘几何结构
+          和备份类型。
+        </p>
+      </div>
+      <div class="card">
+        <h3>🔗 差异与增量链</h3>
+        <p>
+          打开任意成员，OPBS 都会自动解析其基础：v7/8 链通过
+          <code>&lt;id&gt;-&lt;inc&gt;-&lt;inc&gt;.mrimg</code> 命名，Reflect X
+          增量集通过备份集清单。你始终能看到并还原完整的逻辑卷状态。
+        </p>
+      </div>
+      <div class="card">
+        <h3>🔍 浏览与提取文件</h3>
+        <p>
+          无需还原整个磁盘，就能从十年前的老 Macrium 镜像中取出单个文件。NTFS
+          稀疏区段、LZNT1 压缩、备用数据流——统统支持。
+        </p>
+      </div>
+      <div class="card">
+        <h3>💾 只读挂载</h3>
+        <p>
+          通过 WinFsp 把 Macrium 镜像中的分区挂载为真实盘符，不占用任何额外磁盘
+          空间——读取时按需解压所需的块。Reflect 7/8 自带的挂载功能依赖一个当前
+          Windows 11 会阻止的驱动，所以用户会撞上这堵墙；WinFsp 有正规签名，可以在
+          现代 Windows 上挂载旧镜像。
+        </p>
+      </div>
+      <div class="card">
+        <h3>🛠 还原完整磁盘</h3>
+        <p>
+          放置位置从镜像自身的几何结构和分区表读取。每个块在落盘到目标之前都会
+          解压并经过 MD5 校验。可通过还原向导、CLI 和配置生成器使用。
+        </p>
+      </div>
+    </div>
+
+    <div class="note">
+      <strong>已在真实镜像上验证。</strong>Macrium 读取器有一组真实样本测试覆盖
+      （Reflect 8 <code>.mrimg</code>、Reflect X <code>.mrimgx</code>、加密的
+      低迭代 Reflect 7 和经校验器确认的 Reflect 8 <code>.mrimg</code> 样本，
+      以及 Macrium 官方演示镜像），会对照存储的 MD5 检查块级解码——在没有样本时
+      会干净地跳过，让测试保持诚实。
+    </div>
+    <div class="note">
+      <strong>而且很快。</strong>在真实镜像上实测：读取 Reflect&nbsp;X 为
+      152–210&nbsp;MB/s，读取 1.25&nbsp;GB 的 Reflect&nbsp;7/8 磁盘镜像为
+      167&nbsp;MB/s——每个块都对照 Macrium 自身的摘要完成 MD5 校验。
+      <a href="benchmark.html">查看基准测试并自行复现 ↗</a>
+    </div>
+    <div class="note warn">
+      <strong>提前拒绝，绝不在还原中途失败：</strong>未经核实的 Macrium 加密变体
+      （包括样本验证的 Reflect&nbsp;8 路径之外的高迭代布局）、拆分的多分卷
+      Reflect X 容器，以及文件和文件夹（文件备份）镜像均不受支持。OPBS 会根据
+      文件内容检测它们，并在触碰磁盘之前以清晰的消息拒绝，而不是在还原进行到一半
+      时抛出一个令人困惑的解析错误。受密码保护的 Reflect&nbsp;X 镜像以及经样本
+      验证的低迭代 Reflect&nbsp;7 / 经校验器确认的 Reflect&nbsp;8
+      <code>.mrimg</code> 变体可凭口令打开。
+    </div>
+    <div class="note">
+      <strong>跨安装的权限问题。</strong>把文件连同其 NTFS 权限从一个 Windows 安装
+      还原到另一个安装是一个众所周知的陷阱：两个安装不共享账户 SID，因此还原出的
+      文件夹最终可能归目标机器上并不存在的账户所有。因此 OPBS 文件提取<em>不会</em>
+      复制安全描述符——提取出的文件是新文件，继承目标文件夹的权限和所有者（以及
+      目标文件夹的时间戳，而不是镜像中的）。完整分区还原写入原始块，因此文件系统
+      的权限会与捕获时完全一致地迁移过去；如果你要把用户配置文件迁移到新的安装，
+      <code>OPBS.exe --cli migrate</code> 会把复制后文件夹的所有者重写为目标账户，
+      而不是留下外来的 SID。
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="migrate">
+  <div class="wrapper">
+    <h2>三步完成迁移</h2>
+    <ol class="steps" style="margin-top:32px">
+      <li>
+        <h3>安装 OPBS</h3>
+        <p>
+          免费，GPL-3.0，支持 Windows 10 / 11；Linux 构建为实验性。没有账户、不会
+          回传信息、没有烦人的提示。安装程序和便携版 exe 在
+          <a href="https://github.com/bobeire/opbs/releases/latest" target="_blank">版本发布页面</a>上。
+        </p>
+      </li>
+      <li>
+        <h3>指向你的 Macrium 镜像</h3>
+        <p>
+          在还原向导中，直接选择 <code>.mrimg</code> / <code>.mrimgx</code> 文件
+          ——文件选择器会把它们与原生 <code>.opbs</code> 镜像一起列出。更喜欢命令
+          行？
+        </p>
+        <pre>OPBS.exe --cli mrimg info "D:\Images\win11-00-00.mrimg"
+OPBS.exe --cli browse "D:\Images\win11-01-01.mrimg" --partition 2</pre>
+      </li>
+      <li>
+        <h3>还原、挂载或提取</h3>
+        <p>
+          还原完整磁盘到任意目标、通过只读 WinFsp 挂载来取出单个文件，或定向提取
+          ——你的旧备份又变回了普通、可用的文件。
+        </p>
+        <pre>OPBS.exe --cli extract "D:\Images\win11-00-00.mrimg" --partition 1 --path "Users\me\notes.txt" --out D:\restored\notes.txt</pre>
+      </li>
+    </ol>
+    <div class="note">
+      <strong>然后用 OPBS 创建新备份。</strong>新备份使用开放的
+      <code>.opbs</code> 格式——加密增量链、计划还原演练、位衰减清理——但你可以
+      按自己的意愿永远保留 Macrium 镜像：OPBS 仍然会还原它们。
+      <a href="prove-your-restore.html">OPBS 如何证明还原有效 ↗</a>
+    </div>
+  </div>
+</section>
+
+<section id="free">
+  <div class="wrapper">
+    <h2>免费就是免费——而且可以证明</h2>
+    <p class="lead">
+      OPBS 不只是替代你失去的 Reflect Free。它还包含大多数付费工具都要收费的
+      完整性功能。
+    </p>
+    <div class="grid">
+      <div class="card">
+        <h3>🪂 计划还原演练</h3>
+        <p>
+          OPBS 会定期把你最新的备份还原到你指定的专用临时磁盘并校验结果——包括
+          加密镜像。从未还原过的备份只是希望，不是计划。
+        </p>
+      </div>
+      <div class="card">
+        <h3>🧩 位衰减清理与自愈</h3>
+        <p>
+          每个备份都会得到一个 XOR 奇偶校验附属文件。计划清理或空闲清理会重新读取
+          每个块，并就地重建任何单个损坏的块——在静默位衰减变成还原失败之前将其
+          修复。
+        </p>
+      </div>
+      <div class="card">
+        <h3>🔒 不可变存储库</h3>
+        <p>
+          只追加的存储库，带有 HMAC 链式日志和可检测回滚的可选异地锚点——外加 S3
+          Object Lock WORM 支持。即使勒索软件找到了你的 NAS，它也无法改写你的历史
+          记录。
+        </p>
+      </div>
+      <div class="card">
+        <h3>🔓 没有任何附加条件</h3>
+        <p>
+          GPL-3.0，开源，没有订阅、没有账户、没有遥测，也没有会过期的“免费”层级。
+          阅读代码、自行构建，或直接使用安装程序。
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="limits">
+  <div class="wrapper">
+    <h2>诚实的局限</h2>
+    <p class="lead">
+      简短说明 OPBS 不是什么——因为一个过度吹嘘自己的备份工具比一个坦承局限的工具
+      更糟。
+    </p>
+    <ul class="plain" style="margin-top:24px">
+      <li><strong style="color:#d0d7e3">不是 Macrium 的克隆。</strong>OPBS 读取并还原 Macrium 镜像，但新备份使用它自己的开放 <code>.opbs</code> 格式写入。</li>
+      <li><strong style="color:#d0d7e3">拒绝它无法安全完成的事：</strong>未经核实的 Macrium 加密变体（包括样本验证的 Reflect&nbsp;8 路径之外的高迭代布局）、拆分的多分卷 Reflect X 容器，以及文件和文件夹型 Macrium 镜像（见上文）。Reflect 7/8 v7 拆分集<em>是</em>受支持的。</li>
+      <li><strong style="color:#d0d7e3">Windows 优先，而且仍然年轻：</strong>Windows 构建是成熟的目标平台（Linux 构建为实验性），虽然 OPBS 有真实的测试套件和真实样本验证，但它还没有在实战中经历 20 年。</li>
+    </ul>
+    <ul class="plain limit" style="margin-top:8px">
+      <li>如果你需要企业支持合同或经过认证的合规性，付费厂商才是正确的选择。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt" id="faq">
+  <div class="wrapper">
+    <h2>无需 Macrium 即可还原 Macrium 镜像</h2>
+    <p class="lead">
+      当免费版本消失、而镜像还留在架子上时，人们真正会问的问题。
+    </p>
+
+    <details class="faq" open>
+      <summary>我可以在没有安装 Macrium 的情况下还原 Macrium 镜像吗？</summary>
+      <div class="answer">
+        <p>
+          可以。OPBS 可读取两种容器——Reflect 7/8 的 <code>.mrimg</code> 和
+          Reflect X 的 <code>.mrimgx</code>——并还原其中的完整、差异和增量成员。
+          不需要安装 Reflect，也不需要许可证或账户。
+        </p>
+        <p>
+          每个块在到达目标之前都会解压，并对照 Macrium 存储在镜像内部的 MD5 摘要
+          进行检查，因此损坏的镜像会被干净地拒绝，而不是写入一半的磁盘。
+        </p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>它能打开受密码保护的 Macrium 镜像吗？</summary>
+      <div class="answer">
+        <p>
+          <strong style="color:#d0d7e3">Reflect X（<code>.mrimgx</code>）：可以。</strong>
+          输入口令即可浏览、提取、挂载或还原——包括增量集。这依据 Macrium 公开的
+          格式文档实现，并在一张真实加密镜像上验证：它的全部 122,864 个块都
+          解密出 Macrium 自己存储的摘要。
+        </p>
+        <p>
+          <strong style="color:#d0d7e3">Reflect 7/8（<code>.mrimg</code>）：低迭代
+          v7 和经校验器确认的 Reflect 8（262,144 次迭代）变体已通过样本验证。</strong>
+          输入口令即可浏览和挂载；块解密已对照 Macrium 存储的 MD5 进行检查。当迭代
+          次数缺失时，只有当派生密钥能够复现镜像中存储的校验器时，OPBS 才会接受它。
+          其他高迭代/类 ESSIV 和未经核实的布局会被提前拒绝。对加密
+          <code>.mrimg</code> 镜像的完整还原/提取尚未单独进行运行时验证。
+        </p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>还原差异或增量备份需要整套备份吗？</summary>
+      <div class="answer">
+        <p>
+          需要——差异或增量成员只是画面的一半，因此基础镜像和任何更早的成员都必须
+          在磁盘上。OPBS 会自动解析链（Reflect 7/8 依据 <code>-00-00</code> /
+          <code>-01-01</code> 命名，Reflect X 依据备份集清单），并显示完整的逻辑
+          卷状态，而不仅仅是增量。
+        </p>
+        <p>
+          如果缺少某个成员，还原会在开始之前被拒绝，并指出它需要的文件名。
+        </p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>我可以只取出一个文件，而不还原整个磁盘吗？</summary>
+      <div class="answer">
+        <p>
+          可以。通过 CLI 浏览并提取单个路径，或通过 WinFsp 把分区只读挂载为盘符
+          ——读取时按需只解压所需的块，因此不占用额外磁盘空间。支持 NTFS 稀疏区段、
+          LZNT1 压缩和备用数据流。
+        </p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>我可以还原到 Windows 正在运行的磁盘上吗？</summary>
+      <div class="answer">
+        <p>
+          在 Windows 运行时不可以——该卷无法从操作系统内部锁定或覆盖。请启动
+          OPBS 恢复介质，或使用应用内的<strong style="color:#d0d7e3">重启进入恢复
+          环境后还原</strong>功能，它会暂存还原并重启进入 Windows 恢复环境，在那里
+          该卷是空闲的。
+        </p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>OPBS 真的免费吗？</summary>
+      <div class="answer">
+        <p>
+          是的。GPL-3.0，源代码在 GitHub 上，没有账户、没有遥测、没有到期日。
+          还原你自己的 Macrium 镜像不花任何钱，而且永远如此。
+        </p>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrapper">
+    <div class="download-box">
+      <div>
+        <h2>获取 OPBS</h2>
+        <p class="meta">免费 &middot; GPL-3.0 &middot; Windows 10 / 11 &middot; Linux（实验性）&middot; 可还原 Macrium 7/8/X 镜像</p>
+      </div>
+      <div class="btn-group">
+        <a id="dl-installer"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-primary" target="_blank">
+          ⬇ 安装程序 (.exe)
+        </a>
+        <a id="dl-portable"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-secondary" target="_blank">
+          便携版 (.exe)
+        </a>
+        <a href="index.html#features" class="btn btn-secondary">
+          全部功能
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">首页</a> &middot;
+    <a href="releases.html">版本发布</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+<script>
+  // Point the download buttons at the newest release's assets.
+  // Falls back to the releases page if the API is unreachable.
+  (async () => {
+    try {
+      const res = await fetch('https://api.github.com/repos/bobeire/opbs/releases/latest');
+      if (!res.ok) return;
+      const rel = await res.json();
+      const installer = (rel.assets || []).find(a => /^OPBS-Setup-.*\.exe$/.test(a.name));
+      const portable  = (rel.assets || []).find(a => /^OPBS-[0-9].*\.exe$/.test(a.name));
+      if (installer) document.getElementById('dl-installer').href = installer.browser_download_url;
+      if (portable)  document.getElementById('dl-portable').href  = portable.browser_download_url;
+    } catch (_) { /* keep releases/latest fallback */ }
+  })();
+</script>
+
+</body>
+</html>

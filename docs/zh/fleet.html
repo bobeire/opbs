@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="面向 50–500 台机器的 OPBS Fleet：自托管机群服务器、签到、仪表板、Webhook 告警、带分组和分阶段推出的备份策略、只读操作以及经过批准的还原任务。" />
+  <title>面向 50–500 台机器的机群仪表板 — OPBS 指南</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/zh/fleet.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/fleet.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/fleet.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/fleet.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/fleet.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/fleet.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/fleet.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/fleet.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/fleet.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/fleet.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/fleet.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/fleet.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/fleet.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS 图标" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">指南</a></li>
+        <li><a href="index.html#features">功能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">迁移</a></li>
+        <li><a href="prove-your-restore.html">验证一下</a></li>
+        <li><a href="index.html#download">下载</a></li>
+        <li><a href="releases.html">版本发布</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../fleet.html">EN</option>
+          <option value="../de/fleet.html">DE</option>
+          <option value="../es/fleet.html">ES</option>
+          <option value="../zh/fleet.html" selected>ZH</option>
+          <option value="../fr/fleet.html">FR</option>
+          <option value="../pt/fleet.html">PT</option>
+          <option value="../ja/fleet.html">JA</option>
+          <option value="../pl/fleet.html">PL</option>
+          <option value="../ga/fleet.html">GA</option>
+          <option value="../ru/fleet.html">RU</option>
+          <option value="../it/fleet.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">指南 &middot; 机群（50&ndash;500 台机器）</span>
+    <h1>面向 50&ndash;500 台机器的机群仪表板</h1>
+    <p class="lead">
+      用于备份健康的自托管控制平面：一台机器运行
+      <code>fleet serve</code>，其他每台机器向其签到，然后一个网页就能回答
+      &ldquo;我的机群昨晚备份了吗？&rdquo;
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>快速开始</h2>
+    <ol class="steps">
+      <li>
+        <h3>在一台机器上启动机群服务器</h3>
+        <pre>OPBS.exe --cli fleet serve --data C:\fleet-data</pre>
+        <p>
+          它把每台机器的状态保存为一个原子写入的 JSON 文件，分别创建
+          <code>server-token.txt</code>（签到、策略拉取、操作认领）和
+          <code>admin-token.txt</code>（策略推送、操作队列、还原任务），并用
+          <code>server.lock</code> 锁定数据目录。除非传入
+          <code>--host 0.0.0.0</code>，否则它只绑定到 localhost；如需直接使用
+          HTTPS，请添加 <code>--tls-cert &lt;pem&gt; --tls-key &lt;pem&gt;</code>，
+          或者在前面放一个 TLS 反向代理。
+        </p>
+      </li>
+      <li>
+        <h3>注册每台机器</h3>
+        <p>
+          在服务器上为一台机器注册计划签到 &mdash;&mdash; 例如
+          <code>schedule install-checkin PC-01 --server http://central-host:8787 --settings C:\opbs\fleet-settings.json</code>
+          （默认每天 02:00；设置文件可让令牌不出现在任务定义中）。每次签到都会
+          上报备份健康：链完整性、上次备份、异常计数、演练结果、一致性来源、
+          数据库占用情况和 SMART 状态。
+        </p>
+      </li>
+      <li>
+        <h3>打开仪表板</h3>
+        <p>
+          在浏览器中打开服务器 URL：每台机器一行绿色/琥珀色/红色状态，提供搜索、
+          状态和分组筛选、分组汇总标签，并每 60 秒刷新一次。
+          <code>fleet status --server &lt;url&gt;</code> 为脚本提供同样的判定结果，
+          当任何机器处于严重或过期状态时退出码为 1。
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout">
+      <p><strong>过期状态会被标出，而不是藏起来。</strong></p>
+      <p>
+        超过 7 天未签到的机器会变为过期；备份已停止的机器会在
+        <code>--backup-stale-days</code> 之后变为过期（默认 14，
+        <code>0</code> 表示禁用），并在其所在行显示原因。
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>告警与策略</h2>
+
+    <h3 style="margin-top:12px">Webhook 告警</h3>
+    <p>
+      添加 <code>fleet serve --webhook &lt;url&gt;</code> 后，只要某台机器变为严重
+      或过期，服务器就会立即发送一条 JSON 告警 &mdash;&mdash; 恢复时也会再次通知。
+      负载包含兼容 Slack/Discord 的 <code>text</code>/<code>content</code>，以及
+      结构化的 <code>kind</code>、<code>status</code>、<code>reasons</code> 和
+      <code>hostname</code>。投递失败会一直重试到被确认，而且在状态保持不变期间
+      不会重复告警。周期性扫描（默认每 5 分钟一次）会发现那些悄悄停止签到的机器。
+    </p>
+
+    <h3 style="margin-top:24px">备份策略、分组与推出</h3>
+    <p>
+      在服务器上把一份备份任务配置发布为策略：
+      <code>fleet policy push backup.json --server &lt;url&gt; --name prod.json</code>。
+      机器可以用 <code>fleet policy pull</code> 拉取，或选择启用
+      <code>fleet checkin --auto-apply</code>（或在
+      <code>schedule install-checkin</code> 上使用 <code>--auto-apply</code>）：
+      每次签到都会让机器与服务器协调一致，校验新增/变更的配置，将其注册为名为
+      <code>OPBS Fleet &lt;name&gt;</code> 的计划任务，删除已移除策略对应的任务，
+      并在签到中报告每一次应用结果。可以用
+      <code>fleet policy apply --dry-run</code> 预览。
+    </p>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">定位：</strong><code>fleetTarget: { groups: [...], machines: [...] }</code> 匹配机器或分组（按 OR 组合）；不设目标表示所有机器。</li>
+      <li><strong style="color:#d0d7e3">分阶段推出：</strong><code>fleetRollout: { percent: 10 }</code> 会以确定且稳定的方式选择机器，并随百分比的调整保持一致。</li>
+      <li><strong style="color:#d0d7e3">安全：</strong>自动应用只会运行普通备份任务。带有 <code>snapshotHooks</code> 或 <code>snapshotAdapter</code> 的策略会被拒绝 &mdash;&mdash; 机群从不分发可执行命令或密码。</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>只读诊断</h2>
+    <p>
+      在一台机器、所有机器或某个分组上排队执行白名单内的只读诊断：
+    </p>
+    <pre>OPBS.exe --cli fleet action verify --server &lt;url&gt; --machine "*" --dir D:\OPBS
+OPBS.exe --cli fleet action scrub  --server &lt;url&gt; --group lab --dir D:\OPBS</pre>
+    <p>
+      允许的操作有 <code>verify</code>、<code>scrub</code>、<code>chain</code>、
+      <code>analytics</code>、<code>anomalies</code> 和
+      <code>storage-health</code>。使用 <code>--run-actions</code>
+      （<code>"runActions": true</code>）注册的机器会在下一次签到时认领排队中的
+      操作并报告结果；失败会显示为警告原因。此队列中没有远程还原、克隆或
+      <code>--repair</code>。
+    </p>
+
+    <h2 style="margin-top:32px">经过批准的本地磁盘还原</h2>
+    <p>
+      还原是一个独立的、显式的、按机器进行的工作流 &mdash;&mdash; 而不是通用的
+      命令通道。使用管理令牌创建一个会过期的任务：
+    </p>
+    <pre>OPBS.exe --cli fleet restore assign PC-01 --server &lt;url&gt; \
+  --image \\fileserver\images\workstation.opbs --disk 1 --partitions 0,1 --approve</pre>
+    <p>
+      <code>--approve</code> 确认接受这个破坏性目标；机器 ID 为 <code>*</code>
+      会被拒绝，每台机器同时只能有一个活动任务，有效期有上限（默认 24 小时，
+      <code>--expires-hours</code> 最高 720）。使用
+      <code>fleet restore list</code> 和 <code>fleet restore revoke &lt;id&gt;</code>
+      来管理它们。
+    </p>
+    <p>
+      启动介质会执行该任务并报告结果：使用
+      <code>media create --fleet-restore-config &lt;fleet.json&gt;</code> 构建的
+      WinPE 介质，或带有暂存 <code>OPBS-fleet-restore.json</code> 的 Linux 救援
+      介质（参见<a href="linux.html">Linux 版本与 OPBS Rescue</a>）。镜像数据始终
+      留在你的存储上 &mdash;&mdash; SMB/UNC、S3、SFTP 或 FTP &mdash;&mdash;
+      而不是放在机群服务器上。
+    </p>
+
+    <h2 style="margin-top:32px">运维</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">令牌：</strong>机器令牌和管理令牌相互独立；签到使用 bearer 令牌认证，仪表板是只读的。</li>
+      <li><strong style="color:#d0d7e3">检查：</strong><code>fleet inspect [--data &lt;dir&gt;] [--json]</code> 报告机器/分片数量、策略文件、排队操作、快照状态、锁的持有者和令牌文件。</li>
+      <li><strong style="color:#d0d7e3">备份控制平面：</strong>停止服务器（它会写入完整的 <code>checkins.json</code> 快照并释放锁），复制整个数据目录，然后重新启动。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>诚实的局限</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">中型目标，不是大规模部署套件。</strong>它的目标是 50&ndash;500 台机器。它没有 PXE/DHCP/TFTP 服务器、组播克隆或主机生命周期管理 &mdash;&mdash; 如果需要网络启动，请配合外部的 PXE/netboot 工具。</li>
+      <li><strong style="color:#d0d7e3">验证状态。</strong>规模由合成的 500 台机器浸泡测试覆盖，而不是真实的 500 代理部署。还原任务已在 VirtualBox（WinPE BIOS/UEFI）和 QEMU/OVMF + AAVMF（Linux 救援 amd64/arm64）虚拟机中验证；物理硬件上的验证仍待完成。</li>
+      <li><strong style="color:#d0d7e3">局域网上的明文 HTTP 就是明文。</strong>跨越不受信任的网络之前，请使用 <code>--tls-cert/--tls-key</code> 或 TLS 反向代理。</li>
+      <li><strong style="color:#d0d7e3">钩子和适配器留在本地。</strong>策略只能携带普通备份任务；应用感知的保护措施必须在每台机器上单独配置。</li>
+    </ul>
+    <p>
+      完整计划、验证说明和 PXE 配套步骤：
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/fleet-middle-target.md" target="_blank">docs/fleet-middle-target.md</a>。
+    </p>
+
+    <div class="callout" style="margin-top:24px">
+      <p><strong>相关阅读</strong></p>
+      <p>
+        <a href="prove-your-restore.html">验证还原是否有效</a> &middot;
+        <a href="cloud-backup.html">异地副本与 3-2-1 规则</a> &middot;
+        <a href="linux.html">Linux 版本与 OPBS Rescue</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">首页</a> &middot;
+    <a href="guide.html">指南</a> &middot;
+    <a href="releases.html">版本发布</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

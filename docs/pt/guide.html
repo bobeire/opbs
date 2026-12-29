@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Guias do usuário do OPBS: faça seu primeiro backup, recupere seus arquivos quando um PC não inicia, restaure uma imagem do Macrium, mude para um PC novo, cópias externas 3-2-1, backups seguros para bancos de dados, resgate Linux, ReDeploy, restauração por delta, frota e solução de problemas." />
+  <title>Guia — OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/pt/guide.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/guide.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/guide.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/guide.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/guide.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/guide.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/guide.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/guide.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/guide.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/guide.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/guide.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/guide.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/guide.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Ícone do OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Guia</a></li>
+        <li><a href="index.html#features">Recursos</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrar</a></li>
+        <li><a href="prove-your-restore.html">Comprove</a></li>
+        <li><a href="index.html#download">Download</a></li>
+        <li><a href="releases.html">Versões</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../guide.html">EN</option>
+          <option value="../de/guide.html">DE</option>
+          <option value="../es/guide.html">ES</option>
+          <option value="../zh/guide.html">ZH</option>
+          <option value="../fr/guide.html">FR</option>
+          <option value="../pt/guide.html" selected>PT</option>
+          <option value="../ja/guide.html">JA</option>
+          <option value="../pl/guide.html">PL</option>
+          <option value="../ga/guide.html">GA</option>
+          <option value="../ru/guide.html">RU</option>
+          <option value="../it/guide.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Guias por tarefa, não um manual</span>
+    <h1>Guia</h1>
+    <p class="lead">
+      Ninguém lê o manual de uma ferramenta de backup de ponta a ponta. Escolha
+      a situação em que você está — cada página é uma tarefa, do início ao fim.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="cards">
+      <div class="card">
+        <p class="tag">Comece aqui &middot; 15 minutos</p>
+        <h3><a href="first-backup.html">Faça seu primeiro backup</a></h3>
+        <p>
+          O que selecionar, onde colocá-lo e as três opções que importam. Inclui
+          a única decisão que define se o backup algum dia vai te ajudar.
+        </p>
+        <p><a href="first-backup.html">Ler →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Quando importa</p>
+        <h3><a href="wont-boot.html">Meu PC não inicia</a></h3>
+        <p>
+          Recupere seus arquivos ou coloque a máquina de volta exatamente como
+          estava. O que fazer primeiro, como inicializar pelo pendrive de
+          recuperação e o que esperar no caminho de volta.
+        </p>
+        <p><a href="wont-boot.html">Ler →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">2 minutos</p>
+        <h3><a href="one-file.html">Só preciso recuperar um arquivo</a></h3>
+        <p>
+          Você não precisa restaurar nada. Navegue pelo backup, copie um arquivo e
+          pronto. Três formas de fazer isso e as duas coisas que surpreendem as
+          pessoas.
+        </p>
+        <p><a href="one-file.html">Ler →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">A rotina contínua</p>
+        <h3><a href="keep-it-working.html">Backups que continuam funcionando</a></h3>
+        <p>
+          Completo versus incremental, agendamentos, retenção e por que a
+          verificação vale o tempo investido. Quinze minutos de configuração para
+          aquilo que decide se um dia ruim é superável.
+        </p>
+        <p><a href="keep-it-working.html">Ler →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Vindo do Macrium</p>
+        <h3><a href="macrium.html">Tenho imagens do Macrium</a></h3>
+        <p>
+          Seus arquivos <code>.mrimg</code> e <code>.mrimgx</code> continuam
+          abrindo. O que é suportado, o que não é e como extrair arquivos deles.
+        </p>
+        <p><a href="macrium.html">Ler →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Máquina nova</p>
+        <h3><a href="migrate.html">Mudando para um PC novo</a></h3>
+        <p>
+          Seus arquivos, configurações por usuário e a lista do que reinstalar —
+          transferidos sem carregar a bagunça da instalação antiga.
+        </p>
+        <p><a href="migrate.html">Ler →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">O sentido de um backup</p>
+        <h3><a href="prove-your-restore.html">Comprove que sua restauração funciona</a></h3>
+        <p>
+          Um backup que você nunca restaurou é uma esperança, não um plano. O OPBS
+          pode restaurar em um disco de teste conforme um agendamento e dizer se
+          funcionou.
+        </p>
+        <p><a href="prove-your-restore.html">Ler →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Referência</p>
+        <h3><a href="index.html#features">Tudo o que o OPBS faz</a></h3>
+        <p>
+          A lista completa de recursos, a linha de comando e os limites honestos —
+          incluindo o que o OPBS deliberadamente se recusa a fazer.
+        </p>
+        <p><a href="index.html#features">Ler →</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Mais guias</h2>
+    <p class="lead">
+      Partes mais recentes do OPBS têm suas próprias páginas de tarefa, escritas
+      pelas mesmas regras: o que faz, como ativar e o que não fará.
+    </p>
+    <div class="cards" style="margin-top:20px">
+      <div class="card">
+        <p class="tag">Cópias externas</p>
+        <h3><a href="cloud-backup.html">Cópias externas e a regra 3-2-1</a></h3>
+        <p>
+          Destinos na nuvem e na rede, o assistente de backup 3-2-1, restauração
+          a partir da nuvem, Object Lock e limites honestos.
+        </p>
+        <p><a href="cloud-backup.html">Ler →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Bancos de dados</p>
+        <h3><a href="app-aware.html">Backups seguros para bancos de dados</a></h3>
+        <p>
+          Adaptadores integrados para PostgreSQL, MySQL/MariaDB e SQLite, ganchos
+          pré/pós personalizados, proveniência de consistência e avisos de bancos
+          de dados presentes nos dados.
+        </p>
+        <p><a href="app-aware.html">Ler →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Hardware diferente</p>
+        <h3><a href="redeploy.html">Adaptação de hardware ReDeploy</a></h3>
+        <p>
+          Injeção offline de drivers, reparo de serviços críticos para a
+          inicialização, redefinição de PnP e atualização do bcdboot após
+          restaurar o Windows em uma máquina nova.
+        </p>
+        <p><a href="redeploy.html">Ler →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Restauração mais rápida</p>
+        <h3><a href="delta-restore.html">Restauração por delta de destino</a></h3>
+        <p>
+          <code>delta-exact</code> e <code>delta-ntfs</code>: pule blocos que já
+          coincidem, ou clusters livres em ambos os bitmaps do NTFS, e saiba
+          quando não usar.
+        </p>
+        <p><a href="delta-restore.html">Ler →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Linux</p>
+        <h3><a href="linux.html">Compilações Linux e OPBS Rescue</a></h3>
+        <p>
+          Compilações AppImage e .deb, montagens FUSE, CLI do BitLocker e a ISO de
+          resgate independente para amd64/arm64 com Secure Boot.
+        </p>
+        <p><a href="linux.html">Ler →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Muitas máquinas</p>
+        <h3><a href="fleet.html">Painel de frota (50–500 máquinas)</a></h3>
+        <p>
+          Servidor de frota auto-hospedado, check-ins, alertas por webhook,
+          políticas com grupos e implantação escalonada, ações somente leitura e
+          atribuições de restauração.
+        </p>
+        <p><a href="fleet.html">Ler →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Solução de problemas</p>
+        <h3><a href="doctor.html">Solução de problemas com o Doctor</a></h3>
+        <p>
+          Execute diagnósticos em Configurações ou na CLI, leia cada verificação e
+          anexe um relatório e os logs a um relato de bug.
+        </p>
+        <p><a href="doctor.html">Ler →</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>O que o OPBS não fará</h2>
+    <p class="lead">
+      Ferramentas em que você confia seus discos devem dizer o que prometem.
+      Estes são invariantes — nenhuma versão do OPBS tem permissão para
+      enfraquecê-los.
+    </p>
+
+    <ol class="steps" style="margin-top:28px">
+      <li>
+        <h3>Nunca gravar em um disco que não conseguimos identificar</h3>
+        <p>
+          Se o OPBS não conseguir determinar exatamente qual disco e quais
+          partições está prestes a alterar, ele para e diz qual não conseguiu
+          determinar. Não adivinha e não grava em um destino sobre o qual tem
+          dúvidas.
+        </p>
+      </li>
+      <li>
+        <h3>Nunca gravar sem mostrar o plano primeiro</h3>
+        <p>
+          Toda restauração executa uma verificação prévia que não grava nada e
+          informa o que aconteceria — onde cada partição será colocada, o que será
+          sobrescrito, o que será apagado. Em seguida você digita uma palavra para
+          confirmar. Nada é gravado antes disso.
+        </p>
+      </li>
+      <li>
+        <h3>Nunca deixar a máquina pior do que a encontramos</h3>
+        <p>
+          Uma recusa é um sucesso: o OPBS rejeita restaurações que não consegue
+          provar seguras e explica o motivo antes de tocar no disco. Se algo não
+          pode ser feito com segurança, a resposta é não — não uma tentativa
+          parcial.
+        </p>
+      </li>
+      <li>
+        <h3>Não fazer trabalho desnecessário</h3>
+        <p>
+          Um backup que não muda nada não regrava nada. Uma restauração que não
+          precisa de uma nova tabela de partições não grava uma. O trabalho é
+          proporcional à tarefa.
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout warn" style="margin-top:28px">
+      <p><strong>Onde isso é testado</strong></p>
+      <p>
+        Não é uma promessa apenas em um documento. Os caminhos de recusa têm
+        testes de regressão, e a limpeza de espaço livre — o único mecanismo que
+        poderia destruir dados que não deveria tocar — tem testes que reconstroem
+        o destino a partir das chamadas de gravação reais e garantem que cada
+        bloco contido no backup sobrevive.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>O que estes guias não são</h2>
+    <ul class="plain limit" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">Não substituem as notas de versão.</strong> Novos comportamentos são descritos lá primeiro.</li>
+      <li><strong style="color:#d0d7e3">Não prometem que nada pode dar errado.</strong> Onde o OPBS pode falhar, os guias dizem isso em vez de deixar você descobrir sozinho.</li>
+      <li><strong style="color:#d0d7e3">Não são um contrato de suporte.</strong> O OPBS é gratuito e de código aberto; se você precisa de um, um fornecedor pago é a escolha certa.</li>
+    </ul>
+    <div class="callout" style="margin-top:28px">
+      <p><strong>Faltou algo?</strong></p>
+      <p>
+        Pergunte no <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+        — as perguntas que as pessoas realmente fazem viram a próxima página aqui.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Início</a> &middot;
+    <a href="guide.html">Guia</a> &middot;
+    <a href="releases.html">Versões</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS 用户状态迁移：把你的文件、每用户设置和应用重装清单从旧的磁盘镜像或驱动器迁移到新的 Windows 安装。默认试运行，提前拒绝不可行情况，迁移后校验。免费，GPL-3.0。" />
+  <title>新 PC，还是你 — 用 OPBS 迁移用户数据</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/zh/migrate.html" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0c1220; color: #d0d7e3; line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #61d0ff; text-decoration: none; transition: color .15s; }
+    a:hover { color: #9be2ff; }
+    code {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      background: #152238; border-radius: 4px; padding: 1px 6px; font-size: 0.88em;
+    }
+    .wrapper { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+    section { padding: 72px 0; }
+    section.alt { background: #111b2c; }
+    h1, h2, h3 { color: #fff; font-weight: 700; line-height: 1.25; }
+    h1 { font-size: clamp(2rem, 4vw, 3rem); }
+    h2 { font-size: clamp(1.5rem, 2.5vw, 2rem); margin-bottom: 24px; }
+    h3 { font-size: 1.05rem; margin-bottom: 8px; }
+    p.lead { font-size: 1.1rem; color: #8fa5c0; max-width: 640px; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(12, 18, 32, 0.88); backdrop-filter: blur(10px);
+      border-bottom: 1px solid #1e2d44;
+    }
+    nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .logo { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.15rem; color: #fff; }
+    .logo img { height: 34px; border-radius: 6px; }
+    nav ul { list-style: none; display: flex; gap: 28px; }
+    nav ul li a { color: #a3b1c6; font-size: 0.92rem; font-weight: 500; }
+    nav ul li a:hover, nav ul li a.active { color: #fff; }
+
+    .hero {
+      padding: 88px 0 72px;
+      background: radial-gradient(ellipse at 30% 60%, #152238 0%, #0c1220 70%);
+    }
+    .hero-badge {
+      display: inline-block; background: #1a2d4a; border: 1px solid #2a4467;
+      border-radius: 24px; padding: 6px 16px; font-size: 0.82rem;
+      color: #61d0ff; margin-bottom: 18px;
+    }
+    .hero h1 { margin-bottom: 16px; }
+    .hero p { font-size: 1.15rem; color: #8fa5c0; max-width: 640px; margin-bottom: 32px; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 28px; border-radius: 8px; font-size: 0.95rem;
+      font-weight: 600; cursor: pointer; border: none; transition: background .2s;
+    }
+    .btn-primary { background: #1d8cf8; color: #fff; }
+    .btn-primary:hover { background: #3aa1ff; color: #fff; }
+    .btn-secondary { background: transparent; border: 1px solid #2a4467; color: #a3b1c6; }
+    .btn-secondary:hover { background: #182840; color: #fff; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-top: 8px; }
+    .card {
+      background: #0f1929; border: 1px solid #1e2d44; border-radius: 14px;
+      padding: 26px; transition: border-color .25s;
+    }
+    section.alt .card { background: #0c1524; }
+    .card:hover { border-color: #2a5a9a; }
+    .card h3 { font-size: 1.05rem; margin-bottom: 8px; }
+    .card p { font-size: 0.9rem; color: #8fa5c0; }
+
+    table.compat {
+      width: 100%; max-width: 820px; border-collapse: collapse;
+      margin-top: 24px; font-size: 0.95rem;
+    }
+    table.compat th, table.compat td {
+      padding: 11px 14px; text-align: left;
+      border-bottom: 1px solid #1e2d44;
+    }
+    table.compat th {
+      color: #d0d7e3; font-weight: 600; font-size: 0.85rem;
+      text-transform: uppercase; letter-spacing: 0.04em;
+      background: #131c2e;
+    }
+    table.compat td { color: #a3b1c6; }
+    table.compat .ok { color: #3fb950; font-weight: 700; }
+
+    ol.steps { list-style: none; counter-reset: step; margin-top: 8px; }
+    ol.steps li {
+      counter-increment: step; position: relative;
+      padding: 0 0 28px 56px; max-width: 720px;
+    }
+    ol.steps li:last-child { padding-bottom: 0; }
+    ol.steps li::before {
+      content: counter(step); position: absolute; left: 0; top: 0;
+      width: 36px; height: 36px; border-radius: 50%;
+      background: #1a2d4a; border: 1px solid #2a4467; color: #61d0ff;
+      font-weight: 700; display: flex; align-items: center; justify-content: center;
+    }
+    ol.steps h3 { margin-bottom: 4px; }
+    ol.steps p { color: #8fa5c0; font-size: 0.95rem; }
+    pre {
+      background: #111b2c; border: 1px solid #1e2d44; border-radius: 8px;
+      padding: 14px 16px; white-space: pre-wrap; word-break: break-word;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.85rem; color: #a3b1c6; margin: 10px 0 0;
+    }
+
+    .note {
+      background: #0f1929; border: 1px solid #1e2d44; border-left: 3px solid #1d8cf8;
+      border-radius: 0 10px 10px 0; padding: 18px 22px; margin-top: 28px;
+      font-size: 0.92rem; color: #8fa5c0; max-width: 760px;
+    }
+    section.alt .note { background: #0c1524; }
+    .note strong { color: #d0d7e3; }
+    .note.warn { border-left-color: #e0a030; }
+
+    ul.plain { list-style: none; margin-top: 8px; max-width: 740px; }
+    ul.plain li {
+      position: relative; padding: 6px 0 6px 28px; color: #a3b1c6; font-size: 0.95rem;
+    }
+    ul.plain li::before { content: "✓"; position: absolute; left: 0; color: #3ecf8e; font-weight: 700; }
+    ul.plain.limit li::before { content: "—"; color: #e0a030; }
+
+    .download-box {
+      background: linear-gradient(135deg, #152238, #0f1929);
+      border: 1px solid #2a4467; border-radius: 16px; padding: 48px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 36px; justify-content: space-between;
+    }
+    .download-box h2 { margin-bottom: 8px; flex: 1 1 320px; }
+    .download-box .meta { color: #8fa5c0; font-size: 0.9rem; margin-top: 6px; }
+
+    footer {
+      text-align: center; padding: 48px 0; font-size: 0.82rem; color: #586a82;
+      border-top: 1px solid #1e2d44;
+    }
+
+    @media (max-width: 720px) {
+      .hero { padding-top: 56px; text-align: center; }
+      .hero p { margin-inline: auto; }
+      .btn-group { justify-content: center; }
+      .download-box { flex-direction: column; text-align: center; }
+    }
+  </style>
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/migrate.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/migrate.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/migrate.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/migrate.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/migrate.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/migrate.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/migrate.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/migrate.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/migrate.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/migrate.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/migrate.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/migrate.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS 图标" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html">指南</a></li>
+        <li><a href="index.html#features">功能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html" class="active">迁移</a></li>
+        <li><a href="benchmark.html">基准测试</a></li>
+        <li><a href="prove-your-restore.html">验证一下</a></li>
+        <li><a href="index.html#download">下载</a></li>
+        <li><a href="releases.html">版本发布</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../migrate.html">EN</option>
+          <option value="../de/migrate.html">DE</option>
+          <option value="../es/migrate.html">ES</option>
+          <option value="../zh/migrate.html" selected>ZH</option>
+          <option value="../fr/migrate.html">FR</option>
+          <option value="../pt/migrate.html">PT</option>
+          <option value="../ja/migrate.html">JA</option>
+          <option value="../pl/migrate.html">PL</option>
+          <option value="../ga/migrate.html">GA</option>
+          <option value="../ru/migrate.html">RU</option>
+          <option value="../it/migrate.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">用户状态迁移</span>
+    <h1>新 PC。<br />还是你。</h1>
+    <p>
+      当机器更换或重装 Windows 时，OPBS 会把你真正关心的内容——文档、桌面、浏览器
+      配置文件、聊天记录、游戏存档、每用户设置——从旧的磁盘镜像（或旧驱动器本身）
+      迁移到正在运行的新安装中。
+      <strong style="color:#d0d7e3">默认试运行，提前拒绝不可行情况，迁移后校验。</strong>
+      它还会交给你一份 <code>winget</code> 清单，让你的应用也能回来。
+    </p>
+    <div class="btn-group">
+      <a href="https://github.com/bobeire/opbs/releases/latest" class="btn btn-primary" target="_blank">
+        ⬇ 下载 OPBS
+      </a>
+      <a href="#how" class="btn btn-secondary">工作原理</a>
+    </div>
+  </div>
+</section>
+
+<section id="tiers">
+  <div class="wrapper">
+    <h2>实际会迁移什么</h2>
+    <p class="lead">
+      三个层级，各自有独立的机制——也各自有诚实的边界。
+    </p>
+    <table class="compat">
+      <thead>
+        <tr>
+          <th>层级</th>
+          <th>内容</th>
+          <th>方式</th>
+          <th>状态</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong style="color:#d0d7e3">1 &middot; 配置文件数据</strong></td>
+          <td>文档、桌面、下载、图片……、<code>%APPDATA%</code> /
+              <code>%LOCALAPPDATA%</code>，以及已知的应用数据存储位置</td>
+          <td>文件复制，带逐文件日志和 MD5 校验</td>
+          <td class="ok">&#10003; 已提供</td>
+        </tr>
+        <tr>
+          <td><strong style="color:#d0d7e3">2 &middot; 每用户设置</strong></td>
+          <td>精选的每用户注册表键——浏览器、终端，以及存放在 <code>NTUSER.DAT</code> 中的应用偏好</td>
+          <td>键级别的离线配置单元移植：加载、逐键复制、按计数校验、卸载</td>
+          <td class="ok">&#10003; 已提供</td>
+        </tr>
+        <tr>
+          <td><strong style="color:#d0d7e3">3 &middot; 你的程序</strong></td>
+          <td>来自源系统卸载键的已安装应用清单</td>
+          <td><code>winget-import.json</code> 加上一份人类可读的重装列表</td>
+          <td class="ok">&#10003; 已提供</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note">
+      <strong>OPBS 绝不会复制已安装程序的二进制文件——这是有意为之。</strong>
+      许可证、COM 注册、服务和驱动会让这件事成为一个陷阱，连商业工具都会栽跟头。
+      2026 年诚实的答案是：在新机器上使用
+      <code>winget import</code>，而 OPBS 会根据在旧机器上找到的内容为你生成那份
+      清单。
+    </div>
+    <div class="note">
+      <strong>身份会被妥善处理，而不是想当然。</strong>新账户的 SID 永远不会与旧的
+      相同——文件以你的身份（提权后）复制，然后把复制后目录树的所有者重写为目标
+      配置文件的 SID，这样继承的权限就能直接生效。保存的浏览器密码受 DPAPI 保护，
+      而 DPAPI 与机器绑定：复制过来的配置文件可能需要重新登录一次，报告中会说明
+      这一点。
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="sources">
+  <div class="wrapper">
+    <h2>从你已有的东西开始</h2>
+    <p class="lead">
+      每种来源最终都会汇入 OPBS 比任何人都更擅长读取的同一件事：NTFS 卷及其用户
+      配置文件。
+    </p>
+    <div class="grid">
+      <div class="card">
+        <h3>🖼 旧机器的镜像</h3>
+        <p>
+          指向一个 <code>.opbs</code>、Macrium <code>.mrimg</code> 或
+          <code>.mrimgx</code> 备份，直接从里面提取配置文件——不需要原始硬件。
+          OPBS <a href="macrium.html">原生读取 Macrium 格式 ↗</a>，包括链。
+        </p>
+      </div>
+      <div class="card">
+        <h3>💽 插上旧驱动器</h3>
+        <p>
+          拆下磁盘，插上——经典的双机对拷。OPBS 会直接读取该卷，找到配置文件并
+          盘点其中的内容。
+        </p>
+      </div>
+      <div class="card">
+        <h3>💾 先还原到 VHD</h3>
+        <p>
+          旗舰路径：在新 PC 上把旧机器还原到一个虚拟磁盘，附加它，然后把配置文件
+          迁移到正在运行的系统。目标机器上无需裸机还原，也不需要第二台机器。
+          <strong>转换为虚拟机磁盘</strong>（仪表板，或 CLI 中的 <code>vm-disk</code>）
+          可一步把每个分区还原到一个自动调整大小的 VHDX 中；还原向导和配置生成器
+          也可以直接还原到 VHD/VHDX。
+        </p>
+      </div>
+      <div class="card">
+        <h3>🔗 只读挂载</h3>
+        <p>
+          通过 WinFsp 把任意镜像中的分区挂载为真实的盘符并从那里迁移——读取按需
+          提供，镜像永远不会被写入。
+        </p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>源镜像始终是只读的。</strong>盘点和计划不会写入任何一个字节。一切都只
+      针对正在运行的目标进行，并且只在你接受计划之后。
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrapper">
+    <h2>先试运行——始终如此</h2>
+    <p class="lead">
+      与 OPBS 还原相同的信任契约，贯穿始终。
+    </p>
+    <ol class="steps" style="margin-top:32px">
+      <li>
+        <h3>盘点 <span style="color:#586a82;font-weight:500">（只读）</span></h3>
+        <p>
+          源上的配置文件和 SID、通过知识库进行应用扫描、已知存储位置检测（邮件、
+          浏览器、聊天、存档），以及目标上的可用空间检查。
+        </p>
+      </li>
+      <li>
+        <h3>计划 <span style="color:#586a82;font-weight:500">（只读）</span></h3>
+        <p>
+          每个文件移动及其大小、每个注册表键、每个拒绝及其原因——以及一个计划哈希。
+          只要存在拒绝，<code>migrate plan</code> 就会以退出码 1 结束，这样脚本就
+          不能糊里糊涂地忽略它们。
+        </p>
+      </li>
+      <li>
+        <h3>执行</h3>
+        <p>
+          <code>--execute</code> 要求交回计划打印出的哈希。每个文件都有日志记录，
+          因此如果配置文件中途崩溃，会留下一个可以用 <code>--resume</code> 恢复的
+          日志。除非传入 <code>--merge</code>，否则目标中已存在的文件会中止该配置
+          文件的迁移。
+        </p>
+      </li>
+      <li>
+        <h3>校验与报告</h3>
+        <p>
+          对所有已复制内容进行完整的 MD5 校验，然后在
+          <code>.opbs-migrate/</code> 下生成 <code>report.json</code> +
+          <code>winget-import.json</code>——包括已迁移、已跳过、已拒绝和需要重装的
+          项目及其路径。
+        </p>
+      </li>
+    </ol>
+    <div class="note warn">
+      <strong>提前拒绝，绝不半途而废：</strong>已锁定的 BitLocker 来源、缺失的镜像
+      链成员、目标可用空间不足、尚不存在的目标配置文件——OPBS 不会创建 Windows
+      账户，所以请先创建账户（并登录一次）——以及无法安全分类的应用，需要显式指定
+      <code>--include</code>。
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="wizard">
+  <div class="wrapper">
+    <h2>迁移向导</h2>
+    <p class="lead">
+      完全对应相同 CLI 动词的图形界面——五个步骤，不跑偏。
+    </p>
+    <div class="grid">
+      <div class="card">
+        <h3>🗂 来源与配置文件</h3>
+        <p>
+          选择正在运行的系统驱动器或镜像（附带分区和口令），然后选择要迁移的配置
+          文件。列出配置文件只是对 <code>Users\</code> 做一次轻量的进程内扫描——
+          不遍历存储位置。
+        </p>
+      </div>
+      <div class="card">
+        <h3>🎯 目标</h3>
+        <p>
+          指向新安装中现有的配置文件文件夹。OPBS 会在你继续之前验证它确实是一个
+          目录——不会等到执行时才发现拼写错误。
+        </p>
+      </div>
+      <div class="card">
+        <h3>📋 计划审核</h3>
+        <p>
+          总量、计划哈希、注册表键、winget 重装提示以及每一条拒绝都公开可见。只要
+          还存在任何拒绝，执行按钮就会保持禁用。
+        </p>
+      </div>
+      <div class="card">
+        <h3>⚙️ 选项</h3>
+        <p>
+          注册表移植（仅在提权时提供）、所有者/SID 重写（提权时默认开启），以及
+          用于特殊情况的合并 / 恢复 / 不校验开关。
+        </p>
+      </div>
+      <div class="card">
+        <h3>▶️ 运行与报告</h3>
+        <p>
+          随着文件落盘，进度从复制日志中实时流出，最终生成完整报告——摘要、注册表
+          结果、所有者状态，以及可一键打开的产物。
+        </p>
+      </div>
+      <div class="card">
+        <h3>🧒 从不阻塞应用</h3>
+        <p>
+          向导在子进程中启动 CLI；JSON 通过文件传递，口令通过短期临时文件传递——
+          绝不出现在命令行上，也绝不出现在主循环中。
+        </p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>而且你可以预先演练。</strong>
+      设置 &rarr; <strong>计划迁移演练</strong>会按你选择的 cron 对最新镜像运行
+      严格只读的 <code>migrate plan</code>，把结果记录在镜像旁边的
+      <code>opbs-migrate-drill-history.json</code> 中，并且只有在连续多次失败后
+      才会发出告警。
+      <a href="prove-your-restore.html">为什么演练很重要 ↗</a>
+    </div>
+  </div>
+</section>
+
+<section id="cli">
+  <div class="wrapper">
+    <h2>无界面 CLI</h2>
+    <p class="lead">
+      每个动词都可以脚本化——输出只读的 JSON，执行以计划哈希为前提。
+    </p>
+<pre style="margin-top:24px">:: read-only inventory of an image partition
+OPBS.exe --cli migrate inventory "D:\Images\old-pc.mrimg" --partition 1
+
+:: dry-run plan — prints the plan hash, exits 1 if anything is refused
+OPBS.exe --cli migrate plan "D:\Images\old-pc.mrimg" --partition 1 --profile all
+
+:: execute — hand the plan's hash back; add --registry in an elevated shell
+OPBS.exe --cli migrate run "D:\Images\old-pc.mrimg" --partition 1 --profile alice --target C:\Users\alice --execute --plan-hash &lt;hash&gt; --registry
+
+:: the same thing from the live machine you are sitting at
+OPBS.exe --cli migrate inventory --live</pre>
+    <ul class="plain" style="margin-top:22px">
+      <li><strong style="color:#d0d7e3"><code>--json</code> / <code>--json-out FILE</code></strong> — 供自动化使用的机器可读计划、运行和盘点输出。</li>
+      <li><strong style="color:#d0d7e3"><code>--apps-db my.json</code></strong> — 在 43 个应用的种子库之上合并你自己的应用条目（加载时校验）。</li>
+      <li><strong style="color:#d0d7e3"><code>--passphrase</code></strong> — 用于加密的源镜像；GUI 会通过短期文件而非 argv 传递它。</li>
+      <li><strong style="color:#d0d7e3"><code>--folder</code> / <code>--target</code> / <code>--profile</code></strong> — 限定范围到单个文件夹或配置文件，而不是全部。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt" id="apps">
+  <div class="wrapper">
+    <h2>一份你可以阅读的知识库</h2>
+    <p class="lead">
+      每个应用的数据存放在哪里、哪些注册表键可以安全移动、什么需要重装——都是仓库
+      中的普通 JSON 文件，而不是黑盒。
+    </p>
+<pre style="margin-top:24px">{
+  "id": "google-chrome",
+  "name": "Google Chrome",
+  "data": ["%LOCALAPPDATA%/Google/Chrome/User Data"],
+  "registry": ["HKCU/Software/Google/Chrome"],
+  "winget": "Google.Chrome",
+  "class": "data+settings"
+}</pre>
+    <ul class="plain" style="margin-top:22px">
+      <li><strong style="color:#d0d7e3">43 个种子应用</strong>，覆盖浏览器、邮件、聊天、开发工具、媒体、实用工具和游戏启动器——每个 winget id 都已对照 winget-pkgs 验证。</li>
+      <li><strong style="color:#d0d7e3">类别：</strong><code>data</code>、<code>data+settings</code>、<code>reinstall-only</code>（杀毒、Office、重度依赖 COM 的应用——忽略数据路径）、<code>ignore</code>。</li>
+      <li><strong style="color:#d0d7e3">加载时校验</strong>——仅限 HKCU 的注册表键（绝不写入 HKLM）、已知的 <code>%TOKENS%</code>、不允许绝对驱动器路径、<code>Publisher.Package</code> 形式的 winget 名称。</li>
+      <li><strong style="color:#d0d7e3">贡献条目</strong>——复制一条种子条目，验证 winget id，用 <code>--apps-db</code> 在真实配置文件上测试，然后提交 PR。条目会在下一个版本中发布。</li>
+    </ul>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="wrapper">
+    <h2>诚实的局限</h2>
+    <p class="lead">
+      OPBS 不会做什么——因为一个过度吹嘘自己的迁移工具比一个坦承局限的工具更糟。
+    </p>
+    <ul class="plain" style="margin-top:24px">
+      <li><strong style="color:#d0d7e3">程序二进制文件留在原地。</strong>作为替代，你会得到一份 winget 清单和一份人类可读的列表——这是有意设计，不是缺口。</li>
+      <li><strong style="color:#d0d7e3">不碰 HKLM，不迁移操作系统。</strong>目标运行自己的 Windows；OPBS 只把用户状态迁移进去，并且只从精选的每用户键中进行键级别复制。</li>
+      <li><strong style="color:#d0d7e3">驱动级软件只能重装：</strong>杀毒软件、虚拟磁盘过滤器、小众硬件套件。</li>
+      <li><strong style="color:#d0d7e3">v1 仅支持工作组机器。</strong>域/GPO 管理的状态本来就会由策略重新应用。</li>
+      <li><strong style="color:#d0d7e3">v1 仅支持 x64 &rarr; x64</strong>，且仅限 Windows（与迁移向导一致）：有真实测试和验证，但在实际部署中仍然年轻。</li>
+      <li><strong style="color:#d0d7e3">EFS 与 BitLocker：</strong>加密文件会被解密复制并在报告中标记；已锁定的 BitLocker 来源会被拒绝，直到你将其解锁。</li>
+    </ul>
+    <ul class="plain limit" style="margin-top:8px">
+      <li>如果你的旧机器加入了域，或者你需要经过认证的合规性和企业支持合同，Microsoft 的 USMT 或付费厂商才是正确的选择。</li>
+    </ul>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrapper">
+    <div class="download-box">
+      <div>
+        <h2>获取 OPBS</h2>
+        <p class="meta">免费 &middot; GPL-3.0 &middot; Windows 10 / 11 &middot; 可从 .opbs、.mrimg、.mrimgx 和实时磁盘迁移</p>
+      </div>
+      <div class="btn-group">
+        <a id="dl-installer"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-primary" target="_blank">
+          ⬇ 安装程序 (.exe)
+        </a>
+        <a id="dl-portable"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-secondary" target="_blank">
+          便携版 (.exe)
+        </a>
+        <a href="index.html#features" class="btn btn-secondary">
+          全部功能
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">首页</a> &middot;
+    <a href="releases.html">版本发布</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+<script>
+  // Point the download buttons at the newest release's assets.
+  // Falls back to the releases page if the API is unreachable.
+  (async () => {
+    try {
+      const res = await fetch('https://api.github.com/repos/bobeire/opbs/releases/latest');
+      if (!res.ok) return;
+      const rel = await res.json();
+      const installer = (rel.assets || []).find(a => /^OPBS-Setup-.*\.exe$/.test(a.name));
+      const portable  = (rel.assets || []).find(a => /^OPBS-[0-9].*\.exe$/.test(a.name));
+      if (installer) document.getElementById('dl-installer').href = installer.browser_download_url;
+      if (portable)  document.getElementById('dl-portable').href  = portable.browser_download_url;
+    } catch (_) { /* keep releases/latest fallback */ }
+  })();
+</script>
+
+</body>
+</html>

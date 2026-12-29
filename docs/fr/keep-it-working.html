@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Des sauvegardes qui continuent de fonctionner : complète ou incrémentale, planifications pour ne pas avoir à y penser, rétention pour que le disque ne se remplisse pas, et vérification pour le savoir avant d'en avoir besoin." />
+  <title>Des sauvegardes qui continuent de fonctionner — guide OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/fr/keep-it-working.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/keep-it-working.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/keep-it-working.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/keep-it-working.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/keep-it-working.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/keep-it-working.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/keep-it-working.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/keep-it-working.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/keep-it-working.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/keep-it-working.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/keep-it-working.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/keep-it-working.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/keep-it-working.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Icône OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Guide</a></li>
+        <li><a href="index.html#features">Fonctionnalités</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrer</a></li>
+        <li><a href="prove-your-restore.html">Prouvez-le</a></li>
+        <li><a href="index.html#download">Télécharger</a></li>
+        <li><a href="releases.html">Versions</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../keep-it-working.html">EN</option>
+          <option value="../de/keep-it-working.html">DE</option>
+          <option value="../es/keep-it-working.html">ES</option>
+          <option value="../zh/keep-it-working.html">ZH</option>
+          <option value="../fr/keep-it-working.html" selected>FR</option>
+          <option value="../pt/keep-it-working.html">PT</option>
+          <option value="../ja/keep-it-working.html">JA</option>
+          <option value="../pl/keep-it-working.html">PL</option>
+          <option value="../ga/keep-it-working.html">GA</option>
+          <option value="../ru/keep-it-working.html">RU</option>
+          <option value="../it/keep-it-working.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Guide &middot; la routine de tous les jours</span>
+    <h1>Des sauvegardes qui continuent de fonctionner</h1>
+    <p class="lead">
+      La première sauvegarde est la partie facile. Ce qui vous protège, c'est la
+      vingtième, prise automatiquement, un mardi, alors que rien n'allait mal.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>La plus petite routine qui vous protège réellement</h2>
+    <ol class="steps">
+      <li>
+        <h3>Une sauvegarde complète, puis des incrémentales</h3>
+        <p>
+          Une sauvegarde complète capture tout. Une incrémentale ne capture que
+          ce qui a changé depuis la précédente &mdash; elle est donc bien plus
+          petite et bien plus rapide, et c'est elle qui rend une sauvegarde
+          nocturne praticable.
+        </p>
+        <p>
+          Les deux sont nécessaires : une incrémentale seule n'est qu'une liste
+          de différences. Gardez-les ensemble et OPBS résout la chaîne
+          automatiquement lors de la restauration.
+        </p>
+      </li>
+
+      <li>
+        <h3>Planifiez-la, pour que personne n'ait à y penser</h3>
+        <p>
+          Les <strong>planifications</strong> exécutent la même sauvegarde sans
+          surveillance &mdash; chaque nuit, chaque semaine, selon ce qui vous
+          convient. Une sauvegarde que vous comptiez faire ne vaut rien ; une
+          sauvegarde qui s'exécute à 2 h du matin pendant que vous dormez vaut
+          de l'or.
+        </p>
+        <div class="callout">
+          <p>
+            <strong>Fermez le navigateur avant une sauvegarde que vous pourriez
+            restaurer sur place.</strong> Une sauvegarde planifiée ne peut pas le
+            faire pour vous ; si vous comptez sur les planifications, acceptez
+            que les fichiers d'une application puissent revenir en cours
+            d'écriture &mdash; le cas habituel est le profil d'un navigateur.
+            Voir <a href="first-backup.html">Faites votre première sauvegarde</a>
+            pour comprendre pourquoi. Pour les bases de données, ajoutez une
+            <a href="app-aware.html">protection adaptée aux applications</a> à la
+            tâche planifiée afin que la capture soit coordonnée avec la base de
+            données plutôt que simplement cohérente après plantage.
+          </p>
+        </div>
+      </li>
+
+      <li>
+        <h3>Gardez une copie hors site</h3>
+        <p>
+          Un incendie, un vol ou une inondation qui emporte l'ordinateur et les
+          sauvegardes posées à côté ne peuvent être évités ni par la rétention
+          ni par la vérification. Ajoutez une destination hors site &mdash;
+          S3/compatible S3, SFTP, FTP/FTPS, WebDAV, OneDrive ou Google Drive, ou
+          un dépôt immuable avec une ancre hors machine &mdash; ou utilisez
+          l'<a href="cloud-backup.html">assistant de sauvegarde 3-2-1</a>, qui
+          crée ensemble les planifications locale et hors site et vérifie
+          qu'elles ne partagent pas la même destination.
+        </p>
+      </li>
+
+      <li>
+        <h3>Définissez une politique de rétention, pour que le disque ne se remplisse pas</h3>
+        <p>
+          Gardez les quelques chaînes complètes les plus récentes et laissez
+          OPBS élaguer le reste. Sans cela, les sauvegardes s'accumulent jusqu'à
+          ce que la destination soit pleine &mdash; et une destination de
+          sauvegarde pleine cesse silencieusement d'être une destination de
+          sauvegarde.
+        </p>
+      </li>
+
+      <li>
+        <h3>Laissez la vérification activée</h3>
+        <p>
+          La vérification relit l'image et la contrôle bloc par bloc. Elle coûte
+          du temps ce jour-là. C'est la seule chose qui vous dit qu'une
+          sauvegarde est mauvaise <em>avant</em> le jour où vous en avez besoin.
+        </p>
+      </li>
+
+      <li>
+        <h3>Vérifiez de temps en temps</h3>
+        <p>
+          Ouvrez <strong>Dépôts</strong> pour voir ce que vous avez, et
+          <a href="prove-your-restore.html">prouvez qu'une restauration fonctionne</a>
+          de temps à autre. L'état de vérification des données du tableau de
+          bord vous indique aussi à quand remonte la dernière vérification
+          d'intégrité.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Complète ou incrémentale ?</h2>
+    <table class="guide">
+      <tr>
+        <th></th>
+        <th>Complète</th>
+        <th>Incrémentale</th>
+      </tr>
+      <tr>
+        <td>Ce qu'elle capture</td>
+        <td>Tout</td>
+        <td>Seulement ce qui a changé</td>
+      </tr>
+      <tr>
+        <td>Taille</td>
+        <td>Grande</td>
+        <td>Petite</td>
+      </tr>
+      <tr>
+        <td>Vitesse</td>
+        <td>Plus lente</td>
+        <td>Beaucoup plus rapide</td>
+      </tr>
+      <tr>
+        <td>Utilisée seule</td>
+        <td>Restaurable</td>
+        <td>Non restaurable &mdash; elle a besoin de sa chaîne</td>
+      </tr>
+      <tr>
+        <td>À utiliser pour</td>
+        <td>La première, et une remise à zéro occasionnelle</td>
+        <td>Tout le reste entre les deux</td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>Gardez toute la chaîne ensemble.</strong></p>
+      <p>
+        Une incrémentale n'est utile qu'avec les images sur lesquelles elle se
+        construit. Gardez-les dans le même dossier et ne supprimez pas à la main
+        les plus anciennes tant que des plus récentes en dépendent. La rétention
+        fait cela correctement pour vous.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Ce contre quoi cela ne vous protégera pas</h2>
+    <ul class="plain limit" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">Une sauvegarde sur le même disque que les données.</strong> Si le disque meurt, il emporte la sauvegarde avec lui.</li>
+      <li><strong style="color:#d0d7e3">Un incendie, un vol ou une inondation qui emporte l'ordinateur et la sauvegarde ensemble.</strong> Une copie ailleurs fait la différence entre un mauvais après-midi et une mauvaise année.</li>
+      <li><strong style="color:#d0d7e3">Un rançongiciel qui chiffre aussi la sauvegarde.</strong> Un lecteur externe branché est accessible à tout ce qui s'exécute sur la machine. Faites tourner les disques, gardez-en un hors ligne, ou utilisez un dépôt immuable avec une ancre hors machine ou S3 Object Lock pour que l'historique ne puisse pas être réécrit.</li>
+      <li><strong style="color:#d0d7e3">Une sauvegarde que vous n'avez jamais restaurée.</strong> Le reste de ce guide porte sur ce point.</li>
+    </ul>
+
+    <div class="callout do" style="margin-top:28px">
+      <p><strong>Faites ceci aujourd'hui, puis n'y pensez plus.</strong></p>
+      <p>
+        Une sauvegarde complète sur un autre disque, une copie hors site, une
+        planification incrémentale, une politique de rétention et la vérification
+        activée. Voilà toute la routine, et cela représente environ quinze
+        minutes de configuration pour ce qui décide si un mauvais jour reste
+        surmontable.
+      </p>
+      <p>
+        <a href="first-backup.html">Faites votre première sauvegarde</a> &middot;
+        <a href="prove-your-restore.html">Prouvez que votre restauration fonctionne</a> &middot;
+        <a href="one-file.html">Je n'ai besoin que d'un seul fichier</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Accueil</a> &middot;
+    <a href="guide.html">Guide</a> &middot;
+    <a href="releases.html">Versions</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

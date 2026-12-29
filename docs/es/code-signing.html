@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Política de firma de código de OPBS: quién compila y aprueba las versiones, qué está firmado y cómo verificar una descarga." />
+  <link rel="canonical" href="https://opbs.rhitcs.com/es/code-signing.html" />
+  <title>Política de firma de código — OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0c1220; color: #d0d7e3; line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #61d0ff; text-decoration: none; }
+    a:hover { color: #9be2ff; }
+    .wrapper { max-width: 860px; margin: 0 auto; padding: 0 24px; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(12, 18, 32, 0.88); backdrop-filter: blur(10px);
+      border-bottom: 1px solid #1e2d44;
+    }
+    nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .logo { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.15rem; color: #fff; }
+    .logo img { height: 34px; border-radius: 6px; }
+    nav ul { list-style: none; display: flex; gap: 28px; }
+    nav ul li a { color: #a3b1c6; font-size: 0.92rem; font-weight: 500; }
+    nav ul li a:hover { color: #fff; }
+
+    main { padding: 56px 0 72px; }
+    h1 { color: #fff; font-size: 1.9rem; margin-bottom: 8px; }
+    .sub { color: #8fa5c0; margin-bottom: 36px; }
+    h2 { color: #fff; font-size: 1.15rem; margin: 36px 0 10px; }
+    p, li { color: #b6c3d6; }
+    p + p { margin-top: 12px; }
+    ul, ol { margin: 10px 0 0 22px; }
+    li { margin-bottom: 6px; }
+    code {
+      background: #111b2c; border: 1px solid #1e2d44; border-radius: 5px;
+      padding: 1px 5px; font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.86em; color: #a3b1c6;
+    }
+    .note {
+      background: #0f1929; border: 1px solid #2a4467; border-radius: 12px;
+      padding: 18px 20px; margin-bottom: 8px; color: #c9d5e6;
+    }
+    .note strong { color: #fff; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #1e2d44; font-size: 0.92rem; }
+    th { color: #fff; font-weight: 600; }
+    td { color: #b6c3d6; }
+
+    footer { text-align: center; padding: 48px 0; font-size: 0.82rem; color: #586a82; border-top: 1px solid #1e2d44; }
+  </style>
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/code-signing.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/code-signing.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/code-signing.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/code-signing.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/code-signing.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/code-signing.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/code-signing.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/code-signing.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/code-signing.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/code-signing.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/code-signing.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/code-signing.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Icono de OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html">Guía</a></li>
+        <li><a href="index.html#features">Funciones</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrar</a></li>
+        <li><a href="benchmark.html">Rendimiento</a></li>
+        <li><a href="prove-your-restore.html">Demuéstralo</a></li>
+        <li><a href="index.html#download">Descargar</a></li>
+        <li><a href="releases.html">Versiones</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../code-signing.html">EN</option>
+          <option value="../de/code-signing.html">DE</option>
+          <option value="../es/code-signing.html" selected>ES</option>
+          <option value="../zh/code-signing.html">ZH</option>
+          <option value="../fr/code-signing.html">FR</option>
+          <option value="../pt/code-signing.html">PT</option>
+          <option value="../ja/code-signing.html">JA</option>
+          <option value="../pl/code-signing.html">PL</option>
+          <option value="../ga/code-signing.html">GA</option>
+          <option value="../ru/code-signing.html">RU</option>
+          <option value="../it/code-signing.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<main class="wrapper">
+  <h1>Política de firma de código</h1>
+  <p class="sub">
+    Se aplica a cada versión de OPBS publicada en
+    <a href="https://github.com/bobeire/opbs/releases" target="_blank">GitHub Releases</a>,
+    en este sitio y en los gestores de paquetes que las replican.
+  </p>
+
+  <div class="note">
+    <strong>Estado, 2026-12-29:</strong> todavía no hay ninguna compilación
+    publicada firmada: <code>Get-AuthenticodeSignature</code> en la versión
+    1.21.0 (<code>OPBS-Setup-1.21.0.exe</code>) devuelve <code>NotSigned</code>.
+    La solicitud de OPBS al programa SignPath Foundation está en preparación; el
+    acuerdo de abajo se aplica una vez sea aceptado y se publique una compilación
+    firmada. Esta página no afirma que hoy exista una compilación firmada.
+  </div>
+
+  <h2>Acuerdo de firma</h2>
+  <p>
+    Una vez la firma esté activa, la firma de código gratuita la proporciona
+    <a href="https://about.signpath.io" target="_blank">SignPath.io</a>,
+    con certificado de <a href="https://signpath.org" target="_blank">SignPath Foundation</a>.
+    El certificado se emite a nombre de SignPath Foundation, así que ese es el
+    nombre del editor que aparece en los binarios firmados de OPBS.
+  </p>
+
+  <h2>Qué está firmado</h2>
+  <ul>
+    <li><code>OPBS-Setup-&lt;version&gt;.exe</code> — el instalador NSIS.</li>
+    <li><code>OPBS-Portable-&lt;version&gt;.exe</code> — la compilación portátil autoextraíble.</li>
+    <li><code>OPBS.exe</code> y el complemento nativo dentro del instalador y del ZIP portátil.</li>
+  </ul>
+  <p>
+    El ZIP portátil es un archivo plano con los mismos archivos firmados. Los
+    binarios de terceros dentro del paquete (Electron, Node y las bibliotecas de
+    <code>node_modules</code>) son compilaciones de código abierto de sus
+    proyectos originales y este proyecto no las vuelve a firmar.
+  </p>
+
+  <h2>Cómo se firma una versión</h2>
+  <ol>
+    <li>La versión se compila en ejecutores alojados en GitHub a partir del commit
+      etiquetado en <a href="https://github.com/bobeire/opbs" target="_blank">bobeire/opbs</a>.
+      Un binario compilado en cualquier otro lugar no se firma.</li>
+    <li>El artefacto sin firmar se sube a la ejecución del flujo de trabajo y se
+      envía a SignPath con verificación de origen, de modo que la firma queda
+      ligada a ese repositorio, rama y commit.</li>
+    <li>La solicitud de firma se aprueba manualmente antes de usar el certificado.</li>
+    <li>Los hashes SHA256 de los archivos firmados se publican en las notas de la
+      versión. Los hashes tomados antes de la firma no se aplican al archivo
+      publicado.</li>
+  </ol>
+
+  <h2>Roles y miembros</h2>
+  <table>
+    <tr><th>Rol</th><th>Miembro</th><th>Responsabilidad</th></tr>
+    <tr>
+      <td>Committer</td>
+      <td><a href="https://github.com/bobeire" target="_blank">@bobeire</a></td>
+      <td>Es propietario del repositorio y puede confirmar cambios directamente en él.</td>
+    </tr>
+    <tr>
+      <td>Revisor</td>
+      <td><a href="https://github.com/bobeire" target="_blank">@bobeire</a></td>
+      <td>Revisa cada solicitud de extracción de cualquier persona que no sea committer antes de fusionarla, incluidos los scripts de compilación y la configuración de CI.</td>
+    </tr>
+    <tr>
+      <td>Aprobador</td>
+      <td><a href="https://github.com/bobeire" target="_blank">@bobeire</a></td>
+      <td>Aprueba manualmente cada solicitud de firma. El proyecto tiene un solo mantenedor, así que este rol no está separado de los demás.</td>
+    </tr>
+  </table>
+
+  <h2>Verificar una descarga</h2>
+  <p>
+    En una versión firmada, PowerShell informa de <code>Valid</code> y nombra a
+    SignPath Foundation como firmante:
+  </p>
+  <p><code>Get-AuthenticodeSignature .\OPBS-Setup-&lt;version&gt;.exe | Format-List Status,SignerCertificate</code></p>
+  <p>
+    Compara el SHA256 de las notas de la versión con
+    <code>Get-FileHash &lt;file&gt; -Algorithm SHA256</code>. Una compilación
+    sin firmar informa de <code>NotSigned</code>: eso es exacto para las
+    compilaciones publicadas, incluida la 1.21.0, y no es un error.
+  </p>
+
+  <h2>Privacidad</h2>
+  <p>
+    Consulta la <a href="privacy.html">política de privacidad</a>. OPBS no
+    recopila telemetría ni envía nada a RHITCS.
+  </p>
+
+  <h2>Componentes de terceros</h2>
+  <p>
+    OPBS es GPL-3.0-only. El complemento nativo incluye zstandard 1.5.6
+    (BSD-3-Clause) y las cabeceras del SDK de WinFsp (GPLv3 con la excepción
+    FLOSS de WinFsp). WinFsp - Windows File System Proxy, Copyright (C) Bill
+    Zissimopoulos — <a href="https://github.com/winfsp/winfsp" target="_blank">github.com/winfsp/winfsp</a>.
+    Los textos de las licencias se distribuyen en el repositorio bajo
+    <code>src/native/vendor/</code>.
+  </p>
+</main>
+
+<footer class="wrapper">
+  &copy; 2026 RHITCS &middot;
+  <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+  <a href="code-signing.html">Política de firma de código</a> &middot;
+  <a href="privacy.html">Privacidad</a> &middot;
+  <a href="releases.html">Versiones</a> &middot;
+  <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Руководства пользователя OPBS: создайте первую резервную копию, верните файлы, когда компьютер не запускается, восстановите образ Macrium, перейдите на новый компьютер, копии вне площадки по правилу 3-2-1, безопасные для баз данных копии, аварийный Linux, ReDeploy, дельта-восстановление, флот и устранение неполадок." />
+  <title>Руководство — OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ru/guide.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/guide.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/guide.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/guide.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/guide.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/guide.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/guide.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/guide.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/guide.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/guide.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/guide.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/guide.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/guide.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Значок OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Руководство</a></li>
+        <li><a href="index.html#features">Возможности</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Миграция</a></li>
+        <li><a href="prove-your-restore.html">Докажите</a></li>
+        <li><a href="index.html#download">Скачать</a></li>
+        <li><a href="releases.html">Релизы</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../guide.html">EN</option>
+          <option value="../de/guide.html">DE</option>
+          <option value="../es/guide.html">ES</option>
+          <option value="../zh/guide.html">ZH</option>
+          <option value="../fr/guide.html">FR</option>
+          <option value="../pt/guide.html">PT</option>
+          <option value="../ja/guide.html">JA</option>
+          <option value="../pl/guide.html">PL</option>
+          <option value="../ga/guide.html">GA</option>
+          <option value="../ru/guide.html" selected>RU</option>
+          <option value="../it/guide.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Руководства по задачам, а не справочник</span>
+    <h1>Руководство</h1>
+    <p class="lead">
+      Никто не читает руководство к программе резервного копирования от корки
+      до корки. Выберите ситуацию, в которой вы оказались, — каждая страница
+      посвящена одной задаче, от начала до конца.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="cards">
+      <div class="card">
+        <p class="tag">Начните здесь &middot; 15 минут</p>
+        <h3><a href="first-backup.html">Создайте первую резервную копию</a></h3>
+        <p>
+          Что выбрать, куда сохранить и три параметра, которые действительно
+          важны. Включает одно решение, от которого зависит, поможет ли копия
+          вообще.
+        </p>
+        <p><a href="first-backup.html">Читать →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Когда это важно</p>
+        <h3><a href="wont-boot.html">Мой компьютер не запускается</a></h3>
+        <p>
+          Верните свои файлы или восстановите машину точно такой, какой она
+          была. Что делать в первую очередь, как загрузить аварийную флешку и
+          чего ожидать на обратном пути.
+        </p>
+        <p><a href="wont-boot.html">Читать →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">2 минуты</p>
+        <h3><a href="one-file.html">Мне нужен только один файл</a></h3>
+        <p>
+          Восстанавливать ничего не нужно. Откройте копию, скопируйте один
+          файл — готово. Три способа сделать это и две вещи, которые удивляют
+          людей.
+        </p>
+        <p><a href="one-file.html">Читать →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Что делать регулярно</p>
+        <h3><a href="keep-it-working.html">Копии, которые продолжают работать</a></h3>
+        <p>
+          Полные и приростные копии, расписания, хранение и почему проверка
+          стоит потраченного времени. Пятнадцать минут настройки ради того, что
+          решает, переживёте ли вы плохой день.
+        </p>
+        <p><a href="keep-it-working.html">Читать →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Переход с Macrium</p>
+        <h3><a href="macrium.html">У меня есть образы Macrium</a></h3>
+        <p>
+          Ваши файлы <code>.mrimg</code> и <code>.mrimgx</code> по-прежнему
+          открываются. Что поддерживается, что нет и как извлечь из них файлы.
+        </p>
+        <p><a href="macrium.html">Читать →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Новый компьютер</p>
+        <h3><a href="migrate.html">Переход на новый компьютер</a></h3>
+        <p>
+          Ваши файлы, параметры пользователя и список того, что нужно
+          переустановить, — перенесено без багажа старой установки.
+        </p>
+        <p><a href="migrate.html">Читать →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Смысл резервной копии</p>
+        <h3><a href="prove-your-restore.html">Докажите, что восстановление работает</a></h3>
+        <p>
+          Резервная копия, которую вы ни разу не восстанавливали, — это надежда,
+          а не план. OPBS может по расписанию восстанавливать копию на временный
+          диск и сообщать, получилось ли.
+        </p>
+        <p><a href="prove-your-restore.html">Читать →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Справочник</p>
+        <h3><a href="index.html#features">Всё, что умеет OPBS</a></h3>
+        <p>
+          Полный список возможностей, командная строка и честные ограничения —
+          включая то, от чего OPBS намеренно отказывается.
+        </p>
+        <p><a href="index.html#features">Читать →</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Другие руководства</h2>
+    <p class="lead">
+      У новых частей OPBS есть собственные страницы-задачи, написанные по тем
+      же правилам: что это делает, как включить и чего это не будет делать.
+    </p>
+    <div class="cards" style="margin-top:20px">
+      <div class="card">
+        <p class="tag">Копии вне площадки</p>
+        <h3><a href="cloud-backup.html">Копии вне площадки и правило 3-2-1</a></h3>
+        <p>
+          Облачные и сетевые назначения, мастер резервного копирования 3-2-1,
+          восстановление из облака, Object Lock и честные ограничения.
+        </p>
+        <p><a href="cloud-backup.html">Читать →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Базы данных</p>
+        <h3><a href="app-aware.html">Безопасное резервное копирование баз данных</a></h3>
+        <p>
+          Встроенные адаптеры PostgreSQL, MySQL/MariaDB и SQLite, пользовательские
+          хуки до и после снимка, происхождение согласованности и предупреждения
+          о следах баз данных.
+        </p>
+        <p><a href="app-aware.html">Читать →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Другое оборудование</p>
+        <h3><a href="redeploy.html">Адаптация оборудования ReDeploy</a></h3>
+        <p>
+          Офлайн-внедрение драйверов, исправление критичных для загрузки служб,
+          сброс PnP и обновление bcdboot после восстановления Windows на новую
+          машину.
+        </p>
+        <p><a href="redeploy.html">Читать →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Более быстрое восстановление</p>
+        <h3><a href="delta-restore.html">Восстановление по разнице с целевым диском</a></h3>
+        <p>
+          <code>delta-exact</code> и <code>delta-ntfs</code>: пропуск блоков,
+          которые уже совпадают, или кластеров, свободных в обеих битовых картах
+          NTFS, и когда их лучше не использовать.
+        </p>
+        <p><a href="delta-restore.html">Читать →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Linux</p>
+        <h3><a href="linux.html">Сборки для Linux и OPBS Rescue</a></h3>
+        <p>
+          Сборки AppImage и .deb, монтирование FUSE, CLI для BitLocker и
+          самостоятельный аварийный ISO для amd64/arm64 с поддержкой Secure
+          Boot.
+        </p>
+        <p><a href="linux.html">Читать →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Много машин</p>
+        <h3><a href="fleet.html">Панель флота (50–500 машин)</a></h3>
+        <p>
+          Самостоятельно размещаемый сервер флота, контрольные отчёты,
+          оповещения через вебхуки, политики с группами и поэтапным
+          развёртыванием, действия только для чтения и задания на восстановление.
+        </p>
+        <p><a href="fleet.html">Читать →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Устранение неполадок</p>
+        <h3><a href="doctor.html">Диагностика с помощью Doctor</a></h3>
+        <p>
+          Запустите диагностику из Настроек или CLI, прочитайте каждую проверку и
+          приложите отчёт и журналы к сообщению об ошибке.
+        </p>
+        <p><a href="doctor.html">Читать →</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Чего OPBS делать не будет</h2>
+    <p class="lead">
+      Инструменты, которым вы доверяете свои диски, должны говорить, что они
+      обещают. Это инварианты — ни одна версия OPBS не имеет права их ослабить.
+    </p>
+
+    <ol class="steps" style="margin-top:28px">
+      <li>
+        <h3>Никогда не записывать на диск, который мы не можем определить</h3>
+        <p>
+          Если OPBS не может точно определить, какой диск и какие разделы
+          собирается изменить, он останавливается и сообщает, что именно не
+          удалось определить. Он не угадывает и не пишет в цель, в которой не
+          уверен.
+        </p>
+      </li>
+      <li>
+        <h3>Никогда не записывать, не показав вам сначала план</h3>
+        <p>
+          Каждое восстановление проходит предварительную проверку, которая ничего
+          не пишет и сообщает, что произойдёт: куда попадёт каждый раздел, что
+          будет перезаписано, что будет очищено. Затем вы вводите слово для
+          подтверждения. До этого ничего не записывается.
+        </p>
+      </li>
+      <li>
+        <h3>Никогда не оставлять машину в худшем состоянии, чем была</h3>
+        <p>
+          Отказ — это успех: OPBS отклоняет восстановления, безопасность которых
+          не может доказать, и объясняет почему, прежде чем коснуться диска.
+          Если что-то нельзя сделать безопасно, ответ — нет, а не частичная
+          попытка.
+        </p>
+      </li>
+      <li>
+        <h3>Не делать лишней работы</h3>
+        <p>
+          Копия, которая ничего не меняет, ничего не перезаписывает.
+          Восстановление, которому не нужна новая таблица разделов, её не
+          записывает. Объём работы пропорционален задаче.
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout warn" style="margin-top:28px">
+      <p><strong>Где это проверяется</strong></p>
+      <p>
+        Это не обещание только в документе. У путей отказа есть регрессионные
+        тесты, а очистка свободного места — единственный механизм, способный
+        уничтожить данные, которые трогать нельзя, — имеет тесты, которые
+        восстанавливают целевой диск по фактическим вызовам записи и
+        убеждаются, что каждый блок, содержащийся в копии, выживает.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Чем эти руководства не являются</h2>
+    <ul class="plain limit" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">Не заменяют примечания к выпуску.</strong> О новом поведении сначала рассказывают там.</li>
+      <li><strong style="color:#d0d7e3">Не обещание, что ничего не может пойти не так.</strong> Там, где OPBS может дать сбой, руководства говорят об этом, а не оставляют вас узнавать самим.</li>
+      <li><strong style="color:#d0d7e3">Не договор поддержки.</strong> OPBS бесплатен и открыт; если вам нужна поддержка, лучше обратиться к платному вендору.</li>
+    </ul>
+    <div class="callout" style="margin-top:28px">
+      <p><strong>Чего-то не хватает?</strong></p>
+      <p>
+        Спросите на <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+        — вопросы, которые люди задают на самом деле, становятся следующей
+        страницей здесь.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Главная</a> &middot;
+    <a href="guide.html">Руководство</a> &middot;
+    <a href="releases.html">Релизы</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

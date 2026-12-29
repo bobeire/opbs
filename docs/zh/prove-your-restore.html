@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="从未还原过的备份只是希望，不是计划。OPBS 通过计划演练、自愈式位衰减清理和能检测回滚的不可变存储库来证明还原有效——全部免费。" />
+  <title>验证还原是否有效 — OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/zh/prove-your-restore.html" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0c1220; color: #d0d7e3; line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #61d0ff; text-decoration: none; transition: color .15s; }
+    a:hover { color: #9be2ff; }
+    code {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      background: #152238; border-radius: 4px; padding: 1px 6px; font-size: 0.88em;
+    }
+    .wrapper { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+    section { padding: 72px 0; }
+    section.alt { background: #111b2c; }
+    h1, h2, h3 { color: #fff; font-weight: 700; line-height: 1.25; }
+    h1 { font-size: clamp(2rem, 4vw, 3rem); }
+    h2 { font-size: clamp(1.5rem, 2.5vw, 2rem); margin-bottom: 24px; }
+    h3 { font-size: 1.05rem; margin-bottom: 8px; }
+    p.lead { font-size: 1.1rem; color: #8fa5c0; max-width: 680px; }
+    p.body { color: #a3b1c6; font-size: 0.97rem; max-width: 740px; margin-top: 14px; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(12, 18, 32, 0.88); backdrop-filter: blur(10px);
+      border-bottom: 1px solid #1e2d44;
+    }
+    nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .logo { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.15rem; color: #fff; }
+    .logo img { height: 34px; border-radius: 6px; }
+    nav ul { list-style: none; display: flex; gap: 22px; }
+    nav ul li a { color: #a3b1c6; font-size: 0.88rem; font-weight: 500; }
+    nav ul li a:hover, nav ul li a.active { color: #fff; }
+
+    .hero {
+      padding: 88px 0 72px;
+      background: radial-gradient(ellipse at 30% 60%, #152238 0%, #0c1220 70%);
+    }
+    .hero-badge {
+      display: inline-block; background: #1a2d4a; border: 1px solid #2a4467;
+      border-radius: 24px; padding: 6px 16px; font-size: 0.82rem;
+      color: #61d0ff; margin-bottom: 18px;
+    }
+    .hero h1 { margin-bottom: 16px; }
+    .hero p { font-size: 1.15rem; color: #8fa5c0; max-width: 640px; margin-bottom: 32px; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 28px; border-radius: 8px; font-size: 0.95rem;
+      font-weight: 600; cursor: pointer; border: none; transition: background .2s;
+    }
+    .btn-primary { background: #1d8cf8; color: #fff; }
+    .btn-primary:hover { background: #3aa1ff; color: #fff; }
+    .btn-secondary { background: transparent; border: 1px solid #2a4467; color: #a3b1c6; }
+    .btn-secondary:hover { background: #182840; color: #fff; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-top: 8px; }
+    .card {
+      background: #0f1929; border: 1px solid #1e2d44; border-radius: 14px;
+      padding: 26px; transition: border-color .25s;
+    }
+    section.alt .card { background: #0c1524; }
+    .card:hover { border-color: #2a5a9a; }
+    .card p { font-size: 0.9rem; color: #8fa5c0; }
+
+    .layer {
+      display: flex; gap: 24px; align-items: flex-start;
+      background: #0f1929; border: 1px solid #1e2d44; border-radius: 14px;
+      padding: 28px; margin-top: 20px; max-width: 820px;
+    }
+    section.alt .layer { background: #0c1524; }
+    .layer .icon { font-size: 1.8rem; flex: 0 0 48px; text-align: center; }
+    .layer h3 { margin-bottom: 6px; }
+    .layer p { font-size: 0.93rem; color: #8fa5c0; }
+    .layer .tag {
+      display: inline-block; background: #1a2d4a; border-radius: 6px;
+      padding: 1px 10px; font-size: 0.75rem; color: #61d0ff; margin-left: 8px;
+      vertical-align: middle;
+    }
+
+    pre {
+      background: #111b2c; border: 1px solid #1e2d44; border-radius: 8px;
+      padding: 14px 16px; white-space: pre-wrap; word-break: break-word;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.85rem; color: #a3b1c6; margin: 10px 0 0; max-width: 780px;
+    }
+    .note {
+      background: #0f1929; border: 1px solid #1e2d44; border-left: 3px solid #1d8cf8;
+      border-radius: 0 10px 10px 0; padding: 18px 22px; margin-top: 28px;
+      font-size: 0.92rem; color: #8fa5c0; max-width: 780px;
+    }
+    .note strong { color: #d0d7e3; }
+
+    ul.plain { list-style: none; margin-top: 12px; max-width: 740px; }
+    ul.plain li { position: relative; padding: 6px 0 6px 28px; color: #a3b1c6; font-size: 0.95rem; }
+    ul.plain li::before { content: "✓"; position: absolute; left: 0; color: #3ecf8e; font-weight: 700; }
+    ul.plain.other li::before { content: "—"; color: #586a82; }
+
+    .quote {
+      max-width: 720px; margin: 36px auto 0; text-align: center;
+      font-size: 1.35rem; color: #fff; font-weight: 600; line-height: 1.4;
+    }
+    .quote .sub { display: block; font-size: 0.9rem; color: #8fa5c0; font-weight: 400; margin-top: 10px; }
+
+    .download-box {
+      background: linear-gradient(135deg, #152238, #0f1929);
+      border: 1px solid #2a4467; border-radius: 16px; padding: 48px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 36px; justify-content: space-between;
+    }
+    .download-box h2 { margin-bottom: 8px; flex: 1 1 320px; }
+    .download-box .meta { color: #8fa5c0; font-size: 0.9rem; margin-top: 6px; }
+
+    footer {
+      text-align: center; padding: 48px 0; font-size: 0.82rem; color: #586a82;
+      border-top: 1px solid #1e2d44;
+    }
+
+    @media (max-width: 720px) {
+      .hero { padding-top: 56px; text-align: center; }
+      .hero p { margin-inline: auto; }
+      .btn-group { justify-content: center; }
+      .download-box { flex-direction: column; text-align: center; }
+      .layer { flex-direction: column; gap: 12px; }
+      nav ul { gap: 14px; }
+      nav ul li a { font-size: 0.8rem; }
+    }
+  </style>
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/prove-your-restore.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/prove-your-restore.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/prove-your-restore.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/prove-your-restore.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/prove-your-restore.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/prove-your-restore.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/prove-your-restore.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/prove-your-restore.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/prove-your-restore.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/prove-your-restore.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/prove-your-restore.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/prove-your-restore.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS 图标" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html">指南</a></li>
+        <li><a href="index.html#features">功能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">迁移</a></li>
+        <li><a href="benchmark.html">基准测试</a></li>
+        <li><a href="prove-your-restore.html" class="active">验证一下</a></li>
+        <li><a href="index.html#download">下载</a></li>
+        <li><a href="releases.html">版本发布</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../prove-your-restore.html">EN</option>
+          <option value="../de/prove-your-restore.html">DE</option>
+          <option value="../es/prove-your-restore.html">ES</option>
+          <option value="../zh/prove-your-restore.html" selected>ZH</option>
+          <option value="../fr/prove-your-restore.html">FR</option>
+          <option value="../pt/prove-your-restore.html">PT</option>
+          <option value="../ja/prove-your-restore.html">JA</option>
+          <option value="../pl/prove-your-restore.html">PL</option>
+          <option value="../ga/prove-your-restore.html">GA</option>
+          <option value="../ru/prove-your-restore.html">RU</option>
+          <option value="../it/prove-your-restore.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">演练 &middot; 清理 &middot; 锚点 &middot; 免费</span>
+    <h1>从未还原过的备份<br />只是希望，不是计划。</h1>
+    <p>
+      大多数备份工具——无论免费还是付费——写完镜像就只能祝你好运。OPBS 补上了
+      闭环：它会<strong style="color:#d0d7e3">按计划真正还原你的备份并检查结果</strong>，
+      在静默位衰减变成还原失败之前将其修复，并维护一份异地见证，用来发现勒索软件
+      把你的历史记录回滚的行为。这些都不是付费专享。
+    </p>
+    <div class="btn-group">
+      <a href="#layers" class="btn btn-primary">工作原理</a>
+      <a href="benchmark.html" class="btn btn-secondary">还原速度基准测试</a>
+    </div>
+  </div>
+</section>
+
+<section id="layers">
+  <div class="wrapper">
+    <h2>三层证明</h2>
+    <p class="lead">
+      每一层都能发现前一层无法发现的问题。三者合起来，把“备份完成了”变成
+      “已确认还原可用”。
+    </p>
+
+    <div class="layer" style="margin-top:32px">
+      <div class="icon">🪂</div>
+      <div>
+        <h3>1. 计划还原演练 <span class="tag">没有其他产品免费提供</span></h3>
+        <p>
+          OPBS 会定期取用你最新的备份，<strong style="color:#d0d7e3">把它还原到你
+          指定的专用临时磁盘</strong>（该磁盘上的数据会被覆盖），然后
+          <strong style="color:#d0d7e3">从物理磁盘回读文件系统</strong>并校验它们：
+          引导扇区 <code>0x55AA</code> 签名、OEM ID、NTFS <code>$MFT</code>
+          记录 0 的 <code>FILE</code> 魔数和使用中标志、FAT 扇区/簇几何结构。
+          还原完成但校验失败的演练算作失败——会被明确暴露，而不是被吞掉。配置了
+          口令的加密镜像也会参与。 
+        </p>
+        <pre>OPBS.exe --cli drill --dir D:\OPBS --disk 2 --verify</pre>
+        <p style="margin-top:10px">
+          每次演练都会记录每个镜像的时间戳（<code>opbs-drill-history.json</code>）；
+          仪表板会显示“已演练”徽章。只有在连续 N 次未命中（默认 2 次）后才会发出
+          告警——既不会疯狂弹通知，也绝不会让损坏的链静默通过。演练始终启用增量
+          应用和写入前校验。
+        </p>
+        <p style="margin-top:10px">
+          还原和演练记录还会显示源备份的捕获一致性（例如
+          <code>snapshot-adapter:postgresql</code>、<code>vss-writers</code> 或
+          <code>live-crash</code>）。计划的<strong>迁移演练</strong>也会定期针对
+          最新镜像预演只读的迁移计划。
+        </p>
+      </div>
+    </div>
+
+    <div class="layer">
+      <div class="icon">🧩</div>
+      <div>
+        <h3>2. 自愈式清理 <span class="tag">位衰减修复</span></h3>
+        <p>
+          硬盘会悄无声息地损坏自身的数据。每个 OPBS 备份都会生成一个 XOR 奇偶校验
+          附属文件（<code>.opar</code>）—— 对已存储的帧字节按 31 个块为一组进行
+          PAR2 风格的分组。计划清理或空闲清理会重新读取每个块，重新检查帧 CRC 和
+          原始 CRC，并<strong style="color:#d0d7e3">从奇偶校验组就地重建任何单个
+          损坏的块</strong>。它也适用于加密镜像——校验或修复无需口令。
+        </p>
+        <pre>OPBS.exe --cli scrub --dir D:\OPBS --repair</pre>
+        <p style="margin-top:10px">
+          在 设置 → 计划清理 中配置，仪表板有“清理健康”面板，每个镜像的历史记录
+          保存在 <code>opbs-scrub.json</code> 中。位衰减会在下一次清理时被修复，
+          而不是等到还原时才发现。
+        </p>
+      </div>
+    </div>
+
+    <div class="layer">
+      <div class="icon">🔒</div>
+      <div>
+        <h3>3. 不可变存储库与异地锚点 <span class="tag">回滚检测</span></h3>
+        <p>
+          OPBS 存储库通过 HMAC-SHA256 链式日志让备份保持只追加——签名密钥绝不存放在
+          存储库内部。镜像会被锁定 N 天；修剪只会处理已过期的镜像，而解锁是有审计、
+          有签名的操作。但仅有防篡改日志无法发现<em>把整个存储库回滚</em>的攻击者。
+          因此每次存储库备份都可以写入一个<strong style="color:#d0d7e3">异地
+          锚点</strong>——把日志的确切字节快照发送到本地目录、S3 或 SFTP，而这些
+          位置是备份机器上的攻击者无法同时改写的。
+        </p>
+        <pre>OPBS.exe --cli repo init D:\BackupRepo --lock-days 30
+OPBS.exe --cli repo anchor D:\BackupRepo --to s3://my-witness/backups
+OPBS.exe --cli repo verify D:\BackupRepo --anchor s3://my-witness/backups</pre>
+        <p style="margin-top:10px">
+          <code>repo verify --anchor</code> 会把当前日志与见证逐字节比较：被截断的
+          日志（回滚）、被改写的记录、被替换的头部或缺失的锚点都会以
+          <code>anchor-mismatch</code>/<code>anchor-missing</code> 失败。再配合
+          Object Lock 下的 S3 存储桶，镜像本身在云端就受到 WORM 保护。
+        </p>
+      </div>
+    </div>
+
+    <p class="quote">
+      “备份完成了”只是一个状态。<br />
+      “还原在昨晚测试过”才是一个事实。
+      <span class="sub">演练让事实成立。清理让数据保持可还原。锚点让历史记录保持诚实。</span>
+    </p>
+  </div>
+</section>
+
+<section class="alt" id="stack">
+  <div class="wrapper">
+    <h2>完整性体系的其他部分</h2>
+    <p class="lead">
+      上面三个主打层建立在一套 OPBS 标配的基座之上——同样免费。
+    </p>
+    <div class="grid" style="margin-top:28px">
+      <div class="card">
+        <h3>✅ 逐块校验</h3>
+        <p>
+          每个写入的块都会做 CRC 检查，计划校验会从头到尾回读镜像，并打上
+          <code>FLAG_VERIFIED</code> 标记，仪表板会按镜像显示该标记。
+        </p>
+      </div>
+      <div class="card">
+        <h3>🛡 篡改检测</h3>
+        <p>
+          每次备份和修剪后都会重写备份目录的清单；漂移检测会提前标出缺失的增量
+          基础、被改写的文件和断裂的链，避免它们造成实际损失。
+        </p>
+      </div>
+      <div class="card">
+        <h3>📊 存储健康评分</h3>
+        <p>
+          为每个目标给出 0–100 的可靠性评分，综合可用空间、链完整性、校验、清理
+          和演练覆盖率以及 SMART 健康状态——让薄弱的驱动器在真正失效前就被标出。
+        </p>
+      </div>
+      <div class="card">
+        <h3>🌐 机群签到</h3>
+        <p>
+          运行免费的自托管机群服务器；每台机器都会上报备份健康、一致性、演练结果
+          和过期状态。每台机器一行绿色/琥珀色/红色状态，支持搜索/状态/分组筛选，
+          当机器变为严重或过期时发送 Webhook 告警，支持带分组定位和分阶段推出的
+          备份策略，以及经批准的按机器还原任务，由 WinPE 或 Linux 救援介质执行并
+          回报。<a href="fleet.html">机群指南 ↗</a>
+        </p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>诚实地比较一下。</strong>企业级产品对不可变性收费（Veeam、Datto），
+      一些付费消费级工具也提供部分变体——本地的“镜像保护”式防护、仅限云端的
+      版本。OPBS 免费提供的组合——带文件系统校验的真正计划还原演练、自愈式奇偶
+      校验清理，以及检测回滚的异地锚点——在我们能找到的任何价位上都没有被打包
+      出售。这正是本页存在的原因。
+    </div>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrapper">
+    <h2>五分钟内开启</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li>设置 → 计划还原演练：选择临时磁盘（其数据会被覆盖）和执行频率。</li>
+      <li>设置 → 计划清理：选择间隔；当机器空闲时，空闲清理会自动运行。</li>
+      <li>用 <code>repo init</code> 初始化存储库目录，设置锚点目标（S3/SFTP/本地异地），每次存储库备份都会自动重新锚定。</li>
+      <li>数据库：添加<a href="app-aware.html">应用感知捕获保护</a>（内置 PostgreSQL/MySQL/SQLite 适配器或前后钩子），让备份记录 <code>snapshot-adapter</code> 来源，而不是仅记录崩溃一致性。</li>
+      <li>可选：在任意一台机器上运行 <code>fleet serve</code>，让其他机器的签指向它——“我的机群昨晚备份了吗？”仪表板。</li>
+    </ul>
+    <div class="note">
+      <strong>从你当前所在的位置开始。</strong>即使没有存储库和锚点层，计划演练 +
+      清理也已经能让你从“备份存在”走到“还原已验证、数据已修复”。锚点则在此之上
+      增加了应对勒索软件改写历史的保障。
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="download">
+  <div class="wrapper">
+    <div class="download-box">
+      <div>
+        <h2>获取 OPBS</h2>
+        <p class="meta">免费 &middot; GPL-3.0 &middot; 包含演练、清理和锚点——没有付费层级，没有追加销售</p>
+      </div>
+      <div class="btn-group">
+        <a id="dl-installer" href="https://github.com/bobeire/opbs/releases/latest" class="btn btn-primary" target="_blank">⬇ 下载 OPBS</a>
+        <a href="macrium.html" class="btn btn-secondary">从 Macrium 迁移过来？</a>
+        <a href="benchmark.html" class="btn btn-secondary">基准测试</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">首页</a> &middot;
+    <a href="macrium.html">Macrium</a> &middot;
+    <a href="releases.html">版本发布</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+<script>
+  (async () => {
+    try {
+      const res = await fetch('https://api.github.com/repos/bobeire/opbs/releases/latest');
+      if (!res.ok) return;
+      const rel = await res.json();
+      const installer = (rel.assets || []).find(a => /^OPBS-Setup-.*\.exe$/.test(a.name));
+      if (installer) document.getElementById('dl-installer').href = installer.browser_download_url;
+    } catch (_) { /* keep fallback */ }
+  })();
+</script>
+
+</body>
+</html>

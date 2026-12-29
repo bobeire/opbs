@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="50〜500 台向けの OPBS Fleet：セルフホスト型フリート サーバー、チェックイン、ダッシュボード、Webhook アラート、グループと段階的ロールアウト付きバックアップ ポリシー、読み取り専用アクション、承認済み復元割り当て。" />
+  <title>50〜500 台のためのフリート ダッシュボード — OPBS ガイド</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ja/fleet.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/fleet.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/fleet.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/fleet.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/fleet.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/fleet.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/fleet.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/fleet.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/fleet.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/fleet.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/fleet.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/fleet.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/fleet.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS アイコン" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">ガイド</a></li>
+        <li><a href="index.html#features">機能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">移行</a></li>
+        <li><a href="prove-your-restore.html">実証</a></li>
+        <li><a href="index.html#download">ダウンロード</a></li>
+        <li><a href="releases.html">リリース</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../fleet.html">EN</option>
+          <option value="../de/fleet.html">DE</option>
+          <option value="../es/fleet.html">ES</option>
+          <option value="../zh/fleet.html">ZH</option>
+          <option value="../fr/fleet.html">FR</option>
+          <option value="../pt/fleet.html">PT</option>
+          <option value="../ja/fleet.html" selected>JA</option>
+          <option value="../pl/fleet.html">PL</option>
+          <option value="../ga/fleet.html">GA</option>
+          <option value="../ru/fleet.html">RU</option>
+          <option value="../it/fleet.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">ガイド &middot; フリート（50&ndash;500 台）</span>
+    <h1>50&ndash;500 台のためのフリート ダッシュボード</h1>
+    <p class="lead">
+      バックアップの状態のためのセルフホスト型コントロール プレーンです：
+      1 台が <code>fleet serve</code> を実行し、他のすべてのマシンがチェックインし、
+      1 つの Web ページが「昨夜、フリート全体のバックアップは取れたか？」に
+      答えます。
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>クイック スタート</h2>
+    <ol class="steps">
+      <li>
+        <h3>1 台でフリート サーバーを起動する</h3>
+        <pre>OPBS.exe --cli fleet serve --data C:\fleet-data</pre>
+        <p>
+          状態をマシンごとに 1 つのアトミックな JSON ファイルとして保持し、
+          <code>server-token.txt</code>（チェックイン、ポリシー取得、アクション
+          取得）と <code>admin-token.txt</code>（ポリシー配布、アクション キュー、
+          復元割り当て）を別々に作成し、<code>server.lock</code> でデータ
+          ディレクトリをロックします。<code>--host 0.0.0.0</code> を渡さない限り
+          localhost にバインドされます。直接 HTTPS を使うには
+          <code>--tls-cert &lt;pem&gt; --tls-key &lt;pem&gt;</code> を追加するか、
+          前に TLS リバース プロキシを置いてください。
+        </p>
+      </li>
+      <li>
+        <h3>各マシンを登録する</h3>
+        <p>
+          サーバー上で、マシンのスケジュール チェックインを登録します &mdash;
+          例えば
+          <code>schedule install-checkin PC-01 --server http://central-host:8787 --settings C:\opbs\fleet-settings.json</code>
+          （既定では毎日 02:00。設定ファイルによりトークンをタスク定義の外に
+          置けます）。各チェックインはバックアップの状態を投稿します：チェーンの
+          整合性、最終バックアップ、異常の数、演習結果、一貫性の来歴、
+          データベースの痕跡、SMART の状態。
+        </p>
+      </li>
+      <li>
+        <h3>ダッシュボードを開く</h3>
+        <p>
+          サーバーの URL をブラウザーで開きます：マシンごとに緑 / 黄 / 赤の
+          1 行、検索・状態・グループのフィルター、グループ概要のチップ、
+          60 秒ごとの更新があります。<code>fleet status --server &lt;url&gt;</code>
+          はスクリプト向けに同じ判定を返し、重大または古いマシンがあれば 1 で
+          終了します。
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout">
+      <p><strong>古さは隠されず、明示されます。</strong></p>
+      <p>
+        7 日間チェックインがないマシンは古い（stale）と判定されます。バックアップが
+        止まったマシンは <code>--backup-stale-days</code>（既定 14、<code>0</code>
+        で無効）を過ぎると古いと判定され、その理由が行に表示されます。
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>アラートとポリシー</h2>
+
+    <h3 style="margin-top:12px">Webhook アラート</h3>
+    <p>
+      <code>fleet serve --webhook &lt;url&gt;</code> を追加すると、サーバーは
+      マシンが重大または古くなった瞬間に JSON アラートを投稿し、回復したときにも
+      再度投稿します。ペイロードには Slack/Discord 互換の
+      <code>text</code>/<code>content</code> に加え、構造化された
+      <code>kind</code>、<code>status</code>、<code>reasons</code>、
+      <code>hostname</code> が含まれます。配信に失敗すると確認されるまで
+      再試行され、状態が同じ間はアラートが繰り返されることはありません。
+      定期的なスイープ（既定では 5 分ごと）が、チェックインを黙って止めた
+      マシンを見つけます。
+    </p>
+
+    <h3 style="margin-top:24px">バックアップ ポリシー、グループ、ロールアウト</h3>
+    <p>
+      バックアップ ジョブ構成をポリシーとしてサーバーに発行します：
+      <code>fleet policy push backup.json --server &lt;url&gt; --name prod.json</code>。
+      マシンは <code>fleet policy pull</code> で取得できるほか、
+      <code>fleet checkin --auto-apply</code>（または
+      <code>schedule install-checkin</code> の <code>--auto-apply</code>）を
+      オプトインできます：各チェックインでマシンをサーバーと照合し、新しい /
+      変更された構成を検証し、<code>OPBS Fleet &lt;name&gt;</code> という名前の
+      スケジュール タスクとして登録し、削除されたポリシーのタスクを削除し、
+      すべての適用結果をチェックインで報告します。
+      <code>fleet policy apply --dry-run</code> でプレビューできます。
+    </p>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">ターゲティング：</strong><code>fleetTarget: { groups: [...], machines: [...] }</code> はマシンまたはグループに一致します（OR 条件）。対象の指定がなければすべてのマシンです。</li>
+      <li><strong style="color:#d0d7e3">段階的ロールアウト：</strong><code>fleetRollout: { percent: 10 }</code> は、パーセンテージが変わっても決定的かつ安定してマシンを選びます。</li>
+      <li><strong style="color:#d0d7e3">安全性：</strong>自動適用は通常のバックアップ ジョブだけを実行します。<code>snapshotHooks</code> や <code>snapshotAdapter</code> を含むポリシーは拒否されます &mdash; フリートが実行可能なコマンドやパスワードを配布することはありません。</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>読み取り専用の診断</h2>
+    <p>
+      許可リストにある読み取り専用の診断を、1 台、すべてのマシン、またはグループに
+      キューに入れます：
+    </p>
+    <pre>OPBS.exe --cli fleet action verify --server &lt;url&gt; --machine "*" --dir D:\OPBS
+OPBS.exe --cli fleet action scrub  --server &lt;url&gt; --group lab --dir D:\OPBS</pre>
+    <p>
+      許可されるアクションは <code>verify</code>、<code>scrub</code>、
+      <code>chain</code>、<code>analytics</code>、<code>anomalies</code>、
+      <code>storage-health</code> です。<code>--run-actions</code>
+      （<code>"runActions": true</code>）で登録されたマシンは、次のチェックインで
+      キューに入ったアクションを取得して結果を報告し、失敗は警告の理由として
+      表示されます。このキューにリモート復元、クローン、<code>--repair</code> は
+      ありません。
+    </p>
+
+    <h2 style="margin-top:32px">ローカル ディスクへの承認済み復元</h2>
+    <p>
+      復元は汎用のコマンド チャネルではなく、別個の明示的なマシン単位の
+      ワークフローです。管理者トークンで期限付きの割り当てを作成します：
+    </p>
+    <pre>OPBS.exe --cli fleet restore assign PC-01 --server &lt;url&gt; \
+  --image \\fileserver\images\workstation.opbs --disk 1 --partitions 0,1 --approve</pre>
+    <p>
+      <code>--approve</code> は破壊的なターゲットを確認するものです。マシン ID に
+      <code>*</code> は拒否され、1 台につき有効な割り当ては 1 つだけで、期限には
+      上限があります（既定 24 時間、<code>--expires-hours</code> は最大 720）。
+      管理には <code>fleet restore list</code> と
+      <code>fleet restore revoke &lt;id&gt;</code> を使います。
+    </p>
+    <p>
+      ブート メディアが割り当てを実行して結果を報告します：
+      <code>media create --fleet-restore-config &lt;fleet.json&gt;</code> でビルドした
+      WinPE メディア、または <code>OPBS-fleet-restore.json</code> をステージング
+      した Linux レスキュー メディアです（<a href="linux.html">Linux ビルドと
+      OPBS Rescue</a> を参照）。イメージのバイト列はフリート サーバーではなく、
+      お使いのストレージ（SMB/UNC、S3、SFTP、FTP）に残ります。
+    </p>
+
+    <h2 style="margin-top:32px">運用</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">トークン：</strong>マシン用と管理者用のトークンは別です。チェックインはベアラー トークンで認証され、ダッシュボードは読み取り専用です。</li>
+      <li><strong style="color:#d0d7e3">調査：</strong><code>fleet inspect [--data &lt;dir&gt;] [--json]</code> はマシン / シャードの数、ポリシー ファイル、キュー内のアクション、スナップショットの状態、ロックの所有者、トークン ファイルを報告します。</li>
+      <li><strong style="color:#d0d7e3">コントロール プレーンのバックアップ：</strong>サーバーを停止し（完全な <code>checkins.json</code> スナップショットを書き込んでロックを解放します）、データ ディレクトリ全体をコピーしてから再起動します。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>正直な制限</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">中規模向けであり、大量展開スイートではありません。</strong>対象は 50&ndash;500 台です。PXE/DHCP/TFTP サーバー、マルチキャスト クローン、ホスト ライフサイクル管理はありません &mdash; ネットワーク ブートが必要なら外部の PXE/netboot と組み合わせてください。</li>
+      <li><strong style="color:#d0d7e3">検証状況。</strong>規模は合成の 500 台ソーク テストで確認しており、実際の 500 エージェント展開ではありません。復元割り当ては VirtualBox（WinPE BIOS/UEFI）と QEMU/OVMF + AAVMF（Linux レスキュー amd64/arm64）の VM で検証済みですが、実機はまだ保留中です。</li>
+      <li><strong style="color:#d0d7e3">LAN 上の平文 HTTP は平文です。</strong>信頼できないネットワークを越える前に <code>--tls-cert/--tls-key</code> か TLS リバース プロキシを使ってください。</li>
+      <li><strong style="color:#d0d7e3">フックとアダプターはローカルに留まります。</strong>ポリシーに含められるのは通常のバックアップ ジョブだけで、アプリ対応ガードは各マシンで設定する必要があります。</li>
+    </ul>
+    <p>
+      完全な計画、検証ノート、PXE 連携：
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/fleet-middle-target.md" target="_blank">docs/fleet-middle-target.md</a>。
+    </p>
+
+    <div class="callout" style="margin-top:24px">
+      <p><strong>関連</strong></p>
+      <p>
+        <a href="prove-your-restore.html">復元が機能することを証明する</a> &middot;
+        <a href="cloud-backup.html">オフサイト コピーと 3-2-1 ルール</a> &middot;
+        <a href="linux.html">Linux ビルドと OPBS Rescue</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">ホーム</a> &middot;
+    <a href="guide.html">ガイド</a> &middot;
+    <a href="releases.html">リリース</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

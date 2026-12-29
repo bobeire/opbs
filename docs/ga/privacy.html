@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ga">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Polasaí príobháideachais OPBS — gan teileaiméadracht, agus liostáiltear gach nasc líonra is féidir leis an aip a dhéanamh." />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ga/privacy.html" />
+  <title>Polasaí príobháideachais — OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0c1220; color: #d0d7e3; line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #61d0ff; text-decoration: none; }
+    a:hover { color: #9be2ff; }
+    .wrapper { max-width: 860px; margin: 0 auto; padding: 0 24px; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(12, 18, 32, 0.88); backdrop-filter: blur(10px);
+      border-bottom: 1px solid #1e2d44;
+    }
+    nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .logo { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.15rem; color: #fff; }
+    .logo img { height: 34px; border-radius: 6px; }
+    nav ul { list-style: none; display: flex; gap: 28px; }
+    nav ul li a { color: #a3b1c6; font-size: 0.92rem; font-weight: 500; }
+    nav ul li a:hover { color: #fff; }
+
+    main { padding: 56px 0 72px; }
+    h1 { color: #fff; font-size: 1.9rem; margin-bottom: 8px; }
+    .sub { color: #8fa5c0; margin-bottom: 36px; }
+    h2 { color: #fff; font-size: 1.15rem; margin: 36px 0 10px; }
+    p, li { color: #b6c3d6; }
+    p + p { margin-top: 12px; }
+    ul { margin: 10px 0 0 22px; }
+    li { margin-bottom: 10px; }
+    li strong { color: #fff; }
+    code {
+      background: #111b2c; border: 1px solid #1e2d44; border-radius: 5px;
+      padding: 1px 5px; font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.86em; color: #a3b1c6;
+    }
+
+    footer { text-align: center; padding: 48px 0; font-size: 0.82rem; color: #586a82; border-top: 1px solid #1e2d44; }
+  </style>
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/privacy.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/privacy.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/privacy.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/privacy.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/privacy.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/privacy.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/privacy.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/privacy.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/privacy.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/privacy.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/privacy.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/privacy.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Deilbhín OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html">Treoir</a></li>
+        <li><a href="index.html#features">Gnéithe</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Aistrigh</a></li>
+        <li><a href="benchmark.html">Tagarmharcanna</a></li>
+        <li><a href="prove-your-restore.html">Cruthaigh É</a></li>
+        <li><a href="index.html#download">Íoslódáil</a></li>
+        <li><a href="releases.html">Eisiúintí</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../privacy.html">EN</option>
+          <option value="../de/privacy.html">DE</option>
+          <option value="../es/privacy.html">ES</option>
+          <option value="../zh/privacy.html">ZH</option>
+          <option value="../fr/privacy.html">FR</option>
+          <option value="../pt/privacy.html">PT</option>
+          <option value="../ja/privacy.html">JA</option>
+          <option value="../pl/privacy.html">PL</option>
+          <option value="../ga/privacy.html" selected>GA</option>
+          <option value="../ru/privacy.html">RU</option>
+          <option value="../it/privacy.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<main class="wrapper">
+  <h1>Polasaí príobháideachais</h1>
+  <p class="sub">I bhfeidhm ó 2026-12-29, do OPBS 1.21.0 agus níos déanaí.</p>
+
+  <h2>Gan teileaiméadracht de réir réamhshocraithe</h2>
+  <p>
+    Níl aon anailísíocht, aon tuairisciú úsáide ná aon chuntas ag OPBS, agus ní
+    fhaigheann RHITCS eolas fút, faoin ríomhaire nó faoi do chuid cúltacaí. Ní
+    sheolann aon rud sa aip ábhar cúltaca, ainmneacha comhad, leagan amach
+    deighleog ná socruithe chuig RHITCS.
+  </p>
+  <p>
+    <strong>Tá tuairisciú earráidí roghnaithe as de réir réamhshocraithe.</strong> Má
+    chumasaíonn tú é i Socruithe agus má iontrálann tú URL críochphointe,
+    bailítear earráidí neamhghafa agus diúltuithe neamhláimhsithe le chéile agus
+    seoltar chuig an gcríochphointe sin iad le conairí absalóideacha clúdaithe
+    (<code>&lt;path&gt;</code>). Ní sheoltar aon rud fad atá sé díchumasaithe nó
+    nuair nach bhfuil aon chríochphointe cumraithe; ní oibríonn RHITCS
+    críochphointe ar do shon.
+  </p>
+
+  <h2>Naisc líonra is féidir leis an aip a dhéanamh</h2>
+  <p>
+    Is clár atá dírithe ar an saol as líne é OPBS. Is iad na hiarratais seo a
+    leanas an liosta iomlán de na naisc is féidir leis a thionscnamh leis féin:
+  </p>
+  <ul>
+    <li>
+      <strong>Seiceáil nuashonruithe.</strong> Má tá <em>Seiceáil nuashonruithe
+      ag am tosaithe</em> cumasaithe (an réamhshocrú), iarrann an aip ar API
+      eisiúintí GitHub an eisiúint is déanaí de <code>bobeire/opbs</code>. Mar
+      a tharlaíonn le haon iarraidh HTTPS, feiceann GitHub an seoladh IP iarrtha
+      agus gníomhaire úsáideora. Is féidir an tseiceáil seo a mhúchadh i
+      Socruithe; oibríonn an cnaipe láimhe <em>Seiceáil nuashonruithe</em> fós.
+    </li>
+    <li>
+      <strong>Nuashonrú a íoslódáil.</strong> Ní dhéantar é ach tar éis duit leid
+      nuashonraithe a ghlacadh. Íoslódáiltear an suiteálaí ó Eisiúintí GitHub.
+    </li>
+    <li>
+      <strong>Suiteáil runtime WinFsp.</strong> Nuair a roghnaíonn tú
+      <em>Suiteáil WinFsp</em>, íoslódálann an aip an MSI a fhoilsíonn
+      tionscadal WinFsp ar GitHub agus ritheann sí é tar éis leide UAC. Ní
+      sheoltar aon rud fút thar an iarraidh féin.
+    </li>
+    <li>
+      <strong>Suiteáil Windows ADK agus runtime Node.js.</strong> Nuair a
+      roghnaíonn tú na roghanna sin, íoslódáiltear an suiteálaí ó Microsoft nó ó
+      nodejs.org faoi seach.
+    </li>
+    <li>
+      <strong>Cinn scríbe a chumraíonn tú.</strong> Déantar teagmháil le
+      scaireanna áitiúla/UNC/SMB, críochphointí S3 agus atá comhoiriúnach le S3
+      (lena n-áirítear réamhshocruithe soláthraithe), SFTP, FTP/FTPS,
+      WebDAV/WebDAVS, OneDrive agus Google Drive ach amháin nuair a chumraíonn
+      tú iad nó nuair a úsáideann tú iad. Stóráiltear dintiúirí agus próifílí
+      scamall go háitiúil i do chomhad socruithe agus ní sheoltar iad ach chuig
+      an tseirbhís a d'ainmnigh tú. Úsáideann síniú isteach chuig OneDrive nó
+      Google Drive do ID cliant OAuth féin agus osclaíonn sé leathanach síniú
+      isteach an tsoláthraí i do bhrabhsálaí; criptítear comharthaí athnuaite
+      agus rún cliant Google le linn stórála. Úsáideann ancaire stóir an sprioc
+      S3/SFTP/áitiúil a roghnaíonn tú.
+    </li>
+    <li>
+      <strong>Fógraí a chumraíonn tú.</strong> Má chumasaíonn tú fógraí, is
+      féidir torthaí tasc a chur chuig an URL webhook a iontrálann tú nó iad a
+      sheoladh ar ríomhphost tríd an bhfreastalaí SMTP a chumraíonn tú, ag baint
+      úsáide as na dintiúirí a sholáthraíonn tú.
+    </li>
+    <li>
+      <strong>Do fhreastalaí fleet.</strong> Má chláraíonn tú an meaisín seo le
+      freastalaí fleet, téann seiceálacha (sláinte cúltaca, bunús
+      comhsheasmhachta, torthaí trialach, stádas SMART agus grúpaí cumraithe)
+      agus iarratais pholasaithe, ghníomhartha agus tascanna athchóirithe chuig
+      an URL freastalaí a chumraíonn tú. Tá an freastalaí fleet féin-óstáilte;
+      ceanglaíonn sé le localhost mura dtosaíonn tú é go sainráite le
+      <code>--host 0.0.0.0</code>.
+    </li>
+    <li>
+      <strong>Tuairisciú earráidí roghnaithe.</strong> Má tá sé cumasaithe,
+      téann tuairiscí earráide glanta chuig an URL críochphointe a chumraíonn tú
+      (féach thuas).
+    </li>
+  </ul>
+
+  <h2>Sonraí a choimeádtar ar do ríomhaire</h2>
+  <p>
+    Tá socruithe, logaí, meiteashonraí tasc cúltaca, anailísíocht agus
+    comhaid taobh na staire trialach, seiceála agus aistrithe ina gcónaí i do
+    phróifíl úsáideora nó in aice leis na híomhánna mar atá doiciméadaithe;
+    fanann íomhánna cibé áit a roghnaíonn tú iad a scríobh. Criptítear rúin
+    stóráilte amhail comharthaí athnuaite OAuth scamall, rún cliant Google agus
+    frásaí faire trialacha sceidealaithe le linn stórála. Má bhaineann tú an
+    aip agus a heolaire sonraí, baintear iad. Is leatsa na cúltacaí a chruthaigh
+    tú agus ní chuireann díshuiteáil isteach orthu.
+  </p>
+
+  <h2>Seirbhísí tríú páirtí</h2>
+  <p>
+    Óstálann GitHub an foinse, na heisiúintí agus na seiceálacha nuashonruithe;
+    soláthraíonn Microsoft an Windows ADK agus óstálann sé tionscadal WinFsp ar
+    GitHub; óstálann Fondúireacht OpenJS Node.js. Feiceann seirbhísí a
+    chumraíonn tú &mdash; do sholáthraí stórála scamall nó líonra (mar shampla
+    Microsoft OneDrive, Google Drive, soláthraí atá comhoiriúnach le S3, nó
+    freastalaí SFTP/FTP/WebDAV), do fhreastalaí SMTP, do ghlacóir webhook nó do
+    fhreastalaí fleet &mdash; ach na hiarratais a threorann tú chucu agus tá a
+    bpolasaithe príobháideachais féin acu. Níl aon tríú páirtí eile i gceist.
+  </p>
+
+  <h2>Teagmháil</h2>
+  <p>
+    Ceisteanna nó ceartúcháin: oscail saincheist ag
+    <a href="https://github.com/bobeire/opbs/issues" target="_blank">github.com/bobeire/opbs/issues</a>.
+  </p>
+</main>
+
+<footer class="wrapper">
+  &copy; 2026 RHITCS &middot;
+  <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+  <a href="code-signing.html">Polasaí sínithe cóid</a> &middot;
+  <a href="privacy.html">Príobháideachas</a> &middot;
+  <a href="releases.html">Eisiúintí</a> &middot;
+  <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+</footer>
+
+</body>
+</html>

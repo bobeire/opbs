@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Адаптация оборудования в стиле ReDeploy в OPBS: включаемое по желанию офлайн-внедрение драйверов, исправление критичных для загрузки служб, сброс состояния PnP и обновление через bcdboot после восстановления Windows на другое оборудование." />
+  <title>Перенос восстановленной установки Windows на другое оборудование — руководство OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ru/redeploy.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/redeploy.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/redeploy.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/redeploy.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/redeploy.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/redeploy.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/redeploy.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/redeploy.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/redeploy.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/redeploy.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/redeploy.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/redeploy.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/redeploy.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Значок OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Руководство</a></li>
+        <li><a href="index.html#features">Возможности</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Миграция</a></li>
+        <li><a href="prove-your-restore.html">Докажите</a></li>
+        <li><a href="index.html#download">Скачать</a></li>
+        <li><a href="releases.html">Релизы</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../redeploy.html">EN</option>
+          <option value="../de/redeploy.html">DE</option>
+          <option value="../es/redeploy.html">ES</option>
+          <option value="../zh/redeploy.html">ZH</option>
+          <option value="../fr/redeploy.html">FR</option>
+          <option value="../pt/redeploy.html">PT</option>
+          <option value="../ja/redeploy.html">JA</option>
+          <option value="../pl/redeploy.html">PL</option>
+          <option value="../ga/redeploy.html">GA</option>
+          <option value="../ru/redeploy.html" selected>RU</option>
+          <option value="../it/redeploy.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Руководство &middot; адаптация в стиле ReDeploy (по желанию)</span>
+    <h1>Перенос восстановленной установки Windows на другое оборудование</h1>
+    <p class="lead">
+      OPBS восстанавливает блоки диска точно. Если на целевой машине другой
+      контроллер хранения, чипсет или сетевой адаптер, Windows может остановиться
+      на <code>INACCESSIBLE_BOOT_DEVICE</code> ещё до запуска собственного Plug
+      and Play. Адаптация в стиле ReDeploy — необязательный шаг после
+      восстановления, который обслуживает восстановленную установку Windows
+      <em>офлайн</em> до первой загрузки.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Что она умеет</h2>
+    <table class="guide">
+      <tr>
+        <th>Шаг</th>
+        <th>Что происходит</th>
+        <th>По умолчанию</th>
+      </tr>
+      <tr>
+        <td>Внедрение драйверов</td>
+        <td>
+          Добавляет предоставленные вами пакеты драйверов (папки рекурсивно
+          сканируются на файлы <code>.inf</code>, либо отдельные файлы
+          <code>.inf</code>) в хранилище драйверов восстановленной Windows с
+          помощью DISM (<code>/Image:&lt;root&gt; /Add-Driver</code>). OPBS
+          никогда не загружает и не включает драйверы сама.
+        </td>
+        <td>Включено, когда указаны пути к драйверам</td>
+      </tr>
+      <tr>
+        <td>Исправление критичных для загрузки служб</td>
+        <td>
+          Читает <code>AddService</code>/<code>StartType</code> из внедряемых
+          INF и сравнивает их с офлайн-кустом SYSTEM. В режиме исправления
+          несовпадающее значение <code>Start</code> критичного для загрузки
+          драйвера исправляется во временном офлайн-ключе куста, который затем
+          выгружается.
+        </td>
+        <td>Только отчёт; исправление включается по желанию</td>
+      </tr>
+      <tr>
+        <td>Сброс состояния PnP-устройств</td>
+        <td>
+          Удаляет устаревшие офлайн-подключи <code>Enum</code> перечислителя,
+          чтобы Windows заново перечислила устройства при первой загрузке
+          (сохраняются <code>ROOT</code> и <code>SWD</code>). Сначала рядом с
+          оригиналом создаётся резервная копия куста SYSTEM.
+        </td>
+        <td>Выкл. &mdash; расширенный / экспериментальный режим</td>
+      </tr>
+      <tr>
+        <td>Обновление загрузочных файлов</td>
+        <td>
+          Запускает <code>bcdboot</code> для восстановленного ESP / системного
+          раздела, чтобы обновить загрузочные файлы, с автоматическим
+          определением режима прошивки или явным его указанием.
+        </td>
+        <td>Выкл. &mdash; по желанию</td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>Адаптация сообщается отдельно от восстановления.</strong></p>
+      <p>
+        Данные диска можно восстановить и проверить, даже если адаптация не
+        удалась. Результат содержит <code>hardwareAdapt.ok</code> плюс список
+        драйверов и предупреждения; CLI печатает
+        <code>Hardware adaptation OK</code> или
+        <code>Hardware adaptation FAILED</code> и завершается с ненулевым кодом,
+        если запрошенная адаптация не удалась.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Как включить</h2>
+
+    <h3 style="margin-top:20px">Мастер восстановления / конструктор конфигураций</h3>
+    <p>
+      На шаге параметров мастера восстановления откройте поля ReDeploy /
+      адаптации оборудования: выберите одну или несколько папок с драйверами либо
+      файлы <code>.inf</code>, при желании разрешите неподписанные драйверы,
+      включите исправление критичных для загрузки служб, сброс PnP-устройств или
+      обновление загрузочных файлов (с явным указанием прошивки/загрузочного
+      раздела, когда определение неоднозначно). Конструктор конфигураций
+      записывает те же параметры как <code>hardwareAdapt</code> в JSON
+      восстановления:
+    </p>
+    <pre>{
+  "imagePath": "E:\\OPBS-Images\\workstation.opbs",
+  "targetDiskIndex": 1,
+  "targetPartitions": [0, 1, 2],
+  "hardwareAdapt": {
+    "driverPaths": ["E:\\OPBS-Drivers\\storage", "E:\\OPBS-Drivers\\nic"],
+    "allowUnsignedDrivers": false,
+    "repairBootCriticalServices": false,
+    "resetPnpDevices": false,
+    "refreshBootFiles": false
+  }
+}</pre>
+
+    <h3 style="margin-top:24px">Командная строка</h3>
+    <pre>OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage,E:\OPBS-Drivers\nic
+
+:: явный офлайн-том Windows (иначе определяется по targetPartitions)
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-windows-root D:\
+
+:: пакеты неподписанных драйверов отклоняются, если явно не разрешены
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-allow-unsigned
+
+:: исправить офлайн-значение Start критичного для загрузки драйвера по его StartType из INF
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-repair-boot-services
+
+:: расширенный / экспериментальный режим: сбросить офлайн-состояние устройств PnP Enum (сначала создаётся резервная копия куста SYSTEM)
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-reset-pnp
+
+:: обновить восстановленные загрузочные файлы через bcdboot (использует восстановленный ESP/системный раздел)
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-refresh-boot</pre>
+    <p>
+      <code>--preflight</code> проверяет образ, разметку и источники драйверов до
+      любой записи. Отсутствующие или пустые папки драйверов проваливают
+      предполётную проверку, а не стирают диск заранее.
+    </p>
+
+    <h3 style="margin-top:24px">Аварийные носители и WinPE</h3>
+    <p>
+      Мастер восстановления WinPE запрашивает те же параметры адаптации во время
+      восстановления. Положите пакеты драйверов в папку <code>OPBS-Drivers</code>
+      на аварийном носителе (Аварийные носители &rarr; <em>Включить папку
+      драйверов</em>, или <code>media create --driver-folder &lt;dir&gt;</code>)
+      либо введите путь на подключённом диске. Подготовленное восстановление
+      WinRE копирует источники драйверов в подготовленный набор и переписывает их
+      пути в подготовленной конфигурации восстановления.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Правила безопасности</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Только по желанию.</strong> Восстановления без <code>hardwareAdapt</code> не меняются.</li>
+      <li><strong style="color:#d0d7e3">Только Windows.</strong> Восстановленная установка должна быть томом Windows. OPBS отказывается адаптировать корень работающей Windows &mdash; запускайте из WinPE, с аварийного носителя или из другой офлайн-цели, например VHD.</li>
+      <li><strong style="color:#d0d7e3">Неподписанные драйверы по умолчанию отклоняются.</strong> <code>--adapt-allow-unsigned</code> / <code>allowUnsignedDrivers</code> — явное разрешение.</li>
+      <li><strong style="color:#d0d7e3">Никаких автоматических загрузок, перезагрузки или драйвера ядра.</strong> OPBS никогда не скачивает пакет драйверов, не меняет порядок загрузки и не перезагружает систему.</li>
+      <li><strong style="color:#d0d7e3">Тома BitLocker, RAW или неизвестные тома отклоняются</strong> офлайн-пробой Windows с понятным сообщением вместо угадывания.</li>
+      <li><strong style="color:#d0d7e3">Правки куста временны и записываются в журнал.</strong> Критичные для загрузки изменения реестра выполняются во временном офлайн-ключе, выгружаемом в <code>finally</code>; сброс PnP предварительно создаёт резервную копию куста SYSTEM; аргументы <code>bcdboot</code> записываются в журнал.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Честные ограничения</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Всё ещё молода.</strong> Фазы 1&ndash;4 реализованы и покрыты модульными тестами, но проверка на реальном разном оборудовании и матрице виртуальных машин всё ещё ожидается, а после тестирования в ВМ может понадобиться более широкая обработка <code>CriticalDeviceDatabase</code>.</li>
+      <li><strong style="color:#d0d7e3">Без sysprep / generalize и без пакетов драйверов.</strong> Она не запускает <code>sysprep</code>, не загружает и не включает драйверы и не адаптирует установки Linux (восстановления Linux уже не зависят от оборудования на уровне блоков).</li>
+      <li><strong style="color:#d0d7e3">Зашифрованные системные тома.</strong> Защищённый BitLocker восстановленный системный том, который WinPE не может смонтировать, отклоняется офлайн-пробой; держите ключ восстановления под рукой.</li>
+      <li><strong style="color:#d0d7e3">Оставьте запасной путь.</strong> Проверьте загрузку восстановленного образа на целевом оборудовании (или в ВМ), прежде чем стирать единственную копию исходного диска.</li>
+    </ul>
+    <p>
+      Полный план безопасности и проверки:
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/redeploy.md" target="_blank">docs/redeploy.md</a>.
+    </p>
+
+    <div class="callout" style="margin-top:24px">
+      <p><strong>Связанное</strong></p>
+      <p>
+        <a href="wont-boot.html">Мой компьютер не запускается</a> &middot;
+        <a href="migrate.html">Переход на новый ПК</a> &middot;
+        <a href="delta-restore.html">Восстановление по разнице с целевым диском</a> &middot;
+        <a href="linux.html">Аварийные носители Linux</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Главная</a> &middot;
+    <a href="guide.html">Руководство</a> &middot;
+    <a href="releases.html">Релизы</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

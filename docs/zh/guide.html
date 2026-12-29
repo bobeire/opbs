@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS 用户指南：制作第一次备份、PC 无法启动时取回文件、还原 Macrium 镜像、迁移到新 PC、异地 3-2-1 副本、数据库安全备份、Linux 救援、ReDeploy、增量还原、机群和故障排除。" />
+  <title>指南 — OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/zh/guide.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/guide.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/guide.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/guide.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/guide.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/guide.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/guide.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/guide.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/guide.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/guide.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/guide.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/guide.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/guide.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS 图标" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">指南</a></li>
+        <li><a href="index.html#features">功能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">迁移</a></li>
+        <li><a href="prove-your-restore.html">验证一下</a></li>
+        <li><a href="index.html#download">下载</a></li>
+        <li><a href="releases.html">版本发布</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../guide.html">EN</option>
+          <option value="../de/guide.html">DE</option>
+          <option value="../es/guide.html">ES</option>
+          <option value="../zh/guide.html" selected>ZH</option>
+          <option value="../fr/guide.html">FR</option>
+          <option value="../pt/guide.html">PT</option>
+          <option value="../ja/guide.html">JA</option>
+          <option value="../pl/guide.html">PL</option>
+          <option value="../ga/guide.html">GA</option>
+          <option value="../ru/guide.html">RU</option>
+          <option value="../it/guide.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">任务指南，而不是手册</span>
+    <h1>指南</h1>
+    <p class="lead">
+      没有人会把备份工具的手册从头读到尾。选择你当前所处的情况——每一页只讲一件
+      事，从开始到结束。
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="cards">
+      <div class="card">
+        <p class="tag">从这里开始 &middot; 15 分钟</p>
+        <h3><a href="first-backup.html">制作第一次备份</a></h3>
+        <p>
+          该选什么、放到哪里，以及真正重要的三个选项。还包括那个决定备份能否真正帮到
+          你的选择。
+        </p>
+        <p><a href="first-backup.html">阅读 →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">关键时刻</p>
+        <h3><a href="wont-boot.html">我的 PC 无法启动</a></h3>
+        <p>
+          取回你的文件，或者把机器原样恢复。先做什么、如何启动恢复 U 盘，以及恢复过程
+          中会遇到什么。
+        </p>
+        <p><a href="wont-boot.html">阅读 →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">2 分钟</p>
+        <h3><a href="one-file.html">我只需要取回一个文件</a></h3>
+        <p>
+          你不必还原任何东西。浏览备份，复制出一个文件，就完成了。三种方法，以及两件
+          让人意外的事。
+        </p>
+        <p><a href="one-file.html">阅读 →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">日常例行</p>
+        <h3><a href="keep-it-working.html">持续有效的备份</a></h3>
+        <p>
+          完整备份与增量备份、计划任务、保留策略，以及为什么校验值得花时间。花十五分钟
+          设置，换来的是决定糟糕的一天能否扛过去的东西。
+        </p>
+        <p><a href="keep-it-working.html">阅读 →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">从 Macrium 迁移过来</p>
+        <h3><a href="macrium.html">我有 Macrium 镜像</a></h3>
+        <p>
+          你的 <code>.mrimg</code> 和 <code>.mrimgx</code> 文件仍然可以打开。哪些支持、
+          哪些不支持，以及如何从中取出文件。
+        </p>
+        <p><a href="macrium.html">阅读 →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">新机器</p>
+        <h3><a href="migrate.html">迁移到新 PC</a></h3>
+        <p>
+          你的文件、每用户设置以及待重装软件清单——一起迁移过去，不带上旧安装的包袱。
+        </p>
+        <p><a href="migrate.html">阅读 →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">备份的意义</p>
+        <h3><a href="prove-your-restore.html">验证还原是否有效</a></h3>
+        <p>
+          从未还原过的备份只是希望，不是计划。OPBS 可以按计划把备份还原到一块临时
+          磁盘，并告诉你是否成功。
+        </p>
+        <p><a href="prove-your-restore.html">阅读 →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">参考</p>
+        <h3><a href="index.html#features">OPBS 的全部功能</a></h3>
+        <p>
+          完整的功能列表、命令行，以及诚实的局限——包括 OPBS 明确拒绝做的事情。
+        </p>
+        <p><a href="index.html#features">阅读 →</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>更多指南</h2>
+    <p class="lead">
+      OPBS 较新的部分都有自己的任务页面，遵循同样的规则：它能做什么、如何启用，以及
+      它不会做什么。
+    </p>
+    <div class="cards" style="margin-top:20px">
+      <div class="card">
+        <p class="tag">异地副本</p>
+        <h3><a href="cloud-backup.html">异地副本与 3-2-1 规则</a></h3>
+        <p>
+          云和网络目标、3-2-1 备份向导、从云端还原、Object Lock 以及诚实的局限。
+        </p>
+        <p><a href="cloud-backup.html">阅读 →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">数据库</p>
+        <h3><a href="app-aware.html">数据库安全备份</a></h3>
+        <p>
+          内置 PostgreSQL、MySQL/MariaDB 和 SQLite 适配器、自定义前后钩子、一致性来源
+          和数据库文件警告。
+        </p>
+        <p><a href="app-aware.html">阅读 →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">不同硬件</p>
+        <h3><a href="redeploy.html">ReDeploy 硬件适配</a></h3>
+        <p>
+          把 Windows 还原到新机器后，离线注入驱动、修复启动关键服务、重置 PnP 并刷新
+          bcdboot。
+        </p>
+        <p><a href="redeploy.html">阅读 →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">更快的还原</p>
+        <h3><a href="delta-restore.html">目标增量还原</a></h3>
+        <p>
+          <code>delta-exact</code> 与 <code>delta-ntfs</code>：跳过已经匹配的块，或
+          两个 NTFS 位图中都空闲的簇，以及在什么情况下不要使用。
+        </p>
+        <p><a href="delta-restore.html">阅读 →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Linux</p>
+        <h3><a href="linux.html">Linux 版本与 OPBS Rescue</a></h3>
+        <p>
+          AppImage 与 .deb 版本、FUSE 挂载、BitLocker CLI，以及支持 Secure Boot 的
+          独立 amd64/arm64 救援 ISO。
+        </p>
+        <p><a href="linux.html">阅读 →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">多台机器</p>
+        <h3><a href="fleet.html">机群仪表板（50–500 台机器）</a></h3>
+        <p>
+          自托管机群服务器、签到、Webhook 告警、带分组和分阶段推出的策略、只读操作
+          以及还原任务。
+        </p>
+        <p><a href="fleet.html">阅读 →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">故障排除</p>
+        <h3><a href="doctor.html">用 Doctor 排除故障</a></h3>
+        <p>
+          从设置或 CLI 运行诊断，读懂每项检查，并把报告和日志附到缺陷报告中。
+        </p>
+        <p><a href="doctor.html">阅读 →</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>OPBS 不会做什么</h2>
+    <p class="lead">
+      你把磁盘托付给的工具，应该说明自己的承诺。以下是不变量——任何版本的 OPBS 都
+      不得削弱它们。
+    </p>
+
+    <ol class="steps" style="margin-top:28px">
+      <li>
+        <h3>绝不写入无法识别的磁盘</h3>
+        <p>
+          如果 OPBS 无法确切分辨它即将更改的是哪块磁盘和哪些分区，它会停下来，并说明
+          是哪一个无法解析。它不会猜测，也不会写入自己没把握的目标。
+        </p>
+      </li>
+      <li>
+        <h3>绝不在没有先向你展示计划的情况下写入</h3>
+        <p>
+          每次还原都会运行预检，预检不写入任何内容，只报告将要发生的事——每个分区会
+          落到哪里、哪些内容会被覆盖、哪些会被清除。然后你需要输入一个词来确认。在
+          此之前不会写入任何东西。
+        </p>
+      </li>
+      <li>
+        <h3>绝不让机器变得比我们发现时更糟</h3>
+        <p>
+          拒绝也是一种成功：OPBS 会在动磁盘之前拒绝它无法证明安全的还原，并告诉你
+          原因。如果某件事无法安全完成，答案就是不——而不是尝试一部分。
+        </p>
+      </li>
+      <li>
+        <h3>不做不需要的工作</h3>
+        <p>
+          没有变化的备份不会重写任何东西。不需要新分区表的还原不会写入分区表。工作量
+          与任务成正比。
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout warn" style="margin-top:28px">
+      <p><strong>这些在哪里被测试</strong></p>
+      <p>
+        它们不只是文档里的承诺。拒绝路径有回归测试；而可用空间清理——唯一可能破坏
+        本不该触碰的数据的机制——也有测试：根据实际写入调用重建目标，并断言备份包含的
+        每一个块都完好保留。
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>这些指南不是什么</h2>
+    <ul class="plain limit" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">不能替代发行说明。</strong>新行为会先在那里描述。</li>
+      <li><strong style="color:#d0d7e3">不保证不会出任何问题。</strong>在 OPBS 可能失败的地方，指南会直接说明，而不是让你自己去发现。</li>
+      <li><strong style="color:#d0d7e3">不是支持合同。</strong>OPBS 是免费开源的；如果你需要支持合同，选择付费厂商才是正确的。</li>
+    </ul>
+    <div class="callout" style="margin-top:28px">
+      <p><strong>缺少什么内容？</strong></p>
+      <p>
+        在 <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a> 上提问
+        ——大家真正问的问题会成为这里的下一页。
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">首页</a> &middot;
+    <a href="guide.html">指南</a> &middot;
+    <a href="releases.html">版本发布</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

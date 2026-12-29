@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Миграция пользовательского состояния в OPBS: перенесите файлы, пользовательские параметры и манифест переустановки приложений со старого образа диска или диска на новую установку Windows. По умолчанию пробный запуск, отказ на старте, проверка после. Бесплатно, GPL-3.0." />
+  <title>Новый ПК — тот же вы: миграция пользователя с OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ru/migrate.html" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0c1220; color: #d0d7e3; line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #61d0ff; text-decoration: none; transition: color .15s; }
+    a:hover { color: #9be2ff; }
+    code {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      background: #152238; border-radius: 4px; padding: 1px 6px; font-size: 0.88em;
+    }
+    .wrapper { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+    section { padding: 72px 0; }
+    section.alt { background: #111b2c; }
+    h1, h2, h3 { color: #fff; font-weight: 700; line-height: 1.25; }
+    h1 { font-size: clamp(2rem, 4vw, 3rem); }
+    h2 { font-size: clamp(1.5rem, 2.5vw, 2rem); margin-bottom: 24px; }
+    h3 { font-size: 1.05rem; margin-bottom: 8px; }
+    p.lead { font-size: 1.1rem; color: #8fa5c0; max-width: 640px; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(12, 18, 32, 0.88); backdrop-filter: blur(10px);
+      border-bottom: 1px solid #1e2d44;
+    }
+    nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .logo { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.15rem; color: #fff; }
+    .logo img { height: 34px; border-radius: 6px; }
+    nav ul { list-style: none; display: flex; gap: 28px; }
+    nav ul li a { color: #a3b1c6; font-size: 0.92rem; font-weight: 500; }
+    nav ul li a:hover, nav ul li a.active { color: #fff; }
+
+    .hero {
+      padding: 88px 0 72px;
+      background: radial-gradient(ellipse at 30% 60%, #152238 0%, #0c1220 70%);
+    }
+    .hero-badge {
+      display: inline-block; background: #1a2d4a; border: 1px solid #2a4467;
+      border-radius: 24px; padding: 6px 16px; font-size: 0.82rem;
+      color: #61d0ff; margin-bottom: 18px;
+    }
+    .hero h1 { margin-bottom: 16px; }
+    .hero p { font-size: 1.15rem; color: #8fa5c0; max-width: 640px; margin-bottom: 32px; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 28px; border-radius: 8px; font-size: 0.95rem;
+      font-weight: 600; cursor: pointer; border: none; transition: background .2s;
+    }
+    .btn-primary { background: #1d8cf8; color: #fff; }
+    .btn-primary:hover { background: #3aa1ff; color: #fff; }
+    .btn-secondary { background: transparent; border: 1px solid #2a4467; color: #a3b1c6; }
+    .btn-secondary:hover { background: #182840; color: #fff; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-top: 8px; }
+    .card {
+      background: #0f1929; border: 1px solid #1e2d44; border-radius: 14px;
+      padding: 26px; transition: border-color .25s;
+    }
+    section.alt .card { background: #0c1524; }
+    .card:hover { border-color: #2a5a9a; }
+    .card h3 { font-size: 1.05rem; margin-bottom: 8px; }
+    .card p { font-size: 0.9rem; color: #8fa5c0; }
+
+    table.compat {
+      width: 100%; max-width: 820px; border-collapse: collapse;
+      margin-top: 24px; font-size: 0.95rem;
+    }
+    table.compat th, table.compat td {
+      padding: 11px 14px; text-align: left;
+      border-bottom: 1px solid #1e2d44;
+    }
+    table.compat th {
+      color: #d0d7e3; font-weight: 600; font-size: 0.85rem;
+      text-transform: uppercase; letter-spacing: 0.04em;
+      background: #131c2e;
+    }
+    table.compat td { color: #a3b1c6; }
+    table.compat .ok { color: #3fb950; font-weight: 700; }
+
+    ol.steps { list-style: none; counter-reset: step; margin-top: 8px; }
+    ol.steps li {
+      counter-increment: step; position: relative;
+      padding: 0 0 28px 56px; max-width: 720px;
+    }
+    ol.steps li:last-child { padding-bottom: 0; }
+    ol.steps li::before {
+      content: counter(step); position: absolute; left: 0; top: 0;
+      width: 36px; height: 36px; border-radius: 50%;
+      background: #1a2d4a; border: 1px solid #2a4467; color: #61d0ff;
+      font-weight: 700; display: flex; align-items: center; justify-content: center;
+    }
+    ol.steps h3 { margin-bottom: 4px; }
+    ol.steps p { color: #8fa5c0; font-size: 0.95rem; }
+    pre {
+      background: #111b2c; border: 1px solid #1e2d44; border-radius: 8px;
+      padding: 14px 16px; white-space: pre-wrap; word-break: break-word;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.85rem; color: #a3b1c6; margin: 10px 0 0;
+    }
+
+    .note {
+      background: #0f1929; border: 1px solid #1e2d44; border-left: 3px solid #1d8cf8;
+      border-radius: 0 10px 10px 0; padding: 18px 22px; margin-top: 28px;
+      font-size: 0.92rem; color: #8fa5c0; max-width: 760px;
+    }
+    section.alt .note { background: #0c1524; }
+    .note strong { color: #d0d7e3; }
+    .note.warn { border-left-color: #e0a030; }
+
+    ul.plain { list-style: none; margin-top: 8px; max-width: 740px; }
+    ul.plain li {
+      position: relative; padding: 6px 0 6px 28px; color: #a3b1c6; font-size: 0.95rem;
+    }
+    ul.plain li::before { content: "✓"; position: absolute; left: 0; color: #3ecf8e; font-weight: 700; }
+    ul.plain.limit li::before { content: "—"; color: #e0a030; }
+
+    .download-box {
+      background: linear-gradient(135deg, #152238, #0f1929);
+      border: 1px solid #2a4467; border-radius: 16px; padding: 48px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 36px; justify-content: space-between;
+    }
+    .download-box h2 { margin-bottom: 8px; flex: 1 1 320px; }
+    .download-box .meta { color: #8fa5c0; font-size: 0.9rem; margin-top: 6px; }
+
+    footer {
+      text-align: center; padding: 48px 0; font-size: 0.82rem; color: #586a82;
+      border-top: 1px solid #1e2d44;
+    }
+
+    @media (max-width: 720px) {
+      .hero { padding-top: 56px; text-align: center; }
+      .hero p { margin-inline: auto; }
+      .btn-group { justify-content: center; }
+      .download-box { flex-direction: column; text-align: center; }
+    }
+  </style>
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/migrate.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/migrate.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/migrate.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/migrate.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/migrate.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/migrate.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/migrate.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/migrate.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/migrate.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/migrate.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/migrate.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/migrate.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Значок OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html">Руководство</a></li>
+        <li><a href="index.html#features">Возможности</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html" class="active">Миграция</a></li>
+        <li><a href="benchmark.html">Тесты производительности</a></li>
+        <li><a href="prove-your-restore.html">Докажите</a></li>
+        <li><a href="index.html#download">Скачать</a></li>
+        <li><a href="releases.html">Релизы</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../migrate.html">EN</option>
+          <option value="../de/migrate.html">DE</option>
+          <option value="../es/migrate.html">ES</option>
+          <option value="../zh/migrate.html">ZH</option>
+          <option value="../fr/migrate.html">FR</option>
+          <option value="../pt/migrate.html">PT</option>
+          <option value="../ja/migrate.html">JA</option>
+          <option value="../pl/migrate.html">PL</option>
+          <option value="../ga/migrate.html">GA</option>
+          <option value="../ru/migrate.html" selected>RU</option>
+          <option value="../it/migrate.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Миграция пользовательского состояния</span>
+    <h1>Новый ПК.<br />Тот же вы.</h1>
+    <p>
+      Когда машину меняют или переустанавливают Windows, OPBS переносит то,
+      что вам действительно дорого, — «Документы», «Рабочий стол», профили
+      браузеров, истории чатов, сохранения игр, пользовательские параметры — со
+      старого образа диска (или самого старого диска) в работающую новую
+      установку.
+      <strong style="color:#d0d7e3">По умолчанию пробный запуск, отказ на старте,
+      проверка после.</strong> А ещё вы получаете манифест <code>winget</code>,
+      чтобы программы тоже вернулись.
+    </p>
+    <div class="btn-group">
+      <a href="https://github.com/bobeire/opbs/releases/latest" class="btn btn-primary" target="_blank">
+        ⬇ Скачать OPBS
+      </a>
+      <a href="#how" class="btn btn-secondary">Как это работает</a>
+    </div>
+  </div>
+</section>
+
+<section id="tiers">
+  <div class="wrapper">
+    <h2>Что на самом деле переносится</h2>
+    <p class="lead">
+      Три уровня, у каждого свой механизм — и своя честная граница.
+    </p>
+    <table class="compat">
+      <thead>
+        <tr>
+          <th>Уровень</th>
+          <th>Что</th>
+          <th>Как</th>
+          <th>Статус</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong style="color:#d0d7e3">1 &middot; Данные профиля</strong></td>
+          <td>Документы, Рабочий стол, Загрузки, Изображения&hellip;, <code>%APPDATA%</code> /
+              <code>%LOCALAPPDATA%</code>, известные хранилища данных приложений</td>
+          <td>Копирование файлов с журналом по каждому файлу и проверкой MD5</td>
+          <td class="ok">&#10003; готово</td>
+        </tr>
+        <tr>
+          <td><strong style="color:#d0d7e3">2 &middot; Пользовательские параметры</strong></td>
+          <td>Отобранные ключи реестра пользователя — браузеры, терминалы, настройки
+              приложений в <code>NTUSER.DAT</code></td>
+          <td>Офлайн-перенос кустов на уровне ключей: загрузить, скопировать ключ
+              за ключом, проверить по счётчику, выгрузить</td>
+          <td class="ok">&#10003; готово</td>
+        </tr>
+        <tr>
+          <td><strong style="color:#d0d7e3">3 &middot; Ваши программы</strong></td>
+          <td>Инвентаризация установленных приложений из ключей удаления источника</td>
+          <td><code>winget-import.json</code> плюс удобный для человека список
+              для переустановки</td>
+          <td class="ok">&#10003; готово</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note">
+      <strong>OPBS никогда не копирует двоичные файлы установленных программ —
+      намеренно.</strong> Лицензирование, регистрации COM, службы и драйверы
+      превращают это в ловушку, в которой спотыкаются даже коммерческие
+      инструменты. Честный ответ 2026 года — <code>winget import</code> на новой
+      машине, и OPBS составляет этот манифест для вас из того, что находит на
+      старой.
+    </div>
+    <div class="note">
+      <strong>Идентификатор обрабатывается, а не предполагается.</strong> SID
+      новой учётной записи никогда не совпадает со старым — файлы копируются от
+      вашего имени (с повышенными правами), затем владелец скопированного дерева
+      переписывается на SID целевого профиля, чтобы унаследованные права просто
+      работали. Сохранённые пароли браузеров лежат за DPAPI, который привязан к
+      машине: скопированным профилям может понадобиться один повторный вход, и
+      отчёт об этом сообщает.
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="sources">
+  <div class="wrapper">
+    <h2>Начните с того, что у вас уже есть</h2>
+    <p class="lead">
+      Любой источник сводится к одному и тому же, что OPBS уже читает лучше
+      всех: том NTFS и его профили пользователей.
+    </p>
+    <div class="grid">
+      <div class="card">
+        <h3>🖼 Образ старой машины</h3>
+        <p>
+          Укажите на копию <code>.opbs</code>, Macrium <code>.mrimg</code> или
+          <code>.mrimgx</code> и вытащите профили прямо из неё — исходное
+          оборудование не нужно. OPBS читает
+          <a href="macrium.html">форматы Macrium нативно ↗</a>,
+          включая цепочки.
+        </p>
+      </div>
+      <div class="card">
+        <h3>💽 Старый диск, подключённый к компьютеру</h3>
+        <p>
+          Выньте диск, подключите его — классическая перестановка двух машин.
+          OPBS читает том напрямую, находит профили и составляет опись того, что
+          на них есть.
+        </p>
+      </div>
+      <div class="card">
+        <h3>💾 Сначала восстановите в VHD</h3>
+        <p>
+          Флагманский путь: восстановите старую машину в виртуальный диск на
+          новом ПК, подключите его и перенесите профили в живую ОС. Никакого
+          восстановления на «голое железо» целевой машины, и вторая машина не
+          нужна. <strong>Преобразовать в виртуальный диск</strong> (панель или
+          <code>vm-disk</code> в CLI) восстанавливает все разделы в
+          автоматически подобранный по размеру VHDX за один шаг; мастер
+          восстановления и конструктор конфигураций также могут восстанавливать
+          напрямую в VHD/VHDX.
+        </p>
+      </div>
+      <div class="card">
+        <h3>🔗 Монтирование только для чтения</h3>
+        <p>
+          Смонтируйте раздел из любого образа как настоящую букву диска через
+          WinFsp и переносите данные оттуда — чтение обслуживается по запросу,
+          в образ никогда ничего не пишется.
+        </p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>Образы-источники всегда только для чтения.</strong> Инвентаризация
+      и план не записывают ни одного байта. Всё происходит на живом целевом
+      диске и только после того, как вы примете план.
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrapper">
+    <h2>Сначала пробный запуск — всегда</h2>
+    <p class="lead">
+      Тот же договор доверия, что и при восстановлениях OPBS, применённый от
+      начала до конца.
+    </p>
+    <ol class="steps" style="margin-top:32px">
+      <li>
+        <h3>Инвентаризация <span style="color:#586a82;font-weight:500">(только чтение)</span></h3>
+        <p>
+          Профили и SID в источнике, сканирование приложений по базе знаний,
+          обнаружение известных хранилищ (почта, браузеры, чаты, сохранения) и
+          проверка свободного места на целевом диске.
+        </p>
+      </li>
+      <li>
+        <h3>План <span style="color:#586a82;font-weight:500">(только чтение)</span></h3>
+        <p>
+          Каждое перемещение файла с размерами, каждый ключ реестра, каждый отказ
+          с причиной — и хеш плана. <code>migrate plan</code> завершается с кодом
+          1, если есть отказы, чтобы скрипты не проскочили их по инерции.
+        </p>
+      </li>
+      <li>
+        <h3>Выполнение</h3>
+        <p>
+          <code>--execute</code> требует передать обратно хеш, который напечатал
+          план. Каждый файл заносится в журнал, поэтому сбой посреди профиля
+          оставляет журнал, который можно продолжить через <code>--resume</code>.
+          Существующие целевые файлы прерывают обработку этого профиля, если не
+          передан <code>--merge</code>.
+        </p>
+      </li>
+      <li>
+        <h3>Проверка и отчёт</h3>
+        <p>
+          Полный проход MD5 по скопированному, затем
+          <code>report.json</code> + <code>winget-import.json</code> в
+          <code>.opbs-migrate/</code> — перенесено, пропущено, отклонено и
+          требует переустановки, с путями.
+        </p>
+      </li>
+    </ol>
+    <div class="note warn">
+      <strong>Отказ на старте, а не на полпути:</strong> заблокированный источник
+      BitLocker, отсутствующие элементы цепочки образа, недостаточно свободного
+      места на целевом диске, целевой профиль, которого ещё нет, — OPBS не
+      создаёт учётные записи Windows, поэтому сначала создайте учётную запись
+      (и войдите в неё один раз) — а приложения, которые нельзя безопасно
+      классифицировать, требуют явного <code>--include</code>.
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="wizard">
+  <div class="wrapper">
+    <h2>Мастер миграции</h2>
+    <p class="lead">
+      Графический интерфейс поверх тех же самых команд CLI — пять шагов, ничего
+      лишнего.
+    </p>
+    <div class="grid">
+      <div class="card">
+        <h3>🗂 Источник и профиль</h3>
+        <p>
+          Выберите живой системный диск или образ (с разделом и парольной
+          фразой), затем профиль для миграции. Составление списка — дешёвое
+          сканирование <code>Users\</code> внутри процесса, без обхода хранилищ.
+        </p>
+      </div>
+      <div class="card">
+        <h3>🎯 Цель</h3>
+        <p>
+          Укажите существующую папку профиля в новой установке. OPBS проверяет,
+          что это действительно каталог, прежде чем вы сможете продолжить, — и
+          опечатка не обнаружится только на этапе выполнения.
+        </p>
+      </div>
+      <div class="card">
+        <h3>📋 Проверка плана</h3>
+        <p>
+          Итоги, хеш плана, ключи реестра, подсказки переустановки через winget и
+          каждый отказ — всё на виду. Кнопка выполнения остаётся неактивной,
+          пока есть хотя бы один отказ.
+        </p>
+      </div>
+      <div class="card">
+        <h3>⚙️ Параметры</h3>
+        <p>
+          Перенос реестра (предлагается только при повышенных правах), перезапись
+          владельца/SID (включена по умолчанию при повышенных правах) и
+          переключатели слияния / продолжения / без проверки для особых случаев.
+        </p>
+      </div>
+      <div class="card">
+        <h3>▶️ Запуск и отчёт</h3>
+        <p>
+          Ход выполнения передаётся из журнала копирования по мере появления
+          файлов и заканчивается полным отчётом — сводка, результаты по реестру,
+          статус владельца и артефакты, которые можно открыть одним щелчком.
+        </p>
+      </div>
+      <div class="card">
+        <h3>🧒 Не блокирует приложение</h3>
+        <p>
+          Мастер запускает CLI в дочернем процессе; JSON передаётся через файлы, а
+          парольные фразы — через недолговечные временные файлы, никогда не через
+          командную строку и не в основном цикле.
+        </p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>И это можно отрепетировать.</strong>
+      Настройки &rarr; <strong>Запланированные пробные миграции</strong> запускают
+      строго доступный только для чтения <code>migrate plan</code> для самого
+      нового образа по выбранному вами расписанию cron, записывают результат
+      рядом с образом в <code>opbs-migrate-drill-history.json</code> и поднимают
+      тревогу только после нескольких неудач подряд.
+      <a href="prove-your-restore.html">Почему репетиции важны ↗</a>
+    </div>
+  </div>
+</section>
+
+<section id="cli">
+  <div class="wrapper">
+    <h2>CLI без графического интерфейса</h2>
+    <p class="lead">
+      Каждая команда доступна в скриптах — JSON только для чтения на выходе,
+      выполнение допускается по хешу плана.
+    </p>
+<pre style="margin-top:24px">:: инвентаризация раздела образа только для чтения
+OPBS.exe --cli migrate inventory "D:\Images\old-pc.mrimg" --partition 1
+
+:: пробный план — печатает хеш плана, завершается с кодом 1, если что-то отклонено
+OPBS.exe --cli migrate plan "D:\Images\old-pc.mrimg" --partition 1 --profile all
+
+:: выполнение — передайте обратно хеш плана; добавьте --registry в привилегированной оболочке
+OPBS.exe --cli migrate run "D:\Images\old-pc.mrimg" --partition 1 --profile alice --target C:\Users\alice --execute --plan-hash &lt;hash&gt; --registry
+
+:: то же самое с живой машины, за которой вы сидите
+OPBS.exe --cli migrate inventory --live</pre>
+    <ul class="plain" style="margin-top:22px">
+      <li><strong style="color:#d0d7e3"><code>--json</code> / <code>--json-out FILE</code></strong> — машиночитаемый вывод плана, запуска и инвентаризации для автоматизации.</li>
+      <li><strong style="color:#d0d7e3"><code>--apps-db my.json</code></strong> — наложите свои записи приложений поверх стартового набора из 43 приложений (проверяется при загрузке).</li>
+      <li><strong style="color:#d0d7e3"><code>--passphrase</code></strong> — зашифрованные образы-источники; GUI передаёт её через короткоживущий файл, а не через argv.</li>
+      <li><strong style="color:#d0d7e3"><code>--folder</code> / <code>--target</code> / <code>--profile</code></strong> — ограничьтесь одной папкой или профилем вместо всего.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt" id="apps">
+  <div class="wrapper">
+    <h2>База знаний, которую можно прочитать</h2>
+    <p class="lead">
+      Где живут данные приложений, какие ключи реестра безопасно переносить и
+      что переустанавливать — в виде обычного файла JSON в репозитории, а не
+      чёрного ящика.
+    </p>
+<pre style="margin-top:24px">{
+  "id": "google-chrome",
+  "name": "Google Chrome",
+  "data": ["%LOCALAPPDATA%/Google/Chrome/User Data"],
+  "registry": ["HKCU/Software/Google/Chrome"],
+  "winget": "Google.Chrome",
+  "class": "data+settings"
+}</pre>
+    <ul class="plain" style="margin-top:22px">
+      <li><strong style="color:#d0d7e3">43 стартовых приложения</strong> среди браузеров, почты, чатов, инструментов разработки, мультимедиа, утилит и игровых лаунчеров — каждый winget id проверен по winget-pkgs.</li>
+      <li><strong style="color:#d0d7e3">Классы:</strong> <code>data</code>, <code>data+settings</code>, <code>reinstall-only</code> (антивирусы, Office, с интенсивным использованием COM — пути данных игнорируются), <code>ignore</code>.</li>
+      <li><strong style="color:#d0d7e3">Проверяется при загрузке</strong> — только ключи реестра HKCU (HKLM никогда не записывается), известные <code>%TOKENS%</code>, никаких абсолютных путей с буквой диска, форма winget <code>Publisher.Package</code>.</li>
+      <li><strong style="color:#d0d7e3">Добавьте запись</strong> — скопируйте стартовую запись, проверьте winget id, протестируйте её на реальном профиле с <code>--apps-db</code> и откройте PR. Записи попадают в следующий релиз.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="wrapper">
+    <h2>Честные ограничения</h2>
+    <p class="lead">
+      Чего OPBS не будет делать — потому что инструмент миграции, который себя
+      перехваливает, хуже того, который этого не делает.
+    </p>
+    <ul class="plain" style="margin-top:24px">
+      <li><strong style="color:#d0d7e3">Двоичные файлы программ остаются на месте.</strong> Вместо них вы получаете манифест winget и удобный для человека список — так задумано, это не пробел.</li>
+      <li><strong style="color:#d0d7e3">Никакого HKLM и миграции ОС.</strong> Целевая машина работает на своей Windows; OPBS переносит в неё пользовательское состояние, только на уровне ключей из отобранных пользовательских ключей.</li>
+      <li><strong style="color:#d0d7e3">Драйверное ПО только переустанавливается:</strong> антивирусы, фильтры виртуальных дисков, специализированные наборы ПО для оборудования.</li>
+      <li><strong style="color:#d0d7e3">Машины в рабочей группе в v1.</strong> Состояние, управляемое доменом или GPO, всё равно применяется политикой заново.</li>
+      <li><strong style="color:#d0d7e3">x64 &rarr; x64 в v1</strong>, и только Windows (как и мастер миграции): настоящие тесты и проверка, но всё ещё молода в эксплуатации.</li>
+      <li><strong style="color:#d0d7e3">EFS и BitLocker:</strong> зашифрованные файлы копируются расшифрованными и отмечаются в отчёте; заблокированные источники BitLocker отклоняются, пока вы их не разблокируете.</li>
+    </ul>
+    <ul class="plain limit" style="margin-top:8px">
+      <li>Если ваша старая машина в домене или вам нужно сертифицированное соответствие требованиям и корпоративный контракт поддержки, правильный выбор — USMT от Microsoft или платный поставщик.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrapper">
+    <div class="download-box">
+      <div>
+        <h2>Получите OPBS</h2>
+        <p class="meta">Бесплатно &middot; GPL-3.0 &middot; Windows 10 / 11 &middot; Переносит из .opbs, .mrimg, .mrimgx и живых дисков</p>
+      </div>
+      <div class="btn-group">
+        <a id="dl-installer"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-primary" target="_blank">
+          ⬇ Установщик (.exe)
+        </a>
+        <a id="dl-portable"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-secondary" target="_blank">
+          Переносимый (.exe)
+        </a>
+        <a href="index.html#features" class="btn btn-secondary">
+          Все возможности
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Главная</a> &middot;
+    <a href="releases.html">Релизы</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+<script>
+  // Point the download buttons at the newest release's assets.
+  // Falls back to the releases page if the API is unreachable.
+  (async () => {
+    try {
+      const res = await fetch('https://api.github.com/repos/bobeire/opbs/releases/latest');
+      if (!res.ok) return;
+      const rel = await res.json();
+      const installer = (rel.assets || []).find(a => /^OPBS-Setup-.*\.exe$/.test(a.name));
+      const portable  = (rel.assets || []).find(a => /^OPBS-[0-9].*\.exe$/.test(a.name));
+      if (installer) document.getElementById('dl-installer').href = installer.browser_download_url;
+      if (portable)  document.getElementById('dl-portable').href  = portable.browser_download_url;
+    } catch (_) { /* keep releases/latest fallback */ }
+  })();
+</script>
+
+</body>
+</html>

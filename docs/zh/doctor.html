@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS Doctor 诊断：从设置或 CLI 检查平台、提权状态、VSS、Windows ADK、WinFsp、云配置档案、临时目录和日志目录，然后复制或保存 JSON 报告用于支持。" />
+  <title>用 Doctor 排除故障 — OPBS 指南</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/zh/doctor.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/doctor.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/doctor.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/doctor.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/doctor.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/doctor.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/doctor.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/doctor.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/doctor.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/doctor.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/doctor.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/doctor.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/doctor.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS 图标" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">指南</a></li>
+        <li><a href="index.html#features">功能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">迁移</a></li>
+        <li><a href="prove-your-restore.html">验证一下</a></li>
+        <li><a href="index.html#download">下载</a></li>
+        <li><a href="releases.html">版本发布</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../doctor.html">EN</option>
+          <option value="../de/doctor.html">DE</option>
+          <option value="../es/doctor.html">ES</option>
+          <option value="../zh/doctor.html" selected>ZH</option>
+          <option value="../fr/doctor.html">FR</option>
+          <option value="../pt/doctor.html">PT</option>
+          <option value="../ja/doctor.html">JA</option>
+          <option value="../pl/doctor.html">PL</option>
+          <option value="../ga/doctor.html">GA</option>
+          <option value="../ru/doctor.html">RU</option>
+          <option value="../it/doctor.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">指南 &middot; 故障排除</span>
+    <h1>用 Doctor 排除故障</h1>
+    <p class="lead">
+      当备份、还原或恢复介质构建出现异常时，先从 Doctor 开始：它会检查 OPBS
+      所依赖的运行环境，并生成一份可以附在缺陷报告中的报告。
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>运行它</h2>
+    <ol class="steps">
+      <li>
+        <h3>在应用中</h3>
+        <p>
+          打开<strong>设置 &rarr; 高级 &rarr; Doctor / 诊断</strong>，然后点击
+          <strong>运行诊断</strong>。每项检查都会显示 <em>ok</em>、<em>warn</em>
+          或 <em>fail</em>，并附一行详情。
+        </p>
+        <p>
+          在那里你可以<strong>复制报告</strong>、将报告<strong>另存为…</strong>
+          JSON 文件、<strong>打开云设置</strong>，或<strong>打开日志文件夹</strong>。
+        </p>
+      </li>
+      <li>
+        <h3>从命令行</h3>
+        <pre>OPBS.exe --cli doctor
+OPBS.exe --cli doctor --json</pre>
+        <p>
+          JSON 形式包含 <code>generatedAt</code>、<code>version</code>、
+          <code>platform</code>、<code>arch</code>、<code>node</code> 以及
+          检查项列表。
+        </p>
+      </li>
+      <li>
+        <h3>阅读报告</h3>
+        <p>
+          报告是只读的：它不会更改设置、服务或备份。用下面的表格来判断需要修复
+          什么。
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>各项检查的含义</h2>
+    <table class="guide">
+      <tr>
+        <th>检查项</th>
+        <th>检查内容</th>
+        <th>如果警告或失败</th>
+      </tr>
+      <tr>
+        <td>平台</td>
+        <td>操作系统和架构。</td>
+        <td>在 Windows 之外会给出警告：Windows GUI 和 WinPE 恢复介质是成熟的目标平台；Linux 构建是实验性的。</td>
+      </tr>
+      <tr>
+        <td>提权进程</td>
+        <td>当前进程是否已提权。</td>
+        <td>未提权是正常的：任务会通过 UAC 提示启动提权后的助手进程。</td>
+      </tr>
+      <tr>
+        <td>卷影复制服务</td>
+        <td>Windows VSS 服务是否正在运行（仅 Windows）。</td>
+        <td>服务停止可能导致实时备份失败；使用 <strong>VSS 维护</strong>来检查或修复它。</td>
+      </tr>
+      <tr>
+        <td>Windows ADK（WinPE 介质构建）</td>
+        <td>是否已安装 Windows ADK / WinPE 附加组件。</td>
+        <td>仅在构建 WinPE 恢复介质时需要。Linux 救援 ISO 不需要它。</td>
+      </tr>
+      <tr>
+        <td>WinFsp 运行时（只读挂载）</td>
+        <td>WinFsp 运行时是否可用。</td>
+        <td>仅在 Windows 上只读盘符挂载时需要；应用可以代为安装。</td>
+      </tr>
+      <tr>
+        <td>云配置档案</td>
+        <td>有多少个 OAuth 云配置档案（OneDrive / Google Drive）拥有客户端 ID 或刷新令牌。</td>
+        <td>一个都未配置时会警告。在<strong>设置 &rarr; 云与目标</strong>中添加一个并测试连接。</td>
+      </tr>
+      <tr>
+        <td>临时目录</td>
+        <td>系统临时目录是否存在。</td>
+        <td>临时目录缺失是严重失败：云上传和暂存都需要它。</td>
+      </tr>
+      <tr>
+        <td>日志目录</td>
+        <td>OPBS 在哪里写入日志，以及该目录是否存在。</td>
+        <td>打开日志文件夹查看 <code>main.log</code>；目录缺失可能表示存在权限问题。</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>缺陷报告中应附上什么</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Doctor 报告</strong> &mdash; 复制报告 / 保存报告，或 <code>OPBS.exe --cli doctor --json</code>。</li>
+      <li><strong style="color:#d0d7e3">日志</strong> &mdash; <strong>打开日志文件夹</strong>，附上故障时间前后的 <code>main.log</code>。</li>
+      <li><strong style="color:#d0d7e3">操作结果</strong> &mdash; 还原失败时附上还原结果 JSON 和任何控制台输出；备份失败时附上任务结果和警告。</li>
+      <li><strong style="color:#d0d7e3">你的预期与实际发生的情况</strong> &mdash; 复现问题的步骤。</li>
+    </ul>
+    <div class="callout warn">
+      <p><strong>切勿附上口令、云机密或备份内容。</strong></p>
+      <p>
+        Doctor 不包含口令、令牌或文件内容。公开发布之前请检查日志和任务文件，
+        并对你认为私密的路径或主机名进行脱敏。
+      </p>
+    </div>
+    <p>
+      请在
+      <a href="https://github.com/bobeire/opbs/issues" target="_blank">github.com/bobeire/opbs/issues</a>
+      报告问题。
+    </p>
+
+    <h2 style="margin-top:32px">其他值得检查的事项</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">校验镜像：</strong><code>verify</code> 会从头到尾重新读取镜像，不向磁盘写入任何内容。</li>
+      <li><strong style="color:#d0d7e3">验证还原：</strong>计划演练会把备份还原到一块临时磁盘并校验文件系统 &mdash; 参见<a href="prove-your-restore.html">验证还原是否有效</a>。</li>
+      <li><strong style="color:#d0d7e3">存储健康：</strong>仪表板的可靠性评分综合了可用空间、链完整性、校验、清理和演练覆盖率以及 SMART 健康状态。</li>
+      <li><strong style="color:#d0d7e3">Doctor 是一次快照，不是完整测试。</strong>它检查存在性和状态；不会替你运行备份、还原或 OAuth 登录。</li>
+    </ul>
+
+    <div class="callout" style="margin-top:24px">
+      <p><strong>相关阅读</strong></p>
+      <p>
+        <a href="first-backup.html">制作第一次备份</a> &middot;
+        <a href="wont-boot.html">我的 PC 无法启动</a> &middot;
+        <a href="cloud-backup.html">异地副本与 3-2-1 规则</a> &middot;
+        <a href="linux.html">Linux 版本与 OPBS Rescue</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">首页</a> &middot;
+    <a href="guide.html">指南</a> &middot;
+    <a href="releases.html">版本发布</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

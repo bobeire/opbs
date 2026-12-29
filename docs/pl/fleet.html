@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS Fleet dla 50–500 maszyn: samodzielnie hostowany serwer floty, meldunki, pulpit, alerty webhook, zasady kopii z grupami i etapowym wdrażaniem, akcje tylko do odczytu i zatwierdzone przypisania przywracania." />
+  <title>Pulpit floty dla 50–500 maszyn — poradnik OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/pl/fleet.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/fleet.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/fleet.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/fleet.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/fleet.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/fleet.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/fleet.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/fleet.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/fleet.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/fleet.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/fleet.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/fleet.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/fleet.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Ikona OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Poradnik</a></li>
+        <li><a href="index.html#features">Funkcje</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migracja</a></li>
+        <li><a href="prove-your-restore.html">Udowodnij</a></li>
+        <li><a href="index.html#download">Pobierz</a></li>
+        <li><a href="releases.html">Wydania</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../fleet.html">EN</option>
+          <option value="../de/fleet.html">DE</option>
+          <option value="../es/fleet.html">ES</option>
+          <option value="../zh/fleet.html">ZH</option>
+          <option value="../fr/fleet.html">FR</option>
+          <option value="../pt/fleet.html">PT</option>
+          <option value="../ja/fleet.html">JA</option>
+          <option value="../pl/fleet.html" selected>PL</option>
+          <option value="../ga/fleet.html">GA</option>
+          <option value="../ru/fleet.html">RU</option>
+          <option value="../it/fleet.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Poradnik &middot; flota (50&ndash;500 maszyn)</span>
+    <h1>Pulpit floty dla 50&ndash;500 maszyn</h1>
+    <p class="lead">
+      Samodzielnie hostowana płaszczyzna sterowania kondycją kopii: jedna
+      maszyna uruchamia <code>fleet serve</code>, każda inna wysyła meldunek, a
+      jedna strona odpowiada na pytanie „czy moja flota zrobiła w nocy kopię?”.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Szybki start</h2>
+    <ol class="steps">
+      <li>
+        <h3>Uruchom serwer floty na jednej maszynie</h3>
+        <pre>OPBS.exe --cli fleet serve --data C:\fleet-data</pre>
+        <p>
+          Przechowuje stan jako jeden atomowy plik JSON dla każdej maszyny,
+          tworzy oddzielne <code>server-token.txt</code> (meldunki, pobieranie
+          zasad, przejmowanie akcji) i <code>admin-token.txt</code> (wysyłanie
+          zasad, kolejka akcji, przypisania przywracania) oraz blokuje katalog
+          danych plikiem <code>server.lock</code>. Nasłuchuje na localhost, chyba
+          że podasz <code>--host 0.0.0.0</code>; dodaj
+          <code>--tls-cert &lt;pem&gt; --tls-key &lt;pem&gt;</code> dla
+          bezpośredniego HTTPS albo postaw z przodu odwrotne proxy TLS.
+        </p>
+      </li>
+      <li>
+        <h3>Zarejestruj każdą maszynę</h3>
+        <p>
+          Na serwerze zarejestruj zaplanowany meldunek dla maszyny — na przykład
+          <code>schedule install-checkin PC-01 --server http://central-host:8787 --settings C:\opbs\fleet-settings.json</code>
+          (domyślnie codziennie o 02:00; plik ustawień trzyma token poza
+          definicją zadania). Każdy meldunek wysyła kondycję kopii: integralność
+          łańcucha, ostatnią kopię, liczbę anomalii, wyniki prób, pochodzenie
+          spójności, ślady baz danych i status SMART.
+        </p>
+      </li>
+      <li>
+        <h3>Otwórz pulpit</h3>
+        <p>
+          Wejdź pod adres URL serwera: jeden zielony/bursztynowy/czerwony wiersz
+          na maszynę z wyszukiwaniem, filtrami statusu i grupy, plakietkami
+          podsumowania grup i odświeżaniem co 60 sekund.
+          <code>fleet status --server &lt;url&gt;</code> daje ten sam werdykt dla
+          skryptów i kończy się kodem 1, gdy jakakolwiek maszyna jest krytyczna
+          lub przestarzała.
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout">
+      <p><strong>Przestarzałość jest oznaczana, a nie ukrywana.</strong></p>
+      <p>
+        Maszyna, która nie wysłała meldunku przez 7 dni, staje się przestarzała;
+        maszyna, której kopie ustały, staje się przestarzała po
+        <code>--backup-stale-days</code> (domyślnie 14, <code>0</code> wyłącza)
+        z podaniem powodu w jej wierszu.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Alerty i zasady</h2>
+
+    <h3 style="margin-top:12px">Alerty webhook</h3>
+    <p>
+      Dodaj <code>fleet serve --webhook &lt;url&gt;</code>, a serwer wyśle alert
+      JSON w momencie, gdy maszyna stanie się krytyczna lub przestarzała — i
+      ponownie, gdy się podniesie. Ładunek niesie zgodne ze Slackiem/Discordem
+      <code>text</code>/<code>content</code> oraz ustrukturyzowane
+      <code>kind</code>, <code>status</code>, <code>reasons</code> i
+      <code>hostname</code>. Nieudane dostarczenia są ponawiane aż do
+      potwierdzenia, a alert nigdy się nie powtarza, dopóki stan się nie zmieni.
+      Okresowe przemiatanie (domyślnie co 5 minut) wychwytuje maszyny, które po
+      cichu przestały wysyłać meldunki.
+    </p>
+
+    <h3 style="margin-top:24px">Zasady kopii, grupy i wdrażanie</h3>
+    <p>
+      Opublikuj konfigurację zadania kopii jako zasadę na serwerze:
+      <code>fleet policy push backup.json --server &lt;url&gt; --name prod.json</code>.
+      Maszyny mogą pobierać ją przez <code>fleet policy pull</code> albo wyrazić
+      zgodę na <code>fleet checkin --auto-apply</code> (lub
+      <code>--auto-apply</code> w <code>schedule install-checkin</code>): każdy
+      meldunek uzgadnia maszynę z serwerem, weryfikuje nowe/zmienione
+      konfiguracje, rejestruje je jako zadania zaplanowane o nazwie
+      <code>OPBS Fleet &lt;name&gt;</code>, usuwa zadania dla usuniętych zasad i
+      raportuje każdy wynik zastosowania w meldunku.
+      <code>fleet policy apply --dry-run</code> pokazuje podgląd.
+    </p>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Kierowanie:</strong> <code>fleetTarget: { groups: [...], machines: [...] }</code> dopasowuje maszyny lub grupy (połączone OR); brak celu oznacza wszystkie maszyny.</li>
+      <li><strong style="color:#d0d7e3">Etapowe wdrażanie:</strong> <code>fleetRollout: { percent: 10 }</code> wybiera maszyny deterministycznie i stabilnie w miarę zmiany procentu.</li>
+      <li><strong style="color:#d0d7e3">Bezpieczeństwo:</strong> auto-apply uruchamia tylko zwykłe zadania kopii. Zasady niosące <code>snapshotHooks</code> lub <code>snapshotAdapter</code> są odrzucane &mdash; flota nigdy nie dystrybuuje wykonywalnych poleceń ani haseł.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Diagnostyka tylko do odczytu</h2>
+    <p>
+      Zleć z listy dozwolonych akcji diagnostykę tylko do odczytu na jednej
+      maszynie, każdej maszynie lub grupie:
+    </p>
+    <pre>OPBS.exe --cli fleet action verify --server &lt;url&gt; --machine "*" --dir D:\OPBS
+OPBS.exe --cli fleet action scrub  --server &lt;url&gt; --group lab --dir D:\OPBS</pre>
+    <p>
+      Dozwolone akcje to <code>verify</code>, <code>scrub</code>,
+      <code>chain</code>, <code>analytics</code>, <code>anomalies</code> i
+      <code>storage-health</code>. Maszyna zarejestrowana z
+      <code>--run-actions</code> (<code>"runActions": true</code>) przejmuje
+      zakolejkowane akcje przy następnym meldunku i raportuje wynik;
+      niepowodzenia pokazują się jako powody ostrzeżeń. W tej kolejce nie ma
+      zdalnego przywracania, klonowania ani <code>--repair</code>.
+    </p>
+
+    <h2 style="margin-top:32px">Zatwierdzone przywracanie na dyski lokalne</h2>
+    <p>
+      Przywracanie to osobny, jawny przepływ dla każdej maszyny &mdash; nie
+      ogólny kanał poleceń. Utwórz wygasające przypisanie z tokenem
+      administratora:
+    </p>
+    <pre>OPBS.exe --cli fleet restore assign PC-01 --server &lt;url&gt; \
+  --image \\fileserver\images\workstation.opbs --disk 1 --partitions 0,1 --approve</pre>
+    <p>
+      <code>--approve</code> potwierdza destrukcyjny cel; identyfikator maszyny
+      <code>*</code> jest odrzucany, na maszynę może być aktywne tylko jedno
+      przypisanie, a czas wygaśnięcia jest ograniczony (domyślnie 24 h,
+      <code>--expires-hours</code> do 720). Zarządzaj nimi przez
+      <code>fleet restore list</code> i <code>fleet restore revoke &lt;id&gt;</code>.
+    </p>
+    <p>
+      Nośnik rozruchowy wykonuje przypisanie i raportuje wynik: nośnik WinPE
+      zbudowany z <code>media create --fleet-restore-config &lt;fleet.json&gt;</code>
+      albo nośnik ratunkowy Linux z przygotowanym plikiem
+      <code>OPBS-fleet-restore.json</code> (zobacz
+      <a href="linux.html">Kompilacje Linux i OPBS Rescue</a>). Bajty obrazów
+      zostają na Twoim magazynie &mdash; SMB/UNC, S3, SFTP lub FTP &mdash; a nie
+      na serwerze floty.
+    </p>
+
+    <h2 style="margin-top:32px">Eksploatacja</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Tokeny:</strong> tokeny maszyn i administratora są oddzielne; meldunki są uwierzytelniane tokenem typu bearer, a pulpit jest tylko do odczytu.</li>
+      <li><strong style="color:#d0d7e3">Inspekcja:</strong> <code>fleet inspect [--data &lt;dir&gt;] [--json]</code> raportuje liczbę maszyn/shardów, pliki zasad, zakolejkowane akcje, stan migawek, właściciela blokady i pliki tokenów.</li>
+      <li><strong style="color:#d0d7e3">Kopia płaszczyzny sterowania:</strong> zatrzymaj serwer (zapisuje pełną migawkę <code>checkins.json</code> i zwalnia blokadę), skopiuj cały katalog danych, a potem uruchom go ponownie.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Uczciwe ograniczenia</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Średni cel, nie pakiet do masowego wdrażania.</strong> Celuje w 50&ndash;500 maszyn. Nie ma serwera PXE/DHCP/TFTP, klonowania multicast ani zarządzania cyklem życia hostów &mdash; połącz go z zewnętrznym klejem PXE/netboot, jeśli potrzebujesz rozruchu sieciowego.</li>
+      <li><strong style="color:#d0d7e3">Status walidacji.</strong> Skalę pokrywa syntetyczny test obciążeniowy 500 maszyn, a nie prawdziwe wdrożenie z 500 agentami. Przypisania przywracania są walidowane w maszynach wirtualnych VirtualBox (WinPE BIOS/UEFI) oraz QEMU/OVMF + AAVMF (Linux rescue amd64/arm64); prawdziwy sprzęt wciąż czeka.</li>
+      <li><strong style="color:#d0d7e3">Zwykły HTTP w sieci LAN to czysty tekst.</strong> Używaj <code>--tls-cert/--tls-key</code> lub odwrotnego proxy TLS, zanim przekroczysz niezaufane sieci.</li>
+      <li><strong style="color:#d0d7e3">Hooki i adaptery zostają lokalne.</strong> Zasady mogą nieść tylko zwykłe zadania kopii; zabezpieczenia świadome aplikacji trzeba skonfigurować na każdej maszynie.</li>
+    </ul>
+    <p>
+      Pełny plan, notatki walidacji i klej PXE:
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/fleet-middle-target.md" target="_blank">docs/fleet-middle-target.md</a>.
+    </p>
+
+    <div class="callout" style="margin-top:24px">
+      <p><strong>Powiązane</strong></p>
+      <p>
+        <a href="prove-your-restore.html">Udowodnij, że przywracanie działa</a> &middot;
+        <a href="cloud-backup.html">Kopie poza siedzibą i reguła 3-2-1</a> &middot;
+        <a href="linux.html">Kompilacje Linux i OPBS Rescue</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Strona główna</a> &middot;
+    <a href="guide.html">Poradnik</a> &middot;
+    <a href="releases.html">Wydania</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

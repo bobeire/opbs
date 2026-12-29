@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS の宛先差分復元（delta-exact と delta-ntfs）：OPBS イメージを復元するとき、ターゲット上ですでに同一のブロック、または両方の NTFS ビットマップで空きのクラスターをスキップします。" />
+  <title>宛先差分復元 — OPBS ガイド</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ja/delta-restore.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/delta-restore.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/delta-restore.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/delta-restore.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/delta-restore.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/delta-restore.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/delta-restore.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/delta-restore.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/delta-restore.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/delta-restore.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/delta-restore.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/delta-restore.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/delta-restore.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS アイコン" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">ガイド</a></li>
+        <li><a href="index.html#features">機能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">移行</a></li>
+        <li><a href="prove-your-restore.html">実証</a></li>
+        <li><a href="index.html#download">ダウンロード</a></li>
+        <li><a href="releases.html">リリース</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../delta-restore.html">EN</option>
+          <option value="../de/delta-restore.html">DE</option>
+          <option value="../es/delta-restore.html">ES</option>
+          <option value="../zh/delta-restore.html">ZH</option>
+          <option value="../fr/delta-restore.html">FR</option>
+          <option value="../pt/delta-restore.html">PT</option>
+          <option value="../ja/delta-restore.html" selected>JA</option>
+          <option value="../pl/delta-restore.html">PL</option>
+          <option value="../ga/delta-restore.html">GA</option>
+          <option value="../ru/delta-restore.html">RU</option>
+          <option value="../it/delta-restore.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">ガイド &middot; 復元オプション</span>
+    <h1>宛先差分復元</h1>
+    <p class="lead">
+      通常の復元はイメージ内のすべてのブロックを書き込みます。差分モードは
+      先に宛先を読み、すでに正しいブロックをスキップします &mdash;
+      オプトインで、既定ではオフ、それでも完全に検証されます。
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>3 つの復元モード</h2>
+    <table class="guide">
+      <tr>
+        <th>モード</th>
+        <th>動作</th>
+        <th>結果が一致する条件</th>
+      </tr>
+      <tr>
+        <td><code>full</code>（既定）</td>
+        <td>イメージ内のすべてのブロックを書き込みます。<code>clearFreeSpace</code> がオンのとき（既定）、イメージにないブロックはゼロで埋められます。</td>
+        <td>基準となるモードです。</td>
+      </tr>
+      <tr>
+        <td><code>delta-exact</code></td>
+        <td>各ターゲット ブロックを読み、イメージのブロックと比較します（SHA-256）。同一のブロックはスキップし、異なるブロックや読み取れないブロックは通常どおり書き込みます。進捗は引き続き進みます。</td>
+        <td>
+          同じ <code>clearFreeSpace</code> 設定の完全復元と<strong>バイト単位で同一</strong>
+          &mdash; 空き領域のバイトも含みます。
+        </td>
+      </tr>
+      <tr>
+        <td><code>delta-ntfs</code></td>
+        <td>
+          <code>delta-exact</code> のすべてに加えて、イメージとターゲットの両方から
+          NTFS の <code>$Bitmap</code> を読み、<strong>両方</strong>のファイルシステムで
+          クラスターが空きとマークされているブロックを、書き込みパスと空き領域
+          クリア パスの両方でスキップします。
+        </td>
+        <td>
+          割り当て済みデータについては正しいですが、両方で空きのブロックは
+          <em><code>clearFreeSpace</code> がオンでも</em>手つかずのまま残ります。
+          未使用領域に古いバイトが残ることがあります。
+        </td>
+      </tr>
+    </table>
+
+    <div class="callout warn">
+      <p><strong>空き領域の内容が重要な場合は <code>delta-ntfs</code> を使わないでください。</strong></p>
+      <p>
+        空き領域を消去する場合、ディスクを他人に渡す場合、未割り当て領域の正確な
+        コピーを保つ場合は、<code>full</code> または <code>delta-exact</code> が必要です。
+        <code>delta-ntfs</code> は速度の最適化であり、古い空き領域のバイトと
+        引き換えに書き込みを減らします。
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>選び方</h2>
+    <ol class="steps">
+      <li>
+        <h3>復元ウィザード</h3>
+        <p>
+          復元オプションの手順で<strong>復元モード</strong>を選びます：
+          <em>完全（すべてのブロックを書き込む）</em>、<em>Delta exact</em>、
+          <em>Delta NTFS</em>。選択内容は復元ジョブに渡され、復元がステージング
+          された場合は WinRE の回復ジョブにも引き継がれます。
+        </p>
+      </li>
+      <li>
+        <h3>構成ビルダー / JSON</h3>
+        <p>
+          構成ビルダーの復元タブにも同じ選択があり、
+          <code>"restoreMode": "delta-exact"</code> または
+          <code>"delta-ntfs"</code> を書き込みます（<code>full</code> のときは省略）。
+          手書きの復元構成で直接設定することもできます：
+        </p>
+        <pre>{
+  "imagePath": "D:\\OPBS\\pc.opbs",
+  "targetDiskIndex": 1,
+  "targetPartitions": [0, 1, 2],
+  "restoreMode": "delta-exact",
+  "clearFreeSpace": true
+}</pre>
+      </li>
+      <li>
+        <h3>コマンド ライン</h3>
+        <pre>OPBS.exe --cli restore restore.json --restore-delta exact
+OPBS.exe --cli restore restore.json --restore-delta ntfs
+OPBS.exe --cli restore restore.json --restore-delta full</pre>
+        <p><code>exact</code> は <code>delta-exact</code> に、<code>ntfs</code> は <code>delta-ntfs</code> に対応します。それ以外は明確なエラーで拒否されます。</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>表示される内容</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li>成功すると、復元の警告に内訳が含まれます。例：<code>Delta restore skipped 15 block(s) (3 unchanged, 12 free in both filesystems)</code>。結果の <code>blocksWritten</code> は実際に書き込まれたブロックだけを数えます。</li>
+      <li><code>delta-ntfs</code> がどちらかの割り当てマップを読めない場合（NTFS 以外のボリューム、新しいまたは空のターゲット、読み取れないメタデータ）、<code>Delta NTFS: cannot read the image/target NTFS allocation map …; comparing blocks byte-for-byte instead</code> と警告し、<code>delta-exact</code> にフォールバックします。空きだと証明できる以上にスキップすることはありません。</li>
+      <li>読み取れないターゲット ブロックは、スキップせず書き込みます。</li>
+      <li>Macrium コンテナー（<code>.mrimg</code>/<code>.mrimgx</code>）は差分モードで <code>Delta restore is only supported for OPBS images, not Macrium containers</code> として拒否されます &mdash; エンジンとヘルパーの両方で拒否されます。</li>
+      <li>完全復元が既定のままです。差分モードを選ばない限り何も変わりません。</li>
+    </ul>
+
+    <h2 style="margin-top:32px">各モードが役立つ場面</h2>
+    <table class="guide">
+      <tr>
+        <th>状況</th>
+        <th>適した選択</th>
+      </tr>
+      <tr>
+        <td>ほとんどがまだ一致している同じディスクやパーティションへ、新しいバックアップを再復元する</td>
+        <td><code>delta-exact</code>（差分の安全な既定）または、空き領域の正確さが重要でなければ <code>delta-ntfs</code></td>
+      </tr>
+      <tr>
+        <td>空白または新しくフォーマットしたディスクへ復元する</td>
+        <td><code>full</code> &mdash; 比較する対象がなく、読める NTFS ビットマップもありません</td>
+      </tr>
+      <tr>
+        <td>空き領域を消去する前、ディスクを売る前、ターゲットに削除済みの機密ファイルがあった</td>
+        <td><code>full</code>（<code>clearFreeSpace</code> をオン）</td>
+      </tr>
+      <tr>
+        <td>ターゲット ディスクの読み取りが書き込みよりずっと速いときに最大速度を狙う</td>
+        <td><code>delta-exact</code> / <code>delta-ntfs</code> &mdash; お使いのハードウェアで計測してください。メディアによっては、ターゲットを読むコストが節約できる書き込みを上回ります</td>
+      </tr>
+    </table>
+
+    <h2 style="margin-top:32px">正直な制限</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">OPBS イメージのみ。</strong>Macrium コンテナーは独自のリーダーを使い、差分モードでは拒否されます。</li>
+      <li><strong style="color:#d0d7e3">差分は現在の宛先と比較します。</strong>チェーンの機能ではなく、増分バックアップの取得方法や適用方法を変えるものではありません。</li>
+      <li><strong style="color:#d0d7e3">NTFS 差分は両方のビットマップに依存します。</strong>イメージまたはターゲット ボリュームが NTFS でない場合、またはビットマップを解決できない場合は、バイト比較のみが使われます。</li>
+      <li><strong style="color:#d0d7e3">検証は引き続き実行されます。</strong>書き込まれたブロックは依然として CRC チェックされ、任意の復元後検証はターゲットを読み返します。</li>
+    </ul>
+
+    <div class="callout" style="margin-top:24px">
+      <p><strong>関連</strong></p>
+      <p>
+        <a href="prove-your-restore.html">復元が機能することを証明する</a> &mdash;
+        演習とデータ検査 &middot;
+        <a href="wont-boot.html">PC が起動しない</a> &mdash;
+        回復メディアからの起動 &middot;
+        <a href="redeploy.html">ReDeploy によるハードウェア適応</a> &mdash;
+        復元した Windows を別のハードウェアへ移す。
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">ホーム</a> &middot;
+    <a href="guide.html">ガイド</a> &middot;
+    <a href="releases.html">リリース</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

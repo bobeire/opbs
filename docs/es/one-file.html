@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Recupera un archivo de una copia de OPBS sin restaurar nada: examina la imagen, extrae una ruta o móntala en solo lectura. Qué debes saber sobre permisos y marcas de tiempo." />
+  <title>Solo necesito recuperar un archivo — Guía de OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/es/one-file.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/one-file.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/one-file.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/one-file.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/one-file.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/one-file.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/one-file.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/one-file.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/one-file.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/one-file.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/one-file.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/one-file.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/one-file.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Icono de OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Guía</a></li>
+        <li><a href="index.html#features">Funciones</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrar</a></li>
+        <li><a href="prove-your-restore.html">Demuéstralo</a></li>
+        <li><a href="index.html#download">Descargar</a></li>
+        <li><a href="releases.html">Versiones</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../one-file.html">EN</option>
+          <option value="../de/one-file.html">DE</option>
+          <option value="../es/one-file.html" selected>ES</option>
+          <option value="../zh/one-file.html">ZH</option>
+          <option value="../fr/one-file.html">FR</option>
+          <option value="../pt/one-file.html">PT</option>
+          <option value="../ja/one-file.html">JA</option>
+          <option value="../pl/one-file.html">PL</option>
+          <option value="../ga/one-file.html">GA</option>
+          <option value="../ru/one-file.html">RU</option>
+          <option value="../it/one-file.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Guía &middot; unos 2 minutos</span>
+    <h1>Solo necesito recuperar un archivo</h1>
+    <p class="lead">
+      No hace falta restaurar nada. Una copia es un archivo, y los archivos que
+      contiene se pueden abrir y copiar de uno en uno.
+    </p>
+    <img src="../images/browse-files.png" alt="La pantalla Examinar archivos de OPBS" style="width:100%;max-width:880px;border-radius:12px;border:1px solid #1e2d44;margin-top:28px" />
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout do">
+      <p><strong>Esta es la opción segura.</strong></p>
+      <p>
+        No se escribe nada en ningún disco. Abres la copia, miras dentro y
+        copias un archivo a donde quieras. Si no tienes claro si necesitas una
+        restauración completa, haz esto primero.
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">Tres formas de hacerlo</h2>
+
+    <ol class="steps">
+      <li>
+        <h3>Examinar archivos, en la aplicación</h3>
+        <p>
+          Abre OPBS y haz clic en <strong>Examinar archivos</strong>. Elige la
+          imagen de copia, elige la partición que contiene y obtendrás una lista
+          de archivos que puedes recorrer igual que una carpeta. Selecciona lo
+          que quieras y cópialo fuera.
+        </p>
+        <p>
+          Es la ruta más rápida y funciona con Windows en ejecución, porque leer
+          una copia no toca los discos de los que salió.
+        </p>
+      </li>
+
+      <li>
+        <h3>Línea de comandos, para una ruta conocida</h3>
+        <p>
+          Si ya sabes dónde está el archivo, extráelo directamente:
+        </p>
+        <pre>OPBS.exe --cli browse "D:\backups\pc-2026-11-03.opbs" --partition 2
+OPBS.exe --cli extract "D:\backups\pc-2026-11-03.opbs" --partition 2 --path "Users\you\Documents\tax-return.pdf" --out E:\rescued</pre>
+        <p>
+          La ruta es relativa a la raíz de esa partición, y es la ruta
+          <em>dentro de la copia</em>, no la ruta en tu disco hoy.
+        </p>
+      </li>
+
+      <li>
+        <h3>Móntala como unidad, cuando quieras mirar alrededor</h3>
+        <p>
+          Un montaje de solo lectura conecta una partición de la imagen como una
+          letra de unidad real. No usa espacio adicional en disco &mdash;los
+          bloques se descomprimen a demanda&mdash; y no se puede escribir nada
+          en ella.
+        </p>
+        <p>
+          Es la opción adecuada cuando no sabes qué archivo quieres y prefieres
+          navegar. Expúlsala cuando termines.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Dónde están realmente tus archivos</h2>
+    <p class="lead">
+      Una copia contiene particiones enteras, así que la estructura de carpetas
+      que hay dentro es la que tenía el equipo cuando se tomó.
+    </p>
+    <table class="guide">
+      <tr>
+        <th>Qué quieres</th>
+        <th>Dónde mirar</th>
+      </tr>
+      <tr>
+        <td>Documentos, imágenes, escritorio</td>
+        <td><code>Users\&lt;you&gt;\Documents</code>, <code>Users\&lt;you&gt;\Pictures</code>, <code>Users\&lt;you&gt;\Desktop</code></td>
+      </tr>
+      <tr>
+        <td>Marcadores y contraseñas del navegador</td>
+        <td><code>Users\&lt;you&gt;\AppData\Local</code> &mdash; la carpeta propia del navegador que haya allí</td>
+      </tr>
+      <tr>
+        <td>Configuración de aplicaciones</td>
+        <td><code>Users\&lt;you&gt;\AppData\Roaming</code></td>
+      </tr>
+      <tr>
+        <td>Algo en otra unidad</td>
+        <td>Está en otra partición de la misma imagen &mdash; prueba las otras particiones</td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>¿No sabes qué partición es?</strong></p>
+      <p>
+        La que contiene Windows y tus carpetas de usuario es la grande de NTFS.
+        Las pequeñas son particiones de arranque y recuperación; no tienen tus
+        documentos.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Dos cosas que sorprenden</h2>
+
+    <div class="callout warn">
+      <p><strong>Los archivos extraídos no conservan sus permisos originales.</strong></p>
+      <p>
+        Es deliberado. Una copia tomada en una instalación de Windows lleva los
+        identificadores de cuenta de esa instalación; copiarlos a otra
+        instalación deja carpetas propiedad de cuentas que no existen allí, y
+        no podrás abrir tus propios archivos. En cambio, los archivos extraídos
+        heredan los permisos de la carpeta en la que los extraes.
+      </p>
+    </div>
+
+    <div class="callout">
+      <p><strong>Los archivos extraídos reciben la fecha en que los extrajiste.</strong></p>
+      <p>
+        También es deliberado, por la misma razón. Una restauración completa de
+        partición escribe los bloques sin procesar y conserva todo exactamente
+        como se capturó &mdash; pero para un solo archivo, las marcas de tiempo
+        y los permisos del destino son los que quieres.
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">Si el equipo no arranca</h2>
+    <p>
+      Lo mismo funciona desde el medio de recuperación. Arranca desde él, elige
+      <strong>[0] Comprobar este equipo</strong> para ver qué hay conectado y
+      luego <strong>[1] Restaurar este equipo</strong> &mdash; la imagen se abre
+      para examinarla antes de que se escriba nada, y puedes copiar archivos
+      desde ahí. Todos los pasos en
+      <a href="wont-boot.html">Mi PC no arranca</a>.
+    </p>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>Relacionado</strong></p>
+      <p>
+        Recuperar un archivo es el motivo más común para abrir una copia. El
+        segundo más común es descubrir demasiado tarde que la copia estaba mal
+        &mdash; <a href="prove-your-restore.html">Demuestra que tu restauración
+        funciona</a> es cómo evitar ese.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Inicio</a> &middot;
+    <a href="guide.html">Guía</a> &middot;
+    <a href="releases.html">Versiones</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

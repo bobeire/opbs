@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Внешние резервные копии OPBS и правило 3-2-1: поддерживаемые облачные и сетевые назначения (S3, SFTP, FTP/FTPS, WebDAV, OneDrive, Google Drive), мастер резервного копирования 3-2-1, восстановление из облака и честные ограничения." />
+  <title>Копии вне площадки и правило 3-2-1 — руководство OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ru/cloud-backup.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/cloud-backup.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/cloud-backup.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/cloud-backup.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/cloud-backup.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/cloud-backup.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/cloud-backup.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/cloud-backup.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/cloud-backup.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/cloud-backup.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/cloud-backup.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/cloud-backup.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/cloud-backup.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Значок OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Руководство</a></li>
+        <li><a href="index.html#features">Возможности</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Миграция</a></li>
+        <li><a href="prove-your-restore.html">Докажите</a></li>
+        <li><a href="index.html#download">Скачать</a></li>
+        <li><a href="releases.html">Релизы</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../cloud-backup.html">EN</option>
+          <option value="../de/cloud-backup.html">DE</option>
+          <option value="../es/cloud-backup.html">ES</option>
+          <option value="../zh/cloud-backup.html">ZH</option>
+          <option value="../fr/cloud-backup.html">FR</option>
+          <option value="../pt/cloud-backup.html">PT</option>
+          <option value="../ja/cloud-backup.html">JA</option>
+          <option value="../pl/cloud-backup.html">PL</option>
+          <option value="../ga/cloud-backup.html">GA</option>
+          <option value="../ru/cloud-backup.html" selected>RU</option>
+          <option value="../it/cloud-backup.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Руководство &middot; копии вне площадки и правило 3-2-1</span>
+    <h1>Копии вне площадки и правило 3-2-1</h1>
+    <p class="lead">
+      Копия, которая живёт только рядом с компьютером, находится в одном пожаре,
+      краже или потопе от исчезновения. OPBS пишет в облачные и сетевые
+      назначения, которыми вы уже пользуетесь, &mdash; а мастер создаёт для вас
+      классическую схему 3-2-1.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout do">
+      <p><strong>Правило 3-2-1 в одном предложении.</strong></p>
+      <p>
+        Храните <strong>3</strong> копии данных на <strong>2</strong> разных типах
+        носителей, причём <strong>1</strong> копия находится вне площадки. Тогда
+        любой отдельный сбой диска, машины, пожар или атака программы-вымогателя
+        может уничтожить максимум одну или две из них.
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">Воспользуйтесь мастером резервного копирования 3-2-1</h2>
+    <ol class="steps">
+      <li>
+        <h3>Откройте мастер</h3>
+        <p>
+          На Панели: карточка <strong>Правило резервного копирования 3-2-1</strong>
+          в Стандартном виде или действие «Мастер резервного копирования 3-2-1» в
+          Расширенной панели. Он спрашивает четыре вещи и в конце создаёт
+          расписания.
+        </p>
+      </li>
+      <li>
+        <h3>Выберите источник</h3>
+        <p>
+          Выберите диск для защиты и разделы для копирования и при желании
+          задайте парольную фразу шифрования для обеих копий. Одна и та же
+          парольная фраза защищает локальный и внешний образы.
+        </p>
+      </li>
+      <li>
+        <h3>Выберите локальную копию</h3>
+        <p>
+          Папку на другом диске или на внешнем накопителе &mdash; не на том
+          диске, который копируется. Выбор назначения показывает сохранённые
+          назначения из раздела Настройки &rarr; Облако и назначения, а также
+          недавние пути.
+        </p>
+      </li>
+      <li>
+        <h3>Выберите внешнюю копию</h3>
+        <p>
+          Облачный или сетевой URI, например <code>s3://bucket/prefix</code>,
+          <code>webdavs://host/path</code>, <code>onedrive://folder</code>,
+          <code>gdrive://folder</code>, <code>sftp://user@host/path</code> или
+          <code>\\server\share</code>, &mdash; либо локальный или съёмный диск,
+          если вы будете уносить его с площадки. Для локального диска отметьте
+          <em>Этот локальный/съёмный диск хранится вне площадки</em>.
+        </p>
+      </li>
+      <li>
+        <h3>Расписание и проверка</h3>
+        <p>
+          Выберите ежедневно или еженедельно, дни и время, а также префикс имени.
+          Шаг проверки — это наглядный контрольный список:
+          <strong>Копии: 3/3</strong>, <strong>Разные носители: 2/2</strong> и
+          <strong>Внешняя копия: да/нет</strong>. Он предупреждает, когда копия
+          указывает на исходный диск, когда оба назначения совпадают или когда
+          «внешнее» назначение на самом деле локальное. На экране проверки есть
+          ссылки <strong>Изменить</strong> для возврата к предыдущим шагам.
+        </p>
+        <p>
+          <strong>Создать расписания</strong> добавляет две резервные копии по
+          расписанию &mdash; локальную и внешнюю &mdash; и предлагает
+          <strong>Открыть расписания</strong>, чтобы посмотреть или
+          скорректировать их.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Поддерживаемые назначения</h2>
+    <p class="lead">
+      Те же URI работают для копирования, восстановления из облака, объединения,
+      очистки и команды <code>store</code>.
+    </p>
+    <table class="guide">
+      <tr>
+        <th>Назначение</th>
+        <th>Как это работает</th>
+      </tr>
+      <tr>
+        <td>Локальная папка / внешний диск</td>
+        <td>Путь в файловой системе или URI <code>file://</code>.</td>
+      </tr>
+      <tr>
+        <td>Сетевой ресурс</td>
+        <td>UNC <code>\\server\share</code> или <code>smb://server/share</code>.</td>
+      </tr>
+      <tr>
+        <td>S3 и S3-совместимые</td>
+        <td>
+          <code>s3://bucket/prefix</code>. Образ записывается локально, затем
+          загружается (SigV4, потоковая многокомпонентная загрузка для файлов
+          больше 16 МБ). В настройках есть готовые профили для Amazon S3,
+          Backblaze B2, Cloudflare R2, Wasabi, DigitalOcean Spaces и
+          пользовательских конечных точек MinIO/Ceph, а также необязательное
+          хранение <strong>S3 Object Lock</strong> (настоящий WORM).
+        </td>
+      </tr>
+      <tr>
+        <td>SFTP</td>
+        <td>
+          <code>sftp://user@host/path</code> передаёт готовый образ потоком через
+          клиент <code>ssh2</code>. Учётные данные берутся из Настроек или из
+          <code>SFTP_USER</code> / <code>SFTP_PASSWORD</code> /
+          <code>SFTP_PRIVATE_KEY</code>.
+        </td>
+      </tr>
+      <tr>
+        <td>FTP / FTPS</td>
+        <td>
+          <code>ftp://</code> или <code>ftps://</code> передаёт потоком через
+          <code>basic-ftp</code>. FTPS (явный TLS) используется по умолчанию;
+          обычный FTP включается только явно. Профиль в Настройках или
+          <code>FTP_USER</code> / <code>FTP_PASSWORD</code> /
+          <code>FTP_SECURE</code>.
+        </td>
+      </tr>
+      <tr>
+        <td>WebDAV / WebDAVS</td>
+        <td>
+          <code>webdav://</code> или <code>webdavs://</code> с базовой
+          аутентификацией и паролями приложений для Nextcloud, ownCloud, pCloud
+          или NAS. Профиль в Настройках или <code>WEBDAV_USER</code> /
+          <code>WEBDAV_PASSWORD</code>.
+        </td>
+      </tr>
+      <tr>
+        <td>OneDrive</td>
+        <td>
+          <code>onedrive://folder</code>. Укажите <em>свой собственный</em>
+          идентификатор общедоступного клиента Entra в разделе
+          Настройки &rarr; Облако и назначения и нажмите <strong>Войти</strong>
+          (цикл браузера с PKCE). Хранит в папке приложения с возобновляемыми
+          загрузками. При запуске CLI без интерфейса можно использовать
+          <code>OPBS_ONEDRIVE_CLIENT_ID</code> /
+          <code>OPBS_ONEDRIVE_REFRESH_TOKEN</code>.
+        </td>
+      </tr>
+      <tr>
+        <td>Google Drive</td>
+        <td>
+          <code>gdrive://folder</code>. Укажите свой собственный идентификатор и
+          секрет настольного клиента OAuth в Настройках и войдите; используется
+          область <code>drive.file</code> и возобновляемые загрузки. При запуске
+          без интерфейса можно использовать <code>OPBS_GDRIVE_CLIENT_ID</code> /
+          <code>OPBS_GDRIVE_CLIENT_SECRET</code> /
+          <code>OPBS_GDRIVE_REFRESH_TOKEN</code>. Токены обновления и секрет
+          клиента шифруются при хранении.
+        </td>
+      </tr>
+    </table>
+
+    <div class="callout warn">
+      <p><strong>OPBS не содержит в себе облачных учётных данных.</strong></p>
+      <p>
+        OneDrive и Google Drive используют идентификатор клиента, который вы
+        создаёте в собственной консоли провайдера. Страница входа и экран
+        согласия принадлежат Microsoft или Google; OPBS получает только токены.
+        Настройте и проверьте облачное назначение и выполните небольшое
+        восстановление из него, прежде чем полагаться на него как на
+        единственную внешнюю копию.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Настройте назначения один раз</h2>
+    <p>
+      Откройте <strong>Настройки &rarr; Облако и назначения</strong>. Сохранённые
+      профили для S3/S3-совместимых, SFTP, FTP/FTPS, WebDAV, OneDrive и
+      Google Drive появляются в выборе назначения во всех местах: в мастере
+      резервного копирования, расписаниях, конструкторе конфигураций, мастере
+      восстановления и мастере 3-2-1. На той же странице есть кнопки
+      <strong>Проверить подключение</strong> и карточки состояния облака,
+      показывающие, настроен ли каждый профиль.
+    </p>
+    <p>
+      Для запусков из CLI или скриптов учётные данные могут браться из переменных
+      среды (см. таблицу выше), а не из файла настроек. При восстановлении из
+      облака мастер восстановления принимает тот же URI в качестве пути к
+      образу; OPBS сначала скачивает образ и его цепочку разностей во временный
+      каталог, а затем выполняет обычное локальное восстановление.
+    </p>
+
+    <h2 style="margin-top:32px">Сделайте внешнюю копию трудноуничтожимой</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">S3 Object Lock</strong> сохраняет загруженные объекты неизменяемыми в течение срока хранения &mdash; настоящий WORM, обеспечиваемый самим S3.</li>
+      <li><strong style="color:#d0d7e3">Неизменяемые репозитории с якорем вне машины</strong> обнаруживают, когда злоумышленник откатывает всю историю копий. См. <a href="prove-your-restore.html">Докажите, что восстановление работает</a> и команды для репозитория в README.</li>
+      <li><strong style="color:#d0d7e3">Разделите учётные данные.</strong> Дайте OPBS учётные данные, которые могут писать в бакет или папку копий, а права на удаление и хранение держите под другой учётной записью, если ваш провайдер это позволяет.</li>
+    </ul>
+
+    <h2 style="margin-top:32px">Честные ограничения</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Загрузка в облако сначала готовится локально.</strong> S3/FTP/SFTP/WebDAV и OAuth-дискам нужно место во временном каталоге на время загрузки; очень большому образу потребуется это свободное место.</li>
+      <li><strong style="color:#d0d7e3">Ваш OAuth-клиент — ваша забота.</strong> OneDrive и Google Drive нуждаются в идентификаторе клиента (и секрете для Google), созданном и поддерживаемом включённым в консоли провайдера. Если вы отзовёте доступ приложения, следующий запуск не удастся, пока вы снова не войдёте.</li>
+      <li><strong style="color:#d0d7e3">Проверяйте путь восстановления, а не только загрузку.</strong> Правило 3-2-1 считает копии, которые вы действительно можете восстановить. Один раз восстановите файл или небольшой тестовый образ из каждого назначения.</li>
+      <li><strong style="color:#d0d7e3">Для версионных копий файлов и папок облачных назначений нет.</strong> Движок копирования образов использует облачные URI; версионный репозиторий <a href="https://github.com/bobeire/opbs/blob/main/docs/file-backup.md" target="_blank">«Файлы и папки»</a> в этой версии работает только локально.</li>
+    </ul>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>Далее</strong></p>
+      <p>
+        <a href="prove-your-restore.html">Докажите, что восстановление работает</a>
+        показывает, как заставить OPBS проверить, что копии читаются &middot;
+        <a href="keep-it-working.html">Копии, которые продолжают работать</a>
+        рассказывает о расписаниях и хранении &middot;
+        <a href="first-backup.html">Создайте первую резервную копию</a> начинает с
+        нуля.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Главная</a> &middot;
+    <a href="guide.html">Руководство</a> &middot;
+    <a href="releases.html">Релизы</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

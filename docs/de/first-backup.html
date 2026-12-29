@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Ihre erste OPBS-Sicherung erstellen: was auswählen, wohin damit, welche Optionen zählen und wie Sie prüfen, dass es geklappt hat. Eine kurze Anleitung mit den genauen Schaltflächen." />
+  <title>Ihre erste Sicherung erstellen — OPBS-Anleitung</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/de/first-backup.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/first-backup.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/first-backup.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/first-backup.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/first-backup.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/first-backup.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/first-backup.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/first-backup.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/first-backup.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/first-backup.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/first-backup.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/first-backup.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/first-backup.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS-Symbol" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Anleitung</a></li>
+        <li><a href="index.html#features">Funktionen</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrieren</a></li>
+        <li><a href="prove-your-restore.html">Beweisen</a></li>
+        <li><a href="index.html#download">Download</a></li>
+        <li><a href="releases.html">Versionen</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../first-backup.html">EN</option>
+          <option value="../de/first-backup.html" selected>DE</option>
+          <option value="../es/first-backup.html">ES</option>
+          <option value="../zh/first-backup.html">ZH</option>
+          <option value="../fr/first-backup.html">FR</option>
+          <option value="../pt/first-backup.html">PT</option>
+          <option value="../ja/first-backup.html">JA</option>
+          <option value="../pl/first-backup.html">PL</option>
+          <option value="../ga/first-backup.html">GA</option>
+          <option value="../ru/first-backup.html">RU</option>
+          <option value="../it/first-backup.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Anleitung &middot; etwa 15 Minuten</span>
+    <h1>Ihre erste Sicherung erstellen</h1>
+    <p class="lead">
+      Eine gute Sicherung, heute erstellt, ist mehr wert als ein perfekter Plan,
+      den Sie sowieso nie angehen. Hier steht genau, worauf Sie klicken, und
+      die drei Entscheidungen, auf die es wirklich ankommt.
+    </p>
+    <img src="../images/new-backup.png" alt="Der OPBS-Sicherungsassistent" style="width:100%;max-width:880px;border-radius:12px;border:1px solid #1e2d44;margin-top:28px" />
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout do">
+      <p><strong>Bevor Sie anfangen</strong></p>
+      <p>
+        Schließen Sie Ihren Browser und alles andere, was geöffnet ist und
+        Dateien schreibt. Eine Sicherung eines laufenden Windows erfasst einen
+        absturzkonsistenten Zustand — denselben, den ein Stromausfall
+        hinterlässt — und kein sauberes Herunterfahren. Was eine Anwendung in diesem
+        Moment gerade schrieb, kann nach einer Wiederherstellung unbrauchbar
+        zurückkommen. Dokumente und geschlossene Anwendungen sind in Ordnung.
+      </p>
+    </div>
+
+    <ol class="steps">
+      <li>
+        <h3>OPBS installieren und öffnen</h3>
+        <p>
+          Von der <a href="index.html#download">Downloadseite</a> — Installer
+          oder Portable-EXE, dasselbe Programm. Kein Konto, keine Anmeldung. Sie
+          werden gebeten, es mit Administratorrechten auszuführen: Es braucht
+          sie, um Datenträger zu lesen und Images zu schreiben.
+        </p>
+      </li>
+
+      <li>
+        <h3><strong>Neue Sicherung</strong> anklicken</h3>
+        <p>
+          Der Assistent fragt der Reihe nach vier Dinge ab: was gesichert wird,
+          wohin es kommt, wie es gemacht wird, und eine Bestätigungsseite, bevor
+          etwas geschrieben wird.
+        </p>
+      </li>
+
+      <li>
+        <h3>Auswählen, was gesichert wird</h3>
+        <p>
+          Wählen Sie den <strong>Datenträger</strong>, von dem Windows läuft,
+          und markieren Sie seine Partitionen. Auf einem normalen Rechner sind
+          das die kleinen Startpartitionen plus die große, die Windows und Ihre
+          Dateien enthält — üblicherweise vier Partitionen auf einem modernen PC.
+        </p>
+        <p>
+          Nicht sicher, welcher Datenträger? Der Assistent zeigt Modell und
+          Größe. Der mit Ihrer Windows-Installation ist der mit mehr als einer
+          Partition und einem großen <code>C:</code>.
+        </p>
+        <div class="callout">
+          <p>
+            <strong>Den ganzen Datenträger auszuwählen ist die sichere Standardeinstellung.</strong>
+            Eine Wiederherstellung versetzt den Rechner dann genau in den alten
+            Zustand, einschließlich der Teile, die Windows zum Starten braucht.
+            Nur eine Partition auszuwählen ist für den Fall, dass Sie genau
+            wissen, was Sie tun.
+          </p>
+        </div>
+      </li>
+
+      <li>
+        <h3>Auswählen, wohin es kommt</h3>
+        <p>
+          Dies ist die Entscheidung, die darüber bestimmt, ob Ihnen die
+          Sicherung hilft. <strong>Legen Sie sie auf einem anderen physischen
+          Datenträger ab</strong> – einem externen Laufwerk, einem zweiten
+          internen Datenträger, einer Netzwerkfreigabe oder einem Cloud-Ziel
+          (S3/S3-kompatibel, SFTP, FTP/FTPS, WebDAV, OneDrive oder Google Drive
+          – siehe die <a href="cloud-backup.html">Offsite-Anleitung</a>).
+        </p>
+        <div class="callout warn">
+          <p><strong>Eine Sicherung auf demselben Datenträger wie die Daten schützt die Daten nicht.</strong></p>
+          <p>
+            Wenn der Datenträger stirbt, nimmt er die Sicherung mit. Wenn Sie
+            jetzt nur einen Datenträger haben, erstellen Sie die Sicherung
+            trotzdem und kopieren Sie sie sobald wie möglich woandershin.
+          </p>
+        </div>
+      </li>
+
+      <li>
+        <h3>Optionen festlegen</h3>
+        <p>
+          Die Bestätigungsseite listet alles auf. Drei lohnt es sich, vom
+          Standard abweichend einzustellen; der Rest kann warten, bis Neugier
+          Sie packt.
+        </p>
+        <table class="guide">
+          <tr>
+            <th>Option</th>
+            <th>Was tun</th>
+            <th>Warum</th>
+          </tr>
+          <tr>
+            <td>Überprüfung</td>
+            <td>Einschalten</td>
+            <td>Liest das Image zurück und prüft es. Dauert länger. Fängt den Fehler ab, der sich sonst erst an dem Tag zeigt, an dem Sie die Sicherung brauchen.</td>
+          </tr>
+          <tr>
+            <td>Nur belegte Daten</td>
+            <td>Eingeschaltet lassen</td>
+            <td>Überspringt leeren Speicher, sodass das Image viel kleiner und schneller ist. Freier Speicher kann nichts enthalten, was Sie brauchen.</td>
+          </tr>
+          <tr>
+            <td>Verschlüsselung</td>
+            <td>Nur, wenn der Datenträger außer Haus geht</td>
+            <td>Schützt das Image, wenn das Laufwerk verloren geht oder gestohlen wird. Wenn Sie eine Passphrase festlegen und vergessen, ist die Sicherung unlesbar – es gibt keine Wiederherstellung.</td>
+          </tr>
+        </table>
+        <p>
+          Sichern Sie eine Datenbank? <strong>Erweiterte Optionen →
+          App-bewusste Sicherung</strong> kann einen integrierten PostgreSQL-,
+          MySQL/MariaDB- oder SQLite-Adapter oder Ihre eigenen Pre-/Post-Hooks
+          verwenden, sodass die Erfassung anwendungskonsistent statt nur
+          absturzkonsistent ist – siehe
+          <a href="app-aware.html">Datenbanksichere Sicherungen</a>.
+        </p>
+      </li>
+
+      <li>
+        <h3>Zusammenfassung lesen, dann <strong>Sicherung starten</strong> anklicken</h3>
+        <p>
+          Vor diesem Punkt wird nichts geschrieben. Die Zusammenfassung zeigt
+          Quelle, Ziel, Komprimierung und ob die Überprüfung aktiv ist. Wenn
+          etwas davon nicht stimmt, nutzen Sie <strong>Zurück</strong>.
+        </p>
+        <p>
+          Sie sehen den Fortschritt live mit Geschwindigkeit und einer
+          Schätzung. Eine erste Sicherung einer typischen Windows-Installation
+          dauert je nach Datenmenge und Geschwindigkeit des Ziels von einigen
+          zehn Minuten bis zu ein paar Stunden.
+        </p>
+      </li>
+
+      <li>
+        <h3>Prüfen, ob es geklappt hat</h3>
+        <p>
+          Wenn sie fertig ist, zeigt die Übersicht die neue Sicherung unter
+          <strong>Anzahl Sicherungen</strong>, und das Ziel enthält eine
+          <code>.opbs</code>-Datei. Wenn die Überprüfung aktiv war und die
+          Sicherung abgeschlossen wurde, ist das Image auf Blockebene
+          nachweislich in Ordnung.
+        </p>
+        <p>
+          An diesem Punkt hören die meisten auf. Machen Sie stattdessen den
+          nächsten Schritt — er ist derjenige, der aus einer Sicherung einen
+          Ausweg aus der Klemme macht.
+        </p>
+      </li>
+
+      <li>
+        <h3>Wiederherstellungsmedium erstellen</h3>
+        <p>
+          Öffnen Sie <strong>Wiederherstellungsmedium</strong> und schreiben Sie
+          es auf einen USB-Stick, den Sie nicht anderweitig verwenden werden.
+          Davon booten Sie, wenn Windows nicht startet — und ohne ihn ist eine
+          Sicherung auf einem externen Laufwerk eine Datei, die Sie nicht öffnen
+          können.
+        </p>
+        <p>
+          Wenn Sie beides lieber an einem Ort aufbewahren möchten, bietet der
+          Bildschirm Wiederherstellungsmedium außerdem ein optionales
+          Zwei-Partitionen-Layout: eine kleine Startpartition plus eine
+          NTFS-Datenpartition für das Image selbst, mit integriertem
+          Kopierschritt. Die Ein-Klick-Partition bleibt der Standard, und ein
+          frisch erstellter Stick sollte einmal gebootet werden, bevor Sie sich
+          auf ihn verlassen.
+        </p>
+        <div class="callout">
+          <p>
+            <strong>Bewahren Sie den Stick zusammen mit dem Laufwerk auf.</strong>
+            Der häufigste Fehler in einem echten Notfall ist keine schlechte
+            Sicherung — sondern eine Sicherung in einer Schublade und keine
+            Möglichkeit, den Rechner zu booten, um an sie heranzukommen.
+          </p>
+        </div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Wie es weitergeht</h2>
+    <p class="lead">
+      Sicherungen sind kein einmaliges Ereignis. Hier ist die kleinste Routine,
+      die Sie tatsächlich schützt.
+    </p>
+    <ul class="plain" style="margin-top:20px">
+      <li><strong style="color:#d0d7e3">Nach der ersten vollständigen Sicherung verwenden Sie inkrementelle Sicherungen.</strong> Sie erfassen nur, was sich geändert hat, und sind daher schnell und klein.</li>
+      <li><strong style="color:#d0d7e3">Behalten Sie mehr als eine.</strong> Eine einzelne Sicherung kann genau diejenige sein, die das Problem eingefangen hat, das Sie gleich bekommen.</li>
+      <li><strong style="color:#d0d7e3">Schließen Sie Anwendungen vor einer Sicherung, die Sie möglicherweise direkt wiederherstellen.</strong> Das ist der einzige Fall, in dem die Dateien einer Anwendung unbrauchbar zurückkommen können.</li>
+      <li><strong style="color:#d0d7e3">Planen Sie sie, wenn Sie sich sonst nicht erinnern.</strong> Zeitpläne führen dieselbe Sicherung unbeaufsichtigt aus.</li>
+      <li><strong style="color:#d0d7e3">Bewahren Sie eine Kopie außer Haus auf.</strong> Der <a href="cloud-backup.html">3-2-1-Sicherungsassistent</a> erstellt einen lokalen und einen externen Zeitplan zusammen und prüft, dass die Kopien wirklich auf verschiedenen Medien und außerhalb des Rechners liegen.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Ehrliche Grenzen</h2>
+    <ul class="plain limit" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">Dies ist ein Image, keine Dateisynchronisierung.</strong> OPBS erfasst ganze Partitionen. Sie können ein Image anschließend durchsuchen und einzelne Dateien herausziehen, aber es ist kein Ersatz dafür, einen Ordner in den Cloud-Speicher zu kopieren.</li>
+      <li><strong style="color:#d0d7e3">Eine Live-Sicherung ist absturzkonsistent, es sei denn, Sie machen sie app-bewusst.</strong> Das Schließen von Anwendungen ist die einfache Abhilfe; für Datenbanken nutzen Sie den optionalen <a href="app-aware.html">App-bewussten Erfassungsschutz</a> (integrierte PostgreSQL/MySQL/SQLite-Adapter oder eigene Pre-/Post-Hooks). Ungeschützte Datenbankdateien werden als Warnungen markiert.</li>
+      <li><strong style="color:#d0d7e3">Windows zuerst; Linux ist experimentell.</strong> Es gibt keine macOS-Version. Linux hat einen Desktop-Build (AppImage/.deb), eine CLI und die eigenständigen <a href="linux.html">OPBS-Rescue</a>-Live-ISOs, aber die Wiederherstellung auf echte Datenträger aus der Linux-Desktop-GUI und VSS sind noch nicht portiert – die Schritte in dieser Anleitung gelten für Windows.</li>
+      <li><strong style="color:#d0d7e3">Eine Sicherung, die Sie nie wiederhergestellt haben, ist eine Hoffnung, kein Plan.</strong> OPBS kann nachweisen, dass Wiederherstellungen bei Ihnen funktionieren — siehe <a href="prove-your-restore.html">Beweisen Sie es</a>.</li>
+    </ul>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>Weiter</strong></p>
+      <p>
+        <a href="wont-boot.html">Mein PC startet nicht — meine Dateien zurückholen</a>
+        ist die Anleitung für den Tag, an dem es darauf ankommt. Sie jetzt zu
+        lesen, während nichts falsch ist, ist der bestmögliche Zeitpunkt.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Start</a> &middot;
+    <a href="guide.html">Anleitung</a> &middot;
+    <a href="releases.html">Versionen</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

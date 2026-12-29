@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Создайте первую резервную копию в OPBS: что выбрать, куда сохранить, какие параметры важны и как проверить, что всё получилось. Короткое руководство с точными кнопками, которые нужно нажать." />
+  <title>Создайте первую резервную копию — руководство OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ru/first-backup.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/first-backup.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/first-backup.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/first-backup.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/first-backup.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/first-backup.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/first-backup.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/first-backup.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/first-backup.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/first-backup.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/first-backup.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/first-backup.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/first-backup.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Значок OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Руководство</a></li>
+        <li><a href="index.html#features">Возможности</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Миграция</a></li>
+        <li><a href="prove-your-restore.html">Докажите</a></li>
+        <li><a href="index.html#download">Скачать</a></li>
+        <li><a href="releases.html">Релизы</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../first-backup.html">EN</option>
+          <option value="../de/first-backup.html">DE</option>
+          <option value="../es/first-backup.html">ES</option>
+          <option value="../zh/first-backup.html">ZH</option>
+          <option value="../fr/first-backup.html">FR</option>
+          <option value="../pt/first-backup.html">PT</option>
+          <option value="../ja/first-backup.html">JA</option>
+          <option value="../pl/first-backup.html">PL</option>
+          <option value="../ga/first-backup.html">GA</option>
+          <option value="../ru/first-backup.html" selected>RU</option>
+          <option value="../it/first-backup.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Руководство &middot; около 15 минут</span>
+    <h1>Создайте первую резервную копию</h1>
+    <p class="lead">
+      Одна хорошая резервная копия, сделанная сегодня, ценнее идеального плана,
+      который вы собирались осуществить. Вот что именно нажимать и три решения,
+      которые действительно важны.
+    </p>
+    <img src="../images/new-backup.png" alt="Мастер резервной копии OPBS" style="width:100%;max-width:880px;border-radius:12px;border:1px solid #1e2d44;margin-top:28px" />
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout do">
+      <p><strong>Перед началом</strong></p>
+      <p>
+        Закройте браузер и всё остальное, что открыто и записывает файлы.
+        Копия работающей Windows захватывает состояние, согласованное при
+        сбое, — то же самое, что остаётся после внезапного отключения питания,
+        а не после чистого завершения работы. Всё, что приложение записывало в
+        этот момент, после восстановления может оказаться непригодным.
+        Документы и закрытые приложения в порядке.
+      </p>
+    </div>
+
+    <ol class="steps">
+      <li>
+        <h3>Установите OPBS и откройте его</h3>
+        <p>
+          Со <a href="index.html#download">страницы загрузки</a> — установщик или
+          портативный exe, это одна и та же программа. Без учётной записи и
+          входа. Вас попросят разрешить запуск с правами администратора: они
+          нужны, чтобы читать диски и записывать образы.
+        </p>
+      </li>
+
+      <li>
+        <h3>Нажмите <strong>Новая копия</strong></h3>
+        <p>
+          Мастер по порядку спрашивает четыре вещи: что копировать, куда
+          сохранить, как это сделать, и показывает страницу подтверждения до
+          того, как что-либо записано.
+        </p>
+      </li>
+
+      <li>
+        <h3>Выберите, что копировать</h3>
+        <p>
+          Выберите <strong>диск</strong>, с которого работает Windows, и отметьте
+          его разделы. На обычной машине это небольшие загрузочные разделы плюс
+          большой раздел с Windows и вашими файлами — обычно четыре раздела на
+          современном ПК.
+        </p>
+        <p>
+          Не уверены, какой это диск? Мастер показывает модель и размер. Тот, на
+          котором установлена Windows, — это диск с несколькими разделами и
+          большим <code>C:</code>.
+        </p>
+        <div class="callout">
+          <p>
+            <strong>Выбор всего диска — безопасный вариант по умолчанию.</strong>
+            Тогда восстановление вернёт машину точно в то состояние, каким оно
+            было, включая всё, что нужно Windows для запуска. Выбор только одного
+            раздела — для случаев, когда вы точно знаете, что делаете.
+          </p>
+        </div>
+      </li>
+
+      <li>
+        <h3>Выберите, куда сохранить</h3>
+        <p>
+          Это решение определяет, поможет ли копия вам вообще.
+          <strong>Положите её на другой физический диск</strong> — внешний
+          накопитель, второй внутренний диск, сетевую папку или облачное
+          назначение (S3/S3-совместимое, SFTP, FTP/FTPS, WebDAV, OneDrive или
+          Google Drive — см.
+          <a href="cloud-backup.html">руководство по внешним копиям</a>).
+        </p>
+        <div class="callout warn">
+          <p><strong>Копия на том же диске, что и данные, данные не защищает.</strong></p>
+          <p>
+            Если диск выйдет из строя, копия исчезнет вместе с ним. Если у вас
+            сейчас только один диск, всё равно сделайте копию и как можно скорее
+            перепишите её в другое место.
+          </p>
+        </div>
+      </li>
+
+      <li>
+        <h3>Задайте параметры</h3>
+        <p>
+          На странице подтверждения перечислено всё. Три пункта стоит изменить
+          относительно значений по умолчанию; остальные могут подождать, пока
+          вам не станет любопытно.
+        </p>
+        <table class="guide">
+          <tr>
+            <th>Параметр</th>
+            <th>Что сделать</th>
+            <th>Зачем</th>
+          </tr>
+          <tr>
+            <td>Проверка</td>
+            <td>Включите</td>
+            <td>Перечитывает образ и проверяет его. Занимает больше времени. Ловит сбой, который иначе проявился бы только в тот день, когда копия понадобится.</td>
+          </tr>
+          <tr>
+            <td>Только используемые данные</td>
+            <td>Оставьте включённым</td>
+            <td>Пропускает пустое место, поэтому образ получается намного меньше и создаётся быстрее. В свободном месте не может быть ничего, что вам нужно.</td>
+          </tr>
+          <tr>
+            <td>Шифрование</td>
+            <td>Только если диск покидает дом</td>
+            <td>Защищает образ, если диск потерян или украден. Если вы зададите парольную фразу и забудете её, копия станет нечитаемой — восстановить её нельзя.</td>
+          </tr>
+        </table>
+        <p>
+          Копируете базу данных? <strong>Дополнительные параметры → Снимок с
+          учётом приложений</strong> могут использовать встроенный адаптер
+          PostgreSQL, MySQL/MariaDB или SQLite либо ваши собственные хуки до и
+          после снимка, чтобы захват был согласован с приложением, а не только
+          на случай сбоя — см.
+          <a href="app-aware.html">Безопасное резервное копирование баз данных</a>.
+        </p>
+      </li>
+
+      <li>
+        <h3>Прочитайте сводку и нажмите <strong>Начать копирование</strong></h3>
+        <p>
+          До этого момента ничего не записывается. В сводке указаны источник,
+          назначение, сжатие и включена ли проверка. Если что-то не так, нажмите
+          <strong>Назад</strong>.
+        </p>
+        <p>
+          Вы увидите ход выполнения со скоростью и прогнозом. Первая копия
+          типичной установки Windows занимает от десятков минут до пары часов — в
+          зависимости от того, сколько данных на диске и насколько быстрое
+          назначение.
+        </p>
+      </li>
+
+      <li>
+        <h3>Проверьте, что всё получилось</h3>
+        <p>
+          Когда копирование завершится, на Панели появится новая копия в разделе
+          <strong>Число копий</strong>, а в назначении будет файл
+          <code>.opbs</code>. Если проверка была включена и копирование
+          завершилось, образ гарантированно исправен на уровне блоков.
+        </p>
+        <p>
+          На этом большинство людей останавливаются. Вместо этого сделайте
+          следующий шаг — именно он превращает копию в способ выбраться из беды.
+        </p>
+      </li>
+
+      <li>
+        <h3>Создайте аварийный носитель</h3>
+        <p>
+          Откройте <strong>Носитель восстановления</strong> и запишите его на
+          USB-флешку, которую вы больше не будете использовать для других целей.
+          Именно с неё вы загрузитесь, если Windows не запустится, — а без неё
+          копия на внешнем диске остаётся файлом, который вы не сможете открыть.
+        </p>
+        <p>
+          Если вы предпочитаете держать всё в одном месте, экран «Носитель
+          восстановления» также предлагает необязательную схему из двух
+          разделов: небольшой загрузочный раздел плюс раздел данных NTFS для
+          самого образа, с встроенным шагом копирования. Схема с одним разделом
+          в один клик остаётся вариантом по умолчанию, а свежесозданную флешку
+          стоит один раз загрузить, прежде чем на неё полагаться.
+        </p>
+        <div class="callout">
+          <p>
+            <strong>Храните флешку вместе с диском.</strong> Самая частая причина
+            провала в настоящей аварии — не плохая копия, а копия в ящике и
+            отсутствие возможности загрузить машину, чтобы до неё добраться.
+          </p>
+        </div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Что дальше</h2>
+    <p class="lead">
+      Резервное копирование — это не одно событие. Вот минимальный набор
+      действий, который действительно вас защищает.
+    </p>
+    <ul class="plain" style="margin-top:20px">
+      <li><strong style="color:#d0d7e3">После первой полной копии используйте приростные.</strong> Они захватывают только изменения, поэтому быстрые и небольшие.</li>
+      <li><strong style="color:#d0d7e3">Храните больше одной копии.</strong> Единственная копия может оказаться той самой, что застала проблему, которая вот-вот случится.</li>
+      <li><strong style="color:#d0d7e3">Закрывайте приложения перед копией, которую, возможно, придётся восстанавливать на месте.</strong> Это единственный случай, когда файлы приложения могут вернуться непригодными.</li>
+      <li><strong style="color:#d0d7e3">Запланируйте копирование, если боитесь забыть.</strong> Расписания запускают ту же копию без вашего участия.</li>
+      <li><strong style="color:#d0d7e3">Храните одну копию вне площадки.</strong> <a href="cloud-backup.html">Мастер резервного копирования 3-2-1</a> создаёт локальное и внешнее расписания вместе и проверяет, что копии действительно лежат на разных носителях и где-то за пределами машины.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Честные ограничения</h2>
+    <ul class="plain limit" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">Это образ, а не синхронизация файлов.</strong> OPBS захватывает целые разделы. Вы можете потом просматривать образ и вытаскивать из него отдельные файлы, но это не замена копированию папки в облачное хранилище.</li>
+      <li><strong style="color:#d0d7e3">Копия работающей системы согласована на случай сбоя, если только вы не сделаете её с учётом приложений.</strong> Закрыть приложения заранее — простая мера; для баз данных используйте включаемую по желанию <a href="app-aware.html">защиту захвата с учётом приложений</a> (встроенные адаптеры PostgreSQL/MySQL/SQLite или пользовательские хуки до и после снимка). Незащищённые файлы баз данных отмечаются предупреждениями.</li>
+      <li><strong style="color:#d0d7e3">Сначала Windows; Linux экспериментален.</strong> Версии для macOS нет. В Linux есть сборка для рабочего стола (AppImage/.deb), CLI и самостоятельные live-ISO <a href="linux.html">OPBS Rescue</a>, но восстановление на реальный диск из графического интерфейса Linux и VSS ещё не перенесены — шаги этого руководства предназначены для Windows.</li>
+      <li><strong style="color:#d0d7e3">Копия, которую вы ни разу не восстанавливали, — это надежда, а не план.</strong> OPBS может доказать, что восстановление работает, — см. <a href="prove-your-restore.html">Докажите</a>.</li>
+    </ul>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>Далее</strong></p>
+      <p>
+        <a href="wont-boot.html">Мой компьютер не запускается — вернуть файлы</a> —
+        это руководство на тот день, когда оно понадобится. Прочитать его
+        сейчас, пока всё в порядке, — лучшее возможное время.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Главная</a> &middot;
+    <a href="guide.html">Руководство</a> &middot;
+    <a href="releases.html">Релизы</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

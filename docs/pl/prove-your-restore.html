@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Kopia zapasowa, której nigdy nie przywróciłeś, to nadzieja, a nie plan. OPBS udowadnia przywracanie zaplanowanymi próbami, samonaprawczym sprawdzaniem danych pod kątem degradacji bitów i wykrywającymi wycofanie niezmiennymi repozytoriami — wszystko za darmo." />
+  <title>Udowodnij, że przywracanie działa — OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/pl/prove-your-restore.html" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0c1220; color: #d0d7e3; line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #61d0ff; text-decoration: none; transition: color .15s; }
+    a:hover { color: #9be2ff; }
+    code {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      background: #152238; border-radius: 4px; padding: 1px 6px; font-size: 0.88em;
+    }
+    .wrapper { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+    section { padding: 72px 0; }
+    section.alt { background: #111b2c; }
+    h1, h2, h3 { color: #fff; font-weight: 700; line-height: 1.25; }
+    h1 { font-size: clamp(2rem, 4vw, 3rem); }
+    h2 { font-size: clamp(1.5rem, 2.5vw, 2rem); margin-bottom: 24px; }
+    h3 { font-size: 1.05rem; margin-bottom: 8px; }
+    p.lead { font-size: 1.1rem; color: #8fa5c0; max-width: 680px; }
+    p.body { color: #a3b1c6; font-size: 0.97rem; max-width: 740px; margin-top: 14px; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(12, 18, 32, 0.88); backdrop-filter: blur(10px);
+      border-bottom: 1px solid #1e2d44;
+    }
+    nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .logo { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.15rem; color: #fff; }
+    .logo img { height: 34px; border-radius: 6px; }
+    nav ul { list-style: none; display: flex; gap: 22px; }
+    nav ul li a { color: #a3b1c6; font-size: 0.88rem; font-weight: 500; }
+    nav ul li a:hover, nav ul li a.active { color: #fff; }
+
+    .hero {
+      padding: 88px 0 72px;
+      background: radial-gradient(ellipse at 30% 60%, #152238 0%, #0c1220 70%);
+    }
+    .hero-badge {
+      display: inline-block; background: #1a2d4a; border: 1px solid #2a4467;
+      border-radius: 24px; padding: 6px 16px; font-size: 0.82rem;
+      color: #61d0ff; margin-bottom: 18px;
+    }
+    .hero h1 { margin-bottom: 16px; }
+    .hero p { font-size: 1.15rem; color: #8fa5c0; max-width: 640px; margin-bottom: 32px; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 28px; border-radius: 8px; font-size: 0.95rem;
+      font-weight: 600; cursor: pointer; border: none; transition: background .2s;
+    }
+    .btn-primary { background: #1d8cf8; color: #fff; }
+    .btn-primary:hover { background: #3aa1ff; color: #fff; }
+    .btn-secondary { background: transparent; border: 1px solid #2a4467; color: #a3b1c6; }
+    .btn-secondary:hover { background: #182840; color: #fff; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-top: 8px; }
+    .card {
+      background: #0f1929; border: 1px solid #1e2d44; border-radius: 14px;
+      padding: 26px; transition: border-color .25s;
+    }
+    section.alt .card { background: #0c1524; }
+    .card:hover { border-color: #2a5a9a; }
+    .card p { font-size: 0.9rem; color: #8fa5c0; }
+
+    .layer {
+      display: flex; gap: 24px; align-items: flex-start;
+      background: #0f1929; border: 1px solid #1e2d44; border-radius: 14px;
+      padding: 28px; margin-top: 20px; max-width: 820px;
+    }
+    section.alt .layer { background: #0c1524; }
+    .layer .icon { font-size: 1.8rem; flex: 0 0 48px; text-align: center; }
+    .layer h3 { margin-bottom: 6px; }
+    .layer p { font-size: 0.93rem; color: #8fa5c0; }
+    .layer .tag {
+      display: inline-block; background: #1a2d4a; border-radius: 6px;
+      padding: 1px 10px; font-size: 0.75rem; color: #61d0ff; margin-left: 8px;
+      vertical-align: middle;
+    }
+
+    pre {
+      background: #111b2c; border: 1px solid #1e2d44; border-radius: 8px;
+      padding: 14px 16px; white-space: pre-wrap; word-break: break-word;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.85rem; color: #a3b1c6; margin: 10px 0 0; max-width: 780px;
+    }
+    .note {
+      background: #0f1929; border: 1px solid #1e2d44; border-left: 3px solid #1d8cf8;
+      border-radius: 0 10px 10px 0; padding: 18px 22px; margin-top: 28px;
+      font-size: 0.92rem; color: #8fa5c0; max-width: 780px;
+    }
+    .note strong { color: #d0d7e3; }
+
+    ul.plain { list-style: none; margin-top: 12px; max-width: 740px; }
+    ul.plain li { position: relative; padding: 6px 0 6px 28px; color: #a3b1c6; font-size: 0.95rem; }
+    ul.plain li::before { content: "✓"; position: absolute; left: 0; color: #3ecf8e; font-weight: 700; }
+    ul.plain.other li::before { content: "—"; color: #586a82; }
+
+    .quote {
+      max-width: 720px; margin: 36px auto 0; text-align: center;
+      font-size: 1.35rem; color: #fff; font-weight: 600; line-height: 1.4;
+    }
+    .quote .sub { display: block; font-size: 0.9rem; color: #8fa5c0; font-weight: 400; margin-top: 10px; }
+
+    .download-box {
+      background: linear-gradient(135deg, #152238, #0f1929);
+      border: 1px solid #2a4467; border-radius: 16px; padding: 48px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 36px; justify-content: space-between;
+    }
+    .download-box h2 { margin-bottom: 8px; flex: 1 1 320px; }
+    .download-box .meta { color: #8fa5c0; font-size: 0.9rem; margin-top: 6px; }
+
+    footer {
+      text-align: center; padding: 48px 0; font-size: 0.82rem; color: #586a82;
+      border-top: 1px solid #1e2d44;
+    }
+
+    @media (max-width: 720px) {
+      .hero { padding-top: 56px; text-align: center; }
+      .hero p { margin-inline: auto; }
+      .btn-group { justify-content: center; }
+      .download-box { flex-direction: column; text-align: center; }
+      .layer { flex-direction: column; gap: 12px; }
+      nav ul { gap: 14px; }
+      nav ul li a { font-size: 0.8rem; }
+    }
+  </style>
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/prove-your-restore.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/prove-your-restore.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/prove-your-restore.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/prove-your-restore.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/prove-your-restore.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/prove-your-restore.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/prove-your-restore.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/prove-your-restore.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/prove-your-restore.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/prove-your-restore.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/prove-your-restore.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/prove-your-restore.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Ikona OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html">Poradnik</a></li>
+        <li><a href="index.html#features">Funkcje</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migracja</a></li>
+        <li><a href="benchmark.html">Benchmarki</a></li>
+        <li><a href="prove-your-restore.html" class="active">Udowodnij</a></li>
+        <li><a href="index.html#download">Pobierz</a></li>
+        <li><a href="releases.html">Wydania</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../prove-your-restore.html">EN</option>
+          <option value="../de/prove-your-restore.html">DE</option>
+          <option value="../es/prove-your-restore.html">ES</option>
+          <option value="../zh/prove-your-restore.html">ZH</option>
+          <option value="../fr/prove-your-restore.html">FR</option>
+          <option value="../pt/prove-your-restore.html">PT</option>
+          <option value="../ja/prove-your-restore.html">JA</option>
+          <option value="../pl/prove-your-restore.html" selected>PL</option>
+          <option value="../ga/prove-your-restore.html">GA</option>
+          <option value="../ru/prove-your-restore.html">RU</option>
+          <option value="../it/prove-your-restore.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Próby &middot; sprawdzanie danych &middot; kotwice &middot; darmowo</span>
+    <h1>Kopia, której nigdy nie przywróciłeś,<br />to nadzieja, a nie plan.</h1>
+    <p>
+      Większość narzędzi do kopii zapasowych — darmowych czy płatnych — zapisuje
+      Twoje obrazy i życzy powodzenia. OPBS zamyka pętlę: <strong style="color:#d0d7e3">naprawdę
+      przywraca Twoje kopie według harmonogramu i sprawdza wynik</strong>, naprawia
+      cichą degradację bitów, zanim stanie się nieudanym przywracaniem, i trzyma
+      świadka poza komputerem, który łapie ransomware wycofujące Twoją historię.
+      Nic z tego nie jest płatnym planem.
+    </p>
+    <div class="btn-group">
+      <a href="#layers" class="btn btn-primary">Jak to działa</a>
+      <a href="benchmark.html" class="btn btn-secondary">Benchmarki szybkości przywracania</a>
+    </div>
+  </div>
+</section>
+
+<section id="layers">
+  <div class="wrapper">
+    <h2>Trzy warstwy dowodu</h2>
+    <p class="lead">
+      Każda warstwa łapie to, czego nie złapie poprzednia. Razem zamieniają
+      „kopia się skończyła” w „wiadomo, że przywracanie działa”.
+    </p>
+
+    <div class="layer" style="margin-top:32px">
+      <div class="icon">🪂</div>
+      <div>
+        <h3>1. Zaplanowane próbne testy przywracania <span class="tag">nikt inny nie daje tego za darmo</span></h3>
+        <p>
+          OPBS okresowo bierze Twoją najnowszą kopię, <strong style="color:#d0d7e3">przywraca ją
+          na dedykowany przez Ciebie dysk próbny</strong> (jego dane zostają nadpisane),
+          a następnie <strong style="color:#d0d7e3">odczytuje systemy plików z powrotem z dysku fizycznego</strong>
+          i je weryfikuje: sygnaturę sektora rozruchowego <code>0x55AA</code>, identyfikator OEM,
+          magiczny ciąg <code>FILE</code> wpisu 0 <code>$MFT</code> NTFS i flagę
+          użycia, geometrię sektorów/klastrów FAT. Przywracanie, które się
+          zakończyło, ale nie przeszło weryfikacji, to niezaliczona próba —
+          ujawniona, a nie połknięta. Obrazy zaszyfrowane są uwzględniane, gdy
+          skonfigurujesz hasło.
+        </p>
+        <pre>OPBS.exe --cli drill --dir D:\OPBS --disk 2 --verify</pre>
+        <p style="margin-top:10px">
+          Każda próba zapisuje znacznik czasu dla obrazu
+          (<code>opbs-drill-history.json</code>); Pulpit pokazuje plakietkę
+          „przetestowany próbnie”. Niepowodzenia alarmują dopiero po N kolejnych
+          niepowodzeniach (domyślnie 2) — bez spamu powiadomień, ale nigdy
+          cichego zaliczenia uszkodzonego łańcucha. Próby zawsze działają z
+          włączonym stosowaniem delt i weryfikacją przed zapisem.
+        </p>
+        <p style="margin-top:10px">
+          Przywracanie i zapisy prób pokazują też spójność przechwycenia źródłowej
+          kopii (na przykład <code>snapshot-adapter:postgresql</code>,
+          <code>vss-writers</code> lub <code>live-crash</code>). Zaplanowane
+          <strong>próbne testy migracji</strong> również według harmonogramu
+          ćwiczą tylko-do-odczytu plan migracji wobec najnowszego obrazu.
+        </p>
+      </div>
+    </div>
+
+    <div class="layer">
+      <div class="icon">🧩</div>
+      <div>
+        <h3>2. Samonaprawcze sprawdzanie danych <span class="tag">naprawa degradacji bitów</span></h3>
+        <p>
+          Dyski twarde cicho psują własne dane. Każda kopia OPBS otrzymuje plik
+          towarzyszący z parzystością XOR (<code>.opar</code>) — grupy 31
+          bloków w stylu PAR2 obejmujące zapisane bajty ramek. Zaplanowane lub
+          wykonywane w czasie bezczynności sprawdzanie danych ponownie odczytuje
+          każdy blok, ponownie sprawdza CRC ramek i surowych danych oraz
+          <strong style="color:#d0d7e3">odbudowuje w miejscu dowolny pojedynczy uszkodzony blok</strong>
+          z jego grupy parzystości. Działa też na zaszyfrowanych obrazach — do
+          weryfikacji i naprawy nie trzeba hasła.
+        </p>
+        <pre>OPBS.exe --cli scrub --dir D:\OPBS --repair</pre>
+        <p style="margin-top:10px">
+          Planowane w Ustawienia → Zaplanowane sprawdzanie danych, z panelem
+          „Stan sprawdzania danych” na Pulpicie i historią dla każdego obrazu w
+          <code>opbs-scrub.json</code>. Degradacja jest naprawiana przy
+          następnym sprawdzaniu — a nie odkrywana w trakcie przywracania.
+        </p>
+      </div>
+    </div>
+
+    <div class="layer">
+      <div class="icon">🔒</div>
+      <div>
+        <h3>3. Niezmienne repozytoria i kotwice poza komputerem <span class="tag">wykrywanie wycofania</span></h3>
+        <p>
+          Repozytorium OPBS przechowuje kopie tylko-do-dopisywania za
+          dziennikiem powiązanym łańcuchem HMAC-SHA256 — klucz podpisujący nigdy
+          nie mieszka w repozytorium. Obrazy są blokowane na N dni; przycinanie
+          dotyka wyłącznie wygasłych, a odblokowanie jest audytowanym,
+          podpisanym zdarzeniem. Sam dziennik odporny na manipulacje nie złapie
+          jednak napastnika, który <em>wycofuje całość</em>. Dlatego każda kopia
+          w repozytorium może zapisać <strong style="color:#d0d7e3">kotwicę poza
+          komputerem</strong> — migawkę dokładnych bajtów dziennika do katalogu
+          lokalnego, S3 lub SFTP, którego napastnik na maszynie z kopią nie może
+          też przepisać.
+        </p>
+        <pre>OPBS.exe --cli repo init D:\BackupRepo --lock-days 30
+OPBS.exe --cli repo anchor D:\BackupRepo --to s3://my-witness/backups
+OPBS.exe --cli repo verify D:\BackupRepo --anchor s3://my-witness/backups</pre>
+        <p style="margin-top:10px">
+          <code>repo verify --anchor</code> porównuje bajt po bajcie bieżący
+          dziennik ze świadkiem: skrócony dziennik (wycofanie), przepisane
+          wpisy, podmieniony nagłówek lub brakująca kotwica kończą się błędem
+          <code>anchor-mismatch</code>/<code>anchor-missing</code>. Połącz to z
+          zasobnikiem S3 w trybie Object Lock, a same obrazy będą chronione
+          WORM w chmurze.
+        </p>
+      </div>
+    </div>
+
+    <p class="quote">
+      „Kopia się skończyła” to status.<br />
+      „Przywracanie zostało przetestowane zeszłej nocy” to fakt.
+      <span class="sub">Próby czynią z tego fakt. Sprawdzanie danych utrzymuje dane zdolne do przywrócenia. Kotwice utrzymują historię uczciwą.</span>
+    </p>
+  </div>
+</section>
+
+<section class="alt" id="stack">
+  <div class="wrapper">
+    <h2>Reszta stosu integralności</h2>
+    <p class="lead">
+      Trzy główne warstwy leżą na podstawie, która w OPBS jest standardem — też
+      darmowym.
+    </p>
+    <div class="grid" style="margin-top:28px">
+      <div class="card">
+        <h3>✅ Weryfikacja każdego bloku</h3>
+        <p>
+          Każdy zapisany blok jest sprawdzany CRC, a zaplanowana weryfikacja
+          ponownie odczytuje obrazy od początku do końca, oznaczając je
+          <code>FLAG_VERIFIED</code>, co Pulpit pokazuje dla każdego obrazu.
+        </p>
+      </div>
+      <div class="card">
+        <h3>🛡 Wykrywanie manipulacji</h3>
+        <p>
+          Manifest katalogu kopii jest przepisywany po każdej kopii i przycinaniu;
+          wykrywanie rozbieżności wskazuje brakujące bazy delt, przepisane pliki
+          i przerwane łańcuchy, zanim zaczną boleć.
+        </p>
+      </div>
+      <div class="card">
+        <h3>📊 Ocena kondycji pamięci</h3>
+        <p>
+          Wskaźnik niezawodności 0–100 dla każdego miejsca docelowego łączący
+          wolne miejsce, integralność łańcucha, weryfikację, pokrycie
+          sprawdzaniem danych i próbami przywracania oraz kondycję SMART — żeby
+          słabe dyski były oznaczone, zanim Ci zawiodą.
+        </p>
+      </div>
+      <div class="card">
+        <h3>🌐 Meldunki floty</h3>
+        <p>
+          Uruchom darmowy, samodzielnie hostowany serwer floty; każda maszyna
+          raportuje kondycję kopii, spójność, wyniki prób i przestarzałość. Jeden
+          zielony/bursztynowy/czerwony wiersz na maszynę z wyszukiwaniem,
+          filtrami statusu i grupy, alerty webhook gdy coś stanie się krytyczne
+          lub przestarzałe, zasady kopii z kierowaniem do grup i etapowym
+          wdrażaniem oraz zatwierdzone przypisania przywracania dla poszczególnych
+          maszyn, które wykonują i raportują nośniki ratunkowe WinPE lub Linux.
+          <a href="fleet.html">Poradnik floty ↗</a>
+        </p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>Uczciwe porównanie.</strong> Produkty korporacyjne każą płacić za
+      niezmienność (Veeam, Datto), a niektóre płatne narzędzia konsumenckie
+      oferują częściowe warianty — lokalną ochronę w stylu „image guard”,
+      wersje tylko chmurowe. Połączenia, które OPBS daje za darmo — prawdziwe
+      zaplanowane próby przywracania z weryfikacją systemu plików, samonaprawcze
+      sprawdzanie parzystości i wykrywające wycofanie kotwice poza komputerem —
+      nie jest oferowane jako pakiet za żadną cenę, jaką znaleźliśmy. Dlatego
+      ta strona istnieje.
+    </div>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrapper">
+    <h2>Włącz to w pięć minut</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li>Ustawienia → Zaplanowane próbne testy przywracania: wybierz dysk próbny (jego dane zostaną nadpisane) i częstotliwość.</li>
+      <li>Ustawienia → Zaplanowane sprawdzanie danych: wybierz interwał; sprawdzanie w czasie bezczynności uruchamia się automatycznie, gdy maszyna jest w inny sposób cicha.</li>
+      <li><code>repo init</code> na katalogu repozytorium, ustaw cel kotwicy (S3/SFTP/lokalny poza komputerem), a każda kopia w repozytorium sama się zakotwiczy ponownie.</li>
+      <li>Bazy danych: dodaj <a href="app-aware.html">zabezpieczenie przechwytywania świadome aplikacji</a> (wbudowany adapter PostgreSQL/MySQL/SQLite lub hooki przed/po) żeby kopia zapisywała pochodzenie <code>snapshot-adapter</code>, a nie tylko spójność w razie awarii.</li>
+      <li>Opcjonalnie: uruchom <code>fleet serve</code> na dowolnej jednej maszynie i skieruj na nią meldunki pozostałych — pulpit „czy moja flota zrobiła w nocy kopię?”.</li>
+    </ul>
+    <div class="note">
+      <strong>Zacznij od miejsca, w którym jesteś.</strong> Nawet bez warstw
+      repozytorium i kotwic zaplanowane próby + sprawdzanie danych przenoszą
+      Cię już z „kopia istnieje” do „przywracanie udowodnione, dane naprawione”.
+      Kotwice dokładają do tego historię odporną na ransomware.
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="download">
+  <div class="wrapper">
+    <div class="download-box">
+      <div>
+        <h2>Pobierz OPBS</h2>
+        <p class="meta">Darmowy &middot; GPL-3.0 &middot; Próby, sprawdzanie danych i kotwice w zestawie — bez planów, bez dopłat</p>
+      </div>
+      <div class="btn-group">
+        <a id="dl-installer" href="https://github.com/bobeire/opbs/releases/latest" class="btn btn-primary" target="_blank">⬇ Pobierz OPBS</a>
+        <a href="macrium.html" class="btn btn-secondary">Przechodzisz z Macrium?</a>
+        <a href="benchmark.html" class="btn btn-secondary">Benchmarki</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Strona główna</a> &middot;
+    <a href="macrium.html">Macrium</a> &middot;
+    <a href="releases.html">Wydania</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+<script>
+  (async () => {
+    try {
+      const res = await fetch('https://api.github.com/repos/bobeire/opbs/releases/latest');
+      if (!res.ok) return;
+      const rel = await res.json();
+      const installer = (rel.assets || []).find(a => /^OPBS-Setup-.*\.exe$/.test(a.name));
+      if (installer) document.getElementById('dl-installer').href = installer.browser_download_url;
+    } catch (_) { /* keep fallback */ }
+  })();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="ga">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Athchóirigh íomhá Macrium Reflect gan Macrium suiteáilte. Osclaíonn OPBS comhaid .mrimg (Reflect 7/8) agus .mrimgx (Reflect X) — iomlána, difreálacha agus incriminteacha, Reflect X criptithe agus .mrimg Reflect 7 íseal-atriall fíoraithe le samplaí agus Reflect 8 faoi gheata fíoraithe san áireamh — agus brabhsálann, feistíonn nó athchóiríonn sé iad. Saor in aisce, foinse oscailte, Windows." />
+  <title>Athchóirigh .mrimg agus .mrimgx gan Macrium — OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ga/macrium.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="OPBS" />
+  <meta property="og:title" content="Athchóirigh .mrimg agus .mrimgx gan Macrium — OPBS" />
+  <meta property="og:description" content="Tá Macrium Reflect Free imithe, ach athchóirítear do chuid íomhánna fós. Léann OPBS coimeádáin Reflect 7/8 agus Reflect X, lena n-áirítear Reflect X criptithe, Reflect 7 íseal-atriall fíoraithe le samplaí agus .mrimg Reflect 8 faoi gheata fíoraithe, agus slabhraí deilt — saor in aisce agus foinse oscailte." />
+  <meta property="og:url" content="https://opbs.rhitcs.com/macrium.html" />
+  <meta name="twitter:card" content="summary" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "An féidir liom íomhá Macrium a athchóiriú gan Macrium suiteáilte?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Is féidir. Léann OPBS an dá choimeádán Macrium — .mrimg ó Reflect 7/8 agus .mrimgx ó Reflect X — agus athchóiríonn sé baill iomlána, difreálacha agus incriminteacha. Ní gá suiteáil Reflect, ceadúnas ná cuntas. Dí-chomhbhrúitear gach bloc agus seiceáiltear é i gcoinne na n-aiseanna MD5 a stór Macrium san íomhá sula sroicheann sé an sprioc."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "An osclaíonn OPBS íomhánna Macrium atá cosanta le pasfhocal?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Reflect X (.mrimgx): osclaíonn. Iontráil an frása faire agus brabhsáil, bain amach, feistigh nó athchóirigh, tacair deilt san áireamh — curtha i bhfeidhm ó dhoiciméadú formáide foilsithe Macrium. Osclaítear íomhánna .mrimg Reflect 7/8 atá cosanta le pasfhocal do na leaganacha atá fíoraithe le samplaí: v7 íseal-atriall agus leagan amach Reflect 8 faoi gheata fíoraithe (262,144 atriall nuair a fhágtar an comhaireamh ar lár sa XML). Deimhníodh brabhsáil agus feistiú ar fhíorshamplaí criptithe, agus seiceáladh dí-chriptiú blocs i gcoinne MD5anna stóráilte Macrium. Braitear agus diúltaítear roimh ré d'leaganacha criptiúcháin ard-atriall/ESSIV-like eile nach bhfuil fíoraithe. Níor fíoraíodh athchóiriú/baint iomlán .mrimg criptithe go leithleach ag am rite."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "An dteastaíonn an tacar cúltaca iomlán uaim chun difreálach nó incriminteach a athchóiriú?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Teastaíonn. Ní leath an scéil ach ball difreálach nó incriminteach, mar sin caithfidh an bhuníomhá agus aon bhaill níos luaithe a bheith ar an diosca. Réitíonn OPBS an slabhra go huathoibríoch — Reflect 7/8 de réir an ainmniúcháin -00-00/-01-01, Reflect X de réir mhanifest an tacair chúltaca — agus taispeánann sé staid iomlán loighciúil na toirte. Diúltaítear do bhall ar iarraidh roimh ré in ionad é a fháil amach leathbhealach trí athchóiriú."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "An féidir liom comhad amháin a bhaint amach in ionad diosca iomlán a athchóiriú?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Is féidir. Brabhsáil agus bain amach conair amháin ón CLI, nó feistigh deighleog go inléite amháin ar litir tiomántáin trí WinFsp, a dhí-chomhbhrúnn ach na bloic a theastaíonn agus nach n-úsáideann aon spás diosca breise. Láimhseáiltear ritheanna tanaí NTFS, comhbhrú LZNT1 agus sruthanna sonraí malartacha."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "An féidir liom athchóiriú chuig an diosca a bhfuil Windows ag rith ó?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Ní féidir fad atá Windows ag rith — ní féidir an toirt sin a ghlasáil ná a scríobh thairis ón taobh istigh den OS. Tosaigh ó mheán aisghabhála OPBS, nó úsáid an t-athchóiriú san aip tar éis atosaithe isteach sa timpeallacht aisghabhála, a chéimníonn an t-athchóiriú agus a atosaíonn isteach i dTimpeallacht Aisghabhála Windows áit a bhfuil an toirt saor."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "An bhfuil OPBS saor in aisce i ndáiríre?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Tá. GPL-3.0, foinse ar GitHub, gan chuntas, gan teileaiméadracht, gan dáta éaga. Ní chosnaíonn athchóiriú do chuid íomhánna Macrium féin aon rud agus ní chosnóidh choíche."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0c1220; color: #d0d7e3; line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #61d0ff; text-decoration: none; transition: color .15s; }
+    a:hover { color: #9be2ff; }
+    code {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      background: #152238; border-radius: 4px; padding: 1px 6px; font-size: 0.88em;
+    }
+    .wrapper { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+    section { padding: 72px 0; }
+    section.alt { background: #111b2c; }
+    h1, h2, h3 { color: #fff; font-weight: 700; line-height: 1.25; }
+    h1 { font-size: clamp(2rem, 4vw, 3rem); }
+    h2 { font-size: clamp(1.5rem, 2.5vw, 2rem); margin-bottom: 24px; }
+    h3 { font-size: 1.05rem; margin-bottom: 8px; }
+    p.lead { font-size: 1.1rem; color: #8fa5c0; max-width: 640px; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(12, 18, 32, 0.88); backdrop-filter: blur(10px);
+      border-bottom: 1px solid #1e2d44;
+    }
+    nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .logo { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.15rem; color: #fff; }
+    .logo img { height: 34px; border-radius: 6px; }
+    nav ul { list-style: none; display: flex; gap: 28px; }
+    nav ul li a { color: #a3b1c6; font-size: 0.92rem; font-weight: 500; }
+    nav ul li a:hover, nav ul li a.active { color: #fff; }
+
+    .hero {
+      padding: 88px 0 72px;
+      background: radial-gradient(ellipse at 30% 60%, #152238 0%, #0c1220 70%);
+    }
+    .hero-badge {
+      display: inline-block; background: #1a2d4a; border: 1px solid #2a4467;
+      border-radius: 24px; padding: 6px 16px; font-size: 0.82rem;
+      color: #61d0ff; margin-bottom: 18px;
+    }
+    .hero h1 { margin-bottom: 16px; }
+    .hero p { font-size: 1.15rem; color: #8fa5c0; max-width: 620px; margin-bottom: 32px; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 28px; border-radius: 8px; font-size: 0.95rem;
+      font-weight: 600; cursor: pointer; border: none; transition: background .2s;
+    }
+    .btn-primary { background: #1d8cf8; color: #fff; }
+    .btn-primary:hover { background: #3aa1ff; color: #fff; }
+    .btn-secondary { background: transparent; border: 1px solid #2a4467; color: #a3b1c6; }
+    .btn-secondary:hover { background: #182840; color: #fff; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-top: 8px; }
+    .card {
+      background: #0f1929; border: 1px solid #1e2d44; border-radius: 14px;
+      padding: 26px; transition: border-color .25s;
+    }
+    section.alt .card { background: #0c1524; }
+    .card:hover { border-color: #2a5a9a; }
+    .card p { font-size: 0.9rem; color: #8fa5c0; }
+
+    .timeline { list-style: none; margin-top: 8px; max-width: 680px; }
+    .timeline li {
+      position: relative; padding: 0 0 22px 28px;
+      border-left: 2px solid #1e2d44; margin-left: 8px;
+    }
+    .timeline li:last-child { padding-bottom: 0; }
+    .timeline li::before {
+      content: ""; position: absolute; left: -7px; top: 6px;
+      width: 12px; height: 12px; border-radius: 50%;
+      background: #1d8cf8; border: 2px solid #0c1220;
+    }
+    .timeline .when { color: #61d0ff; font-weight: 600; font-size: 0.9rem; }
+    .timeline .what { color: #a3b1c6; font-size: 0.95rem; }
+
+    table.compat {
+      width: 100%; max-width: 780px; border-collapse: collapse;
+      margin-top: 24px; font-size: 0.95rem;
+    }
+    table.compat th, table.compat td {
+      padding: 11px 14px; text-align: left;
+      border-bottom: 1px solid #1e2d44;
+    }
+    table.compat th {
+      color: #d0d7e3; font-weight: 600; font-size: 0.85rem;
+      text-transform: uppercase; letter-spacing: 0.04em;
+      background: #131c2e;
+    }
+    table.compat td { color: #a3b1c6; }
+    table.compat td.container { color: #8fa5c0; font-family: ui-monospace, monospace; font-size: 0.88rem; }
+    table.compat .ok { color: #3fb950; font-weight: 700; }
+    table.compat .no { color: #f0883e; font-weight: 700; }
+    table.compat .note {
+      color: #8fa5c0; font-size: 0.88rem; margin-top: 14px; max-width: 720px;
+    }
+
+    ol.steps { list-style: none; counter-reset: step; margin-top: 8px; }
+    ol.steps li {
+      counter-increment: step; position: relative;
+      padding: 0 0 28px 56px; max-width: 720px;
+    }
+    ol.steps li:last-child { padding-bottom: 0; }
+    ol.steps li::before {
+      content: counter(step); position: absolute; left: 0; top: 0;
+      width: 36px; height: 36px; border-radius: 50%;
+      background: #1a2d4a; border: 1px solid #2a4467; color: #61d0ff;
+      font-weight: 700; display: flex; align-items: center; justify-content: center;
+    }
+    ol.steps h3 { margin-bottom: 4px; }
+    ol.steps p { color: #8fa5c0; font-size: 0.95rem; }
+    pre {
+      background: #111b2c; border: 1px solid #1e2d44; border-radius: 8px;
+      padding: 14px 16px; white-space: pre-wrap; word-break: break-word;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.85rem; color: #a3b1c6; margin: 10px 0 0;
+    }
+
+    .note {
+      background: #0f1929; border: 1px solid #1e2d44; border-left: 3px solid #1d8cf8;
+      border-radius: 0 10px 10px 0; padding: 18px 22px; margin-top: 28px;
+      font-size: 0.92rem; color: #8fa5c0; max-width: 760px;
+    }
+    .note strong { color: #d0d7e3; }
+    .note.warn { border-left-color: #e0a030; }
+
+    ul.plain { list-style: none; margin-top: 8px; max-width: 720px; }
+    ul.plain li {
+      position: relative; padding: 6px 0 6px 28px; color: #a3b1c6; font-size: 0.95rem;
+    }
+    ul.plain li::before { content: "✓"; position: absolute; left: 0; color: #3ecf8e; font-weight: 700; }
+    ul.plain.limit li::before { content: "—"; color: #e0a030; }
+
+    details.faq {
+      background: #0f1929; border: 1px solid #1e2d44; border-radius: 12px;
+      margin-top: 12px; max-width: 840px;
+    }
+    details.faq summary {
+      cursor: pointer; list-style: none; position: relative;
+      padding: 18px 52px 18px 22px; font-weight: 600; color: #d0d7e3;
+    }
+    details.faq summary::-webkit-details-marker { display: none; }
+    details.faq summary::after {
+      content: "+"; position: absolute; right: 22px; top: 50%;
+      transform: translateY(-50%); color: #61d0ff; font-size: 1.15rem;
+    }
+    details.faq[open] summary::after { content: "−"; }
+    details.faq .answer {
+      padding: 0 22px 20px; color: #8fa5c0; font-size: 0.93rem; max-width: 760px;
+    }
+    details.faq .answer p + p { margin-top: 10px; }
+
+    .download-box {
+      background: linear-gradient(135deg, #152238, #0f1929);
+      border: 1px solid #2a4467; border-radius: 16px; padding: 48px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 36px; justify-content: space-between;
+    }
+    .download-box h2 { margin-bottom: 8px; flex: 1 1 320px; }
+    .download-box .meta { color: #8fa5c0; font-size: 0.9rem; margin-top: 6px; }
+
+    footer {
+      text-align: center; padding: 48px 0; font-size: 0.82rem; color: #586a82;
+      border-top: 1px solid #1e2d44;
+    }
+
+    @media (max-width: 720px) {
+      .hero { padding-top: 56px; text-align: center; }
+      .hero p { margin-inline: auto; }
+      .btn-group { justify-content: center; }
+      .download-box { flex-direction: column; text-align: center; }
+    }
+  </style>
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/macrium.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/macrium.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/macrium.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/macrium.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/macrium.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/macrium.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/macrium.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/macrium.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/macrium.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/macrium.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/macrium.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/macrium.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Deilbhín OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html">Treoir</a></li>
+        <li><a href="index.html#features">Gnéithe</a></li>
+        <li><a href="macrium.html" class="active">Macrium</a></li>
+        <li><a href="migrate.html">Aistrigh</a></li>
+        <li><a href="benchmark.html">Tagarmharcanna</a></li>
+        <li><a href="prove-your-restore.html">Cruthaigh É</a></li>
+        <li><a href="index.html#download">Íoslódáil</a></li>
+        <li><a href="releases.html">Eisiúintí</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../macrium.html">EN</option>
+          <option value="../de/macrium.html">DE</option>
+          <option value="../es/macrium.html">ES</option>
+          <option value="../zh/macrium.html">ZH</option>
+          <option value="../fr/macrium.html">FR</option>
+          <option value="../pt/macrium.html">PT</option>
+          <option value="../ja/macrium.html">JA</option>
+          <option value="../pl/macrium.html">PL</option>
+          <option value="../ga/macrium.html" selected>GA</option>
+          <option value="../ru/macrium.html">RU</option>
+          <option value="../it/macrium.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Athchóirigh .mrimg / .mrimgx gan Macrium</span>
+    <h1>Oibríonn do chuid íomhánna Macrium fós.<br />Coinnigh saor in aisce iad.</h1>
+    <p>
+      Tá Macrium Reflect Free scortha. Is uirlis íomháú Windows saor in aisce
+      agus foinse oscailte é OPBS a léann, a bhrabhsálann, a fheistíonn agus a
+      <strong style="color:#d0d7e3">athchóiríonn do chuid íomhánna
+      <code>.mrimg</code> agus <code>.mrimgx</code> atá ann cheana</strong> — lena
+      n-áirítear slabhraí difreálacha agus incriminteacha. Osclaítear íomhánna
+      Reflect X criptithe le frása faire; osclaítear íomhánna
+      <code>.mrimg</code> Reflect 7/8 atá cosanta le pasfhocal ar na leaganacha
+      v7 íseal-atriall atá fíoraithe le samplaí agus Reflect 8 (262,144 atriall)
+      a bhfuil geata fíoraithe acu (brabhsáil/feistiú fíoraithe). Gan síntiús,
+      gan chuntas, gan dáta bainte.
+    </p>
+    <div class="btn-group">
+      <a href="https://github.com/bobeire/opbs/releases/latest" class="btn btn-primary" target="_blank">
+        ⬇ Íoslódáil OPBS
+      </a>
+      <a href="#migrate" class="btn btn-secondary">Conas aistriú</a>
+    </div>
+  </div>
+</section>
+
+<section id="compat">
+  <div class="wrapper">
+    <h2>Comhoiriúnacht ar an gcéad amharc</h2>
+    <p class="lead">
+      Cad a athchóirítear inniu — freagartha uair amháin, roimh ré.
+    </p>
+    <table class="compat">
+      <thead>
+        <tr>
+          <th>Leagan Macrium</th>
+          <th>Coimeádán</th>
+          <th>Iomlán</th>
+          <th>Difreálach</th>
+          <th>Incriminteach</th>
+          <th>Cosanta le pasfhocal</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Reflect 7</td>
+          <td class="container">.mrimg</td>
+          <td class="ok">&#10003;</td>
+          <td class="ok">&#10003;</td>
+          <td class="ok">&#10003;</td>
+          <td class="ok">&#10003; (frása faire, fíoraithe le samplaí)</td>
+        </tr>
+        <tr>
+          <td>Reflect 8</td>
+          <td class="container">.mrimg</td>
+          <td class="ok">&#10003;</td>
+          <td class="ok">&#10003;</td>
+          <td class="ok">&#10003;</td>
+          <td class="ok">&#10003; (frása faire, sampla faoi gheata fíoraithe)</td>
+        </tr>
+        <tr>
+          <td>Reflect X</td>
+          <td class="container">.mrimgx</td>
+          <td class="ok">&#10003;</td>
+          <td class="ok">&#10003; (deilt)</td>
+          <td class="ok">&#10003; (deilt)</td>
+          <td class="ok">&#10003; (frása faire)</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note">
+      Dí-chomhbhrúitear gach bloc agus fíoraítear le MD5 é i gcoinne na
+      seiceam a stóráiltear san íomhá sula sroicheann sé an sprioc. Braitear
+      cúltacaí comhad agus fillteán, coimeádáin ilchodacha scoite Reflect X
+      agus íomhánna a bhfuil baill dá slabhra ar iarraidh ón diosca agus
+      diúltaítear dóibh le hearráid shoiléir sula scríobhtar aon bheart sprice -
+      diúltú is féidir leat pleanáil timpeall air, ní athchóiriú leathchríochnaithe.
+      Seoltar tacair roinnte Reflect 7/8 v7 (<code>-00-00</code>,
+      <code>-00-01</code>, …) chuig na codanna comharsanacha agus brabhsáiltear
+      agus athchóirítear iad mar íomhánna aonchomhaid. Bailíochtaítear íomhánna
+      Reflect 7/8 i gcoinne a MD5anna féin in aghaidh an bhloc; bailíochtaítear
+      Reflect X i gcoinne fhíoríomhá taispeána oifigiúil Macrium.
+    </p>
+    <p class="note">
+      <strong>Osclaítear íomhánna Reflect&nbsp;X atá cosanta le pasfhocal lena
+      frása faire</strong> — brabhsáil, bain amach, feistigh agus athchóirigh,
+      tacair deilt san áireamh. Díorthaítear an eochair ón bhfrása faire mar a
+      shonraíonn doiciméadú formáide foilsithe Macrium féin (PBKDF2-HMAC-SHA256
+      + AES-CBC), agus ní chuirtear ach an eochair dhíorthaithe chuig an gcúntóir
+      ardaithe. Bailíochtaítear é seo i gcoinne fíoríomhá chriptithe a scríobh
+      Macrium Reflect&nbsp;X: dí-chriptíonn gach ceann dá 122,864 bloc go dtí na
+      haiseanna MD5 a stór Macrium féin san íomhá, agus brabhsáiltear agus
+      baintear a toirt NTFS mar is gnách.
+    </p>
+    <p class="note">
+      <strong>Osclaítear <code>.mrimg</code> Reflect 7/8 atá cosanta le pasfhocal
+      lena fhrása faire ar na leaganacha atá fíoraithe le samplaí</strong> — v7
+      íseal-atriall agus leagan amach Reflect 8 a breathnaíodh le 262,144
+      atriall. Deimhníodh brabhsáil agus feistiú ar fhíorshamplaí criptithe;
+      seiceáladh fíoraitheoir na heochrach díorthaithe, IV blocs agus
+      dí-chriptiú AES-CBC i gcoinne MD5anna stóráilte Macrium féin. Nuair a
+      fhágtar comhaireamh na n-atriall ar lár san íomhá, triailfidh OPBS
+      comhaireamh na meiteashonraí agus an comhaireamh 262,144 atá fíoraithe le
+      samplaí, ag glacadh le heochair dhíorthaithe ach amháin má atáirgeann sé
+      fíoraitheoir stóráilte na híomhá. Diúltaítear roimh ré d'leagainí ard-atriall/ESSIV-like
+      eile nach bhfuil fíoraithe. Níor fíoraíodh athchóiriú/baint iomlán íomhánna
+      criptithe v7/V8 go leithleach ag am rite.
+    </p>
+  </div>
+</section>
+
+<section class="alt" id="story">
+  <div class="wrapper">
+    <h2>Cad a tharla do Macrium Reflect Free?</h2>
+    <p class="lead">
+      Níor chuaigh na híomhánna ar do dhiosca as feidhm riamh — níor chuaigh
+      ach an uirlis saor in aisce a léigh iad.
+    </p>
+    <ul class="timeline" style="margin-top:32px">
+      <li>
+        <div class="when">1 Eanáir 2024</div>
+        <div class="what">Na paistí slándála deireanacha do Macrium Reflect Free. Níor gealladh a thuilleadh deisiúchán.</div>
+      </li>
+      <li>
+        <div class="when">2024 – 2025</div>
+        <div class="what">Baineadh an t-íoslódáil saor in aisce oifigiúil de macrium.com. Lean na suiteálacha a bhí ann ag obair, gan tacaíocht.</div>
+      </li>
+      <li>
+        <div class="when">Feabhra 2026</div>
+        <div class="what">Tháinig deireadh le tacaíocht fhada do Reflect 8.</div>
+      </li>
+      <li>
+        <div class="when">Inniu</div>
+        <div class="what">Is síntiús íoctha é Macrium Reflect X Home. Níl aon eagrán saor in aisce ann a thuilleadh.</div>
+      </li>
+    </ul>
+    <div class="note">
+      <strong>Níl aon rud cearr le do sheanchúltacaí.</strong> Níl i gcomhad
+      <code>.mrimg</code> nó <code>.mrimgx</code> ach comhad — ní chuireann sé
+      glao abhaile ná ní stopann sé ag obair. An rud a chailleadh tú ab ea
+      bealach saor in aisce chun é a oscailt arís. Sin an bhearna a líonann OPBS.
+    </div>
+  </div>
+</section>
+
+<section id="read">
+  <div class="wrapper">
+    <h2>Léann OPBS na híomhánna atá agat cheana</h2>
+    <p class="lead">
+      An dá choimeádán, an dá stíl slabhra, ón GUI, ón CLI agus ón Tógálaí
+      Cumraíochta.
+    </p>
+    <div class="grid">
+      <div class="card">
+        <h3>💿 Reflect 7 / 8 <code>.mrimg</code></h3>
+        <p>
+          Dí-chódóir clean-room do choimeádán QuickLZ 1.31 Macrium, bailíochtaithe
+          i gcoinne na MD5anna in aghaidh an bhloc atá stóráilte san íomhá féin.
+          Osclaítear cúltacaí iomlána, difreálacha agus incriminteacha go léir.
+        </p>
+      </div>
+      <div class="card">
+        <h3>💽 Reflect X <code>.mrimgx</code></h3>
+        <p>
+          Parsáilte ón leagan amach oifigiúil — íochtar, meiteashonraí, bloic
+          zstd <code>$INDEX</code> — bailíochtaithe i gcoinne fhíoríomhá taispeána
+          oifigiúil Macrium. Tuairiscíonn <code>mrimg info</code> céimseata an
+          diosca agus cineál an chúltaca.
+        </p>
+      </div>
+      <div class="card">
+        <h3>🔗 Slabhraí difreálacha &amp; incriminteacha</h3>
+        <p>
+          Oscail aon bhall agus réitíonn OPBS a bhun go huathoibríoch: slabhraí
+          v7/8 tríd an ainmniúchán <code>&lt;id&gt;-&lt;inc&gt;-&lt;inc&gt;.mrimg</code>,
+          tacair deilt Reflect X trí mhanifest an tacair chúltaca. Feiceann tú
+          agus athchóiríonn tú staid iomlán loighciúil na toirte i gcónaí.
+        </p>
+      </div>
+      <div class="card">
+        <h3>🔍 Brabhsáil &amp; bain comhaid amach</h3>
+        <p>
+          Tarraing comhad amháin amach as íomhá Macrium is sine bliain déag gan
+          diosca iomlán a athchóiriú. Ritheanna tanaí NTFS, comhbhrú LZNT1,
+          sruthanna sonraí malartacha — gach rud.
+        </p>
+      </div>
+      <div class="card">
+        <h3>💾 Feistigh go inléite amháin</h3>
+        <p>
+          Ceangail deighleog ó íomhá Macrium mar fhíorlitir tiomántáin via
+          WinFsp, gan aon úsáid bhreise diosca — freastalaítear ar léamh ar
+          éileamh trí na bloic is gá amháin a dhí-chomhbhrú. Bíonn feistithe
+          aipeanna Reflect 7/8 féin ag brath ar thiománaí a chuireann Windows 11
+          reatha bac air, mar sin buaileann úsáideoirí an balla sin; tá WinFsp
+          sínithe i gceart agus feistíonn sé seaneomhánna ar Windows nua-aimseartha.
+        </p>
+      </div>
+      <div class="card">
+        <h3>🛠 Athchóirigh dioscaí iomlána</h3>
+        <p>
+          Léitear an socrúchán ó chéimseata agus ó thábla deighleog na híomhá
+          féin. Dí-chomhbhrúitear agus fíoraítear le MD5 gach bloc sula dtiteann
+          sé ar an sprioc. Oibríonn sé ón draoióir athchóirithe, ón CLI agus ón
+          Tógálaí Cumraíochta.
+        </p>
+      </div>
+    </div>
+
+    <div class="note">
+      <strong>Bailíochtaithe ar fhíoríomhánna.</strong> Clúdaítear léitheoir Macrium
+      le foireann tástálacha fíorshamplaí (Reflect 8 <code>.mrimg</code>,
+      Reflect X <code>.mrimgx</code>, samplaí criptithe Reflect 7 íseal-atriall
+      agus Reflect 8 <code>.mrimg</code> faoi gheata fíoraithe, mar aon le
+      taispeántán oifigiúil Macrium) a sheiceálann dí-chódú ar leibhéal blocs i
+      gcoinne MD5anna stóráilte — agus a scipeálann go glan nuair nach bhfuil
+      aon samplaí ann, ionas go bhfanann an fhoireann macánta.
+    </div>
+    <div class="note">
+      <strong>Agus tá sé tapa.</strong> Tomhaiste ar fhíoríomhánna: 152–210&nbsp;MB/s
+      ag léamh Reflect&nbsp;X agus 167&nbsp;MB/s ar íomhá diosca Reflect&nbsp;7/8
+      de 1.25&nbsp;GB — le gach bloc fíoraithe le MD5 i gcoinne haiseanna Macrium
+      féin. <a href="benchmark.html">Féach an tagarmharc agus atáirg é ↗</a>
+    </div>
+    <div class="note warn">
+      <strong>Diúltaithe roimh ré, ní riamh i lár athchóirithe:</strong> ní
+      thacaítear le leaganacha criptiúcháin Macrium nach bhfuil fíoraithe (lena
+      n-áirítear leaganacha ard-atriall lasmuigh den chosán Reflect&nbsp;8 atá
+      fíoraithe le samplaí), coimeádáin ilchodacha scoite Reflect X, ná
+      íomhánna comhad-agus-fillteán (File Backup). Braitear OPBS iad ó ábhar na
+      gcomhad agus diúltaíonn sé le teachtaireacht shoiléir sula gcuirtear chuig
+      an diosca é, in ionad teip leathbhealaigh le hearráid pharsála
+      mhearbhallach. Osclaítear íomhánna Reflect&nbsp;X atá cosanta le pasfhocal
+      agus na leagainí <code>.mrimg</code> Reflect&nbsp;7 íseal-atriall fíoraithe
+      le samplaí / Reflect&nbsp;8 faoi gheata fíoraithe le frása faire.
+    </div>
+    <div class="note">
+      <strong>Ceadanna thar suiteálacha.</strong> Is gaiste aitheanta é comhaid
+      a athchóiriú lena gceadanna NTFS ó shuiteáil Windows amháin chuig suiteáil
+      eile: ní roinneann an dá shuiteáil SIDanna cuntais, mar sin d'fhéadfadh an
+      fillteán athchóirithe a bheith faoi úinéireacht cuntais nach bhfuil ann ar
+      an spriocmheaisín. Dá bhrí sin ní dhéanann baint amach comhad OPBS
+      <em>cóipeáil</em> ar thuairisceoirí slándála — is comhaid nua iad comhaid
+      bhainte a fhaigheann ceadanna agus úinéir an fhillteáin sprice (agus a
+      stampaí ama, ní stampaí na híomhá). Scríobhann athchóiriú iomlán deighleog
+      bloic amha, mar sin téann ceadanna an chórais chomhad ar aghaidh go beacht
+      mar a gabhadh iad; agus má tá tú ag bogadh próifíle úsáideora chuig
+      suiteáil nua, athscríobhann <code>OPBS.exe --cli migrate</code> úinéir na
+      bhfillteán cóipeáilte chuig an gcuntas sprice in ionad SIDanna coimhthíocha
+      a fhágáil ina ndiaidh.
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="migrate">
+  <div class="wrapper">
+    <h2>Aistrigh i dtrí chéim</h2>
+    <ol class="steps" style="margin-top:32px">
+      <li>
+        <h3>Suiteáil OPBS</h3>
+        <p>
+          Saor in aisce, GPL-3.0, Windows 10 / 11; tá leaganacha Linux
+          turgnamhach. Gan chuntas, gan ghlao abhaile, gan chur isteach. Tá an
+          suiteálaí agus exe iniompartha ar an
+          <a href="https://github.com/bobeire/opbs/releases/latest" target="_blank">leathanach eisiúintí</a>.
+        </p>
+      </li>
+      <li>
+        <h3>Dírig é ar do chuid íomhánna Macrium</h3>
+        <p>
+          Sa draoióir athchóirithe, roghnaigh an comhad <code>.mrimg</code> /
+          <code>.mrimgx</code> — liostaíonn na roghnóirí iad taobh le híomhánna
+          dúchasacha <code>.opbs</code>. Is fearr leat an líne ordaithe?
+        </p>
+        <pre>OPBS.exe --cli mrimg info "D:\Images\win11-00-00.mrimg"
+OPBS.exe --cli browse "D:\Images\win11-01-01.mrimg" --partition 2</pre>
+      </li>
+      <li>
+        <h3>Athchóirigh, feistigh, nó bain amach</h3>
+        <p>
+          Athchóiriú iomlán diosca chuig aon sprioc, feistiú WinFsp inléite
+          amháin chun comhaid aonair a tharraingt, nó baint amach dírithe —
+          bíonn do sheanchúltacaí ina gcomhaid choitianta inúsáidte arís.
+        </p>
+        <pre>OPBS.exe --cli extract "D:\Images\win11-00-00.mrimg" --partition 1 --path "Users\me\notes.txt" --out D:\restored\notes.txt</pre>
+      </li>
+    </ol>
+    <div class="note">
+      <strong>Ansin tóg cúltacaí nua le OPBS.</strong> Úsáideann cúltacaí nua an
+      fhormáid oscailte <code>.opbs</code> — slabhraí incriminteacha criptithe,
+      trialacha athchóirithe sceidealaithe, seiceálacha sonraí i gcoinne lobhadh
+      giotán — ach coinnigh do chuid íomhánna Macrium fad is mian leat: athchóiríonn
+      OPBS iad fós.
+      <a href="prove-your-restore.html">Conas a chruthaíonn OPBS go n-oibríonn athchóirithe ↗</a>
+    </div>
+  </div>
+</section>
+
+<section id="free">
+  <div class="wrapper">
+    <h2>Ciallaíonn saor in aisce saor in aisce — agus in-chruthaithe</h2>
+    <p class="lead">
+      Ní hamháin go dtagann OPBS in ionad Reflect Free a cailleadh. Cuimsíonn sé
+      gnéithe sláine a ghearrann fiú an chuid is mó d'uirlisí íoctha táille astu.
+    </p>
+    <div class="grid">
+      <div class="card">
+        <h3>🪂 Trialacha athchóirithe sceidealaithe</h3>
+        <p>
+          Athchóiríonn OPBS go tréimhsiúil do chúltaca is nuaí chuig diosca
+          trialach a thugann tú féin dó agus bailíochtaíonn sé an toradh — lena
+          n-áirítear íomhánna criptithe. Is dóchas é cúltaca nár athchóirigh tú
+          riamh, ní plean.
+        </p>
+      </div>
+      <div class="card">
+        <h3>🧩 Seiceáil sonraí i gcoinne lobhadh giotán &amp; féinleigheas</h3>
+        <p>
+          Faigheann gach cúltaca comhad coimhdeach comhionannais XOR. Athléann
+          seiceáil sceidealaithe nó dhíomhaoin gach bloc agus atógann sé aon bhloc
+          amháin truaillithe ina áit — ag deisiú lobhadh go ciúin sula n-éiríonn
+          sé ina theip athchóirithe.
+        </p>
+      </div>
+      <div class="card">
+        <h3>🔒 Stórtha do-athraithe</h3>
+        <p>
+          Stórtha aguisín-amháin le dialann shlabhraithe HMAC agus ancaire
+          roghnach lasmuigh den ríomhaire a bhraitheann rolladh siar — mar aon le
+          tacaíocht WORM S3 Object Lock. Ní féidir le ransomware a aimsíonn do NAS
+          do stair a athscríobh fós.
+        </p>
+      </div>
+      <div class="card">
+        <h3>🔓 Gan aon cheangaltas</h3>
+        <p>
+          GPL-3.0, foinse oscailte, gan síntiús, gan chuntas, gan teileaiméadracht,
+          gan aon sraith “saor in aisce” a théann as feidhm. Léigh an cód, tóg é
+          féin, nó úsáid an suiteálaí.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="limits">
+  <div class="wrapper">
+    <h2>Teorainneacha macánta</h2>
+    <p class="lead">
+      Focal gairid ar cad nach é OPBS — mar is measa uirlis chúltaca a dhíolann
+      a cheann féin thar an gceann nach ndéanann.
+    </p>
+    <ul class="plain" style="margin-top:24px">
+      <li><strong style="color:#d0d7e3">Ní clón Macrium é.</strong> Léann agus athchóiríonn OPBS íomhánna Macrium, ach scríobhann sé cúltacaí nua ina fhormáid oscailte féin <code>.opbs</code>.</li>
+      <li><strong style="color:#d0d7e3">Diúltaíonn sé do rud nach féidir leis a dhéanamh go sábháilte:</strong> leaganacha criptiúcháin Macrium nach bhfuil fíoraithe (lena n-áirítear leaganacha ard-atriall lasmuigh den chosán Reflect&nbsp;8 atá fíoraithe le samplaí), coimeádáin ilchodacha scoite Reflect X, agus íomhánna Macrium comhad-agus-fillteán (féach thuas). <em>Tacaítear</em> le tacair roinnte Reflect 7/8 v7.</li>
+      <li><strong style="color:#d0d7e3">Windows i dtosach, agus óg fós:</strong> is é an leagan Windows an sprioc aibí (tá leaganacha Linux turgnamhach), agus cé go bhfuil fíorfhoireann tástálacha agus bailíochtú ar fhíorshamplaí ag OPBS, ní raibh sé sa réimse ar feadh 20 bliain.</li>
+    </ul>
+    <ul class="plain limit" style="margin-top:8px">
+      <li>Má theastaíonn conarthaí tacaíochta fiontraíochta nó comhlíonadh deimhnithe uait, is é díoltóir íoctha an rogha cheart.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt" id="faq">
+  <div class="wrapper">
+    <h2>Íomhá Macrium a athchóiriú gan Macrium</h2>
+    <p class="lead">
+      Na ceisteanna a chuireann daoine i ndáiríre nuair atá an t-eagrán saor in
+      aisce imithe agus na híomhánna fós sa taisceán.
+    </p>
+
+    <details class="faq" open>
+      <summary>An féidir liom íomhá Macrium a athchóiriú gan Macrium suiteáilte?</summary>
+      <div class="answer">
+        <p>
+          Is féidir. Léann OPBS an dá choimeádán — <code>.mrimg</code> ó Reflect
+          7/8 agus <code>.mrimgx</code> ó Reflect X — agus athchóiríonn sé baill
+          iomlána, difreálacha agus incriminteacha. Ní bhíonn aon suiteáil
+          Reflect, ceadúnas ná cuntas i gceist.
+        </p>
+        <p>
+          Dí-chomhbhrúitear gach bloc agus seiceáiltear é i gcoinne na n-aiseanna
+          MD5 a stór Macrium san íomhá sula sroicheann sé an sprioc, ionas gur
+          diúltú glan é íomhá damáiste seachas diosca leathscríofa.
+        </p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>An osclaíonn sé íomhánna Macrium atá cosanta le pasfhocal?</summary>
+      <div class="answer">
+        <p>
+          <strong style="color:#d0d7e3">Reflect X (<code>.mrimgx</code>): osclaíonn.</strong>
+          Iontráil an frása faire agus brabhsáil, bain amach, feistigh nó
+          athchóirigh — tacair deilt san áireamh. Tá sé seo curtha i bhfeidhm ó
+          dhoiciméadú formáide foilsithe Macrium agus bailíochtaithe i gcoinne
+          fíoríomhá chriptithe: dí-chriptíonn gach ceann dá 122,864 bloc go dtí
+          an hais a stór Macrium féin.
+        </p>
+        <p>
+          <strong style="color:#d0d7e3">Reflect 7/8 (<code>.mrimg</code>): tá an
+          leagan v7 íseal-atriall agus leaganacha Reflect 8 (262,144 atriall) faoi
+          gheata fíoraithe fíoraithe le samplaí.</strong>
+          Iontráil an frása faire chun brabhsáil agus feistiú; seiceáladh
+          dí-chriptiú blocs i gcoinne MD5anna stóráilte Macrium. Nuair atá an
+          comhaireamh atriall ar iarraidh, ní ghlacann OPBS le heochair dhíorthaithe
+          ach amháin má atáirgeann sí fíoraitheoir stóráilte na híomhá. Diúltaítear
+          roimh ré d'leaganacha ard-atriall/ESSIV-like eile nach bhfuil fíoraithe.
+          Níor fíoraíodh athchóiriú/baint iomlán <code>.mrimg</code> criptithe go
+          leithleach ag am rite.
+        </p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>An dteastaíonn an tacar cúltaca iomlán uaim le haghaidh difreálaigh nó incrimintigh?</summary>
+      <div class="answer">
+        <p>
+          Teastaíonn — ní leath an scéil ach ball difreálach nó incriminteach,
+          mar sin caithfidh an bhuníomhá agus aon bhaill níos luaithe a bheith ar
+          an diosca. Réitíonn OPBS an slabhra go huathoibríoch (Reflect 7/8 de
+          réir an ainmniúcháin <code>-00-00</code> / <code>-01-01</code>, Reflect X
+          de réir mhanifest an tacair chúltaca) agus taispeánann sé staid iomlán
+          loighciúil na toirte, ní an deilt amháin.
+        </p>
+        <p>
+          Má tá ball ar iarraidh, diúltaítear don athchóiriú roimh ré agus
+          ainmnítear an t-ainm comhaid a theastaíonn.
+        </p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>An féidir liom comhad amháin a tharraingt amach in ionad diosca iomlán a athchóiriú?</summary>
+      <div class="answer">
+        <p>
+          Is féidir. Brabhsáil agus bain amach conair amháin ón CLI, nó feistigh
+          deighleog go inléite amháin ar litir tiomántáin trí WinFsp — freastalaítear
+          ar léamh ar éileamh trí na bloic is gá amháin a dhí-chomhbhrú, mar sin
+          níl aon úsáid bhreise diosca ann. Láimhseáiltear ritheanna tanaí NTFS,
+          comhbhrú LZNT1 agus sruthanna sonraí malartacha.
+        </p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>An féidir liom athchóiriú chuig an diosca a bhfuil Windows ag rith ó?</summary>
+      <div class="answer">
+        <p>
+          Ní féidir fad atá Windows ag rith — ní féidir an toirt sin a ghlasáil ná
+          a scríobh thairis ón taobh istigh den OS. Tosaigh ó mheán aisghabhála
+          OPBS, nó úsáid an <strong style="color:#d0d7e3">t-athchóiriú san aip
+          tar éis atosaithe isteach sa timpeallacht aisghabhála</strong>, a
+          chéimníonn an t-athchóiriú agus a atosaíonn isteach i dTimpeallacht
+          Aisghabhála Windows áit a bhfuil an toirt saor.
+        </p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>An bhfuil OPBS saor in aisce i ndáiríre?</summary>
+      <div class="answer">
+        <p>
+          Tá. GPL-3.0, foinse ar GitHub, gan chuntas, gan teileaiméadracht, gan
+          dáta éaga. Ní chosnaíonn athchóiriú do chuid íomhánna Macrium féin aon
+          rud agus ní chosnóidh choíche.
+        </p>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrapper">
+    <div class="download-box">
+      <div>
+        <h2>Faigh OPBS</h2>
+        <p class="meta">Saor in aisce &middot; GPL-3.0 &middot; Windows 10 / 11 &middot; Linux (turgnamhach) &middot; Athchóiríonn sé íomhánna Macrium 7/8/X</p>
+      </div>
+      <div class="btn-group">
+        <a id="dl-installer"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-primary" target="_blank">
+          ⬇ Suiteálaí (.exe)
+        </a>
+        <a id="dl-portable"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-secondary" target="_blank">
+          Iniompartha (.exe)
+        </a>
+        <a href="index.html#features" class="btn btn-secondary">
+          Gach gné
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Baile</a> &middot;
+    <a href="releases.html">Eisiúintí</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+<script>
+  // Point the download buttons at the newest release's assets.
+  // Falls back to the releases page if the API is unreachable.
+  (async () => {
+    try {
+      const res = await fetch('https://api.github.com/repos/bobeire/opbs/releases/latest');
+      if (!res.ok) return;
+      const rel = await res.json();
+      const installer = (rel.assets || []).find(a => /^OPBS-Setup-.*\.exe$/.test(a.name));
+      const portable  = (rel.assets || []).find(a => /^OPBS-[0-9].*\.exe$/.test(a.name));
+      if (installer) document.getElementById('dl-installer').href = installer.browser_download_url;
+      if (portable)  document.getElementById('dl-portable').href  = portable.browser_download_url;
+    } catch (_) { /* keep releases/latest fallback */ }
+  })();
+</script>
+
+</body>
+</html>

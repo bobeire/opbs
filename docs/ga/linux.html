@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ga">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS ar Linux (turgnamhach): leaganacha AppImage agus .deb, feistí FUSE, cúltacaí diosca comhsheasmhacha le tuairt, CLI BitLocker, agus an ISO beo neamhspleách OPBS Rescue do amd64 agus arm64 le Secure Boot." />
+  <title>Leaganacha Linux agus OPBS Rescue — treoir OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ga/linux.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/linux.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/linux.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/linux.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/linux.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/linux.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/linux.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/linux.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/linux.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/linux.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/linux.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/linux.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/linux.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Deilbhín OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Treoir</a></li>
+        <li><a href="index.html#features">Gnéithe</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Aistrigh</a></li>
+        <li><a href="prove-your-restore.html">Cruthaigh É</a></li>
+        <li><a href="index.html#download">Íoslódáil</a></li>
+        <li><a href="releases.html">Eisiúintí</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../linux.html">EN</option>
+          <option value="../de/linux.html">DE</option>
+          <option value="../es/linux.html">ES</option>
+          <option value="../zh/linux.html">ZH</option>
+          <option value="../fr/linux.html">FR</option>
+          <option value="../pt/linux.html">PT</option>
+          <option value="../ja/linux.html">JA</option>
+          <option value="../pl/linux.html">PL</option>
+          <option value="../ga/linux.html" selected>GA</option>
+          <option value="../ru/linux.html">RU</option>
+          <option value="../it/linux.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Treoir &middot; Linux (turgnamhach) &amp; meán tarrthála</span>
+    <h1>Leaganacha Linux agus OPBS Rescue</h1>
+    <p class="lead">
+      Ritheann OPBS go turgnamhach ar Linux agus seoltar ISO tarrthála Linux
+      neamhspleách le gach eisiúint &mdash; ní gá Windows ADK ná PC Windows chun
+      ceann a thógáil.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Cad a sheoltar do Linux</h2>
+    <table class="guide">
+      <tr>
+        <th>Comhad</th>
+        <th>Cad é</th>
+      </tr>
+      <tr>
+        <td><code>OPBS-&lt;version&gt;.AppImage</code></td>
+        <td>An aip deisce Linux mar aon fheidhmeán amháin (turgnamhach). Teastaíonn runtime FUSE 3 atá suiteáilte (mar shampla <code>libfuse3-3</code> nó <code>libfuse3t64</code>), mar go ndéanann an breiseán dúchasach nasc leis ag am lódála.</td>
+      </tr>
+      <tr>
+        <td><code>OPBS-&lt;version&gt;.deb</code></td>
+        <td>An aip deisce chéanna mar phacáiste Debian.</td>
+      </tr>
+      <tr>
+        <td><code>OPBS-Rescue-&lt;version&gt;-amd64.iso</code></td>
+        <td>Íomhá tarrthála beo Debian sa chonsól amháin do x86-64: UEFI trí shim sínithe Debian + GRUB (oibríonn Secure Boot) agus BIOS oidhreachtúil.</td>
+      </tr>
+      <tr>
+        <td><code>OPBS-Rescue-&lt;version&gt;-arm64.iso</code></td>
+        <td>An íomhá tarrthála arm64: UEFI trí shim sínithe arm64 + GRUB (gan cosán BIOS oidhreachtúil).</td>
+      </tr>
+      <tr>
+        <td><code>OPBS-Rescue-SHA256SUMS</code></td>
+        <td>Seiceamanna SHA-256 don dá ISO.</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Cad a oibríonn ar an leagan deisce Linux</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">GUI agus CLI</strong> &mdash; rindreálann an aip Electron gach amharc agus áiríonn sí dioscaí trí <code>lsblk</code>; is é <code>node bin/opbs &lt;command&gt;</code> an CLI gan chomhéadan (nó <code>opbs</code> sa timpeallacht tarrthála).</li>
+      <li><strong style="color:#d0d7e3">Cúltacaí beo diosca agus deighleog</strong> &mdash; cúltacaí Linux comhsheasmhacha le tuairt go <code>.opbs</code> ó dhraoióir an Chúltaca nó ó <code>opbs wizard --backup</code>. Níl VSS ag Linux: ní ritheann gabháil bheo ach amháin nuair atá gabháil neamhchomhsheasmhach cumasaithe go sainráite, agus marcáiltear an íomhá mar neamhchomhsheasmhach le rabhaidh.</li>
+      <li><strong style="color:#d0d7e3">Athchóiriú chuig comhad íomhá diosca</strong> &mdash; scríobhtar sprioc athchóirithe is comhad rialta go díreach, gan glas toirte ná conair diosca a bheith ag teastáil.</li>
+      <li><strong style="color:#d0d7e3">Athchóiriú chuig fíordhiosca ón CLI agus ón meán tarrthála</strong> &mdash; cosanta ag garda athchóirithe Linux: sula scríobhtar aon rud chuig gléas bloc, diúltaíonn OPBS do dhiosca ar a bhfuil an córas atá ag rith, babhtáil, nó córas comhad atá feistithe.</li>
+      <li><strong style="color:#d0d7e3">Feistí FUSE inléite amháin</strong> &mdash; feistigh deighleog ó íomhá mar phointe feistithe eolaire, arna fhreastal ar éileamh trí na bloic is gá a dhí-chomhbhrú; ní gá ardú céime.</li>
+      <li><strong style="color:#d0d7e3">Brabhsáil, baint amach, stórtha agus cúltacaí leaganaithe comhad/fillteán</strong> &mdash; an t-inneall íomhá céanna, léitheoir NTFS, comhaid choimhdeacha comhionannais agus cód stóir agus atá ag Windows.</li>
+      <li><strong style="color:#d0d7e3">BitLocker ón CLI agus ó roghchlár an tarrthála</strong> &mdash; úsáideann <code>opbs bitlocker status [--json]</code>, <code>opbs bitlocker unlock &lt;device&gt;</code> agus <code>opbs bitlocker lock &lt;device&gt;</code> BITLK <code>cryptsetup</code> agus mapálann siad an toirt dhí-chriptithe ag <code>/dev/mapper/opbs-blk-&lt;device&gt;</code>. Iarrtar an pasfhocal aisghabhála 48 ndigit gan macalla (nó léitear ó stdin é), ní rithtear ar an líne ordaithe é riamh.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>OPBS Rescue: an ISO beo Linux</h2>
+    <p class="lead">
+      Córas beo Debian sa chonsól amháin a thosaíonn isteach i CLI gan
+      chomhéadan OPBS ar mheaisín nach bhfuil aon OS oibre air. Feistíonn sé
+      córais chomhad atá ceangailte go inléite amháin faoi
+      <code>/run/opbs-media</code> agus ní scríobhann sé aon rud go dtí go
+      roghnaíonn tú athchóiriú.
+    </p>
+
+    <h3 style="margin-top:24px">Scríobh chuig slat USB é</h3>
+    <p>
+      Ar Linux, scríobhann leathanach <strong>Meán Aisghabhála</strong> na haipe
+      deisce an ISO tar éis deimhniú léirscriosta agus leid polkit, nó rithe an
+      scríobhóir go díreach:
+    </p>
+    <pre>sudo node bin/opbs media create --iso OPBS-Rescue-&lt;version&gt;-amd64.iso --usb /dev/sdX --yes</pre>
+    <p>
+      Is é <code>/dev/sdX</code> gléas iomlán an diosca USB. Cosnaíonn an
+      scríobhóir i gcoinne dioscaí inmheánacha/córais agus fíoraíonn sé na
+      sonraí scríofa trí iad a léamh ar ais. Cuir <code>--data-partition</code>
+      leis (nó ticeáil an rogha GUI) chun deighleog exFAT <code>OPBS-DATA</code>
+      a chruthú sa spás USB atá fágtha le haghaidh íomhánna agus fillteán
+      <code>OPBS-Images</code> ar an tslat chéanna; teastaíonn
+      <code>mkfs.exfat</code> (<code>exfatprogs</code>) chuige seo. Ar Windows nó
+      macOS, scríobh an ISO le Rufus, balenaEtcher nó <code>dd</code>.
+    </p>
+
+    <h3 style="margin-top:24px">Tosaigh agus úsáid roghchlár an tarrthála</h3>
+    <p>
+      Tairgeann GRUB iontráil scáileáin + mhéarchláir agus iontráil
+      srathach/gan chomhéadan (<code>ttyS0</code> ar amd64, <code>ttyAMA0</code>
+      ar arm64). Gan comhad céimithe, tairgeann an roghchlár:
+    </p>
+    <ul class="plain" style="margin-top:8px">
+      <li>draoióir athchóirithe treoraithe (<code>opbs wizard --restore</code>)</li>
+      <li>athchóiriú céimithe (<code>OPBS-restore.json</code>)</li>
+      <li>seiceáil mheaisín inléite amháin</li>
+      <li>Díghlasáil BitLocker &mdash; dí-chriptíonn sé toirt agus feistíonn sé go inléite amháin í ionas go mbeidh íomhánna atá stóráilte uirthi le feiceáil</li>
+      <li>cúltaca beo diosca comhsheasmhach le tuairt chuig tiomántán atá ceangailte (<code>opbs wizard --backup</code>)</li>
+      <li>leid ordaithe, sábháil logaí chuig tiomántán, atosaigh agus múch</li>
+    </ul>
+
+    <h3 style="margin-top:24px">Athchóirithe céimithe agus fleet</h3>
+    <p>
+      Má chéimnítear <code>OPBS-restore.json</code> ar aon chóras comhad atá
+      ceangailte, athchóiríonn an ISO a íomhá go huathoibríoch, priontálann sé
+      <code>OPBS-RESCUE-OK</code> nó <code>OPBS-RESCUE-FAIL</code>, agus
+      múchann sé ar rath. Má chéimnítear <code>OPBS-fleet-restore.json</code>
+      (socruithe fleet: <code>server</code>, <code>token</code>/<code>tokenFile</code>,
+      <code>machineId</code> roghnach) ina ionad, iarrann an ISO ar fhreastalaí
+      fleet tasc athchóirithe ceadaithe an mheaisín seo, éilíonn sé é,
+      athchóiríonn sé chuig an diosca áitiúil é agus tuairiscíonn sé an toradh
+      sula múchann sé. Féach an <a href="fleet.html">treoir fleet</a> chun tasc
+      athchóirithe a chruthú.
+    </p>
+
+    <div class="callout warn">
+      <p><strong>Teorainneacha macánta</strong></p>
+      <p>
+        Tá an port Linux turgnamhach. Is Windows amháin a bhaineann le
+        scáth-ionnáin VSS, níl sreabhadh oibre sprice athchóirithe fíordhiosca
+        fós ag GUI deisce Linux (úsáid an CLI nó meán tarrthála), agus tá painéal
+        BitLocker sa GUI deisce le haghaidh Windows amháin (tá an CLI
+        <code>opbs bitlocker</code> agus roghchlár an tarrthála ag Linux). Déantar
+        tástáil tosaithe ar na ISOanna tarrthála i CI faoi QEMU le OVMF/AAVMF
+        &mdash; UEFI, UEFI Secure Boot, BIOS oidhreachtúil agus an roghchlár
+        idirghníomhach &mdash; ach tá bailíochtú ar fhíorchrua-earraí fós ar
+        feitheamh, mar sin tosaigh ó do shlat féin uair amháin sula mbeidh sí
+        uait. Níl aon leagan macOS ann.
+      </p>
+    </div>
+    <p>
+      Sonraí dearaidh, tógála agus CI:
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/linux.md" target="_blank">docs/linux.md</a> &middot;
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/linux-rescue.md" target="_blank">docs/linux-rescue.md</a>
+    </p>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Gaolmhar</h2>
+    <p>
+      <a href="wont-boot.html">Ní thosóidh mo PC</a> &mdash; cathain a thosófar
+      íomhá tarrthála agus conas do chomhaid a fháil ar ais &middot;
+      <a href="delta-restore.html">Athchóiriú deilt an sprioc</a> &mdash;
+      bloic atá cheana féin ceart ar an sprioc a scipeáil &middot;
+      <a href="prove-your-restore.html">Cruthaigh go n-oibríonn d'athchóiriú</a> &mdash;
+      trialacha, seiceáil sonraí agus ancaire lasmuigh den ríomhaire.
+    </p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Baile</a> &middot;
+    <a href="guide.html">Treoir</a> &middot;
+    <a href="releases.html">Eisiúintí</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

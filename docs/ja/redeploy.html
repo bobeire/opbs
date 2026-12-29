@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS の ReDeploy 風ハードウェア適応：Windows を別のハードウェアへ復元した後の、オプトインのオフライン ドライバー注入、起動に重要なサービスの修復、PnP 状態のリセット、bcdboot によるブート ファイルの更新。" />
+  <title>復元した Windows を別のハードウェアへ移す — OPBS ガイド</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ja/redeploy.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/redeploy.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/redeploy.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/redeploy.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/redeploy.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/redeploy.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/redeploy.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/redeploy.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/redeploy.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/redeploy.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/redeploy.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/redeploy.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/redeploy.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS アイコン" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">ガイド</a></li>
+        <li><a href="index.html#features">機能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">移行</a></li>
+        <li><a href="prove-your-restore.html">実証</a></li>
+        <li><a href="index.html#download">ダウンロード</a></li>
+        <li><a href="releases.html">リリース</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../redeploy.html">EN</option>
+          <option value="../de/redeploy.html">DE</option>
+          <option value="../es/redeploy.html">ES</option>
+          <option value="../zh/redeploy.html">ZH</option>
+          <option value="../fr/redeploy.html">FR</option>
+          <option value="../pt/redeploy.html">PT</option>
+          <option value="../ja/redeploy.html" selected>JA</option>
+          <option value="../pl/redeploy.html">PL</option>
+          <option value="../ga/redeploy.html">GA</option>
+          <option value="../ru/redeploy.html">RU</option>
+          <option value="../it/redeploy.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">ガイド &middot; ReDeploy 風の適応（オプトイン）</span>
+    <h1>復元した Windows インストールを別のハードウェアへ移す</h1>
+    <p class="lead">
+      OPBS はディスクのブロックを忠実に復元します。移行先のマシンが異なる
+      ストレージ コントローラー、チップセット、ネットワーク アダプターを
+      持っていると、Windows は自身のプラグ アンド プレイが動く前に
+      <code>INACCESSIBLE_BOOT_DEVICE</code> で停止することがあります。
+      ReDeploy 風の適応は、初回起動の前に復元した<em>オフライン</em>の
+      Windows インストールを整える、任意の復元後ステップです。
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>できること</h2>
+    <table class="guide">
+      <tr>
+        <th>ステップ</th>
+        <th>行われること</th>
+        <th>既定</th>
+      </tr>
+      <tr>
+        <td>ドライバー注入</td>
+        <td>
+          指定したドライバー パッケージ（<code>.inf</code> ファイルを再帰的に
+          探すフォルダー、または個別の <code>.inf</code> ファイル）を、DISM
+          （<code>/Image:&lt;root&gt; /Add-Driver</code>）で復元した Windows の
+          ドライバー ストアへ追加します。ドライバーを OPBS がダウンロード
+          したり同梱したりすることはありません。
+        </td>
+        <td>ドライバー パスを指定したときにオン</td>
+      </tr>
+      <tr>
+        <td>起動に重要なサービスの修復</td>
+        <td>
+          注入した INF から <code>AddService</code>/<code>StartType</code> を読み、
+          オフラインの SYSTEM ハイブと比較します。修復モードでは、一致しない
+          起動に重要なドライバーの <code>Start</code> 値が、後でアンロードされる
+          一時的なオフライン ハイブ キーの下で修正されます。
+        </td>
+        <td>レポートのみ。修復はオプトイン</td>
+      </tr>
+      <tr>
+        <td>PnP デバイス状態のリセット</td>
+        <td>
+          古いオフラインの <code>Enum</code> 列挙子サブキーを削除し、初回起動時に
+          Windows がデバイスを再列挙するようにします（<code>ROOT</code> と
+          <code>SWD</code> は残します）。先に SYSTEM ハイブを元の隣へ
+          バックアップします。
+        </td>
+        <td>オフ &mdash; 詳細 / 実験的</td>
+      </tr>
+      <tr>
+        <td>ブート ファイルの更新</td>
+        <td>
+          復元した ESP / システム パーティションに対して <code>bcdboot</code> を
+          実行し、ブート ファイルを更新します。ファームウェア モードは自動検出
+          するか明示的に指定します。
+        </td>
+        <td>オフ &mdash; オプトイン</td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>適応の結果は復元とは別に報告されます。</strong></p>
+      <p>
+        ディスク データの復元と検証が成功しても、適応が失敗することがあります。
+        結果には <code>hardwareAdapt.ok</code> とドライバー一覧、警告が含まれ、
+        CLI は <code>Hardware adaptation OK</code> または
+        <code>Hardware adaptation FAILED</code> を出力し、要求した適応が失敗した
+        場合は 0 以外で終了します。
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>有効にする方法</h2>
+
+    <h3 style="margin-top:20px">復元ウィザード / 構成ビルダー</h3>
+    <p>
+      復元ウィザードのオプション手順で ReDeploy / ハードウェア適応の欄を開きます：
+      1 つ以上のドライバー フォルダーまたは <code>.inf</code> ファイルを選び、
+      必要に応じて未署名ドライバーを許可し、起動に重要なサービスの修復、PnP
+      デバイスのリセット、ブート ファイルの更新（検出があいまいな場合は明示的な
+      ファームウェア / ブート パーティションを指定）を行います。構成ビルダーは
+      同じオプションを復元 JSON の <code>hardwareAdapt</code> として書き込みます：
+    </p>
+    <pre>{
+  "imagePath": "E:\\OPBS-Images\\workstation.opbs",
+  "targetDiskIndex": 1,
+  "targetPartitions": [0, 1, 2],
+  "hardwareAdapt": {
+    "driverPaths": ["E:\\OPBS-Drivers\\storage", "E:\\OPBS-Drivers\\nic"],
+    "allowUnsignedDrivers": false,
+    "repairBootCriticalServices": false,
+    "resetPnpDevices": false,
+    "refreshBootFiles": false
+  }
+}</pre>
+
+    <h3 style="margin-top:24px">コマンド ライン</h3>
+    <pre>OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage,E:\OPBS-Drivers\nic
+
+:: explicit offline Windows volume (otherwise discovered from targetPartitions)
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-windows-root D:\
+
+:: unsigned driver packages are refused unless explicitly allowed
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-allow-unsigned
+
+:: repair a boot-critical driver's offline Start value from its INF StartType
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-repair-boot-services
+
+:: advanced / experimental: reset offline PnP Enum device state (SYSTEM hive backed up first)
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-reset-pnp
+
+:: refresh restored boot files with bcdboot (uses the restored ESP/system partition)
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-refresh-boot</pre>
+    <p>
+      <code>--preflight</code> は書き込む前にイメージ、レイアウト、ドライバー元を
+      検証します。ドライバー フォルダーが欠けているか空の場合は、ディスクを
+      消去するのではなくプリフライトで失敗します。
+    </p>
+
+    <h3 style="margin-top:24px">回復メディアと WinPE</h3>
+    <p>
+      WinPE の復元ウィザードも、復元中に同じ適応オプションを尋ねます。回復メディアの
+      <code>OPBS-Drivers</code> フォルダーにドライバー パッケージを置くか
+      （回復メディア &rarr; <em>ドライバー フォルダーを含める</em>、または
+      <code>media create --driver-folder &lt;dir&gt;</code>）、接続されたドライブ上の
+      パスを入力します。ステージングされた WinRE 回復は、ドライバー元をステージング
+      されたペイロードへコピーし、ステージングされた復元構成内のパスを書き換えます。
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>安全ルール</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">オプトインのみ。</strong><code>hardwareAdapt</code> のない復元は変わりません。</li>
+      <li><strong style="color:#d0d7e3">Windows 専用。</strong>復元先のインストールは Windows ボリュームである必要があります。OPBS は実行中の Windows ルートの適応を拒否します &mdash; WinPE、回復メディア、または VHD などの別のオフライン ターゲットから実行してください。</li>
+      <li><strong style="color:#d0d7e3">未署名ドライバーは既定で拒否されます。</strong><code>--adapt-allow-unsigned</code> / <code>allowUnsignedDrivers</code> は明示的な指定です。</li>
+      <li><strong style="color:#d0d7e3">自動ダウンロードなし、再起動なし、カーネル ドライバーなし。</strong>OPBS はドライバー パックを取得せず、起動順序の変更や再起動も行いません。</li>
+      <li><strong style="color:#d0d7e3">BitLocker、RAW、不明なボリュームは拒否されます</strong>。オフライン Windows のプローブが、推測ではなく実行可能なメッセージとともに拒否します。</li>
+      <li><strong style="color:#d0d7e3">ハイブの編集は一時的で、ログに記録されます。</strong>起動に重要なレジストリ変更は、<code>finally</code> でアンロードされるオフラインの一時キーで行われます。PnP リセットは先に SYSTEM ハイブをバックアップし、<code>bcdboot</code> の引数はログに記録されます。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>正直な制限</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">まだ若い機能です。</strong>フェーズ 1&ndash;4 は実装され単体テスト済みですが、実際の別ハードウェアや VM でのマトリクス検証はまだ保留中で、VM テストが終わったらより広い <code>CriticalDeviceDatabase</code> の扱いが必要になる可能性があります。</li>
+      <li><strong style="color:#d0d7e3">sysprep / generalize なし、ドライバー パックなし。</strong><code>sysprep</code> は実行せず、ドライバーをダウンロードや同梱もせず、Linux インストールの適応も行いません（Linux の復元はブロック レベルですでにハードウェア非依存です）。</li>
+      <li><strong style="color:#d0d7e3">暗号化されたシステム ボリューム。</strong>WinPE がマウントできない BitLocker 保護の復元済みシステム ボリュームは、オフライン プローブが拒否します。回復キーを手元に用意しておいてください。</li>
+      <li><strong style="color:#d0d7e3">逃げ道を残しておきましょう。</strong>元のディスクの唯一のコピーを消去する前に、復元したイメージを移行先ハードウェア（または VM）で起動テストしてください。</li>
+    </ul>
+    <p>
+      完全な安全・検証計画：
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/redeploy.md" target="_blank">docs/redeploy.md</a>。
+    </p>
+
+    <div class="callout" style="margin-top:24px">
+      <p><strong>関連</strong></p>
+      <p>
+        <a href="wont-boot.html">PC が起動しない</a> &middot;
+        <a href="migrate.html">新しい PC への引っ越し</a> &middot;
+        <a href="delta-restore.html">宛先差分復元</a> &middot;
+        <a href="linux.html">Linux レスキュー メディア</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">ホーム</a> &middot;
+    <a href="guide.html">ガイド</a> &middot;
+    <a href="releases.html">リリース</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

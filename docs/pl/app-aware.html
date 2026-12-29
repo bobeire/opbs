@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Kopie baz danych świadome aplikacji w OPBS: wbudowane adaptery migawek PostgreSQL, MySQL/MariaDB i SQLite, własne hooki przed i po migawce, pochodzenie spójności, ostrzeżenia o plikach baz danych i próby przywracania." />
+  <title>Bezpieczne kopie baz danych — poradnik OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/pl/app-aware.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/app-aware.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/app-aware.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/app-aware.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/app-aware.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/app-aware.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/app-aware.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/app-aware.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/app-aware.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/app-aware.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/app-aware.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/app-aware.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/app-aware.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Ikona OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Poradnik</a></li>
+        <li><a href="index.html#features">Funkcje</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migracja</a></li>
+        <li><a href="prove-your-restore.html">Udowodnij</a></li>
+        <li><a href="index.html#download">Pobierz</a></li>
+        <li><a href="releases.html">Wydania</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../app-aware.html">EN</option>
+          <option value="../de/app-aware.html">DE</option>
+          <option value="../es/app-aware.html">ES</option>
+          <option value="../zh/app-aware.html">ZH</option>
+          <option value="../fr/app-aware.html">FR</option>
+          <option value="../pt/app-aware.html">PT</option>
+          <option value="../ja/app-aware.html">JA</option>
+          <option value="../pl/app-aware.html" selected>PL</option>
+          <option value="../ga/app-aware.html">GA</option>
+          <option value="../ru/app-aware.html">RU</option>
+          <option value="../it/app-aware.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Poradnik &middot; bazy danych i przechwytywanie świadome aplikacji</span>
+    <h1>Bezpieczne kopie baz danych</h1>
+    <p class="lead">
+      Migawka VSS lub odczyt bloków na żywo dają aplikacji, która nie
+      współpracuje, jedynie kopię <strong>spójną w razie awarii</strong>. OPBS
+      potrafi skoordynować przechwytywanie z PostgreSQL, MySQL/MariaDB lub
+      SQLite &mdash; albo z Twoimi własnymi hookami przed i po &mdash; i
+      zapisuje, jak została wykonana każda kopia.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Trzy poziomy spójności</h2>
+    <table class="guide">
+      <tr>
+        <th>Poziom</th>
+        <th>Co otrzymujesz</th>
+      </tr>
+      <tr>
+        <td>Spójność w razie awarii (domyślna)</td>
+        <td>
+          Migawka Windows VSS lub odczyt na żywo w Linux. W przypadku aplikacji
+          świadomych VSS (SQL Server, Exchange i inne aplikacje z własnymi
+          modułami zapisującymi VSS) domyślna ścieżka
+          <code>vssConsistency: "application"</code> zbiera metadane modułów
+          zapisujących i angażuje je; dla wszystkich pozostałych baza danych
+          widzi nagłe odcięcie zasilania. Jej własne odtwarzanie
+          WAL/redo/journal musi uczynić przywrócone pliki użytecznymi.
+        </td>
+      </tr>
+      <tr>
+        <td>Adapter świadomy aplikacji</td>
+        <td>
+          Wbudowany adapter utrzymuje sesję bazy danych otwartą przez całą
+          migawkę/przechwytywanie: tryb kopii PostgreSQL, blokadę kopii lub
+          blokadę odczytu MySQL/MariaDB albo transakcję zapisu SQLite.
+          Zwolniona, gdy tylko migawka VSS zostanie zamrożona (lub po odczycie
+          przy przechwytywaniu na żywo w Linux).
+        </td>
+      </tr>
+      <tr>
+        <td>Hooki świadome aplikacji</td>
+        <td>
+          Twoje własne polecenia bezwzględne przed i po zamrażają/opróżniają
+          aplikację wokół przechwytywania i zwalniają ją potem. OPBS je
+          waliduje, uruchamia i raportuje; nie potrafi jednak zamienić
+          nieatomowego hooka w gwarancję.
+        </td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>Natywne kopie baz danych pozostają głównym narzędziem odtwarzania do punktu w czasie.</strong></p>
+      <p>
+        Przechwytywanie świadome aplikacji w OPBS sprawia, że obraz blokowy jest
+        spójny z bazą danych w chwili migawki; nie zastępuje
+        <code>pg_dump</code>/pgBackRest, <code>mysqldump</code>/XtraBackup ani
+        API kopii SQLite. Używaj obu, gdy baza danych ma znaczenie.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Włącz wbudowany adapter</h2>
+    <ol class="steps">
+      <li>
+        <h3>Otwórz edytor przechwytywania świadomego aplikacji</h3>
+        <p>
+          W kreatorze kopii (<strong>Opcje zaawansowane</strong>), edytorze
+          harmonogramów (<strong>Opcje zaawansowane</strong>) lub w kreatorze
+          konfiguracji &rarr; Kopia &rarr; Opcje zaawansowane ustaw
+          <strong>Zabezpieczenie quiesce bazy danych</strong> na
+          <strong>Wbudowany adapter bazy danych</strong>. Hooki i adaptery
+          wzajemnie się wykluczają.
+        </p>
+      </li>
+      <li>
+        <h3>Wybierz bazę danych i połączenie</h3>
+        <p>
+          <strong>PostgreSQL:</strong> protokół <code>pg15</code> (domyślny,
+          <code>pg_backup_start</code> / <code>pg_backup_stop</code>) lub
+          <code>legacy</code> dla serwerów przed wersją 15; pola
+          <code>user</code> i <code>database</code> są wymagane. Tryb kopii
+          oznacza spójny początek i zarządza retencją WAL &mdash; uwzględnij
+          katalog danych, <code>pg_wal</code> i wszystkie przestrzenie tabel w
+          tym samym zestawie migawek oraz użyj konta, które ma prawo uruchamiać
+          funkcje sterujące kopią.
+        </p>
+        <p>
+          <strong>MySQL / MariaDB:</strong> <code>lockMode</code>
+          <code>instance</code> (domyślny; <code>LOCK INSTANCE FOR BACKUP</code>,
+          wymaga <code>BACKUP_ADMIN</code>, blokuje DDL, podczas gdy redo/WAL
+          InnoDB zapewnia punkt odzyskania) lub <code>flush-read-lock</code>
+          (<code>FLUSH TABLES WITH READ LOCK</code>, blokuje zapisy; dla
+          MyISAM/starszych MariaDB, wymaga <code>RELOAD</code>).
+        </p>
+        <p>
+          <strong>SQLite:</strong> podaj bezwzględne ścieżki plików baz danych
+          (maksymalnie 64). OPBS wykonuje <code>BEGIN IMMEDIATE</code> dla
+          każdego pliku i wycofuje transakcję przy zwalnianiu; czytelnicy
+          działają dalej. Pliki WAL/<code>-wal</code>/<code>-shm</code> muszą
+          znajdować się w przechwytywanym woluminie.
+        </p>
+      </li>
+      <li>
+        <h3>Wskaż plik z hasłem, nigdy samo hasło</h3>
+        <p>
+          <code>passwordFile</code> adaptera to bezwzględna ścieżka do
+          chronionego, jednoliniowego pliku z hasłem, czytanego przez
+          pomocnika z podniesionymi uprawnieniami w czasie działania. Hasła
+          nigdy nie są wpisywane do zadania ani zapisywane w JSON zadania.
+          Opcjonalne <code>ssl</code> przyjmuje <code>caFile</code> i
+          <code>rejectUnauthorized</code> (weryfikacja domyślnie włączona).
+        </p>
+      </li>
+      <li>
+        <h3>Sprawdź czasy i politykę błędów</h3>
+        <p>
+          <code>timeoutSeconds</code> (1&ndash;600, domyślnie 60) ogranicza
+          oczekiwanie na połączenie/zapytanie/zajętość.
+          <code>onReleaseFailure</code> to <code>fail</code> (domyślnie) lub
+          <code>warn</code>; nieudane zwolnienie z opcją <code>warn</code>
+          zachowuje kopię, ale ostrzega, że aplikacja może nadal być
+          zatrzymana (quiesced). Jeśli krok początkowy się nie powiedzie, kopia
+          zostaje przerwana przed migawką/przechwyceniem.
+        </p>
+      </li>
+    </ol>
+
+    <p>Przykładowy adapter PostgreSQL (Kreator konfiguracji &rarr; widok JSON / konfiguracja kopii):</p>
+    <pre>"snapshotAdapter": {
+  "type": "postgresql",
+  "connection": {
+    "host": "127.0.0.1",
+    "port": 5432,
+    "user": "opbs_backup",
+    "database": "postgres",
+    "passwordFile": "C:\\ProgramData\\OPBS\\pg-backup.pass"
+  },
+  "protocol": "pg15",
+  "timeoutSeconds": 60,
+  "onReleaseFailure": "fail"
+}</pre>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Albo napisz własne hooki przed i po</h2>
+    <p>
+      Wybierz <strong>Własne hooki pre/post</strong>, gdy aplikacja nie jest
+      jednym z wbudowanych adapterów. Wymagane są oba polecenia:
+      <code>pre</code> i <code>post</code>, z bezwzględną ścieżką programu
+      (bez przeszukiwania PATH i bez parsowania powłoki), opcjonalnymi
+      argumentami i katalogiem roboczym oraz limitem czasu 1&ndash;600 sekund
+      (domyślnie 30).
+    </p>
+    <pre>"snapshotHooks": {
+  "pre": {
+    "command": "C:\\opbs\\hooks\\my-db-quiesce.exe",
+    "args": ["start"],
+    "cwd": "C:\\opbs\\hooks",
+    "timeoutSeconds": 30
+  },
+  "post": {
+    "command": "C:\\opbs\\hooks\\my-db-quiesce.exe",
+    "args": ["stop"],
+    "cwd": "C:\\opbs\\hooks",
+    "timeoutSeconds": 30
+  },
+  "onPostFailure": "fail"
+}</pre>
+    <ul class="plain" style="margin-top:8px">
+      <li>Hooki otrzymują w środowisku <code>OPBS_HOOK_PHASE</code> (<code>pre</code> lub <code>post</code>) oraz <code>OPBS_IMAGE_PATH</code>; stdout/stderr są przechwytywane (do 8 KiB) i dołączane do błędów.</li>
+      <li>W Windows aplikacja jest zwalniana zaraz po zamrożeniu migawki VSS, przed długim kopiowaniem bloków; przy przechwytywaniu na żywo w Linux pozostaje zatrzymana przez cały odczyt.</li>
+      <li><strong style="color:#d0d7e3">Tylko lokalnie.</strong> Hooki i adaptery działają wyłącznie w pomocniku kopii zapasowej tego komputera. Zasady floty, które je zawierają, są odrzucane &mdash; serwer floty nigdy nie może dostarczyć poleceń wykonywalnych ani haseł.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Co OPBS zapisuje i o czym ostrzega</h2>
+
+    <h3 style="margin-top:8px">Pochodzenie spójności</h3>
+    <p>
+      Każdy wynik kopii zapisuje, jak skoordynowano przechwycenie źródła, a to
+      pochodzenie podąża za obrazem do analiz, kolumny <strong>Spójność</strong>
+      na pulpicie, meldunków floty, wyników przywracania, historii prób i
+      podsumowania ukończenia kreatora przywracania.
+    </p>
+    <table class="guide">
+      <tr>
+        <th>Tryb</th>
+        <th>Znaczenie</th>
+      </tr>
+      <tr>
+        <td><code>vss-writers</code></td>
+        <td>Zestaw migawek Windows VSS spójny aplikacyjnie (moduły zapisujące zaangażowane).</td>
+      </tr>
+      <tr>
+        <td><code>vss-crash</code></td>
+        <td>Migawka Windows VSS spójna w razie awarii (<code>vssConsistency: "crash"</code>).</td>
+      </tr>
+      <tr>
+        <td><code>local-hooks</code></td>
+        <td>Hook pre zakończony; wynik hooka post znajduje się w <code>snapshotHooks</code>.</td>
+      </tr>
+      <tr>
+        <td><code>snapshot-adapter</code></td>
+        <td>Uruchomiono adapter (z <code>adapter: postgresql|mysql|sqlite</code>); wynik zwolnienia w <code>snapshotAdapter</code>.</td>
+      </tr>
+      <tr>
+        <td><code>mixed</code></td>
+        <td>Część partycji z migawką, inne czytane na żywo bez zabezpieczenia.</td>
+      </tr>
+      <tr>
+        <td><code>live-crash</code></td>
+        <td>Brak migawki i brak zabezpieczenia (przechwytywanie na żywo w Linux, wolumin pomijający migawkę lub rezerwowy odczyt na żywo).</td>
+      </tr>
+    </table>
+
+    <h3 style="margin-top:24px">Wykrywanie plików baz danych</h3>
+    <p>
+      <strong>Wykrywanie plików baz danych</strong> (<code>databaseScan</code>)
+      ma domyślnie wartość <code>common</code> (ograniczone sondowanie typowych
+      ścieżek danych/usług), <code>image</code> dodaje opcjonalne dogłębne
+      skanowanie MFT NTFS gotowego obrazu, a <code>off</code> je wyłącza. Gdy w
+      przechwyceniu bez zabezpieczenia zostaną znalezione pliki PostgreSQL,
+      MySQL/MariaDB lub SQLite, OPBS dodaje ostrzeżenie z listą ścieżek
+      będących dowodem &mdash; obraz jest spójny w razie awarii tylko dla tej
+      bazy i może wymagać odzyskania po awarii, ale nie jest bezużyteczny.
+      Ostrzeżenia nigdy nie powodują niepowodzenia kopii.
+    </p>
+
+    <div class="callout">
+      <p><strong>Zweryfikowane w CI i gotowe do przećwiczenia.</strong></p>
+      <p>
+        Prawdziwe odtwarzanie SQLite WAL działa w domyślnym zestawie testów;
+        próby odzyskania z adapterem PostgreSQL 16 i MySQL 8 są uruchamiane w
+        CI na prawdziwych kontenerach usług.
+        <a href="prove-your-restore.html">Próbny test przywracania</a> zapisuje
+        pochodzenie przechwycenia źródła, a procedury przywracania dla
+        poszczególnych baz znajdują się w
+        <a href="https://github.com/bobeire/opbs/blob/main/docs/app-aware-restore-runbooks.md" target="_blank">docs/app-aware-restore-runbooks.md</a>.
+      </p>
+    </div>
+
+    <h2 style="margin-top:28px">Uczciwe ograniczenia</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Brak uniwersalnego zatrzymywania aplikacji.</strong> Zabezpieczenie obejmuje tylko skonfigurowany adapter lub hook; przy przechwytywaniu na żywo w Linux blokada jest trzymana przez cały odczyt, więc planuj odpowiednio.</li>
+      <li><strong style="color:#d0d7e3">Hooki to zaufane lokalne polecenia.</strong> OPBS raportuje sukces, błąd i przekroczenie czasu, ale jeśli hook skłamie albo zawiesi się w trakcie protokołu, OPBS nie potrafi naprawić aplikacji &mdash; tylko to zgłasza.</li>
+      <li><strong style="color:#d0d7e3">Tylko lokalnie z założenia.</strong> Zasady floty odrzucają hooki i adaptery; meldunki raportują jedynie spójność i pochodzenie wykrycia plików baz danych.</li>
+      <li><strong style="color:#d0d7e3">Przetestuj przywracanie.</strong> Po włączeniu zabezpieczenia wykonaj kopię i próbny test przywracania, a potem pozwól bazie danych przeprowadzić własne sprawdzenie odzyskania.</li>
+    </ul>
+    <p>
+      Pełny opis projektu i pól:
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/app-aware-backup.md" target="_blank">docs/app-aware-backup.md</a>.
+    </p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Strona główna</a> &middot;
+    <a href="guide.html">Poradnik</a> &middot;
+    <a href="releases.html">Wydania</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

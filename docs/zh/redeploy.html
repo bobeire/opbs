@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS 中的 ReDeploy 风格硬件适配：把 Windows 还原到不同硬件后，可选的离线驱动注入、启动关键服务修复、PnP 状态重置和 bcdboot 刷新。" />
+  <title>把还原后的 Windows 安装移到不同硬件 — OPBS 指南</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/zh/redeploy.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/redeploy.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/redeploy.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/redeploy.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/redeploy.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/redeploy.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/redeploy.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/redeploy.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/redeploy.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/redeploy.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/redeploy.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/redeploy.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/redeploy.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS 图标" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">指南</a></li>
+        <li><a href="index.html#features">功能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">迁移</a></li>
+        <li><a href="prove-your-restore.html">验证一下</a></li>
+        <li><a href="index.html#download">下载</a></li>
+        <li><a href="releases.html">版本发布</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../redeploy.html">EN</option>
+          <option value="../de/redeploy.html">DE</option>
+          <option value="../es/redeploy.html">ES</option>
+          <option value="../zh/redeploy.html" selected>ZH</option>
+          <option value="../fr/redeploy.html">FR</option>
+          <option value="../pt/redeploy.html">PT</option>
+          <option value="../ja/redeploy.html">JA</option>
+          <option value="../pl/redeploy.html">PL</option>
+          <option value="../ga/redeploy.html">GA</option>
+          <option value="../ru/redeploy.html">RU</option>
+          <option value="../it/redeploy.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">指南 &middot; ReDeploy 风格适配（可选）</span>
+    <h1>把还原后的 Windows 安装移到不同硬件</h1>
+    <p class="lead">
+      OPBS 会忠实地还原磁盘块。如果目标机器的存储控制器、芯片组或网络适配器不同，
+      Windows 可能在自身的即插即用完成为设备之前就停在
+      <code>INACCESSIBLE_BOOT_DEVICE</code>。ReDeploy 风格适配是一个可选的
+      还原后步骤，会在首次启动前对还原出的<em>离线</em> Windows 安装进行维护。
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>它能做什么</h2>
+    <table class="guide">
+      <tr>
+        <th>步骤</th>
+        <th>会发生什么</th>
+        <th>默认</th>
+      </tr>
+      <tr>
+        <td>驱动注入</td>
+        <td>
+          使用 DISM（<code>/Image:&lt;root&gt; /Add-Driver</code>）将你提供的驱动
+          包（递归扫描包含 <code>.inf</code> 文件的文件夹，或单个 <code>.inf</code>
+          文件）添加到还原后的 Windows 驱动存储中。OPBS 绝不会下载或捆绑任何驱动。
+        </td>
+        <td>给出驱动路径时开启</td>
+      </tr>
+      <tr>
+        <td>启动关键服务修复</td>
+        <td>
+          从注入的 INF 中读取 <code>AddService</code>/<code>StartType</code>，并与
+          离线的 SYSTEM 配置单元比较。在修复模式下，会在一个随后卸载的临时离线配置
+          单元键下修正不匹配的启动关键驱动 <code>Start</code> 值。
+        </td>
+        <td>仅报告；修复需主动开启</td>
+      </tr>
+      <tr>
+        <td>PnP 设备状态重置</td>
+        <td>
+          删除过时的离线 <code>Enum</code> 枚举器子键，让 Windows 在首次启动时重新
+          枚举设备（保留 <code>ROOT</code> 和 <code>SWD</code>）。在此之前会先把
+          SYSTEM 配置单元备份到原始文件旁边。
+        </td>
+        <td>关闭 &mdash; 高级 / 实验性</td>
+      </tr>
+      <tr>
+        <td>启动文件刷新</td>
+        <td>
+          针对还原后的 ESP / 系统分区运行 <code>bcdboot</code> 以刷新启动文件，
+          固件模式可自动检测或显式指定。
+        </td>
+        <td>关闭 &mdash; 需主动开启</td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>适配结果与还原结果分开报告。</strong></p>
+      <p>
+        即使适配失败，磁盘数据仍可能已还原并通过校验。结果中会包含
+        <code>hardwareAdapt.ok</code> 以及驱动列表和警告；CLI 会打印
+        <code>Hardware adaptation OK</code> 或
+        <code>Hardware adaptation FAILED</code>，并在请求的适配失败时以非零状态退出。
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>如何启用</h2>
+
+    <h3 style="margin-top:20px">还原向导 / 配置生成器</h3>
+    <p>
+      在还原向导的选项步骤中，展开 ReDeploy / 硬件适配字段：选择一个或多个驱动
+      文件夹或 <code>.inf</code> 文件，可选择允许未签名驱动、修复启动关键服务、
+      重置 PnP 设备或刷新启动文件（当检测存在歧义时，显式指定固件/启动分区）。
+      配置生成器会把同样的选项写入还原 JSON 中的 <code>hardwareAdapt</code>：
+    </p>
+    <pre>{
+  "imagePath": "E:\\OPBS-Images\\workstation.opbs",
+  "targetDiskIndex": 1,
+  "targetPartitions": [0, 1, 2],
+  "hardwareAdapt": {
+    "driverPaths": ["E:\\OPBS-Drivers\\storage", "E:\\OPBS-Drivers\\nic"],
+    "allowUnsignedDrivers": false,
+    "repairBootCriticalServices": false,
+    "resetPnpDevices": false,
+    "refreshBootFiles": false
+  }
+}</pre>
+
+    <h3 style="margin-top:24px">命令行</h3>
+    <pre>OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage,E:\OPBS-Drivers\nic
+
+:: explicit offline Windows volume (otherwise discovered from targetPartitions)
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-windows-root D:\
+
+:: unsigned driver packages are refused unless explicitly allowed
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-allow-unsigned
+
+:: repair a boot-critical driver's offline Start value from its INF StartType
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-repair-boot-services
+
+:: advanced / experimental: reset offline PnP Enum device state (SYSTEM hive backed up first)
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-reset-pnp
+
+:: refresh restored boot files with bcdboot (uses the restored ESP/system partition)
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-refresh-boot</pre>
+    <p>
+      <code>--preflight</code> 会在任何写入之前校验镜像、布局和驱动来源。缺失或
+      为空的驱动文件夹会在预检阶段失败，而不是先擦除磁盘。
+    </p>
+
+    <h3 style="margin-top:24px">恢复介质与 WinPE</h3>
+    <p>
+      WinPE 还原向导会在还原期间提示相同的适配选项。把驱动包放到恢复介质上的
+      <code>OPBS-Drivers</code> 文件夹中（恢复介质 &rarr; <em>包含驱动文件夹</em>，
+      或 <code>media create --driver-folder &lt;dir&gt;</code>），或输入已连接驱动器
+      上的路径。暂存的 WinRE 恢复会把驱动来源复制到暂存负载中，并重写暂存还原配置
+      里的对应路径。
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>安全规则</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">仅主动开启时生效。</strong>不带 <code>hardwareAdapt</code> 的还原不会有任何变化。</li>
+      <li><strong style="color:#d0d7e3">仅限 Windows。</strong>还原出的安装必须是 Windows 卷。OPBS 拒绝适配当前正在运行的 Windows 根目录 &mdash;&mdash; 请从 WinPE、恢复介质或其他离线目标（例如 VHD）运行。</li>
+      <li><strong style="color:#d0d7e3">默认拒绝未签名驱动。</strong><code>--adapt-allow-unsigned</code> / <code>allowUnsignedDrivers</code> 必须显式指定。</li>
+      <li><strong style="color:#d0d7e3">不自动下载、不重启、不安装内核驱动。</strong>OPBS 绝不获取驱动包，也绝不更改启动顺序或重启。</li>
+      <li><strong style="color:#d0d7e3">BitLocker、RAW 或未知卷会被拒绝</strong>，离线 Windows 探测会给出可操作的提示，而不是靠猜测。</li>
+      <li><strong style="color:#d0d7e3">配置单元编辑是临时的，并会记录日志。</strong>启动关键的注册表更改发生在临时的离线键中，并在 <code>finally</code> 中卸载；PnP 重置之前会先备份 SYSTEM 配置单元；<code>bcdboot</code> 参数会记录日志。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>诚实的局限</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">仍然很年轻。</strong>第 1&ndash;4 阶段已实现并有单元测试，但不同真实硬件和虚拟机矩阵的验证仍待完成；虚拟机测试完成后，可能还需要更广泛的 <code>CriticalDeviceDatabase</code> 处理。</li>
+      <li><strong style="color:#d0d7e3">没有 sysprep / generalize，也没有驱动包。</strong>它不会运行 <code>sysprep</code>，不会下载或捆绑驱动，也不会适配 Linux 安装（Linux 还原在块级别上本来就与硬件无关）。</li>
+      <li><strong style="color:#d0d7e3">加密的系统卷。</strong>受 BitLocker 保护、WinPE 无法挂载的还原系统卷会被离线探测拒绝；请保管好恢复密钥。</li>
+      <li><strong style="color:#d0d7e3">留好退路。</strong>在擦除原始磁盘的唯一副本之前，先在目标硬件（或虚拟机）上启动测试还原后的镜像。</li>
+    </ul>
+    <p>
+      完整的安全与验证计划：
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/redeploy.md" target="_blank">docs/redeploy.md</a>。
+    </p>
+
+    <div class="callout" style="margin-top:24px">
+      <p><strong>相关阅读</strong></p>
+      <p>
+        <a href="wont-boot.html">我的 PC 无法启动</a> &middot;
+        <a href="migrate.html">迁移到新 PC</a> &middot;
+        <a href="delta-restore.html">目标增量还原</a> &middot;
+        <a href="linux.html">Linux 救援介质</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">首页</a> &middot;
+    <a href="guide.html">指南</a> &middot;
+    <a href="releases.html">版本发布</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

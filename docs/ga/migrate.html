@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ga">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Aistriú staid úsáideora OPBS: bog do chomhaid, socruithe de réir úsáideora agus manifest athshuiteála aipeanna ó shean-íomhá diosca nó tiomántán chuig suiteáil Windows nua. Triail-rith de réir réamhshocraithe, diúltaíonn sé roimh ré, fíoraíonn sé ina dhiaidh. Saor in aisce, GPL-3.0." />
+  <title>PC nua, tusa céanna — aistriú úsáideora le OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ga/migrate.html" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0c1220; color: #d0d7e3; line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #61d0ff; text-decoration: none; transition: color .15s; }
+    a:hover { color: #9be2ff; }
+    code {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      background: #152238; border-radius: 4px; padding: 1px 6px; font-size: 0.88em;
+    }
+    .wrapper { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+    section { padding: 72px 0; }
+    section.alt { background: #111b2c; }
+    h1, h2, h3 { color: #fff; font-weight: 700; line-height: 1.25; }
+    h1 { font-size: clamp(2rem, 4vw, 3rem); }
+    h2 { font-size: clamp(1.5rem, 2.5vw, 2rem); margin-bottom: 24px; }
+    h3 { font-size: 1.05rem; margin-bottom: 8px; }
+    p.lead { font-size: 1.1rem; color: #8fa5c0; max-width: 640px; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(12, 18, 32, 0.88); backdrop-filter: blur(10px);
+      border-bottom: 1px solid #1e2d44;
+    }
+    nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .logo { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.15rem; color: #fff; }
+    .logo img { height: 34px; border-radius: 6px; }
+    nav ul { list-style: none; display: flex; gap: 28px; }
+    nav ul li a { color: #a3b1c6; font-size: 0.92rem; font-weight: 500; }
+    nav ul li a:hover, nav ul li a.active { color: #fff; }
+
+    .hero {
+      padding: 88px 0 72px;
+      background: radial-gradient(ellipse at 30% 60%, #152238 0%, #0c1220 70%);
+    }
+    .hero-badge {
+      display: inline-block; background: #1a2d4a; border: 1px solid #2a4467;
+      border-radius: 24px; padding: 6px 16px; font-size: 0.82rem;
+      color: #61d0ff; margin-bottom: 18px;
+    }
+    .hero h1 { margin-bottom: 16px; }
+    .hero p { font-size: 1.15rem; color: #8fa5c0; max-width: 640px; margin-bottom: 32px; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 28px; border-radius: 8px; font-size: 0.95rem;
+      font-weight: 600; cursor: pointer; border: none; transition: background .2s;
+    }
+    .btn-primary { background: #1d8cf8; color: #fff; }
+    .btn-primary:hover { background: #3aa1ff; color: #fff; }
+    .btn-secondary { background: transparent; border: 1px solid #2a4467; color: #a3b1c6; }
+    .btn-secondary:hover { background: #182840; color: #fff; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-top: 8px; }
+    .card {
+      background: #0f1929; border: 1px solid #1e2d44; border-radius: 14px;
+      padding: 26px; transition: border-color .25s;
+    }
+    section.alt .card { background: #0c1524; }
+    .card:hover { border-color: #2a5a9a; }
+    .card h3 { font-size: 1.05rem; margin-bottom: 8px; }
+    .card p { font-size: 0.9rem; color: #8fa5c0; }
+
+    table.compat {
+      width: 100%; max-width: 820px; border-collapse: collapse;
+      margin-top: 24px; font-size: 0.95rem;
+    }
+    table.compat th, table.compat td {
+      padding: 11px 14px; text-align: left;
+      border-bottom: 1px solid #1e2d44;
+    }
+    table.compat th {
+      color: #d0d7e3; font-weight: 600; font-size: 0.85rem;
+      text-transform: uppercase; letter-spacing: 0.04em;
+      background: #131c2e;
+    }
+    table.compat td { color: #a3b1c6; }
+    table.compat .ok { color: #3fb950; font-weight: 700; }
+
+    ol.steps { list-style: none; counter-reset: step; margin-top: 8px; }
+    ol.steps li {
+      counter-increment: step; position: relative;
+      padding: 0 0 28px 56px; max-width: 720px;
+    }
+    ol.steps li:last-child { padding-bottom: 0; }
+    ol.steps li::before {
+      content: counter(step); position: absolute; left: 0; top: 0;
+      width: 36px; height: 36px; border-radius: 50%;
+      background: #1a2d4a; border: 1px solid #2a4467; color: #61d0ff;
+      font-weight: 700; display: flex; align-items: center; justify-content: center;
+    }
+    ol.steps h3 { margin-bottom: 4px; }
+    ol.steps p { color: #8fa5c0; font-size: 0.95rem; }
+    pre {
+      background: #111b2c; border: 1px solid #1e2d44; border-radius: 8px;
+      padding: 14px 16px; white-space: pre-wrap; word-break: break-word;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.85rem; color: #a3b1c6; margin: 10px 0 0;
+    }
+
+    .note {
+      background: #0f1929; border: 1px solid #1e2d44; border-left: 3px solid #1d8cf8;
+      border-radius: 0 10px 10px 0; padding: 18px 22px; margin-top: 28px;
+      font-size: 0.92rem; color: #8fa5c0; max-width: 760px;
+    }
+    section.alt .note { background: #0c1524; }
+    .note strong { color: #d0d7e3; }
+    .note.warn { border-left-color: #e0a030; }
+
+    ul.plain { list-style: none; margin-top: 8px; max-width: 740px; }
+    ul.plain li {
+      position: relative; padding: 6px 0 6px 28px; color: #a3b1c6; font-size: 0.95rem;
+    }
+    ul.plain li::before { content: "✓"; position: absolute; left: 0; color: #3ecf8e; font-weight: 700; }
+    ul.plain.limit li::before { content: "—"; color: #e0a030; }
+
+    .download-box {
+      background: linear-gradient(135deg, #152238, #0f1929);
+      border: 1px solid #2a4467; border-radius: 16px; padding: 48px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 36px; justify-content: space-between;
+    }
+    .download-box h2 { margin-bottom: 8px; flex: 1 1 320px; }
+    .download-box .meta { color: #8fa5c0; font-size: 0.9rem; margin-top: 6px; }
+
+    footer {
+      text-align: center; padding: 48px 0; font-size: 0.82rem; color: #586a82;
+      border-top: 1px solid #1e2d44;
+    }
+
+    @media (max-width: 720px) {
+      .hero { padding-top: 56px; text-align: center; }
+      .hero p { margin-inline: auto; }
+      .btn-group { justify-content: center; }
+      .download-box { flex-direction: column; text-align: center; }
+    }
+  </style>
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/migrate.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/migrate.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/migrate.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/migrate.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/migrate.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/migrate.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/migrate.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/migrate.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/migrate.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/migrate.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/migrate.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/migrate.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Deilbhín OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html">Treoir</a></li>
+        <li><a href="index.html#features">Gnéithe</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html" class="active">Aistrigh</a></li>
+        <li><a href="benchmark.html">Tagarmharcanna</a></li>
+        <li><a href="prove-your-restore.html">Cruthaigh É</a></li>
+        <li><a href="index.html#download">Íoslódáil</a></li>
+        <li><a href="releases.html">Eisiúintí</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../migrate.html">EN</option>
+          <option value="../de/migrate.html">DE</option>
+          <option value="../es/migrate.html">ES</option>
+          <option value="../zh/migrate.html">ZH</option>
+          <option value="../fr/migrate.html">FR</option>
+          <option value="../pt/migrate.html">PT</option>
+          <option value="../ja/migrate.html">JA</option>
+          <option value="../pl/migrate.html">PL</option>
+          <option value="../ga/migrate.html" selected>GA</option>
+          <option value="../ru/migrate.html">RU</option>
+          <option value="../it/migrate.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Aistriú staid úsáideora</span>
+    <h1>PC nua.<br />Tusa céanna.</h1>
+    <p>
+      Nuair a chuirtear meaisín in ionad eile nó nuair a athshuiteáiltear
+      Windows, bogann OPBS an rud is tábhachtaí leat i ndáiríre — Doiciméid,
+      Deasc, próifílí brabhsálaí, stair comhrá, sábhálacha cluiche, socruithe de
+      réir úsáideora — ó do shean-íomhá diosca (nó ón seantiomántán féin) chuig
+      an suiteáil nua atá ag rith. <strong style="color:#d0d7e3">Triail-rith de
+      réir réamhshocraithe, diúltaíonn sé roimh ré, fíoraíonn sé ina dhiaidh.</strong>
+      Agus tugann sé manifest <code>winget</code> duit ionas go dtiocfaidh do
+      chuid aipeanna ar ais freisin.
+    </p>
+    <div class="btn-group">
+      <a href="https://github.com/bobeire/opbs/releases/latest" class="btn btn-primary" target="_blank">
+        ⬇ Íoslódáil OPBS
+      </a>
+      <a href="#how" class="btn btn-secondary">Conas a oibríonn sé</a>
+    </div>
+  </div>
+</section>
+
+<section id="tiers">
+  <div class="wrapper">
+    <h2>Cad a bogann i ndáiríre</h2>
+    <p class="lead">
+      Trí shraith, gach ceann lena mheicníocht féin — agus lena theorainn mhacánta
+      féin.
+    </p>
+    <table class="compat">
+      <thead>
+        <tr>
+          <th>Sraith</th>
+          <th>Cad é</th>
+          <th>Conas</th>
+          <th>Stádas</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong style="color:#d0d7e3">1 &middot; Sonraí próifíle</strong></td>
+          <td>Doiciméid, Deasc, Íoslódálacha, Pictiúir&hellip;, <code>%APPDATA%</code> /
+              <code>%LOCALAPPDATA%</code>, stórtha sonraí aipeanna aitheanta</td>
+          <td>Cóipeáil comhad le dialann in aghaidh an chomhaid agus fíorú MD5</td>
+          <td class="ok">&#10003; seolta</td>
+        </tr>
+        <tr>
+          <td><strong style="color:#d0d7e3">2 &middot; Socruithe de réir úsáideora</strong></td>
+          <td>Eochracha clárlainne de réir úsáideora atá coimeádta — brabhsálaithe, teirminéil, roghanna aipeanna ina gcónaí i <code>NTUSER.DAT</code></td>
+          <td>Trasphlandú hive as líne ar leibhéal eochrach: luchtaigh, cóipeáil eochair ar eochair,
+              fíoraigh trí chomhaireamh, dí-luchtaigh</td>
+          <td class="ok">&#10003; seolta</td>
+        </tr>
+        <tr>
+          <td><strong style="color:#d0d7e3">3 &middot; Do chuid clár</strong></td>
+          <td>Fardal aipeanna suiteáilte ó eochracha díshuiteála na foinse</td>
+          <td><code>winget-import.json</code> mar aon le liosta athshuiteála
+              inléite ag daoine</td>
+          <td class="ok">&#10003; seolta</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note">
+      <strong>Ní chóipeálann OPBS dénártha clár suiteáilte riamh — d'aon ghnó.</strong>
+      Is gaiste é ceadúnú, clárú COM, seirbhísí agus tiománaithe, gaiste a
+      theipeann ar uirlisí tráchtála fiú. Is é an freagra macánta in 2026
+      <code>winget import</code> ar an meaisín nua, agus tógann OPBS an manifest
+      sin duit as an rud a aimsíonn sé ar an seancheann.
+    </div>
+    <div class="note">
+      <strong>Láimhseáiltear céannacht, ní ghlactar léi.</strong> Ní mheaitseálann
+      SID an chuntais nua an ceann d'aois riamh — cóipeáiltear comhaid mar
+      tusa (ardaithe), ansin athscríobhtar úinéir an chrainn chóipeáilte go SID
+      na próifíle sprice ionas go n-oibríonn cearta oidhreachta díreach. Tá
+      pasfhocail brabhsálaí a shábháiltear taobh thiar de DPAPI, atá ceangailte
+      leis an meaisín: d'fhéadfadh próifílí cóipeáilte gá le hathlogáil amháin a
+      bheith acu, agus deir an tuarascáil é sin.
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="sources">
+  <div class="wrapper">
+    <h2>Tosaigh ón rud atá agat cheana féin</h2>
+    <p class="lead">
+      Téann gach foinse isteach sa rud céanna a léann OPBS cheana féin níos
+      fearr ná aon duine eile: toirt NTFS agus a próifílí úsáideora.
+    </p>
+    <div class="grid">
+      <div class="card">
+        <h3>🖼 Íomhá seanseanmheaisín</h3>
+        <p>
+          Dírig chuig cúltaca <code>.opbs</code>, Macrium <code>.mrimg</code> nó
+          <code>.mrimgx</code> agus tarraing na próifílí amach as go díreach —
+          ní gá na buncrua-earraí. Léann OPBS
+          <a href="macrium.html">formáidí Macrium go dúchasach ↗</a>,
+          slabhraí san áireamh.
+        </p>
+      </div>
+      <div class="card">
+        <h3>💽 An seantiomántán, breactha isteach</h3>
+        <p>
+          Bain an diosca amach, breac isteach é — an malartú clasaiceach idir
+          dhá mheaisín. Léann OPBS an toirt go díreach, aimsíonn sé na
+          próifílí agus déanann sé fardal ar a bhfuil iontu.
+        </p>
+      </div>
+      <div class="card">
+        <h3>💾 Athchóirigh isteach i VHD ar dtús</h3>
+        <p>
+          An príomhchonair: athchóirigh an seanmheaisín isteach i ndiosca fíorúil
+          ar an PC nua, ceangail é, agus aistrigh na próifílí chuig an OS beo.
+          Gan athchóiriú lom ar an sprioc, ní gá dara meaisín.
+          <strong>Tiontaigh go diosca VM</strong> (Painéal, nó <code>vm-disk</code>
+          sa CLI) athchóiríonn sé gach deighleog isteach i VHDX a mhéadaítear go
+          huathoibríoch i gcéim amháin; is féidir leis an Treoraí Athchóirithe
+          agus an Tógálaí Cumraíochta athchóiriú isteach i VHD/VHDX freisin.
+        </p>
+      </div>
+      <div class="card">
+        <h3>🔗 Feistiú inléite amháin</h3>
+        <p>
+          Feistigh deighleog ó aon íomhá mar fhíorlitir tiomántáin via WinFsp
+          agus aistrigh as — freastalaítear ar léamh ar éileamh, ní scríobhtar
+          chuig an íomhá riamh.
+        </p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>Tá íomhánna foinse inléite amháin, i gcónaí.</strong> Ní scríobhann
+      fardal ná plean aon bheart amháin. Tarlaíonn gach rud i gcoinne na sprice
+      beo, agus ní ach tar éis duit plean a ghlacadh.
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrapper">
+    <h2>Triail-rith ar dtús — i gcónaí</h2>
+    <p class="lead">
+      An conradh iontais céanna le athchóirithe OPBS, curtha i bhfeidhm ó thús go
+      deireadh.
+    </p>
+    <ol class="steps" style="margin-top:32px">
+      <li>
+        <h3>Fardal <span style="color:#586a82;font-weight:500">(inléite amháin)</span></h3>
+        <p>
+          Próifílí agus SIDanna ar an bhfoinse, scanadh aipeanna tríd an mbunachar
+          eolais, brath stortha aitheanta (r-phost, brabhsálaithe, comhrá,
+          sábhálacha), agus seiceáil spáis shaoir ar an sprioc.
+        </p>
+      </li>
+      <li>
+        <h3>Plean <span style="color:#586a82;font-weight:500">(inléite amháin)</span></h3>
+        <p>
+          Gach bogadh comhaid le méideanna, gach eochair clárlainne, gach diúltú
+          le fáth — agus hais an phlean. Fágann <code>migrate plan</code> le 1
+          nuair atá diúltuithe ann, ionas nach féidir le scripteanna sleamhnú
+          tharstu.
+        </p>
+      </li>
+      <li>
+        <h3>Forghníomhaigh</h3>
+        <p>
+          Éilíonn <code>--execute</code> go dtabharfaidh tú ar ais an hais a
+          phriontáil an plean. Déantar dialann ar gach comhad, mar sin fágann
+          tuairt i lár próifíle dialann is féidir leat <code>--resume</code> uirthi.
+          Cuireann comhaid sprice atá ann cheana stop le próifíl sin mura
+          gcuireann tú <code>--merge</code> isteach.
+        </p>
+      </li>
+      <li>
+        <h3>Fíoraigh &amp; tuairiscigh</h3>
+        <p>
+          Pas MD5 iomlán thar an rud a cóipeáladh, ansin
+          <code>report.json</code> + <code>winget-import.json</code> faoi
+          <code>.opbs-migrate/</code> — aistrithe, scipeáilte, diúltaithe agus
+          gá le hathshuiteáil, le conairí.
+        </p>
+      </li>
+    </ol>
+    <div class="note warn">
+      <strong>Diúltaítear roimh ré, ní leathbhealach:</strong> foinse BitLocker
+      atá faoi ghlas, baill slabhra íomhá ar iarraidh, gan go leor spáis shaoir
+      ar an sprioc, próifíl sprice nach bhfuil ann fós — ní chruthaíonn OPBS
+      cuntais Windows, mar sin cruthaigh an cuntas (agus logáil isteach uair
+      amháin) ar dtús — agus iarrann aipeanna nach féidir a aicmiú go sábháilte
+      <code>--include</code> sainráite.
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="wizard">
+  <div class="wrapper">
+    <h2>An draoióir Aistrigh</h2>
+    <p class="lead">
+      GUI os cionn na mbriathra CLI beacht céanna — cúig chéim, gan aon rud
+      lasmuigh den script.
+    </p>
+    <div class="grid">
+      <div class="card">
+        <h3>🗂 Foinse &amp; próifíl</h3>
+        <p>
+          Roghnaigh tiomántán córais beo nó íomhá (le deighleog agus frása
+          faire), ansin roghnaigh an phróifíl le haistriú. Is scanadh saor
+          in-phróisis ar <code>Users\</code> é an liostú — gan siúl tríd an stór.
+        </p>
+      </div>
+      <div class="card">
+        <h3>🎯 Sprioc</h3>
+        <p>
+          Dírig chuig an bhfillteán próifíle atá ann cheana ar an suiteáil nua.
+          Fíoraíonn OPBS gur eolaire é i ndáiríre sula bhféadann tú leanúint ar
+          aghaidh — ní aimseofar dearmad clóscríofa ag am forghníomhaithe.
+        </p>
+      </div>
+      <div class="card">
+        <h3>📋 Athbhreithniú an phlean</h3>
+        <p>
+          Iomláin, hais an phlean, eochracha clárlainne, leideanna athshuiteála
+          winget agus gach diúltú go hoscailte. Fanann an cnaipe forghníomhaithe
+          díchumasaithe fad is atá aon diúltú ann.
+        </p>
+      </div>
+      <div class="card">
+        <h3>⚙️ Roghanna</h3>
+        <p>
+          Trasphlandú clárlainne (ní thairgtear é ach amháin nuair atá tú
+          ardaithe), athscríobh úinéara/SID (ar siúl de réir réamhshocraithe
+          nuair atá tú ardaithe), agus lasca cumaisc / atosaithe / gan fhíorú
+          do na cásanna speisialta.
+        </p>
+      </div>
+      <div class="card">
+        <h3>▶️ Rith &amp; tuairiscigh</h3>
+        <p>
+          Sruthaíonn dul chun cinn ón dialann chóipeála de réir mar a thagann
+          comhaid i dtír, agus críochnaíonn sé sa tuarascáil iomlán — achoimre,
+          torthaí clárlainne, stádas úinéara, agus déantáin is féidir leat a
+          oscailt le cliceáil amháin.
+        </p>
+      </div>
+      <div class="card">
+        <h3>🧒 Ní chuireann sé bac ar an aip riamh</h3>
+        <p>
+          Sceitheann an draoióir an CLI i bpróiseas linbh; tagann JSON trí
+          chomhaid agus frásaí faire trí chomhaid shealadacha ghearrshaolacha —
+          ní ar an líne ordaithe riamh, ní ar an bpríomhlúb riamh.
+        </p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>Agus is féidir leat cleachtadh a dhéanamh air.</strong>
+      Ritheann Socruithe &rarr; <strong>Trialacha aistrithe sceidealaithe</strong>
+      <code>migrate plan</code> atá inléite amháin go docht i gcoinne na híomhá
+      is nuaí ar chron a roghnaíonn tú, taifeadann sé an toradh in aice leis an
+      íomhá i <code>opbs-migrate-drill-history.json</code>, agus ní thógann sé
+      foláireamh ach tar éis roinnt teipeanna as a chéile.
+      <a href="prove-your-restore.html">Cén fáth a bhfuil tábhacht le cleachtaí ↗</a>
+    </div>
+  </div>
+</section>
+
+<section id="cli">
+  <div class="wrapper">
+    <h2>CLI gan chomhéadan</h2>
+    <p class="lead">
+      Is féidir gach briathar a scriptiú — JSON inléite amháin amach, agus
+      forghníomhú faoi gheata hais an phlean.
+    </p>
+<pre style="margin-top:24px">:: read-only inventory of an image partition
+OPBS.exe --cli migrate inventory "D:\Images\old-pc.mrimg" --partition 1
+
+:: dry-run plan — prints the plan hash, exits 1 if anything is refused
+OPBS.exe --cli migrate plan "D:\Images\old-pc.mrimg" --partition 1 --profile all
+
+:: execute — hand the plan's hash back; add --registry in an elevated shell
+OPBS.exe --cli migrate run "D:\Images\old-pc.mrimg" --partition 1 --profile alice --target C:\Users\alice --execute --plan-hash &lt;hash&gt; --registry
+
+:: the same thing from the live machine you are sitting at
+OPBS.exe --cli migrate inventory --live</pre>
+    <ul class="plain" style="margin-top:22px">
+      <li><strong style="color:#d0d7e3"><code>--json</code> / <code>--json-out FILE</code></strong> — aschur plean, rith agus fardal atá inléite ag meaisín le haghaidh uathoibrithe.</li>
+      <li><strong style="color:#d0d7e3"><code>--apps-db my.json</code></strong> — cumasc do chuid iontrálacha aipeanna féin thar 43 aip tosaigh (bailíochtaithe ar lódáil).</li>
+      <li><strong style="color:#d0d7e3"><code>--passphrase</code></strong> — íomhánna foinse criptithe; tugann an GUI ar láimh é mar chomhad gearrshaolach in ionad argv.</li>
+      <li><strong style="color:#d0d7e3"><code>--folder</code> / <code>--target</code> / <code>--profile</code></strong> — srian a chur le fillteán nó próifíl amháin in ionad gach rud.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt" id="apps">
+  <div class="wrapper">
+    <h2>Bunachar eolais is féidir leat a léamh</h2>
+    <p class="lead">
+      Cá bhfuil sonraí gach aipe, cé na heochracha clárlainne is sábháilte a
+      bhogadh, agus cad le hathshuiteáil — mar chomhad JSON lom sa stór, ní
+      bosca dubh.
+    </p>
+<pre style="margin-top:24px">{
+  "id": "google-chrome",
+  "name": "Google Chrome",
+  "data": ["%LOCALAPPDATA%/Google/Chrome/User Data"],
+  "registry": ["HKCU/Software/Google/Chrome"],
+  "winget": "Google.Chrome",
+  "class": "data+settings"
+}</pre>
+    <ul class="plain" style="margin-top:22px">
+      <li><strong style="color:#d0d7e3">43 aip tosaigh</strong> thar bhrabhsálaithe, r-phost, comhrá, uirlisí forbartha, meáin, áiseanna agus lainseálaithe cluiche — fíoraítear gach winget id i gcoinne winget-pkgs.</li>
+      <li><strong style="color:#d0d7e3">Aicmí:</strong> <code>data</code>, <code>data+settings</code>, <code>reinstall-only</code> (AV, Office, COM-throm — neartófar conairí sonraí), <code>ignore</code>.</li>
+      <li><strong style="color:#d0d7e3">Bailíochtaithe ar lódáil</strong> — eochracha clárlainne HKCU amháin (ní scríobhtar HKLM riamh), <code>%TOKENS%</code> aitheanta, gan chonairí absalóideacha tiomántáin, cruth winget <code>Publisher.Package</code>.</li>
+      <li><strong style="color:#d0d7e3">Cuir iontráil leis</strong> — cóipeáil iontráil tosaigh, fíoraigh an winget id, tástáil é i gcoinne fíorphróifíle le <code>--apps-db</code>, agus oscail PR. Tagann iontrálacha leis an gcéad eisiúint eile.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="wrapper">
+    <h2>Teorainneacha macánta</h2>
+    <p class="lead">
+      Cad nach ndéanfaidh OPBS — mar is measa uirlis aistrithe a dhíolann a
+      cheann féin thar an gceann nach ndéanann.
+    </p>
+    <ul class="plain" style="margin-top:24px">
+      <li><strong style="color:#d0d7e3">Fanann dénártha clár ina n-áit.</strong> Faigheann tú manifest winget agus liosta inléite ag daoine ina ionad — de dhearaidh, ní bearna é.</li>
+      <li><strong style="color:#d0d7e3">Gan HKLM, gan aistriú OS.</strong> Ritheann an sprioc a Windows féin; bogann OPBS staid úsáideora isteach ann, ar leibhéal eochrach amháin, ó eochracha de réir úsáideora atá coimeádta.</li>
+      <li><strong style="color:#d0d7e3">Bogearraí ar leibhéal tiománaithe le hathshuiteáil amháin:</strong> frithvíreas, scagairí diosca fíorúil, sraitheanna crua-earraí sainiúla.</li>
+      <li><strong style="color:#d0d7e3">Meaisíní workgroup i v1.</strong> Athchuireann staid atá bainistithe ag fearann/GPO í féin ón bpolasaí ar aon chaoi.</li>
+      <li><strong style="color:#d0d7e3">x64 &rarr; x64 i v1</strong>, agus Windows amháin (cosúil leis an draoióir aistrithe): fíorthástálacha agus fíorú, ach óg fós sa réimse.</li>
+      <li><strong style="color:#d0d7e3">EFS agus BitLocker:</strong> cóipeáiltear comhaid chriptithe dí-chriptithe agus cuirtear in iúl iad sa tuarascáil; diúltaítear d'fhoinsí BitLocker faoi ghlas go dtí go ndíghlasálann tú iad.</li>
+    </ul>
+    <ul class="plain limit" style="margin-top:8px">
+      <li>Más rud é go bhfuil do sheanmheaisín ceangailte le fearann, nó má theastaíonn comhlíonadh deimhnithe agus conradh tacaíochta fiontraíochta uait, is é USMT Microsoft nó díoltóir íoctha an rogha cheart.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrapper">
+    <div class="download-box">
+      <div>
+        <h2>Faigh OPBS</h2>
+        <p class="meta">Saor in aisce &middot; GPL-3.0 &middot; Windows 10 / 11 &middot; Aistríonn sé ó .opbs, .mrimg, .mrimgx agus dioscaí beo</p>
+      </div>
+      <div class="btn-group">
+        <a id="dl-installer"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-primary" target="_blank">
+          ⬇ Suiteálaí (.exe)
+        </a>
+        <a id="dl-portable"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-secondary" target="_blank">
+          Iniompartha (.exe)
+        </a>
+        <a href="index.html#features" class="btn btn-secondary">
+          Gach gné
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Baile</a> &middot;
+    <a href="releases.html">Eisiúintí</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+<script>
+  // Point the download buttons at the newest release's assets.
+  // Falls back to the releases page if the API is unreachable.
+  (async () => {
+    try {
+      const res = await fetch('https://api.github.com/repos/bobeire/opbs/releases/latest');
+      if (!res.ok) return;
+      const rel = await res.json();
+      const installer = (rel.assets || []).find(a => /^OPBS-Setup-.*\.exe$/.test(a.name));
+      const portable  = (rel.assets || []).find(a => /^OPBS-[0-9].*\.exe$/.test(a.name));
+      if (installer) document.getElementById('dl-installer').href = installer.browser_download_url;
+      if (portable)  document.getElementById('dl-portable').href  = portable.browser_download_url;
+    } catch (_) { /* keep releases/latest fallback */ }
+  })();
+</script>
+
+</body>
+</html>

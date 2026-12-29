@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS のオフサイト バックアップと 3-2-1 ルール：対応するクラウドおよびネットワーク宛先（S3、SFTP、FTP/FTPS、WebDAV、OneDrive、Google Drive）、3-2-1 バックアップ ウィザード、クラウドからの復元、そして正直な限界。" />
+  <title>オフサイト コピーと 3-2-1 ルール — OPBS ガイド</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ja/cloud-backup.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/cloud-backup.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/cloud-backup.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/cloud-backup.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/cloud-backup.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/cloud-backup.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/cloud-backup.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/cloud-backup.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/cloud-backup.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/cloud-backup.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/cloud-backup.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/cloud-backup.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/cloud-backup.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS アイコン" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">ガイド</a></li>
+        <li><a href="index.html#features">機能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">移行</a></li>
+        <li><a href="prove-your-restore.html">実証</a></li>
+        <li><a href="index.html#download">ダウンロード</a></li>
+        <li><a href="releases.html">リリース</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../cloud-backup.html">EN</option>
+          <option value="../de/cloud-backup.html">DE</option>
+          <option value="../es/cloud-backup.html">ES</option>
+          <option value="../zh/cloud-backup.html">ZH</option>
+          <option value="../fr/cloud-backup.html">FR</option>
+          <option value="../pt/cloud-backup.html">PT</option>
+          <option value="../ja/cloud-backup.html" selected>JA</option>
+          <option value="../pl/cloud-backup.html">PL</option>
+          <option value="../ga/cloud-backup.html">GA</option>
+          <option value="../ru/cloud-backup.html">RU</option>
+          <option value="../it/cloud-backup.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">ガイド &middot; オフサイトと 3-2-1 ルール</span>
+    <h1>オフサイト コピーと 3-2-1 ルール</h1>
+    <p class="lead">
+      コンピューターの隣にしかないバックアップは、火災、盗難、水害のどれか 1 つで
+      消えます。OPBS は、すでに使っているクラウドやネットワークの宛先へ書き込みます
+      &mdash; さらにウィザードが古典的な 3-2-1 の構成を作ってくれます。
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout do">
+      <p><strong>3-2-1 を一文で。</strong></p>
+      <p>
+        データのコピーを<strong>3</strong> つ、<strong>2</strong> 種類の異なるメディアに、
+        <strong>1</strong> つはオフサイトに保管します。そうすれば、単一のディスク、
+        マシン、火災、ランサムウェアのインシデントで失われるのは最大でも 1 つか
+        2 つです。
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">3-2-1 バックアップ ウィザードを使う</h2>
+    <ol class="steps">
+      <li>
+        <h3>ウィザードを開く</h3>
+        <p>
+          ダッシュボードから &mdash; 標準ホームの<strong>3-2-1 バックアップ ルール</strong>
+          カード、または詳細ダッシュボードの 3-2-1 バックアップ ウィザード アクション。
+          4 つのことを尋ね、最後にスケジュールを作成します。
+        </p>
+      </li>
+      <li>
+        <h3>ソースを選ぶ</h3>
+        <p>
+          保護するディスクとバックアップするパーティションを選び、必要なら両方の
+          コピーに使う暗号化パスフレーズを設定します。同じパスフレーズがオンサイトと
+          オフサイトのイメージを守ります。
+        </p>
+      </li>
+      <li>
+        <h3>オンサイト コピーを選ぶ</h3>
+        <p>
+          バックアップ対象のディスクではない、別のディスクまたは外付けドライブ上の
+          フォルダー。宛先ピッカーには、設定 → クラウドと宛先の保存済み宛先と
+          最近のパスが表示されます。
+        </p>
+      </li>
+      <li>
+        <h3>オフサイト コピーを選ぶ</h3>
+        <p>
+          <code>s3://bucket/prefix</code>、<code>webdavs://host/path</code>、
+          <code>onedrive://folder</code>、<code>gdrive://folder</code>、
+          <code>sftp://user@host/path</code>、<code>\\server\share</code> などの
+          クラウドまたはネットワーク URI &mdash; オフサイトでローテーションするなら
+          ローカル/リムーバブル ドライブでも構いません。ローカル ドライブの場合は
+          <em>このローカル/リムーバブル ドライブはオフサイトで保管されます</em>に
+          チェックを入れてください。
+        </p>
+      </li>
+      <li>
+        <h3>スケジュールと確認</h3>
+        <p>
+          毎日または毎週、曜日と時刻、名前のプレフィックスを選びます。確認ステップは
+          ライブ チェックリストです：<strong>コピー: 3/3</strong>、
+          <strong>異なるメディア: 2/2</strong>、
+          <strong>オフサイト コピー: はい/いいえ</strong>。バックアップがソース
+          ディスクを指しているとき、両方の宛先が同じとき、「オフサイト」の宛先が
+          単にローカルなときに警告します。確認画面には前のステップへ戻る
+          <strong>編集</strong>リンクがあります。
+        </p>
+        <p>
+          <strong>スケジュールを作成</strong>はオンサイトとオフサイトの 2 つの
+          スケジュール バックアップを追加し、確認や調整のための
+          <strong>スケジュールを開く</strong>を提供します。
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>対応する宛先</h2>
+    <p class="lead">
+      同じ URI がバックアップ、クラウドからの復元、統合、整理、
+      <code>store</code> コマンドで使えます。
+    </p>
+    <table class="guide">
+      <tr>
+        <th>宛先</th>
+        <th>仕組み</th>
+      </tr>
+      <tr>
+        <td>ローカル フォルダー / 外付けドライブ</td>
+        <td>ファイルシステムのパスまたは <code>file://</code> URI。</td>
+      </tr>
+      <tr>
+        <td>ネットワーク共有</td>
+        <td>UNC <code>\\server\share</code> または <code>smb://server/share</code>。</td>
+      </tr>
+      <tr>
+        <td>S3 および S3 互換</td>
+        <td>
+          <code>s3://bucket/prefix</code>。イメージはローカルに書き込んでから
+          アップロードされます（SigV4、16 MB を超えるとストリーム化された
+          マルチパート）。設定には Amazon S3、Backblaze B2、Cloudflare R2、Wasabi、
+          DigitalOcean Spaces、カスタムの MinIO/Ceph エンドポイントのプリセットがあり、
+          任意の <strong>S3 Object Lock</strong> 保持（真の WORM）にも対応します。
+        </td>
+      </tr>
+      <tr>
+        <td>SFTP</td>
+        <td>
+          <code>sftp://user@host/path</code> は完成したイメージを <code>ssh2</code>
+          クライアントでストリーム送信します。資格情報は設定、または
+          <code>SFTP_USER</code> / <code>SFTP_PASSWORD</code> /
+          <code>SFTP_PRIVATE_KEY</code> から取得します。
+        </td>
+      </tr>
+      <tr>
+        <td>FTP / FTPS</td>
+        <td>
+          <code>ftp://</code> または <code>ftps://</code> は <code>basic-ftp</code> で
+          ストリーム送信します。既定は FTPS（明示的 TLS）で、通常の FTP は
+          オプトインです。設定プロファイル、または <code>FTP_USER</code> /
+          <code>FTP_PASSWORD</code> / <code>FTP_SECURE</code>。
+        </td>
+      </tr>
+      <tr>
+        <td>WebDAV / WebDAVS</td>
+        <td>
+          <code>webdav://</code> または <code>webdavs://</code>、Basic 認証、
+          Nextcloud、ownCloud、pCloud、NAS 向けのアプリ パスワードに対応。
+          設定プロファイル、または <code>WEBDAV_USER</code> /
+          <code>WEBDAV_PASSWORD</code>。
+        </td>
+      </tr>
+      <tr>
+        <td>OneDrive</td>
+        <td>
+          <code>onedrive://folder</code>。設定 → クラウドと宛先に<em>ご自身の</em>
+          Entra パブリック クライアント ID を入力し、<strong>サインイン</strong>を
+          クリックします（ブラウザー ループバック PKCE）。アプリ フォルダーへ
+          再開可能なアップロードで保存します。ヘッドレス CLI 実行では
+          <code>OPBS_ONEDRIVE_CLIENT_ID</code> /
+          <code>OPBS_ONEDRIVE_REFRESH_TOKEN</code> を使えます。
+        </td>
+      </tr>
+      <tr>
+        <td>Google Drive</td>
+        <td>
+          <code>gdrive://folder</code>。設定にご自身の OAuth デスクトップ クライアント
+          ID とシークレットを入力してサインインします。<code>drive.file</code>
+          スコープと再開可能なアップロードを使います。ヘッドレス実行では
+          <code>OPBS_GDRIVE_CLIENT_ID</code> /
+          <code>OPBS_GDRIVE_CLIENT_SECRET</code> /
+          <code>OPBS_GDRIVE_REFRESH_TOKEN</code> を使えます。リフレッシュ トークンと
+          クライアント シークレットは保存時に暗号化されます。
+        </td>
+      </tr>
+    </table>
+
+    <div class="callout warn">
+      <p><strong>OPBS はクラウド資格情報を一切組み込みません。</strong></p>
+      <p>
+        OneDrive と Google Drive は、ご自身のプロバイダー コンソールで作成した
+        クライアント ID を使います。サインイン ページと同意画面は Microsoft または
+        Google のもので、OPBS はトークンを受け取るだけです。クラウド宛先を設定して
+        テストし、そこから小さな復元を行ってから、唯一のオフサイト コピーとして
+        頼ってください。
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>宛先は一度設定すれば済む</h2>
+    <p>
+      <strong>設定 → クラウドと宛先</strong>を開きます。S3/S3 互換、SFTP、FTP/FTPS、
+      WebDAV、OneDrive、Google Drive の保存済みプロファイルは、バックアップ
+      ウィザード、スケジュール、構成ビルダー、復元ウィザード、3-2-1 ウィザードの
+      宛先ピッカーに表示されます。同じページに<strong>接続テスト</strong>ボタンと、
+      各プロファイルが設定済みかを示すクラウド状態カードがあります。
+    </p>
+    <p>
+      CLI やスクリプト実行では、資格情報を設定ファイルの代わりに環境変数から
+      渡せます（上の表を参照）。クラウド復元では、復元ウィザードがイメージ パスと
+      同じ URI を受け付けます。OPBS はまずイメージとそのデルタ チェーンを一時
+      ディレクトリへダウンロードし、通常のローカル復元を実行します。
+    </p>
+
+    <h2 style="margin-top:32px">オフサイト コピーを壊しにくくする</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">S3 Object Lock</strong> はアップロードしたオブジェクトを保持期間中不変に保ちます &mdash; S3 自体が強制する真の WORM です。</li>
+      <li><strong style="color:#d0d7e3">マシン外のアンカーを備えた不変リポジトリ</strong>は、攻撃者がバックアップ履歴全体を巻き戻すのを検出します。<a href="prove-your-restore.html">復元が機能することを証明する</a>と README のリポジトリ コマンドをご覧ください。</li>
+      <li><strong style="color:#d0d7e3">資格情報を分ける。</strong>OPBS にはバックアップ バケットやフォルダーへ書き込める資格情報を渡し、削除/保持の権限はプロバイダーが許せば別アカウントに置いてください。</li>
+    </ul>
+
+    <h2 style="margin-top:32px">正直な限界</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">クラウド アップロードはまずローカルにステージングされます。</strong>S3/FTP/SFTP/WebDAV と OAuth ドライブはアップロード中に一時ディレクトリの空きが必要です。非常に大きなイメージにはその空き容量が必要です。</li>
+      <li><strong style="color:#d0d7e3">OAuth クライアントはご自身で維持するものです。</strong>OneDrive と Google Drive には、プロバイダー コンソールでクライアント ID（Google はシークレットも）を作成して有効にしておく必要があります。アプリのアクセスを取り消すと、再びサインインするまで次回の実行は失敗します。</li>
+      <li><strong style="color:#d0d7e3">テストするのはアップロードだけでなく復元経路です。</strong>3-2-1 ルールは実際に復元できるコピーを数えます。各宛先からファイルか小さなテスト イメージを一度復元してください。</li>
+      <li><strong style="color:#d0d7e3">バージョン付きファイル/フォルダー バックアップにクラウド宛先はありません。</strong>イメージ バックアップ エンジンはクラウド URI を使いますが、バージョン付きの <a href="https://github.com/bobeire/opbs/blob/main/docs/file-backup.md" target="_blank">ファイルとフォルダー</a>リポジトリはこのバージョンではローカル専用です。</li>
+    </ul>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>次へ</strong></p>
+      <p>
+        <a href="prove-your-restore.html">復元が機能することを証明する</a>では、
+        OPBS にコピーが読み取り可能であることを検証させる方法を示します &middot;
+        <a href="keep-it-working.html">働き続けるバックアップ</a>ではスケジュールと
+        保持を扱います &middot;
+        <a href="first-backup.html">最初のバックアップを作成する</a>はゼロから
+        始めます。
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">ホーム</a> &middot;
+    <a href="guide.html">ガイド</a> &middot;
+    <a href="releases.html">リリース</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

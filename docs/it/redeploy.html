@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Adattamento hardware in stile ReDeploy in OPBS: iniezione offline dei driver su richiesta, riparazione dei servizi critici per l'avvio, reset dello stato PnP e aggiornamento bcdboot dopo un ripristino di Windows su hardware diverso." />
+  <title>Spostare un Windows ripristinato su hardware diverso — Guida OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/it/redeploy.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/redeploy.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/redeploy.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/redeploy.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/redeploy.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/redeploy.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/redeploy.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/redeploy.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/redeploy.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/redeploy.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/redeploy.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/redeploy.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/redeploy.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Icona OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Guida</a></li>
+        <li><a href="index.html#features">Funzionalità</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migra</a></li>
+        <li><a href="prove-your-restore.html">Dimostralo</a></li>
+        <li><a href="index.html#download">Download</a></li>
+        <li><a href="releases.html">Versioni</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../redeploy.html">EN</option>
+          <option value="../de/redeploy.html">DE</option>
+          <option value="../es/redeploy.html">ES</option>
+          <option value="../zh/redeploy.html">ZH</option>
+          <option value="../fr/redeploy.html">FR</option>
+          <option value="../pt/redeploy.html">PT</option>
+          <option value="../ja/redeploy.html">JA</option>
+          <option value="../pl/redeploy.html">PL</option>
+          <option value="../ga/redeploy.html">GA</option>
+          <option value="../ru/redeploy.html">RU</option>
+          <option value="../it/redeploy.html" selected>IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Guida &middot; adattamento in stile ReDeploy (su richiesta)</span>
+    <h1>Spostare un Windows ripristinato su hardware diverso</h1>
+    <p class="lead">
+      OPBS ripristina i blocchi del disco fedelmente. Se la macchina di
+      destinazione ha un controller di archiviazione, un chipset o una scheda
+      di rete diversi, Windows può fermarsi a
+      <code>INACCESSIBLE_BOOT_DEVICE</code> prima che il proprio Plug and Play
+      venga eseguito. L'adattamento in stile ReDeploy è un passaggio
+      facoltativo successivo al ripristino che interviene
+      sull'installazione Windows ripristinata <em>offline</em> prima del primo
+      avvio.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Cosa può fare</h2>
+    <table class="guide">
+      <tr>
+        <th>Passaggio</th>
+        <th>Cosa succede</th>
+        <th>Impostazione predefinita</th>
+      </tr>
+      <tr>
+        <td>Iniezione dei driver</td>
+        <td>
+          Aggiunge i pacchetti di driver che fornisci (cartelle scansionate
+          ricorsivamente per file <code>.inf</code>, o singoli file
+          <code>.inf</code>) all'archivio driver di Windows ripristinato con
+          DISM (<code>/Image:&lt;root&gt; /Add-Driver</code>). OPBS non scarica
+          né include mai driver propri.
+        </td>
+        <td>Attiva quando vengono forniti percorsi di driver</td>
+      </tr>
+      <tr>
+        <td>Riparazione dei servizi critici per l'avvio</td>
+        <td>
+          Legge <code>AddService</code>/<code>StartType</code> dagli INF
+          iniettati e li confronta con l'hive SYSTEM offline. In modalità
+          riparazione un valore <code>Start</code> non corrispondente di un
+          driver critico per l'avvio viene corretto sotto una chiave hive
+          offline temporanea che viene scaricata subito dopo.
+        </td>
+        <td>Solo segnalazione; la riparazione è su richiesta</td>
+      </tr>
+      <tr>
+        <td>Reset dello stato dei dispositivi PnP</td>
+        <td>
+          Rimuove le sottovoci obsolete dell'enumeratore <code>Enum</code>
+          offline così Windows rienumera i dispositivi al primo avvio
+          (conserva <code>ROOT</code> e <code>SWD</code>). Prima viene eseguito
+          il backup dell'hive SYSTEM accanto all'originale.
+        </td>
+        <td>Disattivato &mdash; avanzato / sperimentale</td>
+      </tr>
+      <tr>
+        <td>Aggiornamento dei file di avvio</td>
+        <td>
+          Esegue <code>bcdboot</code> sulla partizione ESP / di sistema
+          ripristinata per aggiornare i file di avvio, con la modalità firmware
+          rilevata automaticamente o impostata esplicitamente.
+        </td>
+        <td>Disattivato &mdash; su richiesta</td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>L'adattamento viene riportato separatamente dal ripristino.</strong></p>
+      <p>
+        I dati del disco possono essere ripristinati e verificati mentre
+        l'adattamento fallisce. Il risultato contiene
+        <code>hardwareAdapt.ok</code> più l'elenco dei driver e gli avvisi; la
+        CLI stampa <code>Hardware adaptation OK</code> o
+        <code>Hardware adaptation FAILED</code> ed esce con codice diverso da
+        zero quando l'adattamento richiesto è fallito.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Come attivarlo</h2>
+
+    <h3 style="margin-top:20px">Procedura guidata di ripristino / Generatore di configurazione</h3>
+    <p>
+      Nel passaggio delle opzioni della Procedura guidata di ripristino, apri i
+      campi ReDeploy / adattamento hardware: scegli una o più cartelle di
+      driver o file <code>.inf</code>, consenti facoltativamente i driver non
+      firmati, ripara i servizi critici per l'avvio, reimposta i dispositivi
+      PnP o aggiorna i file di avvio (con firmware/partizione di avvio
+      espliciti quando il rilevamento è ambiguo). Il Generatore di
+      configurazione scrive le stesse opzioni come <code>hardwareAdapt</code>
+      nel JSON di ripristino:
+    </p>
+    <pre>{
+  "imagePath": "E:\\OPBS-Images\\workstation.opbs",
+  "targetDiskIndex": 1,
+  "targetPartitions": [0, 1, 2],
+  "hardwareAdapt": {
+    "driverPaths": ["E:\\OPBS-Drivers\\storage", "E:\\OPBS-Drivers\\nic"],
+    "allowUnsignedDrivers": false,
+    "repairBootCriticalServices": false,
+    "resetPnpDevices": false,
+    "refreshBootFiles": false
+  }
+}</pre>
+
+    <h3 style="margin-top:24px">Riga di comando</h3>
+    <pre>OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage,E:\OPBS-Drivers\nic
+
+:: explicit offline Windows volume (otherwise discovered from targetPartitions)
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-windows-root D:\
+
+:: unsigned driver packages are refused unless explicitly allowed
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-allow-unsigned
+
+:: repair a boot-critical driver's offline Start value from its INF StartType
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-repair-boot-services
+
+:: advanced / experimental: reset offline PnP Enum device state (SYSTEM hive backed up first)
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-reset-pnp
+
+:: refresh restored boot files with bcdboot (uses the restored ESP/system partition)
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-refresh-boot</pre>
+    <p>
+      <code>--preflight</code> convalida l'immagine, il layout e le origini dei
+      driver prima di qualsiasi scrittura. Cartelle di driver mancanti o vuote
+      fanno fallire il controllo preliminare invece di cancellare prima un
+      disco.
+    </p>
+
+    <h3 style="margin-top:24px">Supporti di ripristino e WinPE</h3>
+    <p>
+      La procedura guidata di ripristino WinPE richiede le stesse opzioni di
+      adattamento durante un ripristino. Metti i pacchetti di driver in una
+      cartella <code>OPBS-Drivers</code> sul supporto di ripristino (Supporto
+      di ripristino &rarr; <em>Includi cartella driver</em>, oppure
+      <code>media create --driver-folder &lt;dir&gt;</code>), o digita un
+      percorso su un'unità collegata. Il ripristino WinRE preparato copia le
+      origini dei driver nel payload preparato e riscrive i loro percorsi nella
+      configurazione di ripristino preparata.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Regole di sicurezza</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Solo su richiesta.</strong> I ripristini senza <code>hardwareAdapt</code> restano invariati.</li>
+      <li><strong style="color:#d0d7e3">Solo Windows.</strong> L'installazione ripristinata deve essere un volume Windows. OPBS rifiuta di adattare il Windows in esecuzione &mdash; eseguilo da WinPE, dal supporto di ripristino o su un'altra destinazione offline come un VHD.</li>
+      <li><strong style="color:#d0d7e3">I driver non firmati vengono rifiutati per impostazione predefinita.</strong> <code>--adapt-allow-unsigned</code> / <code>allowUnsignedDrivers</code> è esplicito.</li>
+      <li><strong style="color:#d0d7e3">Nessun download automatico, nessun riavvio, nessun driver kernel.</strong> OPBS non recupera mai un pacchetto di driver e non cambia mai l'ordine di avvio né riavvia.</li>
+      <li><strong style="color:#d0d7e3">Volumi BitLocker, RAW o sconosciuti vengono rifiutati</strong> dalla sonda del Windows offline con un messaggio utile invece di tirare a indovinare.</li>
+      <li><strong style="color:#d0d7e3">Le modifiche all'hive sono temporanee e registrate nei log.</strong> Le modifiche al registro critiche per l'avvio avvengono in una chiave offline temporanea scaricata in <code>finally</code>; il reset PnP esegue prima il backup dell'hive SYSTEM; gli argomenti di <code>bcdboot</code> vengono registrati nei log.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Limiti dichiarati con onestà</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Ancora giovane.</strong> Le fasi 1&ndash;4 sono implementate e coperte da test unitari, ma la convalida su una matrice reale di hardware diverso e macchine virtuali è ancora in atto, e potrebbe servire una gestione più ampia di <code>CriticalDeviceDatabase</code> una volta completati i test su VM.</li>
+      <li><strong style="color:#d0d7e3">Niente sysprep / generalize, niente pacchetti di driver.</strong> Non esegue <code>sysprep</code>, non scarica né include driver e non adatta installazioni Linux (i ripristini Linux sono già indipendenti dall'hardware a livello di blocchi).</li>
+      <li><strong style="color:#d0d7e3">Volumi di sistema cifrati.</strong> Un volume di sistema ripristinato protetto da BitLocker che WinPE non riesce a montare viene rifiutato dalla sonda offline; tieni a disposizione la chiave di ripristino.</li>
+      <li><strong style="color:#d0d7e3">Tieni una via di fuga.</strong> Prova ad avviare un'immagine ripristinata sull'hardware di destinazione (o in una VM) prima di cancellare l'unica copia del disco originale.</li>
+    </ul>
+    <p>
+      Piano completo di sicurezza e convalida:
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/redeploy.md" target="_blank">docs/redeploy.md</a>.
+    </p>
+
+    <div class="callout" style="margin-top:24px">
+      <p><strong>Correlati</strong></p>
+      <p>
+        <a href="wont-boot.html">Il mio PC non si avvia</a> &middot;
+        <a href="migrate.html">Passare a un nuovo PC</a> &middot;
+        <a href="delta-restore.html">Ripristino delta sulla destinazione</a> &middot;
+        <a href="linux.html">Supporti di ripristino Linux</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">Solo GPL-3.0</a> &middot;
+    <a href="index.html">Home</a> &middot;
+    <a href="guide.html">Guida</a> &middot;
+    <a href="releases.html">Versioni</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

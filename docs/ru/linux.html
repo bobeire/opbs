@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS в Linux (экспериментально): сборки AppImage и .deb, монтирование FUSE, согласованные при сбое копии дисков, CLI для BitLocker и автономный live-ISO OPBS Rescue для amd64 и arm64 с Secure Boot." />
+  <title>Сборки для Linux и OPBS Rescue — руководство OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ru/linux.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/linux.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/linux.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/linux.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/linux.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/linux.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/linux.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/linux.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/linux.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/linux.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/linux.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/linux.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/linux.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Значок OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Руководство</a></li>
+        <li><a href="index.html#features">Возможности</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Миграция</a></li>
+        <li><a href="prove-your-restore.html">Докажите</a></li>
+        <li><a href="index.html#download">Скачать</a></li>
+        <li><a href="releases.html">Релизы</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../linux.html">EN</option>
+          <option value="../de/linux.html">DE</option>
+          <option value="../es/linux.html">ES</option>
+          <option value="../zh/linux.html">ZH</option>
+          <option value="../fr/linux.html">FR</option>
+          <option value="../pt/linux.html">PT</option>
+          <option value="../ja/linux.html">JA</option>
+          <option value="../pl/linux.html">PL</option>
+          <option value="../ga/linux.html">GA</option>
+          <option value="../ru/linux.html" selected>RU</option>
+          <option value="../it/linux.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Руководство &middot; Linux (экспериментально) и аварийные носители</span>
+    <h1>Сборки для Linux и OPBS Rescue</h1>
+    <p class="lead">
+      OPBS экспериментально работает в Linux и поставляет автономный аварийный ISO
+      для Linux с каждым релизом &mdash; для его сборки не нужны ни Windows ADK,
+      ни ПК с Windows.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Что поставляется для Linux</h2>
+    <table class="guide">
+      <tr>
+        <th>Файл</th>
+        <th>Что это</th>
+      </tr>
+      <tr>
+        <td><code>OPBS-&lt;version&gt;.AppImage</code></td>
+        <td>Настольное приложение Linux одним исполняемым файлом (экспериментально). Требуется установленная среда выполнения FUSE 3 (например, <code>libfuse3-3</code> или <code>libfuse3t64</code>), потому что нативный аддон компонуется с ней во время загрузки.</td>
+      </tr>
+      <tr>
+        <td><code>OPBS-&lt;version&gt;.deb</code></td>
+        <td>То же настольное приложение в виде пакета Debian.</td>
+      </tr>
+      <tr>
+        <td><code>OPBS-Rescue-&lt;version&gt;-amd64.iso</code></td>
+        <td>Консольный live-образ восстановления Debian для x86-64: UEFI через подписанный shim Debian + GRUB (Secure Boot работает) и традиционный BIOS.</td>
+      </tr>
+      <tr>
+        <td><code>OPBS-Rescue-&lt;version&gt;-arm64.iso</code></td>
+        <td>Образ восстановления arm64: UEFI через подписанный shim arm64 + GRUB (без пути традиционного BIOS).</td>
+      </tr>
+      <tr>
+        <td><code>OPBS-Rescue-SHA256SUMS</code></td>
+        <td>Контрольные суммы SHA-256 для обоих ISO.</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Что работает в настольной сборке для Linux</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">GUI и CLI</strong> &mdash; приложение Electron отображает все представления и перечисляет диски через <code>lsblk</code>; CLI без графического интерфейса — <code>node bin/opbs &lt;command&gt;</code> (или <code>opbs</code> в среде восстановления).</li>
+      <li><strong style="color:#d0d7e3">Копии живых дисков и разделов</strong> &mdash; согласованные при сбое копии Linux в <code>.opbs</code> из мастера резервного копирования или через <code>opbs wizard --backup</code>. В Linux нет VSS: захват живого тома выполняется только если захват несогласованного состояния явно разрешён, и образ помечается как несогласованный с предупреждениями.</li>
+      <li><strong style="color:#d0d7e3">Восстановление в файл образа диска</strong> &mdash; цель восстановления, являющаяся обычным файлом, записывается напрямую, без блокировки тома и без пути к диску.</li>
+      <li><strong style="color:#d0d7e3">Восстановление на реальный диск из CLI и с аварийных носителей</strong> &mdash; защищено ограничителем восстановления Linux: прежде чем писать в блочное устройство, OPBS отклоняет диск, на котором размещены работающая система, подкачка или смонтированная файловая система.</li>
+      <li><strong style="color:#d0d7e3">Монтирование FUSE только для чтения</strong> &mdash; смонтируйте раздел из образа как точку монтирования каталога; чтение обслуживается по запросу распаковкой только нужных блоков; повышение прав не требуется.</li>
+      <li><strong style="color:#d0d7e3">Просмотр, извлечение, репозитории и версионируемые копии файлов и папок</strong> &mdash; тот же движок образов, читатель NTFS, файлы чётности и код репозиториев, что и в Windows.</li>
+      <li><strong style="color:#d0d7e3">BitLocker из CLI и меню восстановления</strong> &mdash; <code>opbs bitlocker status [--json]</code>, <code>opbs bitlocker unlock &lt;device&gt;</code> и <code>opbs bitlocker lock &lt;device&gt;</code> используют BITLK в <code>cryptsetup</code> и отображают расшифрованный том в <code>/dev/mapper/opbs-blk-&lt;device&gt;</code>. 48-значный пароль восстановления запрашивается без эха (или читается из stdin) и никогда не передаётся в командной строке.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>OPBS Rescue: live-ISO для Linux</h2>
+    <p class="lead">
+      Консольная live-система Debian, которая загружается в OPBS CLI без
+      графического интерфейса на машине без работающей ОС. Она монтирует
+      подключённые файловые системы только для чтения в
+      <code>/run/opbs-media</code> и ничего не записывает, пока вы не выберете
+      восстановление.
+    </p>
+
+    <h3 style="margin-top:24px">Запишите его на USB-накопитель</h3>
+    <p>
+      В Linux страница <strong>Аварийные носители</strong> настольного приложения
+      записывает ISO после подтверждения разрушительного стирания и запроса
+      polkit, либо запустите программу записи напрямую:
+    </p>
+    <pre>sudo node bin/opbs media create --iso OPBS-Rescue-&lt;version&gt;-amd64.iso --usb /dev/sdX --yes</pre>
+    <p>
+      <code>/dev/sdX</code> — это устройство всего USB-диска. Программа записи
+      защищена от внутренних/системных дисков и проверяет записанные данные,
+      читая их обратно. Добавьте <code>--data-partition</code> (или отметьте
+      параметр в GUI), чтобы создать раздел exFAT <code>OPBS-DATA</code> в
+      оставшемся пространстве USB-накопителя для образов и папку
+      <code>OPBS-Images</code> на том же накопителе; для этого нужен
+      <code>mkfs.exfat</code> (<code>exfatprogs</code>). В Windows или macOS
+      запишите ISO с помощью Rufus, balenaEtcher или <code>dd</code>.
+    </p>
+
+    <h3 style="margin-top:24px">Загрузка и работа с меню восстановления</h3>
+    <p>
+      GRUB предлагает пункт для экрана и клавиатуры и пункт для последовательной
+      консоли/без монитора (<code>ttyS0</code> в amd64, <code>ttyAMA0</code> в
+      arm64). Без подготовленного файла меню предлагает:
+    </p>
+    <ul class="plain" style="margin-top:8px">
+      <li>пошаговый мастер восстановления (<code>opbs wizard --restore</code>)</li>
+      <li>подготовленное восстановление (<code>OPBS-restore.json</code>)</li>
+      <li>проверку машины только для чтения</li>
+      <li>разблокировку BitLocker &mdash; расшифровывает том и монтирует его только для чтения, чтобы стали видны хранящиеся на нём образы</li>
+      <li>копирование живого диска, согласованное при сбое, на подключённый диск (<code>opbs wizard --backup</code>)</li>
+      <li>командную строку, сохранение журналов на диск, перезагрузку и выключение</li>
+    </ul>
+
+    <h3 style="margin-top:24px">Подготовленные восстановления и восстановления флота</h3>
+    <p>
+      Если на любой подключённой файловой системе подготовлен
+      <code>OPBS-restore.json</code>, ISO автоматически восстанавливает его
+      образ, печатает <code>OPBS-RESCUE-OK</code> или
+      <code>OPBS-RESCUE-FAIL</code> и выключается при успехе. Если вместо него
+      подготовлен <code>OPBS-fleet-restore.json</code> (настройки флота:
+      <code>server</code>, <code>token</code>/<code>tokenFile</code>,
+      необязательный <code>machineId</code>), ISO запрашивает у сервера флота
+      утверждённое задание на восстановление для этой машины, берёт его,
+      восстанавливает на локальный диск и сообщает результат перед выключением.
+      См. <a href="fleet.html">руководство по флоту</a>, чтобы создать задание.
+    </p>
+
+    <div class="callout warn">
+      <p><strong>Честные ограничения</strong></p>
+      <p>
+        Порт для Linux экспериментален. Снимки VSS существуют только в Windows, в
+        настольном GUI Linux ещё нет рабочего процесса восстановления на реальный
+        диск (используйте CLI или аварийные носители), а панель BitLocker в
+        настольном GUI существует только в Windows (в Linux есть CLI
+        <code>opbs bitlocker</code> и меню восстановления). Аварийные ISO
+        проходят проверку загрузки в CI под QEMU с OVMF/AAVMF &mdash; UEFI, UEFI
+        Secure Boot, традиционный BIOS и интерактивное меню, &mdash; но проверка
+        на физическом оборудовании всё ещё ожидается, поэтому один раз
+        загрузитесь со своего накопителя, прежде чем полагаться на него. Версии
+        для macOS нет.
+      </p>
+    </div>
+    <p>
+      Проект, сборка и детали CI:
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/linux.md" target="_blank">docs/linux.md</a> &middot;
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/linux-rescue.md" target="_blank">docs/linux-rescue.md</a>
+    </p>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Связанное</h2>
+    <p>
+      <a href="wont-boot.html">Мой компьютер не запускается</a> &mdash; когда
+      загружать аварийный образ и как вернуть свои файлы &middot;
+      <a href="delta-restore.html">Восстановление по разнице с целевым диском</a> &mdash;
+      пропуск блоков, которые уже правильны на целевом диске &middot;
+      <a href="prove-your-restore.html">Докажите, что восстановление работает</a> &mdash;
+      пробные восстановления, проверка данных и якоря вне машины.
+    </p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Главная</a> &middot;
+    <a href="guide.html">Руководство</a> &middot;
+    <a href="releases.html">Релизы</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS のアプリケーション対応データベース バックアップ：組み込みの PostgreSQL、MySQL/MariaDB、SQLite スナップショット アダプター、カスタム pre/post スナップショット フック、一貫性の来歴、データベースの痕跡に関する警告、復元演習。" />
+  <title>データベース対応の安全なバックアップ — OPBS ガイド</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ja/app-aware.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/app-aware.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/app-aware.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/app-aware.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/app-aware.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/app-aware.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/app-aware.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/app-aware.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/app-aware.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/app-aware.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/app-aware.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/app-aware.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/app-aware.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS アイコン" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">ガイド</a></li>
+        <li><a href="index.html#features">機能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">移行</a></li>
+        <li><a href="prove-your-restore.html">実証</a></li>
+        <li><a href="index.html#download">ダウンロード</a></li>
+        <li><a href="releases.html">リリース</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../app-aware.html">EN</option>
+          <option value="../de/app-aware.html">DE</option>
+          <option value="../es/app-aware.html">ES</option>
+          <option value="../zh/app-aware.html">ZH</option>
+          <option value="../fr/app-aware.html">FR</option>
+          <option value="../pt/app-aware.html">PT</option>
+          <option value="../ja/app-aware.html" selected>JA</option>
+          <option value="../pl/app-aware.html">PL</option>
+          <option value="../ga/app-aware.html">GA</option>
+          <option value="../ru/app-aware.html">RU</option>
+          <option value="../it/app-aware.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">ガイド &middot; データベースとアプリケーション対応キャプチャ</span>
+    <h1>データベース対応の安全なバックアップ</h1>
+    <p class="lead">
+      VSS スナップショットやライブのブロック読み取りは、協力しないアプリケーションに
+      対しては<strong>クラッシュ一貫性</strong>のコピーしか与えません。OPBS は
+      キャプチャを PostgreSQL、MySQL/MariaDB、SQLite &mdash; または独自の
+      pre/post フック &mdash; と連携させ、すべてのバックアップがどのように取得されたかを
+      記録します。
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>3 つの一貫性レベル</h2>
+    <table class="guide">
+      <tr>
+        <th>レベル</th>
+        <th>得られるもの</th>
+      </tr>
+      <tr>
+        <td>クラッシュ一貫性（既定）</td>
+        <td>
+          Windows VSS スナップショットまたは Linux のライブ読み取り。VSS 対応アプリ
+          （SQL Server、Exchange など独自の VSS ライターを持つアプリ）には、既定の
+          <code>vssConsistency: "application"</code> パスがライターのメタデータを
+          収集して関与させます。それ以外では、データベースは停電を見たのと同じ状態に
+          なります。復元されたファイルを使える状態にするのは、データベース自身の
+          WAL/redo/ジャーナル復旧です。
+        </td>
+      </tr>
+      <tr>
+        <td>アプリ対応アダプター</td>
+        <td>
+          組み込みアダプターがスナップショット/キャプチャの間、データベース セッションを
+          開いたままにします：PostgreSQL のバックアップ モード、MySQL/MariaDB の
+          バックアップ ロックまたは読み取りロック、SQLite の書き込みトランザクション。
+          VSS スナップショットが凍結された時点（または Linux ライブ キャプチャでの
+          読み取り後）にすぐ解放されます。
+        </td>
+      </tr>
+      <tr>
+        <td>アプリ対応フック</td>
+        <td>
+          独自の絶対パスの pre および post コマンドが、キャプチャの前後でアプリを
+          凍結/排出し、解放します。OPBS はそれらを検証、実行、報告しますが、
+          非アトミックなフックを保証に変えることはできません。
+        </td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>時点復旧の主要な手段は、やはりデータベース自身のネイティブ バックアップです。</strong></p>
+      <p>
+        OPBS のアプリ対応キャプチャは、スナップショットの瞬間にブロック イメージを
+        データベースと整合させますが、<code>pg_dump</code>/pgBackRest、
+        <code>mysqldump</code>/XtraBackup、SQLite のバックアップ API の代わりでは
+        ありません。データベースが重要な場合は両方を使ってください。
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>組み込みアダプターを有効にする</h2>
+    <ol class="steps">
+      <li>
+        <h3>アプリ対応キャプチャのエディターを開く</h3>
+        <p>
+          バックアップ ウィザード（<strong>詳細オプション</strong>）、スケジュール
+          エディター（<strong>詳細オプション</strong>）、または構成ビルダー →
+          バックアップ → 詳細オプションで、<strong>データベース クエイスガード</strong>を
+          <strong>組み込みデータベース アダプター</strong>に設定します。フックと
+          アダプターは同時に使えません。
+        </p>
+      </li>
+      <li>
+        <h3>データベースと接続を選ぶ</h3>
+        <p>
+          <strong>PostgreSQL：</strong>プロトコルは <code>pg15</code>（既定、
+          <code>pg_backup_start</code> / <code>pg_backup_stop</code>）、または
+          15 より前のサーバー向けの <code>legacy</code>。<code>user</code> と
+          <code>database</code> は必須です。バックアップ モードは一貫した開始点を
+          示し、WAL 保持を管理します &mdash; データ ディレクトリ、<code>pg_wal</code>、
+          すべてのテーブルスペースを同じスナップショット セットに含め、バックアップ
+          制御関数を実行できるアカウントを使ってください。
+        </p>
+        <p>
+          <strong>MySQL / MariaDB：</strong><code>lockMode</code> は
+          <code>instance</code>（既定、<code>LOCK INSTANCE FOR BACKUP</code>、
+          <code>BACKUP_ADMIN</code> が必要、InnoDB の redo/WAL が復旧ポイントを
+          提供する間 DDL をブロック）または <code>flush-read-lock</code>
+          （<code>FLUSH TABLES WITH READ LOCK</code>、書き込みをブロック、
+          MyISAM や古い MariaDB 向け、<code>RELOAD</code> が必要）。
+        </p>
+        <p>
+          <strong>SQLite：</strong>データベース ファイルの絶対パスを列挙します
+          （最大 64 個）。OPBS はファイルごとに <code>BEGIN IMMEDIATE</code> を実行し、
+          解放時にロールバックします。リーダーは継続できます。
+          WAL/<code>-wal</code>/<code>-shm</code> ファイルはキャプチャ対象の
+          ボリューム上になければなりません。
+        </p>
+      </li>
+      <li>
+        <h3>パスワードではなく、パスワード ファイルを指定する</h3>
+        <p>
+          アダプターの <code>passwordFile</code> は、実行時に昇格ヘルパーが読む、
+          保護された 1 行のパスワード ファイルへの絶対パスです。パスワードがジョブに
+          入力されたりジョブ JSON に書き込まれたりすることはありません。任意の
+          <code>ssl</code> は <code>caFile</code> と <code>rejectUnauthorized</code> を
+          受け付けます（検証は既定で有効）。
+        </p>
+      </li>
+      <li>
+        <h3>タイミングと失敗ポリシーを確認する</h3>
+        <p>
+          <code>timeoutSeconds</code>（1&ndash;600、既定 60）は接続/クエリ/ビジー待ちを
+          制限します。<code>onReleaseFailure</code> は <code>fail</code>（既定）または
+          <code>warn</code> です。<code>warn</code> で解放に失敗した場合、
+          バックアップは保持されますが、アプリがクエイスされたままの可能性があると
+          警告します。開始ステップが失敗すると、バックアップはスナップショット/
+          キャプチャの前に中止されます。
+        </p>
+      </li>
+    </ol>
+
+    <p>PostgreSQL アダプターの例（構成ビルダー → JSON 表示 / バックアップ構成）：</p>
+    <pre>"snapshotAdapter": {
+  "type": "postgresql",
+  "connection": {
+    "host": "127.0.0.1",
+    "port": 5432,
+    "user": "opbs_backup",
+    "database": "postgres",
+    "passwordFile": "C:\\ProgramData\\OPBS\\pg-backup.pass"
+  },
+  "protocol": "pg15",
+  "timeoutSeconds": 60,
+  "onReleaseFailure": "fail"
+}</pre>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>または独自の pre/post フックを書く</h2>
+    <p>
+      アプリケーションが組み込みアダプターの対象でない場合は
+      <strong>カスタム pre/post フック</strong>を選びます。<code>pre</code> と
+      <code>post</code> の両方のコマンドが必要で、絶対パスのコマンド（PATH 検索なし、
+      シェル解析なし）、任意の引数と作業ディレクトリ、1&ndash;600 秒のタイムアウト
+      （既定 30）を指定します。
+    </p>
+    <pre>"snapshotHooks": {
+  "pre": {
+    "command": "C:\\opbs\\hooks\\my-db-quiesce.exe",
+    "args": ["start"],
+    "cwd": "C:\\opbs\\hooks",
+    "timeoutSeconds": 30
+  },
+  "post": {
+    "command": "C:\\opbs\\hooks\\my-db-quiesce.exe",
+    "args": ["stop"],
+    "cwd": "C:\\opbs\\hooks",
+    "timeoutSeconds": 30
+  },
+  "onPostFailure": "fail"
+}</pre>
+    <ul class="plain" style="margin-top:8px">
+      <li>フックは環境変数で <code>OPBS_HOOK_PHASE</code>（<code>pre</code> または <code>post</code>）と <code>OPBS_IMAGE_PATH</code> を受け取ります。stdout/stderr はキャプチャされ（最大 8 KiB）、エラーに含まれます。</li>
+      <li>Windows では、アプリは VSS スナップショットが凍結された直後、長いブロック コピーの前に解放されます。Linux ライブ キャプチャでは、読み取り全体を通してクエイスされたままです。</li>
+      <li><strong style="color:#d0d7e3">ローカル専用。</strong>フックとアダプターはこのマシンのバックアップ ヘルパーでのみ実行されます。それらを含むフリート ポリシーは拒否されます &mdash; フリート サーバーは実行可能なコマンドやパスワードを決して配布できません。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>OPBS が記録し、警告するもの</h2>
+
+    <h3 style="margin-top:8px">一貫性の来歴</h3>
+    <p>
+      すべてのバックアップ結果は、ソース キャプチャがどのように連携されたかを記録し、
+      その来歴はイメージに付随して分析、ダッシュボードの<strong>一貫性</strong>列、
+      フリートのチェックイン、復元結果、演習履歴、復元ウィザードの完了概要へ
+      引き継がれます。
+    </p>
+    <table class="guide">
+      <tr>
+        <th>モード</th>
+        <th>意味</th>
+      </tr>
+      <tr>
+        <td><code>vss-writers</code></td>
+        <td>Windows VSS のアプリケーション一貫性スナップショット セット（ライターが関与）。</td>
+      </tr>
+      <tr>
+        <td><code>vss-crash</code></td>
+        <td>Windows VSS のクラッシュ一貫性スナップショット（<code>vssConsistency: "crash"</code>）。</td>
+      </tr>
+      <tr>
+        <td><code>local-hooks</code></td>
+        <td>pre フックが完了した。post の結果は <code>snapshotHooks</code> にあります。</td>
+      </tr>
+      <tr>
+        <td><code>snapshot-adapter</code></td>
+        <td>アダプターが開始した（<code>adapter: postgresql|mysql|sqlite</code>）。解放の結果は <code>snapshotAdapter</code> にあります。</td>
+      </tr>
+      <tr>
+        <td><code>mixed</code></td>
+        <td>一部のパーティションはスナップショットされ、他はガードなしでライブ読み取りされた。</td>
+      </tr>
+      <tr>
+        <td><code>live-crash</code></td>
+        <td>スナップショットもガードもなし（Linux ライブ キャプチャ、スナップショットをスキップしたボリューム、またはライブ フォールバック）。</td>
+      </tr>
+    </table>
+
+    <h3 style="margin-top:24px">データベースファイルの検出</h3>
+    <p>
+      <strong>データベースファイルの検出</strong>（<code>databaseScan</code>）は
+      既定で <code>common</code>（一般的なデータ/サービス パスの限定的なプローブ）、
+      <code>image</code> で最終イメージの NTFS MFT のオプトイン深層スキャンを追加、
+      または <code>off</code> です。ガードされていないキャプチャで PostgreSQL、
+      MySQL/MariaDB、SQLite のファイルが見つかると、OPBS はその根拠のパスを
+      列挙した警告を追加します &mdash; そのデータベースに対するイメージは
+      クラッシュ一貫性にすぎず、クラッシュ復旧が必要になる場合がありますが、
+      使えないわけではありません。警告でバックアップが失敗することはありません。
+    </p>
+
+    <div class="callout">
+      <p><strong>CI で検証済み、演習の準備も完了。</strong></p>
+      <p>
+        実際の SQLite WAL 復旧は既定のテスト スイートで実行されます。PostgreSQL 16 と
+        MySQL 8 のアダプター復旧演習は、CI で実際のサービス コンテナーに対して
+        実行されます。<a href="prove-your-restore.html">復元演習</a>はソース キャプチャの
+        来歴を記録し、データベースごとの復元ランブックは
+        <a href="https://github.com/bobeire/opbs/blob/main/docs/app-aware-restore-runbooks.md" target="_blank">docs/app-aware-restore-runbooks.md</a>
+        にあります。
+      </p>
+    </div>
+
+    <h2 style="margin-top:28px">正直な限界</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">万能なアプリケーションのクエイスはありません。</strong>ガードが対象とするのは設定したアダプターまたはフックだけです。Linux ライブ キャプチャでは読み取り全体の間ロックが保持されるので、それに合わせてスケジュールしてください。</li>
+      <li><strong style="color:#d0d7e3">フックは信頼されたローカル コマンドです。</strong>OPBS は成功、失敗、タイムアウトを報告しますが、フックが嘘をついたりプロトコルの途中でクラッシュしたりしても、OPBS はアプリケーションを修復できません &mdash; 報告するだけです。</li>
+      <li><strong style="color:#d0d7e3">設計上ローカル専用です。</strong>フリート ポリシーはフックとアダプターを拒否します。チェックインが報告するのは一貫性と痕跡の来歴だけです。</li>
+      <li><strong style="color:#d0d7e3">復元をテストしてください。</strong>ガードを有効にしたら、バックアップと復元演習を実行し、データベース自身に復旧チェックを行わせてください。</li>
+    </ul>
+    <p>
+      設計とフィールドの完全なリファレンス：
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/app-aware-backup.md" target="_blank">docs/app-aware-backup.md</a>。
+    </p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">ホーム</a> &middot;
+    <a href="guide.html">ガイド</a> &middot;
+    <a href="releases.html">リリース</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

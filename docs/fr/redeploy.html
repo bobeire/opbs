@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Adaptation matérielle de type ReDeploy dans OPBS : injection hors ligne facultative de pilotes, réparation des services critiques pour l'amorçage, réinitialisation de l'état PnP et actualisation bcdboot après restauration de Windows sur un autre matériel." />
+  <title>Déplacer une installation Windows restaurée vers un autre matériel — guide OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/fr/redeploy.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/redeploy.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/redeploy.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/redeploy.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/redeploy.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/redeploy.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/redeploy.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/redeploy.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/redeploy.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/redeploy.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/redeploy.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/redeploy.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/redeploy.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Icône OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Guide</a></li>
+        <li><a href="index.html#features">Fonctionnalités</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrer</a></li>
+        <li><a href="prove-your-restore.html">Prouvez-le</a></li>
+        <li><a href="index.html#download">Télécharger</a></li>
+        <li><a href="releases.html">Versions</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../redeploy.html">EN</option>
+          <option value="../de/redeploy.html">DE</option>
+          <option value="../es/redeploy.html">ES</option>
+          <option value="../zh/redeploy.html">ZH</option>
+          <option value="../fr/redeploy.html" selected>FR</option>
+          <option value="../pt/redeploy.html">PT</option>
+          <option value="../ja/redeploy.html">JA</option>
+          <option value="../pl/redeploy.html">PL</option>
+          <option value="../ga/redeploy.html">GA</option>
+          <option value="../ru/redeploy.html">RU</option>
+          <option value="../it/redeploy.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Guide &middot; adaptation de type ReDeploy (sur demande)</span>
+    <h1>Déplacer une installation Windows restaurée vers un autre matériel</h1>
+    <p class="lead">
+      OPBS restaure fidèlement les blocs du disque. Si la machine cible a un
+      contrôleur de stockage, un chipset ou une carte réseau différent, Windows
+      peut s'arrêter sur <code>INACCESSIBLE_BOOT_DEVICE</code> avant même que
+      son propre Plug and Play ne s'exécute. L'adaptation de type ReDeploy est
+      une étape post-restauration facultative qui prépare l'installation
+      Windows restaurée, <em>hors ligne</em>, avant le premier démarrage.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Ce qu'elle peut faire</h2>
+    <table class="guide">
+      <tr>
+        <th>Étape</th>
+        <th>Ce qui se passe</th>
+        <th>Par défaut</th>
+      </tr>
+      <tr>
+        <td>Injection de pilotes</td>
+        <td>
+          Ajoute les paquets de pilotes que vous fournissez (dossiers parcourus
+          récursivement pour trouver les fichiers <code>.inf</code>, ou fichiers
+          <code>.inf</code> individuels) au magasin de pilotes Windows restauré
+          avec DISM (<code>/Image:&lt;root&gt; /Add-Driver</code>). Aucun
+          pilote n'est jamais téléchargé ni embarqué par OPBS.
+        </td>
+        <td>Activée quand des chemins de pilotes sont fournis</td>
+      </tr>
+      <tr>
+        <td>Réparation des services critiques pour l'amorçage</td>
+        <td>
+          Lit <code>AddService</code>/<code>StartType</code> dans les fichiers INF
+          injectés et les compare à la ruche SYSTEM hors ligne. En mode
+          réparation, la valeur <code>Start</code> d'un pilote critique pour
+          l'amorçage qui ne correspond pas est corrigée sous une clé temporaire
+          de ruche hors ligne, déchargée ensuite.
+        </td>
+        <td>Rapport seul ; la réparation est sur demande</td>
+      </tr>
+      <tr>
+        <td>Réinitialisation de l'état des périphériques PnP</td>
+        <td>
+          Supprime les sous-clés obsolètes d'énumération <code>Enum</code> hors
+          ligne pour que Windows réénumère les périphériques au premier
+          démarrage (conserve <code>ROOT</code> et <code>SWD</code>). La ruche
+          SYSTEM est d'abord sauvegardée à côté de l'originale.
+        </td>
+        <td>Désactivée &mdash; avancé / expérimental</td>
+      </tr>
+      <tr>
+        <td>Actualisation des fichiers de démarrage</td>
+        <td>
+          Exécute <code>bcdboot</code> sur la partition ESP / système restaurée
+          pour actualiser les fichiers de démarrage, avec le mode de firmware
+          détecté automatiquement ou défini explicitement.
+        </td>
+        <td>Désactivée &mdash; sur demande</td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>L'adaptation est rapportée séparément de la restauration.</strong></p>
+      <p>
+        Les données du disque peuvent être restaurées et vérifiées même si
+        l'adaptation échoue. Le résultat contient <code>hardwareAdapt.ok</code>
+        ainsi que la liste des pilotes et les avertissements ; la CLI affiche
+        <code>Hardware adaptation OK</code> ou
+        <code>Hardware adaptation FAILED</code> et se termine avec un code non
+        nul quand l'adaptation demandée a échoué.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Comment l'activer</h2>
+
+    <h3 style="margin-top:20px">Assistant de restauration / Générateur de configuration</h3>
+    <p>
+      À l'étape des options de l'Assistant de restauration, ouvrez les champs
+      ReDeploy / adaptation matérielle : choisissez un ou plusieurs dossiers de
+      pilotes ou fichiers <code>.inf</code>, autorisez éventuellement les
+      pilotes non signés, réparez les services critiques pour l'amorçage,
+      réinitialisez les périphériques PnP ou actualisez les fichiers de
+      démarrage (avec un firmware/une partition de démarrage explicite quand la
+      détection est ambiguë). Le Générateur de configuration écrit les mêmes
+      options sous <code>hardwareAdapt</code> dans le JSON de restauration :
+    </p>
+    <pre>{
+  "imagePath": "E:\\OPBS-Images\\workstation.opbs",
+  "targetDiskIndex": 1,
+  "targetPartitions": [0, 1, 2],
+  "hardwareAdapt": {
+    "driverPaths": ["E:\\OPBS-Drivers\\storage", "E:\\OPBS-Drivers\\nic"],
+    "allowUnsignedDrivers": false,
+    "repairBootCriticalServices": false,
+    "resetPnpDevices": false,
+    "refreshBootFiles": false
+  }
+}</pre>
+
+    <h3 style="margin-top:24px">Ligne de commande</h3>
+    <pre>OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage,E:\OPBS-Drivers\nic
+
+:: volume Windows hors ligne explicite (sinon découvert depuis targetPartitions)
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-windows-root D:\
+
+:: les paquets de pilotes non signés sont refusés sauf autorisation explicite
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-allow-unsigned
+
+:: réparer la valeur Start hors ligne d'un pilote critique pour l'amorçage d'après le StartType de son INF
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-repair-boot-services
+
+:: avancé / expérimental : réinitialiser l'état des périphériques PnP Enum hors ligne (ruche SYSTEM sauvegardée d'abord)
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-reset-pnp
+
+:: actualiser les fichiers de démarrage restaurés avec bcdboot (utilise la partition ESP/système restaurée)
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-refresh-boot</pre>
+    <p>
+      <code>--preflight</code> valide l'image, la disposition et les sources de
+      pilotes avant toute écriture. Les dossiers de pilotes manquants ou vides
+      font échouer le précontrôle plutôt que d'effacer d'abord un disque.
+    </p>
+
+    <h3 style="margin-top:24px">Support de récupération et WinPE</h3>
+    <p>
+      L'assistant de restauration WinPE propose les mêmes options d'adaptation
+      pendant une restauration. Placez les paquets de pilotes dans un dossier
+      <code>OPBS-Drivers</code> sur le support de récupération (Support de
+      récupération &rarr; <em>Inclure le dossier de pilotes</em>, ou
+      <code>media create --driver-folder &lt;dir&gt;</code>), ou saisissez un
+      chemin sur un lecteur attaché. La récupération WinRE préparée copie les
+      sources de pilotes dans la charge utile préparée et réécrit leurs chemins
+      dans la configuration de restauration préparée.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Règles de sécurité</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Sur demande uniquement.</strong> Les restaurations sans <code>hardwareAdapt</code> ne changent pas.</li>
+      <li><strong style="color:#d0d7e3">Windows uniquement.</strong> L'installation restaurée doit être un volume Windows. OPBS refuse d'adapter la racine du Windows en cours d'exécution &mdash; exécutez depuis WinPE, un support de récupération ou une autre cible hors ligne comme un VHD.</li>
+      <li><strong style="color:#d0d7e3">Les pilotes non signés sont refusés par défaut.</strong> <code>--adapt-allow-unsigned</code> / <code>allowUnsignedDrivers</code> est explicite.</li>
+      <li><strong style="color:#d0d7e3">Aucun téléchargement automatique, aucun redémarrage, aucun pilote noyau.</strong> OPBS ne récupère jamais de paquet de pilotes et ne modifie jamais l'ordre de démarrage ni ne redémarre.</li>
+      <li><strong style="color:#d0d7e3">Les volumes BitLocker, RAW ou inconnus sont refusés</strong> par la sonde Windows hors ligne, avec un message actionnable plutôt qu'une supposition.</li>
+      <li><strong style="color:#d0d7e3">Les modifications de ruche sont temporaires et journalisées.</strong> Les changements de registre critiques pour l'amorçage ont lieu dans une clé temporaire hors ligne déchargée dans <code>finally</code> ; la réinitialisation PnP sauvegarde d'abord la ruche SYSTEM ; les arguments de <code>bcdboot</code> sont journalisés.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Limites honnêtes</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Encore jeune.</strong> Les phases 1&ndash;4 sont implémentées et testées unitairement, mais la validation réelle sur une matrice de matériels différents et de VM reste à faire, et une gestion plus large de <code>CriticalDeviceDatabase</code> pourrait être nécessaire une fois les tests en VM terminés.</li>
+      <li><strong style="color:#d0d7e3">Pas de sysprep / generalize, pas de paquets de pilotes.</strong> Elle n'exécute pas <code>sysprep</code>, ne télécharge ni n'embarque de pilotes, et n'adapte pas les installations Linux (les restaurations Linux sont déjà indépendantes du matériel au niveau des blocs).</li>
+      <li><strong style="color:#d0d7e3">Volumes système chiffrés.</strong> Un volume système restauré protégé par BitLocker que WinPE ne peut pas monter est refusé par la sonde hors ligne ; gardez la clé de récupération à portée de main.</li>
+      <li><strong style="color:#d0d7e3">Gardez une porte de sortie.</strong> Testez le démarrage d'une image restaurée sur le matériel cible (ou dans une VM) avant d'effacer la seule copie du disque d'origine.</li>
+    </ul>
+    <p>
+      Plan complet de sécurité et de validation :
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/redeploy.md" target="_blank">docs/redeploy.md</a>.
+    </p>
+
+    <div class="callout" style="margin-top:24px">
+      <p><strong>Voir aussi</strong></p>
+      <p>
+        <a href="wont-boot.html">Mon PC ne démarre pas</a> &middot;
+        <a href="migrate.html">Passer à un nouveau PC</a> &middot;
+        <a href="delta-restore.html">Restauration delta par destination</a> &middot;
+        <a href="linux.html">Support de secours Linux</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Accueil</a> &middot;
+    <a href="guide.html">Guide</a> &middot;
+    <a href="releases.html">Versions</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

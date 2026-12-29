@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Przywracanie destination-delta w OPBS (delta-exact i delta-ntfs): pomijaj bloki już identyczne na celu lub klastry wolne w obu mapach bitowych NTFS podczas przywracania obrazu OPBS." />
+  <title>Przywracanie destination-delta — poradnik OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/pl/delta-restore.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/delta-restore.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/delta-restore.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/delta-restore.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/delta-restore.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/delta-restore.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/delta-restore.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/delta-restore.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/delta-restore.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/delta-restore.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/delta-restore.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/delta-restore.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/delta-restore.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Ikona OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Poradnik</a></li>
+        <li><a href="index.html#features">Funkcje</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migracja</a></li>
+        <li><a href="prove-your-restore.html">Udowodnij</a></li>
+        <li><a href="index.html#download">Pobierz</a></li>
+        <li><a href="releases.html">Wydania</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../delta-restore.html">EN</option>
+          <option value="../de/delta-restore.html">DE</option>
+          <option value="../es/delta-restore.html">ES</option>
+          <option value="../zh/delta-restore.html">ZH</option>
+          <option value="../fr/delta-restore.html">FR</option>
+          <option value="../pt/delta-restore.html">PT</option>
+          <option value="../ja/delta-restore.html">JA</option>
+          <option value="../pl/delta-restore.html" selected>PL</option>
+          <option value="../ga/delta-restore.html">GA</option>
+          <option value="../ru/delta-restore.html">RU</option>
+          <option value="../it/delta-restore.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Poradnik &middot; opcje przywracania</span>
+    <h1>Przywracanie destination-delta</h1>
+    <p class="lead">
+      Przywracanie normalnie zapisuje każdy blok z obrazu. Tryby delta czytają
+      najpierw dysk docelowy i pomijają bloki, które już się zgadzają —
+      opcjonalnie, domyślnie wyłączone i wciąż w pełni zweryfikowane.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Trzy tryby przywracania</h2>
+    <table class="guide">
+      <tr>
+        <th>Tryb</th>
+        <th>Co robi</th>
+        <th>Kiedy wynik się zgadza</th>
+      </tr>
+      <tr>
+        <td><code>full</code> (domyślny)</td>
+        <td>Zapisuje każdy blok z obrazu. Bloki nieobecne w obrazie są zerowane, gdy <code>clearFreeSpace</code> jest włączone (domyślnie).</td>
+        <td>Wartość odniesienia.</td>
+      </tr>
+      <tr>
+        <td><code>delta-exact</code></td>
+        <td>Odczytuje każdy blok celu i porównuje go z blokiem obrazu (SHA-256). Identyczne bloki są pomijane; różne lub nieczytelne bloki są zapisywane normalnie; postęp nadal rośnie.</td>
+        <td>
+          <strong>Identyczny co do bajtu</strong> z pełnym przywracaniem przy
+          tym samym ustawieniu <code>clearFreeSpace</code> — łącznie z bajtami
+          wolnego miejsca.
+        </td>
+      </tr>
+      <tr>
+        <td><code>delta-ntfs</code></td>
+        <td>
+          Wszystko, co robi <code>delta-exact</code>, plus: odczytuje mapę
+          bitową <code>$Bitmap</code> NTFS zarówno z obrazu, jak i z celu, i
+          pomija bloki, których klastry są oznaczone jako wolne w <strong>obu</strong>
+          systemach plików — podczas przebiegu zapisu i przebiegu czyszczenia
+          wolnego miejsca.
+        </td>
+        <td>
+          Poprawny dla przydzielonych danych, ale bloki wolne w obu systemach są
+          pozostawione nietknięte <em>nawet przy włączonym <code>clearFreeSpace</code></em>.
+          W nieużywanej przestrzeni mogą pozostać stare bajty.
+        </td>
+      </tr>
+    </table>
+
+    <div class="callout warn">
+      <p><strong>Nie używaj <code>delta-ntfs</code>, gdy zawartość wolnego miejsca ma znaczenie.</strong></p>
+      <p>
+        Wymazanie wolnego miejsca, przekazanie dysku komuś innemu lub
+        zachowanie dokładnej kopii nieprzydzielonej przestrzeni wymaga trybu
+        <code>full</code> lub <code>delta-exact</code>. <code>delta-ntfs</code>
+        to optymalizacja szybkości: wymienia nieaktualne bajty wolnego miejsca
+        na mniej zapisów.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Jak go wybrać</h2>
+    <ol class="steps">
+      <li>
+        <h3>Kreator przywracania</h3>
+        <p>
+          W kroku opcji przywracania wybierz <strong>Tryb przywracania</strong>:
+          <em>Pełny (zapisz każdy blok)</em>, <em>Delta exact</em> lub
+          <em>Delta NTFS</em>. Wybór jest przekazywany do zadania przywracania,
+          a gdy przywracanie jest przygotowane, trafia też do zadania
+          odzyskiwania WinRE.
+        </p>
+      </li>
+      <li>
+        <h3>Kreator konfiguracji / JSON</h3>
+        <p>
+          Zakładka Przywracanie w kreatorze konfiguracji ma ten sam wybór i
+          zapisuje <code>"restoreMode": "delta-exact"</code> lub
+          <code>"delta-ntfs"</code> (pomijane, gdy <code>full</code>). Ręcznie
+          napisana konfiguracja przywracania może to ustawić bezpośrednio:
+        </p>
+        <pre>{
+  "imagePath": "D:\\OPBS\\pc.opbs",
+  "targetDiskIndex": 1,
+  "targetPartitions": [0, 1, 2],
+  "restoreMode": "delta-exact",
+  "clearFreeSpace": true
+}</pre>
+      </li>
+      <li>
+        <h3>Wiersz poleceń</h3>
+        <pre>OPBS.exe --cli restore restore.json --restore-delta exact
+OPBS.exe --cli restore restore.json --restore-delta ntfs
+OPBS.exe --cli restore restore.json --restore-delta full</pre>
+        <p><code>exact</code> odpowiada <code>delta-exact</code>, <code>ntfs</code> odpowiada <code>delta-ntfs</code>; cokolwiek innego jest odrzucane z czytelnym błędem.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Co zobaczysz</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li>Po sukcesie ostrzeżenia przywracania zawierają rozbicie, na przykład <code>Delta restore skipped 15 block(s) (3 unchanged, 12 free in both filesystems)</code>. <code>blocksWritten</code> w wyniku liczy tylko faktycznie zapisane bloki.</li>
+      <li>Jeśli <code>delta-ntfs</code> nie może odczytać którejkolwiek mapy przydziału (wolumin inny niż NTFS, świeży lub pusty cel, nieczytelne metadane), ostrzega <code>Delta NTFS: cannot read the image/target NTFS allocation map …; comparing blocks byte-for-byte instead</code> i wraca do <code>delta-exact</code>. Nigdy nie pomija więcej, niż potrafi udowodnić, że jest wolne.</li>
+      <li>Blok celu, którego nie można odczytać, jest zapisywany, a nie pomijany.</li>
+      <li>Kontenery Macrium (<code>.mrimg</code>/<code>.mrimgx</code>) są odrzucane w trybach delta z komunikatem <code>Delta restore is only supported for OPBS images, not Macrium containers</code> — zarówno przez silnik, jak i przez pomocnika.</li>
+      <li>Pełne przywracanie pozostaje domyślne; nic się nie zmienia, dopóki nie wybierzesz trybu delta.</li>
+    </ul>
+
+    <h2 style="margin-top:32px">Kiedy który tryb pomaga</h2>
+    <table class="guide">
+      <tr>
+        <th>Sytuacja</th>
+        <th>Dobry wybór</th>
+      </tr>
+      <tr>
+        <td>Ponowne przywracanie nowszej kopii na ten sam dysk lub partycję, która w większości wciąż się zgadza</td>
+        <td><code>delta-exact</code> (bezpieczny domyślny wybór dla delty) lub <code>delta-ntfs</code>, jeśli dokładność wolnego miejsca nie ma znaczenia</td>
+      </tr>
+      <tr>
+        <td>Przywracanie na pusty lub świeżo sformatowany dysk</td>
+        <td><code>full</code> &mdash; nie ma z czym porównywać i nie ma mapy bitowej NTFS do odczytania</td>
+      </tr>
+      <tr>
+        <td>Przed wymazaniem wolnego miejsca, odsprzedażą dysku lub gdy na celu były wrażliwe usunięte pliki</td>
+        <td><code>full</code> (z włączonym <code>clearFreeSpace</code>)</td>
+      </tr>
+      <tr>
+        <td>Maksymalna szybkość, gdy dysk docelowy czyta znacznie szybciej, niż zapisuje</td>
+        <td><code>delta-exact</code> / <code>delta-ntfs</code> &mdash; zmierz na swoim sprzęcie; na niektórych nośnikach odczyt celu kosztuje więcej niż zaoszczędzone zapisy</td>
+      </tr>
+    </table>
+
+    <h2 style="margin-top:32px">Uczciwe ograniczenia</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Tylko obrazy OPBS.</strong> Kontenery Macrium używają własnego czytnika i są odrzucane w trybach delta.</li>
+      <li><strong style="color:#d0d7e3">Delta porównuje z celem w jego obecnym stanie.</strong> To nie funkcja łańcucha i nie zmienia sposobu tworzenia ani stosowania kopii przyrostowych.</li>
+      <li><strong style="color:#d0d7e3">Delta NTFS zależy od obu map bitowych.</strong> Jeśli obraz lub wolumin docelowy nie jest NTFS albo którejś mapy bitowej nie da się odczytać, używane jest tylko porównanie bajtów.</li>
+      <li><strong style="color:#d0d7e3">Weryfikacja nadal działa.</strong> Zapisane bloki są wciąż sprawdzane CRC, a opcjonalna weryfikacja po przywracaniu nadal odczytuje cel z powrotem.</li>
+    </ul>
+
+    <div class="callout" style="margin-top:24px">
+      <p><strong>Powiązane</strong></p>
+      <p>
+        <a href="prove-your-restore.html">Udowodnij, że przywracanie działa</a>
+        &mdash; próby i sprawdzanie danych &middot;
+        <a href="wont-boot.html">Mój komputer nie startuje</a> &mdash;
+        uruchamianie nośnika ratunkowego &middot;
+        <a href="redeploy.html">Adaptacja sprzętowa ReDeploy</a> &mdash;
+        przenoszenie przywróconego Windows na inny sprzęt.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Strona główna</a> &middot;
+    <a href="guide.html">Poradnik</a> &middot;
+    <a href="releases.html">Wydania</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Twój komputer nie startuje, a masz kopię OPBS. Co zrobić najpierw, jak uruchomić nośnik odzyskiwania, jak odzyskać pliki lub przywrócić całą maszynę i czego się potem spodziewać." />
+  <title>Mój komputer nie startuje — odzyskaj pliki — poradnik OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/pl/wont-boot.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/wont-boot.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/wont-boot.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/wont-boot.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/wont-boot.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/wont-boot.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/wont-boot.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/wont-boot.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/wont-boot.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/wont-boot.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/wont-boot.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/wont-boot.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/wont-boot.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Ikona OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Poradnik</a></li>
+        <li><a href="index.html#features">Funkcje</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migracja</a></li>
+        <li><a href="prove-your-restore.html">Udowodnij</a></li>
+        <li><a href="index.html#download">Pobierz</a></li>
+        <li><a href="releases.html">Wydania</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../wont-boot.html">EN</option>
+          <option value="../de/wont-boot.html">DE</option>
+          <option value="../es/wont-boot.html">ES</option>
+          <option value="../zh/wont-boot.html">ZH</option>
+          <option value="../fr/wont-boot.html">FR</option>
+          <option value="../pt/wont-boot.html">PT</option>
+          <option value="../ja/wont-boot.html">JA</option>
+          <option value="../pl/wont-boot.html" selected>PL</option>
+          <option value="../ga/wont-boot.html">GA</option>
+          <option value="../ru/wont-boot.html">RU</option>
+          <option value="../it/wont-boot.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Poradnik &middot; na moment, gdy to ważne</span>
+    <h1>Mój komputer nie startuje</h1>
+    <p class="lead">
+      Nic tutaj nie jest tak pilne, żeby się spieszyć. Poniższa kolejność to
+      kolejność, która traci najmniej — przeczytaj ją raz, zanim cokolwiek
+      zmienisz.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout warn">
+      <p><strong>Zatrzymaj się, zanim ponownie zainstalujesz Windows.</strong></p>
+      <p>
+        Ponowna instalacja, „resetowanie” komputera lub pozwolenie narzędziu
+        naprawczemu na ponowne partycjonowanie dysku nadpisze dokładnie to, co
+        próbujesz odzyskać. Jeśli ktoś ma zamiar zrobić którąkolwiek z tych
+        rzeczy, powstrzymaj go.
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">Czego potrzebujesz</h2>
+    <ul class="plain" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">Twoja kopia</strong> — plik <code>.opbs</code> na dysku zewnętrznym lub zasobie sieciowym, gdzie go umieściłeś.</li>
+      <li><strong style="color:#d0d7e3">Pendrive odzyskiwania OPBS</strong> — nośnik, który utworzyłeś po pierwszej kopii.</li>
+      <li><strong style="color:#d0d7e3">Albo jeden pendrive z jednym i drugim</strong> — jeśli utworzyłeś układ dwupartycyjny ze skopiowanym obrazem, środowisko rozruchowe i kopia są na tym samym urządzeniu: uruchom z niego komputer, a kreator przywracania znajdzie obraz w <code>OPBS-Images\</code> na jego partycji danych.</li>
+      <li>Jeśli nigdy nie utworzyłeś pendrive'a: zrób to na <strong>dowolnym innym komputerze z Windows</strong>, na którym może działać OPBS. Nie musi to być zepsuta maszyna. Otwórz OPBS → <strong>Nośnik odzyskiwania</strong> i zapisz go na zapasowym pendrive.</li>
+      <li><strong style="color:#d0d7e3">Nie masz komputera z Windows, żeby zbudować WinPE?</strong> Każde wydanie zawiera także <a href="linux.html">OPBS Rescue</a>, samodzielny konsolowy obraz ISO live dla amd64 i arm64 (shim/GRUB podpisany dla Secure Boot). Zapisz go na pendrive za pomocą <code>dd</code>, balenaEtcher lub Rufus i uruchom w ten sam sposób.</li>
+      <li><strong style="color:#d0d7e3">Windows jeszcze startuje?</strong> Możesz pominąć pendrive: kreator przywracania może przygotować przywracanie i uruchomić ponownie komputer w środowisku odzyskiwania Windows, aby je wykonać, wraz z wybranym trybem przywracania i opcjami ReDeploy.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Krok 1 — Uruchom komputer z pendrive'a odzyskiwania</h2>
+    <ol class="steps">
+      <li>
+        <h3>Podłącz pendrive i włącz komputer</h3>
+        <p>
+          Naciśnij klawisz menu rozruchowego podczas startu. Który to klawisz,
+          zależy od maszyny — <code>Esc</code>, <code>F12</code>,
+          <code>F10</code>, <code>F2</code> lub <code>Del</code> to najczęstsze,
+          a zwykle jest pokazany na pierwszym ekranie.
+        </p>
+      </li>
+      <li>
+        <h3>Wybierz pendrive z listy</h3>
+        <p>
+          Może pojawić się pod nazwą pendrive'a lub jako „UEFI: …”. Jeśli są
+          dwa wpisy, wybierz wpis UEFI.
+        </p>
+        <div class="callout warn">
+          <p><strong>Brak wpisu USB w menu rozruchowym?</strong></p>
+          <p>
+            Niektóre maszyny nie dodają nośników wymiennych do menu. Użyj
+            zamiast tego <strong>Boot from File</strong> (często w tym samym
+            menu lub w ustawieniach firmware), a potem przejdź do
+            <code>\EFI\BOOT\BOOTX64.EFI</code> na pendrive i wybierz ten plik.
+            To bootloader; jego uruchomienie startuje środowisko odzyskiwania
+            OPBS dokładnie tak samo jak wpis w menu.
+          </p>
+        </div>
+      </li>
+      <li>
+        <h3>Poczekaj na menu OPBS Recovery</h3>
+        <p>
+          Pierwsza minuta to inicjalizacja urządzeń i może wyglądać, jakby nic
+          się nie działo. To nie zawieszenie.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Krok 2 — Zdecyduj, czego naprawdę potrzebujesz</h2>
+    <p class="lead">
+      Dwa bardzo różne zadania. Nie rób drugiego, jeśli chcesz pierwszego.
+    </p>
+    <div class="callout">
+      <p><strong>Nie wiesz, co jest na komputerze? Wybierz najpierw [0] Sprawdź ten komputer.</strong></p>
+      <p>
+        Jest tylko do odczytu — nic nie jest zapisywane, blokowane ani
+        odmontowywane. Wymienia dyski i partycje widoczne dla tej maszyny oraz
+        liczbę obrazów kopii znalezionych na podłączonych dyskach. Rozejrzyj
+        się, zanim zdecydujesz.
+      </p>
+    </div>
+    <table class="guide">
+      <tr>
+        <th>Jeśli chcesz…</th>
+        <th>Zrób to</th>
+        <th>Czas</th>
+      </tr>
+      <tr>
+        <td><strong style="color:#d0d7e3">Odzyskać pliki</strong></td>
+        <td>Opcja 1, potem przejrzyj obraz i skopiuj pliki. Nic nie zostanie nadpisane.</td>
+        <td>Minuty</td>
+      </tr>
+      <tr>
+        <td><strong style="color:#d0d7e3">Przywrócić całą maszynę do wcześniejszego stanu</strong></td>
+        <td>Opcja 1, przywróć partycje, których kopię zrobiłeś.</td>
+        <td>Od kilkudziesięciu minut do godzin</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Krok 3 — Odzyskaj pliki bez przywracania czegokolwiek</h2>
+    <p class="lead">
+      Najpierw najbezpieczniejsza opcja. Na zepsutej maszynie nic nie jest
+      ruszane.
+    </p>
+    <ol class="steps">
+      <li>
+        <h3>Wybierz <strong>[1] Przywróć ten komputer z obrazu kopii</strong></h3>
+        <p>
+          Kreator poprosi o obraz. Wskaż kopię na dysku zewnętrznym —
+          środowisko odzyskiwania nadaje dyskom inne litery niż Windows, więc
+          szukaj dysku po rozmiarze i nazwie, a nie zakładaj, że to
+          <code>D:</code>.
+        </p>
+      </li>
+      <li>
+        <h3>Przejrzyj obraz zamiast go przywracać</h3>
+        <p>
+          Otwórz obraz, a zobaczysz partycje, które zawiera, i pliki w nich,
+          dokładnie takie, jakie były. Skopiuj to, czego potrzebujesz, na inny
+          dysk — inny niż ten z kopią.
+        </p>
+      </li>
+      <li>
+        <h3>Najpierw skopiuj to, co ważne</h3>
+        <p>
+          Dokumenty, zdjęcia, pulpit, profile przeglądarki, jeśli chcesz
+          zatrzymać zakładki i hasła. Potem, jeśli chcesz odzyskać maszynę,
+          wróć tutaj i wykonaj przywracanie.
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout">
+      <p><strong>Dlaczego najpierw pliki</strong></p>
+      <p>
+        Przywracanie nadpisuje cel. Jeśli cokolwiek w kopii lub celu nie jest
+        takie, jak się spodziewałeś, ważne pliki już poza komputerem sprawiają,
+        że pomyłka nic Cię nie kosztuje.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Krok 4 — Przywróć całą maszynę</h2>
+    <img src="../images/restore.png" alt="Ekran przywracania OPBS" style="width:100%;max-width:880px;border-radius:12px;border:1px solid #1e2d44;margin:18px 0 28px" />
+    <ol class="steps">
+      <li>
+        <h3>Wybierz [1], wskaż obraz, a potem partycje</h3>
+        <p>
+          Przywróć te same partycje, których zrobiłeś kopię — zwykle wszystkie.
+          Kreator pokazuje przechwycony układ i to, gdzie trafi każda partycja.
+        </p>
+      </li>
+      <li>
+        <h3>Zostaw włączoną weryfikację</h3>
+        <p>
+          Sprawdza każdy blok względem sumy kontrolnej zapisanej w obrazie
+          podczas zapisu. W taki dzień chcesz wiedzieć, a nie mieć nadzieję.
+        </p>
+      </li>
+      <li>
+        <h3>Przeczytaj potwierdzenie, a potem pozwól mu działać</h3>
+        <p>
+          Cel zostaje nadpisany. Wszystko inne pozostaje nietknięte. Ekran przez
+          cały czas pokazuje postęp i prędkość, a na końcu — łącznie z
+          ostrzeżeniami — pozostaje otwarty, zanim maszyna się zrestartuje.
+        </p>
+      </li>
+      <li>
+        <h3>Wyjmij pendrive, gdy komputer się zrestartuje</h3>
+        <p>
+          Opcja <strong>[4] Uruchom ponownie</strong> w menu prosi Cię o to i
+          czeka. Jeśli pendrive nadal jest włożony, maszyna ponownie uruchomi
+          środowisko odzyskiwania zamiast Windows.
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout warn">
+      <p><strong>Co możesz zobaczyć przy pierwszym uruchomieniu po przywróceniu</strong></p>
+      <p>
+        Windows może wyświetlić komunikat <em>„Uruchom ponownie, aby naprawić
+        błędy dysku”</em> i uruchomić sprawdzanie dysku. Jeśli kopia została
+        zrobiona z działającego systemu Windows — co jest normalne — obraz
+        niesie flagę „dirty” systemu plików NTFS i Windows chce naprawić to, co
+        widzi. Ten komunikat pochodzi z kopii na żywo, a nie z przywracania.
+      </p>
+      <p>
+        Naprawa może też odrzucić pliki, które były zapisywane w chwili
+        tworzenia kopii. Dlatego zamykanie aplikacji przed kopią ma znaczenie.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Brak komputera z Windows? Uruchom ratunkowy obraz ISO Linux</h2>
+    <p class="lead">
+      OPBS Rescue to konsolowy obraz ISO live oparty na Debianie, publikowany z
+      każdym wydaniem dla amd64 i arm64. Nie wymaga Windows ADK i uruchamia się
+      z włączonym Secure Boot na amd64 (podpisany shim + GRUB; także legacy
+      BIOS) oraz arm64 (UEFI).
+    </p>
+    <ol class="steps">
+      <li>
+        <h3>Zapisz obraz ISO na pendrive</h3>
+        <p>
+          Na dowolnym komputerze z Linux użyj strony
+          <strong>Nośnik odzyskiwania</strong> w aplikacji OPBS lub:
+        </p>
+        <pre>sudo node bin/opbs media create --iso OPBS-Rescue-&lt;version&gt;-amd64.iso --usb /dev/sdX --yes</pre>
+        <p>
+          W Windows lub na innej maszynie zapisz go za pomocą Rufus,
+          balenaEtcher lub <code>dd</code>. W Linux dodaj
+          <code>--data-partition</code> (albo zaznacz opcję w GUI), aby
+          utworzyć partycję exFAT <code>OPBS-DATA</code> w pozostałej
+          przestrzeni na obrazy na tym samym pendrive; wymaga to
+          <code>mkfs.exfat</code> (<code>exfatprogs</code>).
+        </p>
+      </li>
+      <li>
+        <h3>Uruchom go i wybierz wpis konsolowy</h3>
+        <p>
+          GRUB oferuje wpis z ekranem i klawiaturą oraz wpis szeregowy/bezgłowy
+          (<code>ttyS0</code> na amd64, <code>ttyAMA0</code> na arm64).
+          Podłączone systemy plików są montowane tylko do odczytu; nic nie jest
+          zapisywane, dopóki nie wybierzesz przywracania.
+        </p>
+      </li>
+      <li>
+        <h3>Użyj menu ratunkowego</h3>
+        <p>
+          Menu oferuje kreator przywracania z przewodnikiem, przygotowane
+          przywracanie, kontrolę maszyny tylko do odczytu, odblokowanie
+          BitLocker (<code>cryptsetup bitlk</code>, dzięki czemu obrazy na
+          dysku BitLocker stają się widoczne), kopię na żywo spójną w razie
+          awarii na podłączony dysk, wiersz poleceń, zapis dzienników na dysk,
+          ponowne uruchomienie i wyłączenie.
+        </p>
+        <p>
+          Przygotowanie pliku <code>OPBS-restore.json</code> na dowolnym
+          podłączonym systemie plików sprawia, że ISO automatycznie wykona
+          przywracanie i po powodzeniu wyłączy komputer;
+          <code>OPBS-fleet-restore.json</code> pobiera i wykonuje zatwierdzone
+          przypisanie przywracania z floty dla tej maszyny. Szczegóły:
+          <a href="linux.html">poradnik: Linux i ratunek</a>.
+        </p>
+      </li>
+    </ol>
+    <div class="callout">
+      <p><strong>Windows jeszcze startuje?</strong> Nie potrzebujesz w ogóle pendrive'a: kreator przywracania może przygotować przywracanie i uruchomić ponownie komputer w środowisku odzyskiwania Windows, aby je wykonać. Wybrane opcje — w tym <code>delta-exact</code>/<code>delta-ntfs</code> i adaptacja sterowników ReDeploy — są przenoszone razem z przygotowanym zadaniem.</p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Jeśli nadal nie startuje</h2>
+    <ul class="plain" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">Spróbuj ponownie menu rozruchowego.</strong> Po przywróceniu firmware czasami nadal uruchamia stary wpis. Wybierz ponownie dysk wewnętrzny.</li>
+      <li><strong style="color:#d0d7e3">Sprawdź, czy przywracanie się zakończyło.</strong> Uruchom ponownie komputer z pendrive'a i obejrzyj raport, który zostawia OPBS — dziennik uruchomienia odzyskiwania jest zachowywany na przywróconym dysku i pokazywany przy następnym starcie OPBS.</li>
+      <li><strong style="color:#d0d7e3">Brakująca partycja rozruchowa to częsta przyczyna.</strong> Przywrócenie tylko <code>C:</code> nie naprawia małych partycji, od których Windows startuje. Przywróć też je, jeśli masz ich kopię.</li>
+      <li><strong style="color:#d0d7e3">Twoje pliki nie zniknęły.</strong> Jeśli maszyna nie startuje, ale tutaj dotarłeś, krok 3 nadal działa: przejrzyj obraz i skopiuj pliki.</li>
+    </ul>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>Na następny raz</strong></p>
+      <p>
+        <a href="first-backup.html">Zrób pierwszą kopię zapasową</a> omawia
+        wybory, które sprawiają, że taki dzień jest łatwy — gdzie zapisać obraz
+        i jaki pendrive sprawia, że zepsuta maszyna to tylko jedno popołudnie.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Strona główna</a> &middot;
+    <a href="guide.html">Poradnik</a> &middot;
+    <a href="releases.html">Wydania</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

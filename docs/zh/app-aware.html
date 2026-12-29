@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS 中的应用感知数据库备份：内置 PostgreSQL、MySQL/MariaDB 和 SQLite 快照适配器、自定义前/后快照钩子、一致性来源、数据库文件警告以及还原演练。" />
+  <title>数据库安全备份 — OPBS 指南</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/zh/app-aware.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/app-aware.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/app-aware.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/app-aware.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/app-aware.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/app-aware.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/app-aware.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/app-aware.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/app-aware.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/app-aware.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/app-aware.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/app-aware.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/app-aware.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS 图标" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">指南</a></li>
+        <li><a href="index.html#features">功能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">迁移</a></li>
+        <li><a href="prove-your-restore.html">验证一下</a></li>
+        <li><a href="index.html#download">下载</a></li>
+        <li><a href="releases.html">版本发布</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../app-aware.html">EN</option>
+          <option value="../de/app-aware.html">DE</option>
+          <option value="../es/app-aware.html">ES</option>
+          <option value="../zh/app-aware.html" selected>ZH</option>
+          <option value="../fr/app-aware.html">FR</option>
+          <option value="../pt/app-aware.html">PT</option>
+          <option value="../ja/app-aware.html">JA</option>
+          <option value="../pl/app-aware.html">PL</option>
+          <option value="../ga/app-aware.html">GA</option>
+          <option value="../ru/app-aware.html">RU</option>
+          <option value="../it/app-aware.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">指南 &middot; 数据库与应用感知捕获</span>
+    <h1>数据库安全备份</h1>
+    <p class="lead">
+      对于不配合的应用，VSS 快照或实时块读取只能提供<strong>崩溃一致</strong>的
+      副本。OPBS 可以与 PostgreSQL、MySQL/MariaDB 或 SQLite 协调捕获——也可以使用
+      你自己的前后钩子——并记录每次备份是如何捕获的。
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>三个一致性级别</h2>
+    <table class="guide">
+      <tr>
+        <th>级别</th>
+        <th>你能得到什么</th>
+      </tr>
+      <tr>
+        <td>崩溃一致（默认）</td>
+        <td>
+          Windows VSS 快照或 Linux 实时读取。对于支持 VSS 的应用（SQL Server、
+          Exchange 以及其他拥有自己 VSS 写入器的应用），默认的
+          <code>vssConsistency: "application"</code> 路径会收集写入器元数据并与它们
+          协调；对其他应用来说，数据库看到的就是一次突然断电。必须依靠它自己的
+          WAL/redo/日志恢复，还原后的文件才能使用。
+        </td>
+      </tr>
+      <tr>
+        <td>应用感知适配器</td>
+        <td>
+          内置适配器会在快照/捕获期间保持一个数据库会话打开：PostgreSQL 备份模式、
+          MySQL/MariaDB 备份锁或读锁，或 SQLite 写事务。一旦 VSS 快照冻结（或在
+          Linux 实时捕获的读取完成后）就立即释放。
+        </td>
+      </tr>
+      <tr>
+        <td>应用感知钩子</td>
+        <td>
+          你自己的绝对路径前、后命令会在捕获前后冻结/排空应用，并在之后释放它。
+          OPBS 会校验、运行并报告它们；但无法把非原子性的钩子变成一种保证。
+        </td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>原生数据库备份仍然是时间点恢复的首选工具。</strong></p>
+      <p>
+        OPBS 的应用感知捕获让块镜像在快照那一刻与数据库保持一致；它不能替代
+        <code>pg_dump</code>/pgBackRest、<code>mysqldump</code>/XtraBackup 或 SQLite
+        的备份 API。当数据库很重要时，请两者都用。
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>启用内置适配器</h2>
+    <ol class="steps">
+      <li>
+        <h3>打开应用感知捕获编辑器</h3>
+        <p>
+          在备份向导（<strong>高级选项</strong>）、计划任务编辑器（<strong>高级
+          选项</strong>）或配置生成器 → 备份 → 高级选项中，将<strong>数据库静默
+          保护</strong>设为<strong>内置数据库适配器</strong>。钩子和适配器互斥。
+        </p>
+      </li>
+      <li>
+        <h3>选择数据库和连接</h3>
+        <p>
+          <strong>PostgreSQL：</strong>协议 <code>pg15</code>（默认，
+          <code>pg_backup_start</code> / <code>pg_backup_stop</code>）或用于 15
+          之前版本服务器的 <code>legacy</code>；<code>user</code> 和
+          <code>database</code> 为必填项。备份模式会标记一个一致的起点并管理 WAL
+          保留——请将数据目录、<code>pg_wal</code> 以及所有表空间包含在同一组快照
+          中，并使用有权运行备份控制函数的账户。
+        </p>
+        <p>
+          <strong>MySQL / MariaDB：</strong><code>lockMode</code> 可选
+          <code>instance</code>（默认；<code>LOCK INSTANCE FOR BACKUP</code>，需要
+          <code>BACKUP_ADMIN</code>，会阻止 DDL，由 InnoDB redo/WAL 提供恢复点）或
+          <code>flush-read-lock</code>（<code>FLUSH TABLES WITH READ LOCK</code>，
+          会阻止写入；用于 MyISAM/较旧的 MariaDB，需要 <code>RELOAD</code>）。
+        </p>
+        <p>
+          <strong>SQLite：</strong>列出数据库文件的绝对路径（最多 64 个）。OPBS 会为
+          每个文件运行 <code>BEGIN IMMEDIATE</code>，并在释放时回滚；读取方可以继续。
+          WAL/<code>-wal</code>/<code>-shm</code> 文件必须位于被捕获的卷上。
+        </p>
+      </li>
+      <li>
+        <h3>指向密码文件，绝不使用明文密码</h3>
+        <p>
+          适配器的 <code>passwordFile</code> 是一个受保护的单行密码文件的绝对路径，
+          由提权后的助手在运行时读取。密码永远不会被输入到任务中，也不会写入任务
+          JSON。可选的 <code>ssl</code> 接受 <code>caFile</code> 和
+          <code>rejectUnauthorized</code>（默认开启验证）。
+        </p>
+      </li>
+      <li>
+        <h3>检查超时和失败策略</h3>
+        <p>
+          <code>timeoutSeconds</code>（1–600，默认 60）限制连接/查询/等待锁的时长。
+          <code>onReleaseFailure</code> 为 <code>fail</code>（默认）或
+          <code>warn</code>；在 <code>warn</code> 下释放失败会保留备份，但会警告
+          应用可能仍处于静默状态。如果启动步骤失败，备份会在快照/捕获之前中止。
+        </p>
+      </li>
+    </ol>
+
+    <p>PostgreSQL 适配器示例（配置生成器 → JSON 视图 / 备份配置）：</p>
+    <pre>"snapshotAdapter": {
+  "type": "postgresql",
+  "connection": {
+    "host": "127.0.0.1",
+    "port": 5432,
+    "user": "opbs_backup",
+    "database": "postgres",
+    "passwordFile": "C:\\ProgramData\\OPBS\\pg-backup.pass"
+  },
+  "protocol": "pg15",
+  "timeoutSeconds": 60,
+  "onReleaseFailure": "fail"
+}</pre>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>或者编写自己的前后钩子</h2>
+    <p>
+      当应用不属于内置适配器之一时，选择<strong>自定义前后钩子</strong>。
+      <code>pre</code> 和 <code>post</code> 命令都必填，需要绝对命令路径（不查找
+      PATH，不做 shell 解析）、可选参数和工作目录，以及 1–600 秒的超时（默认 30）。
+    </p>
+    <pre>"snapshotHooks": {
+  "pre": {
+    "command": "C:\\opbs\\hooks\\my-db-quiesce.exe",
+    "args": ["start"],
+    "cwd": "C:\\opbs\\hooks",
+    "timeoutSeconds": 30
+  },
+  "post": {
+    "command": "C:\\opbs\\hooks\\my-db-quiesce.exe",
+    "args": ["stop"],
+    "cwd": "C:\\opbs\\hooks",
+    "timeoutSeconds": 30
+  },
+  "onPostFailure": "fail"
+}</pre>
+    <ul class="plain" style="margin-top:8px">
+      <li>钩子会在环境中收到 <code>OPBS_HOOK_PHASE</code>（<code>pre</code> 或 <code>post</code>）和 <code>OPBS_IMAGE_PATH</code>；stdout/stderr 会被捕获（最多 8 KiB）并包含在错误中。</li>
+      <li>在 Windows 上，应用会在 VSS 快照冻结后立即释放，早于耗时的块复制；在 Linux 实时捕获中，它会在整个读取过程中保持静默。</li>
+      <li><strong style="color:#d0d7e3">仅限本机。</strong>钩子和适配器只在本机的备份助手中运行。包含它们的机群策略会被拒绝——机群服务器永远无法下发可执行命令或密码。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>OPBS 会记录和警告什么</h2>
+
+    <h3 style="margin-top:8px">一致性来源</h3>
+    <p>
+      每次备份结果都会记录其源捕获是如何协调的，这一来源会随镜像进入分析、仪表板的
+      <strong>一致性</strong>列、机群签到、还原结果、演练历史以及还原向导的完成摘要。
+    </p>
+    <table class="guide">
+      <tr>
+        <th>模式</th>
+        <th>含义</th>
+      </tr>
+      <tr>
+        <td><code>vss-writers</code></td>
+        <td>Windows VSS 应用一致快照集（已协调写入器）。</td>
+      </tr>
+      <tr>
+        <td><code>vss-crash</code></td>
+        <td>Windows VSS 崩溃一致快照（<code>vssConsistency: "crash"</code>）。</td>
+      </tr>
+      <tr>
+        <td><code>local-hooks</code></td>
+        <td>前钩子已完成；后钩子的结果在 <code>snapshotHooks</code> 中。</td>
+      </tr>
+      <tr>
+        <td><code>snapshot-adapter</code></td>
+        <td>适配器已启动（附带 <code>adapter: postgresql|mysql|sqlite</code>）；释放结果在 <code>snapshotAdapter</code> 中。</td>
+      </tr>
+      <tr>
+        <td><code>mixed</code></td>
+        <td>部分分区使用快照，其他分区在没有保护的情况下实时读取。</td>
+      </tr>
+      <tr>
+        <td><code>live-crash</code></td>
+        <td>无快照且无保护（Linux 实时捕获、跳过快照的卷或实时回退）。</td>
+      </tr>
+    </table>
+
+    <h3 style="margin-top:24px">数据库文件检测</h3>
+    <p>
+      <strong>数据库文件检测</strong>（<code>databaseScan</code>）默认为
+      <code>common</code>（对常见数据/服务路径进行有界探测），也可设为
+      <code>image</code>，以增加对最终镜像 NTFS MFT 的可选深度扫描，或设为
+      <code>off</code>。当未受保护的捕获中发现 PostgreSQL、MySQL/MariaDB 或 SQLite
+      文件时，OPBS 会添加一条警告并列出证据路径——这表明该镜像对该数据库仅具有
+      崩溃一致性，可能需要崩溃恢复，但并非不可用。警告绝不会导致备份失败。
+    </p>
+
+    <div class="callout">
+      <p><strong>已在 CI 中验证，随时可以演练。</strong></p>
+      <p>
+        真实的 SQLite WAL 恢复在默认测试套件中运行；PostgreSQL 16 和 MySQL 8
+        适配器恢复演练则在 CI 中针对真实的服务容器运行。<a href="prove-your-restore.html">还原演练</a>会记录源捕获来源，各数据库的还原运行手册见
+        <a href="https://github.com/bobeire/opbs/blob/main/docs/app-aware-restore-runbooks.md" target="_blank">docs/app-aware-restore-runbooks.md</a>。
+      </p>
+    </div>
+
+    <h2 style="margin-top:28px">诚实的局限</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">没有通用的应用静默机制。</strong>保护只覆盖你所配置的适配器或钩子；在 Linux 实时捕获中，锁会在整个读取过程中一直持有，因此请相应安排计划。</li>
+      <li><strong style="color:#d0d7e3">钩子是受信任的本地命令。</strong>OPBS 会报告成功、失败和超时，但如果钩子在协议中途撒谎或崩溃，OPBS 无法修复应用——它只能如实报告。</li>
+      <li><strong style="color:#d0d7e3">按设计仅限本机。</strong>机群策略会拒绝钩子和适配器；签到只报告一致性和数据库文件检测来源。</li>
+      <li><strong style="color:#d0d7e3">测试你的还原。</strong>启用保护后，先运行一次备份和一次还原演练，然后让数据库执行它自己的恢复检查。</li>
+    </ul>
+    <p>
+      完整设计与字段参考：
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/app-aware-backup.md" target="_blank">docs/app-aware-backup.md</a>。
+    </p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">首页</a> &middot;
+    <a href="guide.html">指南</a> &middot;
+    <a href="releases.html">版本发布</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

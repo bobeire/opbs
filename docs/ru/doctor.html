@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Диагностика OPBS Doctor: проверьте платформу, повышенные права, VSS, Windows ADK, WinFsp, облачные профили, временный каталог и каталоги журналов из настроек или CLI, затем скопируйте или сохраните отчёт JSON для поддержки." />
+  <title>Устранение неполадок с Doctor — руководство OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ru/doctor.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/doctor.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/doctor.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/doctor.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/doctor.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/doctor.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/doctor.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/doctor.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/doctor.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/doctor.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/doctor.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/doctor.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/doctor.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Значок OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Руководство</a></li>
+        <li><a href="index.html#features">Возможности</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Миграция</a></li>
+        <li><a href="prove-your-restore.html">Докажите</a></li>
+        <li><a href="index.html#download">Скачать</a></li>
+        <li><a href="releases.html">Релизы</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../doctor.html">EN</option>
+          <option value="../de/doctor.html">DE</option>
+          <option value="../es/doctor.html">ES</option>
+          <option value="../zh/doctor.html">ZH</option>
+          <option value="../fr/doctor.html">FR</option>
+          <option value="../pt/doctor.html">PT</option>
+          <option value="../ja/doctor.html">JA</option>
+          <option value="../pl/doctor.html">PL</option>
+          <option value="../ga/doctor.html">GA</option>
+          <option value="../ru/doctor.html" selected>RU</option>
+          <option value="../it/doctor.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Руководство &middot; устранение неполадок</span>
+    <h1>Устранение неполадок с Doctor</h1>
+    <p class="lead">
+      Когда резервное копирование, восстановление или сборка аварийного носителя
+      ведут себя неправильно, начните с Doctor: он проверяет окружение, от
+      которого зависит OPBS, и формирует отчёт, который можно приложить к
+      сообщению об ошибке.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Запуск</h2>
+    <ol class="steps">
+      <li>
+        <h3>В приложении</h3>
+        <p>
+          Откройте <strong>Настройки &rarr; Расширенные &rarr; Doctor / диагностика</strong>
+          и нажмите <strong>Запустить диагностику</strong>. Каждая проверка
+          показывает <em>ok</em>, <em>предупр.</em> или <em>ошибка</em> с
+          пояснением в одну строку.
+        </p>
+        <p>
+          Оттуда можно <strong>Копировать отчёт</strong>, <strong>Сохранить
+          отчёт…</strong> в файл JSON, <strong>Открыть настройки облака</strong>
+          или <strong>Открыть папку журналов</strong>.
+        </p>
+      </li>
+      <li>
+        <h3>Из командной строки</h3>
+        <pre>OPBS.exe --cli doctor
+OPBS.exe --cli doctor --json</pre>
+        <p>
+          Форма JSON содержит <code>generatedAt</code>, <code>version</code>,
+          <code>platform</code>, <code>arch</code>, <code>node</code> и список
+          проверок.
+        </p>
+      </li>
+      <li>
+        <h3>Прочитайте отчёт</h3>
+        <p>
+          Отчёт доступен только для чтения: он не меняет настройки, службы или
+          резервные копии. Используйте таблицу ниже, чтобы решить, что исправить.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Что означают проверки</h2>
+    <table class="guide">
+      <tr>
+        <th>Проверка</th>
+        <th>На что смотрит</th>
+        <th>Если предупреждает или завершается ошибкой</th>
+      </tr>
+      <tr>
+        <td>Платформа</td>
+        <td>Операционная система и архитектура.</td>
+        <td>Предупреждает вне Windows: зрелая цель — Windows GUI и аварийные носители WinPE; сборки для Linux экспериментальны.</td>
+      </tr>
+      <tr>
+        <td>Процесс с повышенными правами</td>
+        <td>Запущен ли текущий процесс с повышенными правами.</td>
+        <td>Отсутствие повышения — это нормально: задания запускают привилегированный помощник с запросом UAC.</td>
+      </tr>
+      <tr>
+        <td>Служба теневого копирования томов</td>
+        <td>Запущена ли служба Windows VSS (только Windows).</td>
+        <td>Остановленная служба может сломать копии живых томов; используйте <strong>Обслуживание VSS</strong>, чтобы проверить или исправить её.</td>
+      </tr>
+      <tr>
+        <td>Windows ADK (сборка носителей WinPE)</td>
+        <td>Установлен ли Windows ADK / надстройка WinPE.</td>
+        <td>Нужен только для сборки аварийных носителей WinPE. Аварийному ISO для Linux он не нужен.</td>
+      </tr>
+      <tr>
+        <td>Среда выполнения WinFsp (монтирование только для чтения)</td>
+        <td>Доступна ли среда выполнения WinFsp.</td>
+        <td>Нужна только для монтирования на букву диска только для чтения в Windows; приложение может её установить.</td>
+      </tr>
+      <tr>
+        <td>Облачные профили</td>
+        <td>Сколько облачных OAuth-профилей (OneDrive / Google Drive) имеют client ID или refresh-токен.</td>
+        <td>Предупреждает, когда ни один не настроен. Добавьте профиль и проверьте подключение в <strong>Настройки &rarr; Облако и назначения</strong>.</td>
+      </tr>
+      <tr>
+        <td>Временный каталог</td>
+        <td>Существует ли системный временный каталог.</td>
+        <td>Отсутствие временного каталога — серьёзная ошибка: он нужен для облачных загрузок и подготовки.</td>
+      </tr>
+      <tr>
+        <td>Каталог журналов</td>
+        <td>Куда OPBS пишет журналы и существует ли он.</td>
+        <td>Откройте папку журналов, чтобы прочитать <code>main.log</code>; отсутствие каталога может указывать на проблему с разрешениями.</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Что приложить к сообщению об ошибке</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Отчёт Doctor</strong> &mdash; Копировать отчёт / Сохранить отчёт или <code>OPBS.exe --cli doctor --json</code>.</li>
+      <li><strong style="color:#d0d7e3">Журнал</strong> &mdash; <strong>Открыть папку журналов</strong> и приложите <code>main.log</code> за время около сбоя.</li>
+      <li><strong style="color:#d0d7e3">Результат операции</strong> &mdash; для неудачного восстановления — JSON результата восстановления и любой вывод консоли; для неудачного резервного копирования — результат задания и предупреждения.</li>
+      <li><strong style="color:#d0d7e3">Что вы ожидали и что произошло</strong> &mdash; шаги, воспроизводящие проблему.</li>
+    </ul>
+    <div class="callout warn">
+      <p><strong>Никогда не прикладывайте парольные фразы, облачные секреты или содержимое копий.</strong></p>
+      <p>
+        Doctor не включает парольные фразы, токены или содержимое файлов.
+        Проверяйте журналы и файлы заданий перед публикацией и скрывайте пути или
+        имена хостов, которые считаете личными.
+      </p>
+    </div>
+    <p>
+      Сообщайте о проблемах на
+      <a href="https://github.com/bobeire/opbs/issues" target="_blank">github.com/bobeire/opbs/issues</a>.
+    </p>
+
+    <h2 style="margin-top:32px">Другие вещи, которые стоит проверить</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Проверьте образ:</strong> <code>verify</code> заново читает его от начала до конца, ничего не записывая на диск.</li>
+      <li><strong style="color:#d0d7e3">Докажите восстановление:</strong> запланированное пробное восстановление восстанавливает образ на черновой диск и проверяет файловые системы &mdash; см. <a href="prove-your-restore.html">Докажите, что восстановление работает</a>.</li>
+      <li><strong style="color:#d0d7e3">Состояние хранилища:</strong> оценка надёжности на панели объединяет свободное место, целостность цепочек, проверку, охват проверки данных и пробных восстановлений, а также состояние SMART.</li>
+      <li><strong style="color:#d0d7e3">Doctor — это снимок, а не полный тест.</strong> Он проверяет наличие и состояние; он не запускает за вас резервное копирование, восстановление или вход через OAuth.</li>
+    </ul>
+
+    <div class="callout" style="margin-top:24px">
+      <p><strong>Связанное</strong></p>
+      <p>
+        <a href="first-backup.html">Создайте первую резервную копию</a> &middot;
+        <a href="wont-boot.html">Мой компьютер не запускается</a> &middot;
+        <a href="cloud-backup.html">Копии вне площадки и правило 3-2-1</a> &middot;
+        <a href="linux.html">Сборки для Linux и OPBS Rescue</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Главная</a> &middot;
+    <a href="guide.html">Руководство</a> &middot;
+    <a href="releases.html">Релизы</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Votre PC ne démarre pas et vous avez une sauvegarde OPBS. Que faire d'abord, comment démarrer le support de récupération, comment récupérer vos fichiers ou restaurer la machine entière, et à quoi vous attendre ensuite." />
+  <title>Mon PC ne démarre pas — récupérez mes fichiers — guide OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/fr/wont-boot.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/wont-boot.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/wont-boot.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/wont-boot.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/wont-boot.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/wont-boot.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/wont-boot.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/wont-boot.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/wont-boot.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/wont-boot.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/wont-boot.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/wont-boot.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/wont-boot.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Icône OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Guide</a></li>
+        <li><a href="index.html#features">Fonctionnalités</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrer</a></li>
+        <li><a href="prove-your-restore.html">Prouvez-le</a></li>
+        <li><a href="index.html#download">Télécharger</a></li>
+        <li><a href="releases.html">Versions</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../wont-boot.html">EN</option>
+          <option value="../de/wont-boot.html">DE</option>
+          <option value="../es/wont-boot.html">ES</option>
+          <option value="../zh/wont-boot.html">ZH</option>
+          <option value="../fr/wont-boot.html" selected>FR</option>
+          <option value="../pt/wont-boot.html">PT</option>
+          <option value="../ja/wont-boot.html">JA</option>
+          <option value="../pl/wont-boot.html">PL</option>
+          <option value="../ga/wont-boot.html">GA</option>
+          <option value="../ru/wont-boot.html">RU</option>
+          <option value="../it/wont-boot.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Guide &middot; pour quand ça compte</span>
+    <h1>Mon PC ne démarre pas</h1>
+    <p class="lead">
+      Rien ici n'est si urgent qu'il faille se précipiter. L'ordre ci-dessous
+      est celui qui fait perdre le moins — lisez-le une fois avant de modifier
+      quoi que ce soit.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout warn">
+      <p><strong>Arrêtez-vous avant de réinstaller Windows.</strong></p>
+      <p>
+        Réinstaller Windows, « réinitialiser » le PC ou laisser un outil de
+        réparation repartitionner le disque écrasera précisément ce que vous
+        essayez de récupérer. Si quelqu'un s'apprête à faire l'une de ces
+        choses, empêchez-le.
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">Ce dont vous avez besoin</h2>
+    <ul class="plain" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">Votre sauvegarde</strong> — le fichier <code>.opbs</code> sur le lecteur externe ou le partage réseau où vous l'avez placé.</li>
+      <li><strong style="color:#d0d7e3">La clé USB de récupération OPBS</strong> — la clé que vous avez créée après la première sauvegarde.</li>
+      <li><strong style="color:#d0d7e3">Ou une seule clé qui porte les deux</strong> — si vous avez créé la disposition à deux partitions avec l'image copiée dessus, l'environnement de démarrage et la sauvegarde sont sur le même périphérique : démarrez-la et l'assistant de restauration trouve l'image dans <code>OPBS-Images\</code> sur sa partition de données.</li>
+      <li>Si vous n'avez jamais créé la clé : créez-en une sur <strong>n'importe quel autre PC Windows</strong> capable d'exécuter OPBS. Ce n'est pas forcément la machine en panne. Ouvrez OPBS → <strong>Support de récupération</strong> et écrivez-le sur une clé de réserve.</li>
+      <li><strong style="color:#d0d7e3">Pas de PC Windows pour créer le WinPE ?</strong> Chaque version fournit aussi <a href="linux.html">OPBS Rescue</a>, une ISO live autonome en console pour amd64 et arm64 (shim/GRUB signés pour Secure Boot). Écrivez-la sur une clé USB avec <code>dd</code>, balenaEtcher ou Rufus et démarrez-la de la même façon.</li>
+      <li><strong style="color:#d0d7e3">Windows démarre encore ?</strong> Vous pouvez vous passer de la clé USB : l'Assistant de restauration peut préparer une restauration et redémarrer dans l'environnement de récupération Windows pour l'exécuter, avec le mode de restauration choisi et les options ReDeploy incluses.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Étape 1 — Démarrer depuis la clé USB de récupération</h2>
+    <ol class="steps">
+      <li>
+        <h3>Branchez la clé et allumez la machine</h3>
+        <p>
+          Appuyez sur la touche du menu de démarrage pendant le démarrage. La
+          touche dépend de la machine — <code>Esc</code>, <code>F12</code>,
+          <code>F10</code>, <code>F2</code> ou <code>Del</code> sont les plus
+          courantes, et elle est généralement indiquée sur le premier écran.
+        </p>
+      </li>
+      <li>
+        <h3>Choisissez la clé USB dans la liste</h3>
+        <p>
+          Elle peut apparaître sous le nom de la clé, ou sous la forme « UEFI: … ».
+          Choisissez l'entrée UEFI s'il y en a deux.
+        </p>
+        <div class="callout warn">
+          <p><strong>Aucune entrée USB dans le menu de démarrage ?</strong></p>
+          <p>
+            Certaines machines n'ajoutent pas les disques amovibles au menu.
+            Utilisez plutôt <strong>Boot from File</strong> (souvent dans le même
+            menu, ou dans la configuration du micrologiciel), puis parcourez la
+            clé jusqu'à <code>\EFI\BOOT\BOOTX64.EFI</code> et sélectionnez-le. Ce
+            fichier est le chargeur d'amorçage ; l'exécuter démarre
+            l'environnement de récupération d'OPBS exactement comme le ferait
+            l'entrée du menu.
+          </p>
+        </div>
+      </li>
+      <li>
+        <h3>Attendez le menu OPBS Recovery</h3>
+        <p>
+          La première minute correspond à l'initialisation des périphériques et
+          peut donner l'impression que rien ne se passe. Ce n'est pas bloqué.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Étape 2 — Décidez de ce dont vous avez réellement besoin</h2>
+    <p class="lead">
+      Deux tâches très différentes. Ne faites pas la seconde si c'est la
+      première que vous voulez.
+    </p>
+    <div class="callout">
+      <p><strong>Vous ne savez pas ce que contient la machine ? Choisissez [0] Vérifier d'abord cette machine.</strong></p>
+      <p>
+        C'est en lecture seule — rien n'est écrit, verrouillé ni démonté. Cela
+        liste les disques et partitions que cette machine peut voir et le nombre
+        d'images de sauvegarde trouvées sur les lecteurs connectés. Regardez
+        avant de décider.
+      </p>
+    </div>
+    <table class="guide">
+      <tr>
+        <th>Si vous voulez…</th>
+        <th>Faites ceci</th>
+        <th>Temps</th>
+      </tr>
+      <tr>
+        <td><strong style="color:#d0d7e3">Récupérer vos fichiers</strong></td>
+        <td>Option 1, puis parcourez l'image et copiez les fichiers. Rien n'est écrasé.</td>
+        <td>Quelques minutes</td>
+      </tr>
+      <tr>
+        <td><strong style="color:#d0d7e3">La machine entière telle qu'elle était</strong></td>
+        <td>Option 1, restaurez les partitions que vous avez sauvegardées.</td>
+        <td>De quelques dizaines de minutes à plusieurs heures</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Étape 3 — Récupérez vos fichiers, sans rien restaurer</h2>
+    <p class="lead">
+      L'option la plus sûre d'abord. Rien n'est touché sur la machine en panne.
+    </p>
+    <ol class="steps">
+      <li>
+        <h3>Choisissez <strong>[1] Restaurer cette machine depuis une image de sauvegarde</strong></h3>
+        <p>
+          L'assistant demandera une image. Indiquez votre sauvegarde sur le
+          lecteur externe — l'environnement de récupération attribue aux lecteurs
+          des lettres différentes de Windows, cherchez donc le lecteur par sa
+          taille et son nom plutôt que de présumer <code>D:</code>.
+        </p>
+      </li>
+      <li>
+        <h3>Parcourez l'image au lieu de restaurer</h3>
+        <p>
+          Ouvrez l'image et vous verrez les partitions qu'elle contient, et les
+          fichiers qu'elles renferment, exactement tels qu'ils étaient. Copiez ce
+          dont vous avez besoin sur un autre lecteur — différent de celui de la
+          sauvegarde.
+        </p>
+      </li>
+      <li>
+        <h3>Copiez d'abord ce qui compte</h3>
+        <p>
+          Documents, photos, bureau, profils de navigateur si vous voulez vos
+          favoris et mots de passe. Ensuite, si vous voulez récupérer la machine,
+          revenez ici et faites la restauration.
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout">
+      <p><strong>Pourquoi les fichiers d'abord</strong></p>
+      <p>
+        Une restauration écrase la cible. Si un élément de la sauvegarde ou de
+        la cible ne correspond pas à ce que vous attendiez, le fait d'avoir déjà
+        sorti les fichiers importants fait que l'erreur ne vous coûte rien.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Étape 4 — Restaurez la machine entière</h2>
+    <img src="../images/restore.png" alt="L'écran de restauration OPBS" style="width:100%;max-width:880px;border-radius:12px;border:1px solid #1e2d44;margin:18px 0 28px" />
+    <ol class="steps">
+      <li>
+        <h3>Choisissez [1], sélectionnez l'image, puis les partitions</h3>
+        <p>
+          Restaurez les mêmes partitions que vous avez sauvegardées —
+          généralement toutes. L'assistant affiche la disposition capturée et
+          l'emplacement où aboutira chaque partition.
+        </p>
+      </li>
+      <li>
+        <h3>Laissez la vérification activée</h3>
+        <p>
+          Elle vérifie chaque bloc par rapport à la somme de contrôle stockée
+          dans l'image au fur et à mesure de l'écriture. Un jour comme
+          celui-ci, vous voulez savoir, pas espérer.
+        </p>
+      </li>
+      <li>
+        <h3>Lisez la confirmation, puis laissez-la s'exécuter</h3>
+        <p>
+          La cible est écrasée. Tout le reste est laissé intact. L'écran affiche
+          la progression et la vitesse tout au long, et reste ouvert à la fin —
+          y compris pour les avertissements éventuels — avant le redémarrage de
+          la machine.
+        </p>
+      </li>
+      <li>
+        <h3>Retirez la clé USB au redémarrage</h3>
+        <p>
+          L'option <strong>[4] Redémarrer</strong> du menu vous le demande et
+          vous attend. Si la clé est toujours branchée, la machine redémarre
+          dans l'environnement de récupération au lieu de Windows.
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout warn">
+      <p><strong>Ce que vous pouvez voir au premier démarrage après restauration</strong></p>
+      <p>
+        Windows peut afficher <em>« Redémarrer pour réparer les erreurs de
+        lecteur »</em> et lancer une vérification du disque. Si la sauvegarde a
+        été prise d'un Windows en cours d'exécution — ce qui est normal —
+        l'image porte l'indicateur « dirty » de NTFS et Windows veut réparer ce
+        qu'il voit. Cette invite vient de la capture en direct, pas de la
+        restauration.
+      </p>
+      <p>
+        La réparation peut aussi écarter des fichiers en cours d'écriture au
+        moment de la sauvegarde. C'est pourquoi fermer les applications avant de
+        sauvegarder compte.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Pas de PC Windows ? Démarrez l'ISO de secours Linux</h2>
+    <p class="lead">
+      OPBS Rescue est une ISO live Debian en console uniquement, publiée avec
+      chaque version pour amd64 et arm64. Elle n'a pas besoin de Windows ADK et
+      démarre avec Secure Boot activé sur amd64 (shim + GRUB signés ; BIOS
+      hérité aussi) et arm64 (UEFI).
+    </p>
+    <ol class="steps">
+      <li>
+        <h3>Écrivez l'ISO sur une clé USB</h3>
+        <p>
+          Sur n'importe quelle machine Linux, utilisez la page
+          <strong>Support de récupération</strong> de l'application de bureau
+          OPBS ou :
+        </p>
+        <pre>sudo node bin/opbs media create --iso OPBS-Rescue-&lt;version&gt;-amd64.iso --usb /dev/sdX --yes</pre>
+        <p>
+          Sous Windows ou sur une autre machine, écrivez-la avec Rufus,
+          balenaEtcher ou <code>dd</code>. Sous Linux, ajoutez
+          <code>--data-partition</code> (ou cochez l'option dans l'interface
+          graphique) pour créer une partition exFAT <code>OPBS-DATA</code> dans
+          l'espace restant afin de stocker des images sur la même clé ; cela
+          nécessite <code>mkfs.exfat</code> (<code>exfatprogs</code>).
+        </p>
+      </li>
+      <li>
+        <h3>Démarrez-la et choisissez l'entrée console</h3>
+        <p>
+          GRUB propose une entrée écran + clavier et une entrée série/sans tête
+          (<code>ttyS0</code> sur amd64, <code>ttyAMA0</code> sur arm64). Les
+          systèmes de fichiers connectés sont montés en lecture seule ; rien
+          n'est écrit avant que vous ne choisissiez une restauration.
+        </p>
+      </li>
+      <li>
+        <h3>Utilisez le menu de secours</h3>
+        <p>
+          Le menu propose un assistant de restauration guidé, une restauration
+          préparée, une vérification en lecture seule de la machine, le
+          déverrouillage BitLocker (<code>cryptsetup bitlk</code>, pour rendre
+          visibles les images d'un lecteur BitLocker), une sauvegarde en direct
+          cohérente après plantage vers un lecteur connecté, une invite de
+          commandes, l'enregistrement des journaux sur un lecteur, le redémarrage
+          et l'arrêt.
+        </p>
+        <p>
+          Placer <code>OPBS-restore.json</code> sur n'importe quel système de
+          fichiers connecté amène l'ISO à l'exécuter automatiquement et à
+          s'éteindre en cas de succès ; <code>OPBS-fleet-restore.json</code>
+          récupère et exécute l'affectation de restauration de flotte approuvée
+          pour cette machine. Détails complets :
+          <a href="linux.html">guide Linux et secours</a>.
+        </p>
+      </li>
+    </ol>
+    <div class="callout">
+      <p><strong>Windows démarre encore ?</strong> Vous n'avez pas du tout besoin de clé USB : l'Assistant de restauration peut préparer la restauration et redémarrer dans l'environnement de récupération Windows pour l'exécuter. Les options choisies — y compris <code>delta-exact</code>/<code>delta-ntfs</code> et l'adaptation de pilotes ReDeploy — accompagnent la tâche préparée.</p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Si ça ne démarre toujours pas</h2>
+    <ul class="plain" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">Réessayez le menu de démarrage.</strong> Après une restauration, le micrologiciel continue parfois de démarrer sur l'ancienne entrée. Sélectionnez à nouveau le disque interne.</li>
+      <li><strong style="color:#d0d7e3">Vérifiez que la restauration s'est terminée.</strong> Redémarrez sur la clé USB et consultez le rapport laissé par OPBS — le journal de l'exécution de récupération est conservé sur le lecteur restauré et s'affiche au prochain lancement d'OPBS.</li>
+      <li><strong style="color:#d0d7e3">Une partition d'amorçage manquante est une cause fréquente.</strong> Restaurer seulement <code>C:</code> ne répare pas les petites partitions depuis lesquelles Windows démarre. Restaurez-les aussi si vous les avez sauvegardées.</li>
+      <li><strong style="color:#d0d7e3">Vos fichiers ne sont pas perdus.</strong> Si la machine ne démarre pas mais que vous êtes arrivé jusqu'ici, l'étape 3 fonctionne toujours : parcourez l'image et copiez ce qu'il faut.</li>
+    </ul>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>Pour la prochaine fois</strong></p>
+      <p>
+        <a href="first-backup.html">Faites votre première sauvegarde</a> couvre
+        les choix qui rendent ce jour plus facile — où placer l'image, et la
+        clé USB qui transforme une machine en panne en un simple après-midi.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Accueil</a> &middot;
+    <a href="guide.html">Guide</a> &middot;
+    <a href="releases.html">Versions</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

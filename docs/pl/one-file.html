@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Odzyskaj jeden plik z kopii OPBS bez przywracania czegokolwiek: przejrzyj obraz, wyodrębnij ścieżkę lub zamontuj go tylko do odczytu. Co warto wiedzieć o uprawnieniach i znacznikach czasu." />
+  <title>Potrzebuję tylko jednego pliku — poradnik OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/pl/one-file.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/one-file.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/one-file.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/one-file.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/one-file.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/one-file.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/one-file.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/one-file.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/one-file.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/one-file.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/one-file.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/one-file.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/one-file.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Ikona OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Poradnik</a></li>
+        <li><a href="index.html#features">Funkcje</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migracja</a></li>
+        <li><a href="prove-your-restore.html">Udowodnij</a></li>
+        <li><a href="index.html#download">Pobierz</a></li>
+        <li><a href="releases.html">Wydania</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../one-file.html">EN</option>
+          <option value="../de/one-file.html">DE</option>
+          <option value="../es/one-file.html">ES</option>
+          <option value="../zh/one-file.html">ZH</option>
+          <option value="../fr/one-file.html">FR</option>
+          <option value="../pt/one-file.html">PT</option>
+          <option value="../ja/one-file.html">JA</option>
+          <option value="../pl/one-file.html" selected>PL</option>
+          <option value="../ga/one-file.html">GA</option>
+          <option value="../ru/one-file.html">RU</option>
+          <option value="../it/one-file.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Poradnik &middot; około 2 minut</span>
+    <h1>Potrzebuję tylko jednego pliku</h1>
+    <p class="lead">
+      Nie musisz niczego przywracać. Kopia zapasowa to plik, a pliki w niej
+      można otwierać i kopiować po jednym.
+    </p>
+    <img src="../images/browse-files.png" alt="Ekran Przeglądaj pliki w OPBS" style="width:100%;max-width:880px;border-radius:12px;border:1px solid #1e2d44;margin-top:28px" />
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout do">
+      <p><strong>To najbezpieczniejsza opcja.</strong></p>
+      <p>
+        Nic nie jest zapisywane na żadnym dysku. Otwierasz kopię, zaglądasz do
+        środka i kopiujesz plik tam, gdzie chcesz. Jeśli nie jesteś pewien, czy
+        potrzebujesz pełnego przywracania, zrób to najpierw.
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">Trzy sposoby, żeby to zrobić</h2>
+
+    <ol class="steps">
+      <li>
+        <h3>Przeglądaj pliki w aplikacji</h3>
+        <p>
+          Otwórz OPBS i kliknij <strong>Przeglądaj pliki</strong>. Wybierz obraz
+          kopii, wybierz partycję w nim, a otrzymasz listę plików, po której
+          możesz poruszać się jak po folderze. Zaznacz to, czego chcesz, i
+          skopiuj.
+        </p>
+        <p>
+          To najszybsza droga i działa, gdy Windows jest uruchomiony, ponieważ
+          odczyt kopii nie dotyka dysków, z których pochodzi.
+        </p>
+      </li>
+
+      <li>
+        <h3>Wiersz poleceń, gdy znasz ścieżkę</h3>
+        <p>
+          Jeśli już wiesz, gdzie jest plik, wyodrębnij go bezpośrednio:
+        </p>
+        <pre>OPBS.exe --cli browse "D:\backups\pc-2026-11-03.opbs" --partition 2
+OPBS.exe --cli extract "D:\backups\pc-2026-11-03.opbs" --partition 2 --path "Users\you\Documents\tax-return.pdf" --out E:\rescued</pre>
+        <p>
+          Ścieżka jest względna wobec katalogu głównego tej partycji i jest to
+          ścieżka <em>wewnątrz kopii</em>, a nie ścieżka na Twoim dzisiejszym
+          dysku.
+        </p>
+      </li>
+
+      <li>
+        <h3>Zamontuj jako dysk, gdy chcesz się rozejrzeć</h3>
+        <p>
+          Montowanie tylko do odczytu podłącza partycję z obrazu jako prawdziwą
+          literę dysku. Nie zużywa dodatkowego miejsca &mdash; bloki są
+          dekompresowane na żądanie &mdash; i nic nie można na nim zapisać.
+        </p>
+        <p>
+          To właściwy wybór, gdy nie wiesz, którego pliku chcesz, i wolisz
+          poszukać. Po zakończeniu odmontuj go.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Gdzie naprawdę są Twoje pliki</h2>
+    <p class="lead">
+      Kopia zawiera całe partycje, więc struktura folderów w niej jest taka,
+      jaką maszyna miała w chwili jej tworzenia.
+    </p>
+    <table class="guide">
+      <tr>
+        <th>Czego szukasz</th>
+        <th>Gdzie szukać</th>
+      </tr>
+      <tr>
+        <td>Dokumenty, zdjęcia, pulpit</td>
+        <td><code>Users\&lt;you&gt;\Documents</code>, <code>Users\&lt;you&gt;\Pictures</code>, <code>Users\&lt;you&gt;\Desktop</code></td>
+      </tr>
+      <tr>
+        <td>Zakładki i hasła przeglądarki</td>
+        <td><code>Users\&lt;you&gt;\AppData\Local</code> &mdash; własny folder przeglądarki</td>
+      </tr>
+      <tr>
+        <td>Ustawienia aplikacji</td>
+        <td><code>Users\&lt;you&gt;\AppData\Roaming</code></td>
+      </tr>
+      <tr>
+        <td>Coś na innym dysku</td>
+        <td>To jest na innej partycji w tym samym obrazie &mdash; sprawdź pozostałe partycje</td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>Nie wiesz, która to partycja?</strong></p>
+      <p>
+        Ta z Windows i folderami użytkownika to duża partycja NTFS. Małe to
+        partycje rozruchowe i odzyskiwania; nie ma w nich Twoich dokumentów.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Dwie rzeczy, które zaskakują ludzi</h2>
+
+    <div class="callout warn">
+      <p><strong>Wyodrębnione pliki nie zachowują swoich pierwotnych uprawnień.</strong></p>
+      <p>
+        To celowe. Kopia z jednej instalacji Windows niesie identyfikatory kont
+        tej instalacji; skopiowanie ich na inną instalację zostawia foldery
+        należące do kont, których tam nie ma, i nie możesz otworzyć własnych
+        plików. Wyodrębnione pliki dziedziczą natomiast uprawnienia folderu, do
+        którego je wyodrębniasz.
+      </p>
+    </div>
+
+    <div class="callout">
+      <p><strong>Wyodrębnione pliki otrzymują czas wyodrębnienia.</strong></p>
+      <p>
+        Też celowo, z tego samego powodu. Pełne przywrócenie partycji zapisuje
+        surowe bloki i zachowuje wszystko dokładnie tak, jak zostało
+        przechwycone &mdash; ale w przypadku jednego pliku to znaczniki czasu i
+        uprawnienia miejsca docelowego są tym, czego chcesz.
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">Jeśli maszyna nie startuje</h2>
+    <p>
+      To samo działa z nośnika odzyskiwania. Uruchom go, wybierz
+      <strong>[0] Sprawdź ten komputer</strong>, aby zobaczyć, co jest
+      podłączone, a potem <strong>[1] Przywróć ten komputer</strong> &mdash;
+      obraz otwiera się do przeglądania, zanim cokolwiek zostanie zapisane, i
+      stamtąd możesz skopiować pliki. Pełne kroki w
+      <a href="wont-boot.html">Mój komputer nie startuje</a>.
+    </p>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>Powiązane</strong></p>
+      <p>
+        Odzyskanie jednego pliku to najczęstszy powód sięgnięcia do kopii.
+        Drugi najczęstszy to odkrycie zbyt późno, że kopia była zła &mdash;
+        <a href="prove-your-restore.html">Udowodnij, że przywracanie działa</a>
+        pokazuje, jak tego uniknąć.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Strona główna</a> &middot;
+    <a href="guide.html">Poradnik</a> &middot;
+    <a href="releases.html">Wydania</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

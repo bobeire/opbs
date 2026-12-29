@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Политика конфиденциальности OPBS — без телеметрии, и все сетевые подключения, которые может устанавливать приложение, перечислены." />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ru/privacy.html" />
+  <title>Политика конфиденциальности — OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0c1220; color: #d0d7e3; line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #61d0ff; text-decoration: none; }
+    a:hover { color: #9be2ff; }
+    .wrapper { max-width: 860px; margin: 0 auto; padding: 0 24px; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(12, 18, 32, 0.88); backdrop-filter: blur(10px);
+      border-bottom: 1px solid #1e2d44;
+    }
+    nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .logo { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.15rem; color: #fff; }
+    .logo img { height: 34px; border-radius: 6px; }
+    nav ul { list-style: none; display: flex; gap: 28px; }
+    nav ul li a { color: #a3b1c6; font-size: 0.92rem; font-weight: 500; }
+    nav ul li a:hover { color: #fff; }
+
+    main { padding: 56px 0 72px; }
+    h1 { color: #fff; font-size: 1.9rem; margin-bottom: 8px; }
+    .sub { color: #8fa5c0; margin-bottom: 36px; }
+    h2 { color: #fff; font-size: 1.15rem; margin: 36px 0 10px; }
+    p, li { color: #b6c3d6; }
+    p + p { margin-top: 12px; }
+    ul { margin: 10px 0 0 22px; }
+    li { margin-bottom: 10px; }
+    li strong { color: #fff; }
+    code {
+      background: #111b2c; border: 1px solid #1e2d44; border-radius: 5px;
+      padding: 1px 5px; font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.86em; color: #a3b1c6;
+    }
+
+    footer { text-align: center; padding: 48px 0; font-size: 0.82rem; color: #586a82; border-top: 1px solid #1e2d44; }
+  </style>
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/privacy.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/privacy.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/privacy.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/privacy.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/privacy.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/privacy.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/privacy.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/privacy.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/privacy.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/privacy.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/privacy.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/privacy.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Значок OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html">Руководство</a></li>
+        <li><a href="index.html#features">Возможности</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Миграция</a></li>
+        <li><a href="benchmark.html">Тесты производительности</a></li>
+        <li><a href="prove-your-restore.html">Докажите</a></li>
+        <li><a href="index.html#download">Скачать</a></li>
+        <li><a href="releases.html">Релизы</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../privacy.html">EN</option>
+          <option value="../de/privacy.html">DE</option>
+          <option value="../es/privacy.html">ES</option>
+          <option value="../zh/privacy.html">ZH</option>
+          <option value="../fr/privacy.html">FR</option>
+          <option value="../pt/privacy.html">PT</option>
+          <option value="../ja/privacy.html">JA</option>
+          <option value="../pl/privacy.html">PL</option>
+          <option value="../ga/privacy.html">GA</option>
+          <option value="../ru/privacy.html" selected>RU</option>
+          <option value="../it/privacy.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<main class="wrapper">
+  <h1>Политика конфиденциальности</h1>
+  <p class="sub">Действует с 2026-12-29, для OPBS 1.21.0 и новее.</p>
+
+  <h2>Никакой телеметрии по умолчанию</h2>
+  <p>
+    В OPBS нет аналитики, отчётности об использовании и учётных записей, и RHITCS
+    не получает информацию о вас, вашей машине или ваших копиях. Ничто в
+    приложении не отправляет содержимое копий, имена файлов, схемы разделов или
+    параметры в RHITCS.
+  </p>
+  <p>
+    <strong>Отправка отчётов об ошибках по желанию отключена по умолчанию.</strong>
+    Если вы включите её в настройках и введёте URL конечной точки, непойманные
+    ошибки и необработанные отказы будут пакетироваться и отправляться на эту
+    конечную точку с маскированием абсолютных путей (<code>&lt;path&gt;</code>).
+    Ничего не отправляется, пока функция отключена или конечная точка не
+    настроена; RHITCS не управляет для вас никакой конечной точкой.
+  </p>
+
+  <h2>Сетевые подключения, которые может устанавливать приложение</h2>
+  <p>
+    OPBS — программа, работающая в первую очередь офлайн. Следующие запросы —
+    полный список подключений, которые она может инициировать сама:
+  </p>
+  <ul>
+    <li>
+      <strong>Проверка обновлений.</strong> Если включена <em>Проверять
+      обновления при запуске</em> (по умолчанию), приложение запрашивает у API
+      релизов GitHub последний релиз <code>bobeire/opbs</code>. Как и для любого
+      HTTPS-запроса, GitHub видит IP-адрес и user agent отправителя. Проверку
+      можно отключить в настройках; ручная кнопка <em>Проверить обновления</em>
+      по-прежнему работает.
+    </li>
+    <li>
+      <strong>Загрузка обновления.</strong> Только после того, как вы примете
+      предложение обновления. Установщик загружается из GitHub Releases.
+    </li>
+    <li>
+      <strong>Установка среды выполнения WinFsp.</strong> Когда вы выбираете
+      <em>Установить WinFsp</em>, приложение загружает MSI, опубликованный
+      проектом WinFsp на GitHub, и запускает его после запроса UAC. За пределами
+      самого запроса о вас ничего не отправляется.
+    </li>
+    <li>
+      <strong>Установка Windows ADK и среды выполнения Node.js.</strong> Когда
+      вы выбираете эти параметры, установщик загружается из Microsoft или с
+      nodejs.org соответственно.
+    </li>
+    <li>
+      <strong>Назначения, которые вы настраиваете.</strong> Локальные/UNC/SMB-ресурсы,
+      S3 и S3-совместимые конечные точки (включая предустановки провайдеров),
+      SFTP, FTP/FTPS, WebDAV/WebDAVS, OneDrive и Google Drive — к ним обращаются
+      только когда вы их настраиваете или используете. Учётные данные и
+      облачные профили хранятся локально в вашем файле настроек и отправляются
+      только названной вами службе. Вход в OneDrive или Google Drive использует
+      ваш собственный OAuth client ID и открывает страницу входа провайдера в
+      вашем браузере; refresh-токены и секрет клиента Google шифруются при
+      хранении. Якоря репозиториев используют выбранную вами цель
+      S3/SFTP/локальную.
+    </li>
+    <li>
+      <strong>Уведомления, которые вы настраиваете.</strong> Если вы включите
+      уведомления, результаты заданий могут отправляться на введённый вами URL
+      вебхука или по электронной почте через настроенный вами SMTP-сервер с
+      предоставленными вами учётными данными.
+    </li>
+    <li>
+      <strong>Ваш сервер флота.</strong> Если вы подключите эту машину к серверу
+      флота, контрольные отчёты (состояние копий, происхождение согласованности,
+      результаты пробных восстановлений, состояние SMART и настроенные группы), а
+      также запросы политик, действий и заданий на восстановление направляются
+      на настроенный вами URL сервера. Сервер флота размещается самостоятельно;
+      он привязывается к localhost, если вы явно не запустите его с
+      <code>--host 0.0.0.0</code>.
+    </li>
+    <li>
+      <strong>Отправка отчётов об ошибках по желанию.</strong> Если она включена,
+      очищенные отчёты об ошибках направляются на настроенный вами URL конечной
+      точки (см. выше).
+    </li>
+  </ul>
+
+  <h2>Данные, хранящиеся на вашей машине</h2>
+  <p>
+    Настройки, журналы, метаданные заданий резервного копирования, аналитика и
+    спутниковые файлы истории пробных восстановлений, проверки данных и миграций
+    хранятся в вашем профиле пользователя или рядом с образами, как описано в
+    документации; образы хранятся там, куда вы решите их записывать. Сохраняемые
+    секреты, такие как refresh-токены облачного OAuth, секрет клиента Google и
+    парольные фразы запланированных пробных восстановлений, шифруются при
+    хранении. Удаление приложения и его каталога данных удаляет их. Созданные
+    вами копии принадлежат вам, и удаление приложения их не затрагивает.
+  </p>
+
+  <h2>Сторонние службы</h2>
+  <p>
+    GitHub размещает исходный код, релизы и проверки обновлений; Microsoft
+    поставляет Windows ADK и размещает проект WinFsp на GitHub; OpenJS
+    Foundation размещает Node.js. Службы, которые вы настраиваете, &mdash; ваш
+    поставщик облачного или сетевого хранилища (например, Microsoft OneDrive,
+    Google Drive, S3-совместимый поставщик или сервер SFTP/FTP/WebDAV), ваш
+    SMTP-сервер, ваш получатель вебхуков или ваш сервер флота &mdash; видят
+    только те запросы, которые вы им направляете, и имеют собственные политики
+    конфиденциальности. Никакие другие третьи стороны не участвуют.
+  </p>
+
+  <h2>Контакты</h2>
+  <p>
+    Вопросы или исправления: откройте задачу на
+    <a href="https://github.com/bobeire/opbs/issues" target="_blank">github.com/bobeire/opbs/issues</a>.
+  </p>
+</main>
+
+<footer class="wrapper">
+  &copy; 2026 RHITCS &middot;
+  <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+  <a href="code-signing.html">Политика подписи кода</a> &middot;
+  <a href="privacy.html">Конфиденциальность</a> &middot;
+  <a href="releases.html">Релизы</a> &middot;
+  <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+</footer>
+
+</body>
+</html>

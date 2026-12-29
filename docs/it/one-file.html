@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Recupera un solo file da un backup OPBS senza ripristinare nulla: sfoglia l'immagine, estrai un percorso o montala in sola lettura. Cosa sapere su permessi e timestamp." />
+  <title>Mi serve solo un file — Guida OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/it/one-file.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/one-file.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/one-file.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/one-file.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/one-file.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/one-file.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/one-file.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/one-file.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/one-file.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/one-file.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/one-file.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/one-file.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/one-file.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Icona OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Guida</a></li>
+        <li><a href="index.html#features">Funzionalità</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migra</a></li>
+        <li><a href="prove-your-restore.html">Dimostralo</a></li>
+        <li><a href="index.html#download">Download</a></li>
+        <li><a href="releases.html">Versioni</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../one-file.html">EN</option>
+          <option value="../de/one-file.html">DE</option>
+          <option value="../es/one-file.html">ES</option>
+          <option value="../zh/one-file.html">ZH</option>
+          <option value="../fr/one-file.html">FR</option>
+          <option value="../pt/one-file.html">PT</option>
+          <option value="../ja/one-file.html">JA</option>
+          <option value="../pl/one-file.html">PL</option>
+          <option value="../ga/one-file.html">GA</option>
+          <option value="../ru/one-file.html">RU</option>
+          <option value="../it/one-file.html" selected>IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Guida &middot; circa 2 minuti</span>
+    <h1>Mi serve solo un file</h1>
+    <p class="lead">
+      Non devi ripristinare nulla. Un backup è un file, e i file al suo interno
+      si possono aprire e copiare fuori uno alla volta.
+    </p>
+    <img src="../images/browse-files.png" alt="La schermata Sfoglia file di OPBS" style="width:100%;max-width:880px;border-radius:12px;border:1px solid #1e2d44;margin-top:28px" />
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout do">
+      <p><strong>Questa è l'opzione sicura.</strong></p>
+      <p>
+        Nulla viene scritto su alcun disco. Apri il backup, guardi dentro e
+        copi un file dove vuoi. Se non sei sicuro di aver bisogno di un
+        ripristino completo, fai prima questo.
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">Tre modi per farlo</h2>
+
+    <ol class="steps">
+      <li>
+        <h3>Sfoglia file, nell'app</h3>
+        <p>
+          Apri OPBS e fai clic su <strong>Sfoglia file</strong>. Scegli
+          l'immagine di backup, scegli la partizione al suo interno e ottieni un
+          elenco di file che puoi percorrere esattamente come una cartella.
+          Seleziona ciò che vuoi e copialo fuori.
+        </p>
+        <p>
+          È il percorso più rapido e funziona mentre Windows è in esecuzione,
+          perché leggere un backup non tocca i dischi da cui proviene.
+        </p>
+      </li>
+
+      <li>
+        <h3>Riga di comando, per un percorso noto</h3>
+        <p>
+          Se sai già dove si trova il file, estrailo direttamente:
+        </p>
+        <pre>OPBS.exe --cli browse "D:\backups\pc-2026-11-03.opbs" --partition 2
+OPBS.exe --cli extract "D:\backups\pc-2026-11-03.opbs" --partition 2 --path "Users\you\Documents\tax-return.pdf" --out E:\rescued</pre>
+        <p>
+          Il percorso è relativo alla radice di quella partizione, ed è il
+          percorso <em>all'interno del backup</em>, non quello sul tuo disco oggi.
+        </p>
+      </li>
+
+      <li>
+        <h3>Montalo come unità, quando vuoi guardarti intorno</h3>
+        <p>
+          Un mount in sola lettura collega una partizione dell'immagine come una
+          vera lettera di unità. Non usa spazio disco aggiuntivo &mdash; i blocchi
+          vengono decompressi su richiesta &mdash; e non ci si può scrivere nulla.
+        </p>
+        <p>
+          È la scelta giusta quando non sai quale file vuoi e preferisci
+          sfogliare. Espellilo quando hai finito.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Dove sono davvero i tuoi file</h2>
+    <p class="lead">
+      Un backup contiene intere partizioni, quindi la struttura di cartelle al
+      suo interno è quella che la macchina aveva quando è stato fatto.
+    </p>
+    <table class="guide">
+      <tr>
+        <th>Cosa cerchi</th>
+        <th>Dove guardare</th>
+      </tr>
+      <tr>
+        <td>Documenti, immagini, desktop</td>
+        <td><code>Users\&lt;tu&gt;\Documents</code>, <code>Users\&lt;tu&gt;\Pictures</code>, <code>Users\&lt;tu&gt;\Desktop</code></td>
+      </tr>
+      <tr>
+        <td>Segnalibri e password del browser</td>
+        <td><code>Users\&lt;tu&gt;\AppData\Local</code> &mdash; la cartella del browser stesso lì dentro</td>
+      </tr>
+      <tr>
+        <td>Impostazioni delle applicazioni</td>
+        <td><code>Users\&lt;tu&gt;\AppData\Roaming</code></td>
+      </tr>
+      <tr>
+        <td>Qualcosa su un'altra unità</td>
+        <td>È in una partizione diversa nella stessa immagine &mdash; prova le altre partizioni</td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>Non sai quale partizione sia?</strong></p>
+      <p>
+        Quella che contiene Windows e le tue cartelle utente è la grande
+        partizione NTFS. Quelle piccole sono partizioni di avvio e ripristino; non
+        contengono i tuoi documenti.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Due cose che sorprendono sempre</h2>
+
+    <div class="callout warn">
+      <p><strong>I file estratti non mantengono i permessi originali.</strong></p>
+      <p>
+        È voluto. Un backup fatto su un'installazione di Windows porta gli
+        identificativi degli account di quell'installazione; copiarli su
+        un'installazione diversa lascia cartelle di proprietà di account che lì
+        non esistono, e non riesci ad aprire i tuoi stessi file. I file estratti
+        ereditano invece i permessi della cartella in cui li estrai.
+      </p>
+    </div>
+
+    <div class="callout">
+      <p><strong>I file estratti prendono l'ora in cui li hai estratti.</strong></p>
+      <p>
+        Anche questo è voluto, per lo stesso motivo. Un ripristino completo di
+        partizione scrive i blocchi grezzi e conserva tutto esattamente come
+        acquisito &mdash; ma per un singolo file, i timestamp e i permessi della
+        destinazione sono quelli che vuoi.
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">Se la macchina non si avvia</h2>
+    <p>
+      La stessa cosa funziona dal supporto di ripristino. Avvialo, scegli
+      <strong>[0] Controlla questa macchina</strong> per vedere cosa è collegato,
+      poi <strong>[1] Ripristina questa macchina</strong> &mdash; l'immagine si
+      apre per la sfoglia prima che venga scritto qualcosa, e puoi copiare via i
+      file da lì. Passi completi in
+      <a href="wont-boot.html">Il mio PC non si avvia</a>.
+    </p>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>Correlato</strong></p>
+      <p>
+        Recuperare un file è il motivo più comune per aprire un backup. Il
+        secondo più comune è scoprire troppo tardi che il backup era guasto &mdash;
+        <a href="prove-your-restore.html">Dimostra che il ripristino funziona</a>
+        è come evitare quest'ultimo caso.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">Solo GPL-3.0</a> &middot;
+    <a href="index.html">Home</a> &middot;
+    <a href="guide.html">Guida</a> &middot;
+    <a href="releases.html">Versioni</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

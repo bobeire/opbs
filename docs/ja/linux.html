@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Linux 上の OPBS（実験的）：AppImage と .deb ビルド、FUSE マウント、クラッシュ一貫性のディスク バックアップ、BitLocker CLI、Secure Boot 対応の amd64 / arm64 向けスタンドアロン OPBS Rescue ライブ ISO。" />
+  <title>Linux ビルドと OPBS Rescue — OPBS ガイド</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ja/linux.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/linux.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/linux.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/linux.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/linux.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/linux.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/linux.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/linux.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/linux.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/linux.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/linux.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/linux.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/linux.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS アイコン" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">ガイド</a></li>
+        <li><a href="index.html#features">機能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">移行</a></li>
+        <li><a href="prove-your-restore.html">実証</a></li>
+        <li><a href="index.html#download">ダウンロード</a></li>
+        <li><a href="releases.html">リリース</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../linux.html">EN</option>
+          <option value="../de/linux.html">DE</option>
+          <option value="../es/linux.html">ES</option>
+          <option value="../zh/linux.html">ZH</option>
+          <option value="../fr/linux.html">FR</option>
+          <option value="../pt/linux.html">PT</option>
+          <option value="../ja/linux.html" selected>JA</option>
+          <option value="../pl/linux.html">PL</option>
+          <option value="../ga/linux.html">GA</option>
+          <option value="../ru/linux.html">RU</option>
+          <option value="../it/linux.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">ガイド &middot; Linux（実験的）とレスキュー メディア</span>
+    <h1>Linux ビルドと OPBS Rescue</h1>
+    <p class="lead">
+      OPBS は Linux 上で実験的に動作し、すべてのリリースにスタンドアロンの
+      Linux レスキュー ISO を同梱しています &mdash; ビルドに Windows ADK も
+      Windows PC も必要ありません。
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Linux 向けに同梱されるもの</h2>
+    <table class="guide">
+      <tr>
+        <th>ファイル</th>
+        <th>内容</th>
+      </tr>
+      <tr>
+        <td><code>OPBS-&lt;version&gt;.AppImage</code></td>
+        <td>Linux デスクトップ アプリを 1 つの実行ファイルにしたもの（実験的）。ネイティブ アドオンがロード時にリンクするため、FUSE 3 ランタイム（例：<code>libfuse3-3</code> または <code>libfuse3t64</code>）がインストールされている必要があります。</td>
+      </tr>
+      <tr>
+        <td><code>OPBS-&lt;version&gt;.deb</code></td>
+        <td>同じデスクトップ アプリの Debian パッケージ。</td>
+      </tr>
+      <tr>
+        <td><code>OPBS-Rescue-&lt;version&gt;-amd64.iso</code></td>
+        <td>x86-64 向けのコンソール専用 Debian ライブ レスキュー イメージ：Debian の署名済み shim + GRUB 経由の UEFI（Secure Boot が動作）とレガシー BIOS。</td>
+      </tr>
+      <tr>
+        <td><code>OPBS-Rescue-&lt;version&gt;-arm64.iso</code></td>
+        <td>arm64 レスキュー イメージ：arm64 の署名済み shim + GRUB 経由の UEFI（レガシー BIOS の経路はありません）。</td>
+      </tr>
+      <tr>
+        <td><code>OPBS-Rescue-SHA256SUMS</code></td>
+        <td>両方の ISO の SHA-256 チェックサム。</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Linux デスクトップ ビルドで動くこと</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">GUI と CLI</strong> &mdash; Electron アプリはすべてのビューを描画し、<code>lsblk</code> でディスクを列挙します。ヘッドレス CLI は <code>node bin/opbs &lt;command&gt;</code>（レスキュー環境では <code>opbs</code>）です。</li>
+      <li><strong style="color:#d0d7e3">ライブ ディスクとパーティションのバックアップ</strong> &mdash; バックアップ ウィザードまたは <code>opbs wizard --backup</code> から、クラッシュ一貫性の Linux バックアップを <code>.opbs</code> へ作成します。Linux には VSS がありません：ライブ キャプチャは一貫性のないキャプチャを明示的に許可したときだけ実行され、イメージには一貫性がない旨と警告が記録されます。</li>
+      <li><strong style="color:#d0d7e3">ディスク イメージ ファイルへの復元</strong> &mdash; 復元先が通常のファイルの場合、ボリューム ロックやディスク パスなしで直接書き込まれます。</li>
+      <li><strong style="color:#d0d7e3">CLI とレスキュー メディアからの実ディスクへの復元</strong> &mdash; Linux の復元ガードで保護されています：ブロック デバイスへ書き込む前に、OPBS は実行中のシステム、スワップ、マウント済みファイルシステムがあるディスクを拒否します。</li>
+      <li><strong style="color:#d0d7e3">読み取り専用 FUSE マウント</strong> &mdash; イメージ内のパーティションをディレクトリのマウントポイントとしてマウントし、必要なブロックだけを展開してオンデマンドで提供します。昇格は不要です。</li>
+      <li><strong style="color:#d0d7e3">参照、抽出、リポジトリ、バージョン付きファイル/フォルダー バックアップ</strong> &mdash; Windows と同じイメージ エンジン、NTFS リーダー、パリティ サイドカー、リポジトリ コードを使います。</li>
+      <li><strong style="color:#d0d7e3">CLI とレスキュー メニューからの BitLocker</strong> &mdash; <code>opbs bitlocker status [--json]</code>、<code>opbs bitlocker unlock &lt;device&gt;</code>、<code>opbs bitlocker lock &lt;device&gt;</code> は <code>cryptsetup</code> の BITLK を使い、復号したボリュームを <code>/dev/mapper/opbs-blk-&lt;device&gt;</code> にマップします。48 桁の回復パスワードはエコーなしで入力する（または標準入力から読む）もので、コマンド ラインに渡されることはありません。</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>OPBS Rescue：Linux ライブ ISO</h2>
+    <p class="lead">
+      動作する OS がないマシンで、OPBS のヘッドレス CLI へ起動するコンソール専用の
+      Debian ライブ システムです。接続されたファイルシステムを
+      <code>/run/opbs-media</code> に読み取り専用でマウントし、復元を選ぶまで
+      一切書き込みません。
+    </p>
+
+    <h3 style="margin-top:24px">USB スティックへ書き込む</h3>
+    <p>
+      Linux では、デスクトップ アプリの<strong>回復メディア</strong>ページが、
+      破壊的な消去の確認と polkit プロンプトの後に ISO を書き込みます。または
+      ライターを直接実行します：
+    </p>
+    <pre>sudo node bin/opbs media create --iso OPBS-Rescue-&lt;version&gt;-amd64.iso --usb /dev/sdX --yes</pre>
+    <p>
+      <code>/dev/sdX</code> は USB ディスク デバイス全体です。ライターは内蔵 /
+      システム ディスクをガードし、書き込んだデータを読み返して検証します。
+      <code>--data-partition</code> を追加する（または GUI のオプションに
+      チェックを入れる）と、USB の後ろ側の空き領域に exFAT の
+      <code>OPBS-DATA</code> パーティションを作成し、同じスティックに
+      <code>OPBS-Images</code> フォルダーを用意します。これには
+      <code>mkfs.exfat</code>（<code>exfatprogs</code>）が必要です。Windows や
+      macOS では、Rufus、balenaEtcher、または <code>dd</code> で ISO を
+      書き込んでください。
+    </p>
+
+    <h3 style="margin-top:24px">起動してレスキュー メニューを使う</h3>
+    <p>
+      GRUB は画面 + キーボード用のエントリと、シリアル / ヘッドレス用のエントリ
+      （amd64 では <code>ttyS0</code>、arm64 では <code>ttyAMA0</code>）を提供します。
+      ステージングされたファイルがない場合、メニューには次が並びます：
+    </p>
+    <ul class="plain" style="margin-top:8px">
+      <li>ガイド付き復元ウィザード（<code>opbs wizard --restore</code>）</li>
+      <li>ステージングされた復元（<code>OPBS-restore.json</code>）</li>
+      <li>読み取り専用のマシン チェック</li>
+      <li>BitLocker のロック解除 &mdash; ボリュームを復号して読み取り専用でマウントし、そこに保存されたイメージを見えるようにします</li>
+      <li>接続されたドライブへのライブ クラッシュ一貫性ディスク バックアップ（<code>opbs wizard --backup</code>）</li>
+      <li>コマンド プロンプト、ドライブへのログ保存、再起動、シャットダウン</li>
+    </ul>
+
+    <h3 style="margin-top:24px">ステージング復元とフリート復元</h3>
+    <p>
+      接続された任意のファイルシステムに <code>OPBS-restore.json</code> が
+      ステージングされている場合、ISO はそのイメージを自動的に復元し、
+      <code>OPBS-RESCUE-OK</code> または <code>OPBS-RESCUE-FAIL</code> を出力して、
+      成功時は電源を切ります。代わりに <code>OPBS-fleet-restore.json</code>
+      （フリート設定：<code>server</code>、<code>token</code>/<code>tokenFile</code>、
+      任意の <code>machineId</code>）がステージングされている場合、ISO は
+      フリート サーバーにこのマシンの承認済み復元割り当てを問い合わせ、それを
+      取得し、ローカル ディスクへ復元して、電源を切る前に結果を報告します。
+      割り当ての作成方法は
+      <a href="fleet.html">フリート ガイド</a>をご覧ください。
+    </p>
+
+    <div class="callout warn">
+      <p><strong>正直な制限</strong></p>
+      <p>
+        Linux 移植版は実験的です。VSS スナップショットは Windows 専用で、
+        Linux デスクトップ GUI にはまだ実ディスクへの復元先ワークフローがなく
+        （CLI またはレスキュー メディアを使ってください）、デスクトップ GUI の
+        BitLocker パネルも Windows 専用です（Linux には
+        <code>opbs bitlocker</code> CLI とレスキュー メニューがあります）。
+        レスキュー ISO は CI で QEMU と OVMF/AAVMF の下、UEFI、UEFI Secure Boot、
+        レガシー BIOS、対話メニューについて起動テストされていますが、実機での
+        検証はまだ保留中なので、頼る前にご自分のスティックで一度起動確認して
+        ください。macOS 版はありません。
+      </p>
+    </div>
+    <p>
+      設計、ビルド、CI の詳細：
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/linux.md" target="_blank">docs/linux.md</a> &middot;
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/linux-rescue.md" target="_blank">docs/linux-rescue.md</a>
+    </p>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>関連</h2>
+    <p>
+      <a href="wont-boot.html">PC が起動しない</a> &mdash; いつレスキュー
+      イメージから起動するか、ファイルを取り戻す方法 &middot;
+      <a href="delta-restore.html">宛先差分復元</a> &mdash;
+      ターゲットですでに正しいブロックをスキップする &middot;
+      <a href="prove-your-restore.html">復元が機能することを証明する</a> &mdash;
+      演習、データ検査、マシン外アンカー。
+    </p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">ホーム</a> &middot;
+    <a href="guide.html">ガイド</a> &middot;
+    <a href="releases.html">リリース</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ga">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS Fleet do 50-500 meaisín: freastalaí fleet féin-óstáilte, seiceálacha, painéal, foláirimh webhook, polasaithe cúltaca le grúpaí agus rolladh amach céimithe, gníomhartha inléite amháin agus tascanna athchóirithe ceadaithe." />
+  <title>Painéal fleet do 50-500 meaisín — treoir OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ga/fleet.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/fleet.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/fleet.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/fleet.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/fleet.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/fleet.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/fleet.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/fleet.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/fleet.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/fleet.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/fleet.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/fleet.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/fleet.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Deilbhín OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Treoir</a></li>
+        <li><a href="index.html#features">Gnéithe</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Aistrigh</a></li>
+        <li><a href="prove-your-restore.html">Cruthaigh É</a></li>
+        <li><a href="index.html#download">Íoslódáil</a></li>
+        <li><a href="releases.html">Eisiúintí</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../fleet.html">EN</option>
+          <option value="../de/fleet.html">DE</option>
+          <option value="../es/fleet.html">ES</option>
+          <option value="../zh/fleet.html">ZH</option>
+          <option value="../fr/fleet.html">FR</option>
+          <option value="../pt/fleet.html">PT</option>
+          <option value="../ja/fleet.html">JA</option>
+          <option value="../pl/fleet.html">PL</option>
+          <option value="../ga/fleet.html" selected>GA</option>
+          <option value="../ru/fleet.html">RU</option>
+          <option value="../it/fleet.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Treoir &middot; fleet (50&ndash;500 meaisín)</span>
+    <h1>Painéal fleet do 50&ndash;500 meaisín</h1>
+    <p class="lead">
+      Eitleán rialaithe féin-óstáilte do shláinte cúltaca: ritheann meaisín amháin
+      <code>fleet serve</code>, seiceálann gach meaisín eile isteach, agus
+      freagraíonn leathanach gréasáin amháin “ar thóg mo fleet cúltaca aréir?”
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Tús tapa</h2>
+    <ol class="steps">
+      <li>
+        <h3>Tosaigh an freastalaí fleet ar mheaisín amháin</h3>
+        <pre>OPBS.exe --cli fleet serve --data C:\fleet-data</pre>
+        <p>
+          Coinníonn sé an staid mar aon chomhad JSON adamhach in aghaidh an
+          mheaisín, cruthaíonn sé <code>server-token.txt</code> ar leithligh
+          (seiceálacha, tarraingt polasaithe, éilimh ghníomhartha) agus
+          <code>admin-token.txt</code> (brú polasaithe, scuaine ghníomhartha,
+          tascanna athchóirithe), agus glasálann sé an t-eolaire sonraí le
+          <code>server.lock</code>. Ceanglaíonn sé le localhost mura
+          gcuireann tú <code>--host 0.0.0.0</code> isteach; cuir
+          <code>--tls-cert &lt;pem&gt; --tls-key &lt;pem&gt;</code> leis do HTTPS
+          díreach nó cuir seachfhreastalaí TLS os a chomhair.
+        </p>
+      </li>
+      <li>
+        <h3>Cláraigh gach meaisín</h3>
+        <p>
+          Ar an bhfreastalaí, cláraigh seiceáil sceidealaithe do mheaisín &mdash;
+          mar shampla <code>schedule install-checkin PC-01 --server http://central-host:8787 --settings C:\opbs\fleet-settings.json</code>
+          (gach lá ag 02:00 de réir réamhshocraithe; coinníonn an comhad socruithe
+          an comhartha amach as sainmhíniú an taisc). Seolann gach seiceáil
+          sláinte cúltaca: sláine an tslabhra, an cúltaca deireanach,
+          comhaireamh aimhrialtachtaí, torthaí trialach, bunús comhsheasmhachta,
+          lorg bunachar sonraí agus stádas SMART.
+        </p>
+      </li>
+      <li>
+        <h3>Oscail an painéal</h3>
+        <p>
+          Brabhsáil chuig URL an fhreastalaí: sraith ghlas/bhuí/dhearg amháin in
+          aghaidh an mheaisín le cuardach, scagairí stáit agus grúpa, sliseanna
+          achomair ghrúpa agus athnuachan gach 60 soicind. Tugann <code>fleet
+          status --server &lt;url&gt;</code> an breithiúnas céanna do scripteanna
+          agus filleann sé 1 nuair atá aon mheaisín criticiúil nó as dáta.
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout">
+      <p><strong>Cuirtear as dáta in iúl, ní cheiltear é.</strong></p>
+      <p>
+        Téann meaisín nach bhfuil seiceáilte isteach ar feadh 7 lá as dáta;
+        téann meaisín a stop a chuid cúltacaí as dáta tar éis
+        <code>--backup-stale-days</code> (14 de réir réamhshocraithe,
+        díchumasaíonn <code>0</code> é) agus an fáth ar a shraith.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Foláirimh agus polasaithe</h2>
+
+    <h3 style="margin-top:12px">Foláirimh webhook</h3>
+    <p>
+      Cuir <code>fleet serve --webhook &lt;url&gt;</code> leis agus seolann an
+      freastalaí foláireamh JSON an nóiméad a éiríonn meaisín criticiúil nó as
+      dáta &mdash; agus arís nuair a ghnóthaíonn sé. Iompraíonn an t-ualach
+      <code>text</code>/<code>content</code> atá comhoiriúnach le Slack/Discord
+      mar aon le <code>kind</code>, <code>status</code>, <code>reasons</code> agus
+      <code>hostname</code> struchtúrtha. Déantar seachadtaí a theip a atriail
+      go dtí go n-admhaítear iad, agus ní dhéanann foláireamh athrá choíche fad
+      is atá an staid mar a chéile. Gabhann scuabadh tréimhsiúil (gach 5 nóiméad
+      de réir réamhshocraithe) meaisíní a stopann ag seiceáil isteach go ciúin.
+    </p>
+
+    <h3 style="margin-top:24px">Polasaithe cúltaca, grúpaí agus rolladh amach</h3>
+    <p>
+      Foilsigh cumraíocht taisc chúltaca mar pholasaí ar an bhfreastalaí:
+      <code>fleet policy push backup.json --server &lt;url&gt; --name prod.json</code>.
+      Is féidir le meaisíní tarraingt le <code>fleet policy pull</code>, nó
+      roghnú isteach chuig <code>fleet checkin --auto-apply</code> (nó
+      <code>--auto-apply</code> ar <code>schedule install-checkin</code>):
+      déanann gach seiceáil an meaisín a réiteach i gcoinne an fhreastalaí,
+      bailíochtaíonn sé cumraíochtaí nua/athraithe, cláraíonn sé iad mar
+      thascanna sceidealaithe darb ainm <code>OPBS Fleet &lt;name&gt;</code>,
+      scriosann sé tascanna do pholasaithe a baineadh agus tuairiscíonn sé gach
+      toradh cur i bhfeidhm sa tseiceáil. Taispeánann <code>fleet policy apply
+      --dry-run</code> réamhamharc air.
+    </p>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Spriocdhíriú:</strong> meaitseálann <code>fleetTarget: { groups: [...], machines: [...] }</code> meaisíní nó grúpaí (OR-ed); ciallaíonn gan sprioc gach meaisín.</li>
+      <li><strong style="color:#d0d7e3">Rolladh amach céimithe:</strong> roghnaíonn <code>fleetRollout: { percent: 10 }</code> meaisíní go cinntitheach agus go seasmhach de réir mar a athraíonn an céatadán.</li>
+      <li><strong style="color:#d0d7e3">Sábháilteacht:</strong> ní ritheann auto-apply ach gnáth-thascanna cúltaca. Diúltaítear do pholasaithe a iompraíonn <code>snapshotHooks</code> nó <code>snapshotAdapter</code> &mdash; ní dháileann fleet orduithe in-fhorghníomhaithe ná pasfhocail riamh.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Diagnóisic inléite amháin</h2>
+    <p>
+      Cuir diagnóisic inléite amháin ar an scáthliosta i scuaine ar mheaisín
+      amháin, ar gach meaisín nó ar ghrúpa:
+    </p>
+    <pre>OPBS.exe --cli fleet action verify --server &lt;url&gt; --machine "*" --dir D:\OPBS
+OPBS.exe --cli fleet action scrub  --server &lt;url&gt; --group lab --dir D:\OPBS</pre>
+    <p>
+      Is iad na gníomhartha a cheadaítear <code>verify</code>, <code>scrub</code>,
+      <code>chain</code>, <code>analytics</code>, <code>anomalies</code> agus
+      <code>storage-health</code>. Éilíonn meaisín atá cláraithe le
+      <code>--run-actions</code> (<code>"runActions": true</code>) gníomhartha
+      atá sa scuaine ag a chéad seiceáil eile agus tuairiscíonn sé an toradh;
+      taispeántar teipeanna mar chúiseanna rabhaidh. Níl aon athchóiriú cianda,
+      clónáil ná <code>--repair</code> sa scuaine seo.
+    </p>
+
+    <h2 style="margin-top:32px">Athchóiriú ceadaithe chuig dioscaí áitiúla</h2>
+    <p>
+      Is sreabhadh oibre ar leithligh, sainráite, in aghaidh an mheaisín é
+      athchóirithe &mdash; ní cainéal ordaithe ginearálta é. Cruthaigh tasc
+      athchóirithe a rachaidh as feidhm leis an gcomhartha riarthóra:
+    </p>
+    <pre>OPBS.exe --cli fleet restore assign PC-01 --server &lt;url&gt; \
+  --image \\fileserver\images\workstation.opbs --disk 1 --partitions 0,1 --approve</pre>
+    <p>
+      Admhaíonn <code>--approve</code> an sprioc scriosach; diúltaítear d'id
+      meaisín <code>*</code>, ní féidir ach tasc amháin a bheith gníomhach in
+      aghaidh an mheaisín, agus tá an éag is i gceist teoranta (24 h de réir
+      réamhshocraithe, <code>--expires-hours</code> suas go 720). Úsáid
+      <code>fleet restore list</code> agus <code>fleet restore revoke &lt;id&gt;</code>
+      chun iad a bhainistiú.
+    </p>
+    <p>
+      Forghníomhaíonn na meáin tosaithe an tasc agus tuairiscíonn siad an
+      toradh: meáin WinPE a tógadh le <code>media create --fleet-restore-config &lt;fleet.json&gt;</code>,
+      nó meáin tarrthála Linux le <code>OPBS-fleet-restore.json</code> céimithe
+      (féach <a href="linux.html">Leaganacha Linux agus OPBS Rescue</a>). Fanann
+      bearta na híomhá ar do stóras &mdash; SMB/UNC, S3, SFTP nó FTP &mdash; ní
+      ar fhreastalaí fleet.
+    </p>
+
+    <h2 style="margin-top:32px">Oibríochtaí</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Comharthaí:</strong> tá comharthaí meaisín agus riarthóra ar leithligh; déantar seiceálacha a fhíordheimhniú le comhartha iompróra agus tá an painéal inléite amháin.</li>
+      <li><strong style="color:#d0d7e3">Scrúdaigh:</strong> tuairiscíonn <code>fleet inspect [--data &lt;dir&gt;] [--json]</code> comhaireamh meaisíní/scear, comhaid pholasaithe, gníomhartha sa scuaine, staid na scáth-ionná, úinéir an ghlais agus comhaid chomharthaí.</li>
+      <li><strong style="color:#d0d7e3">Déan cúltaca den eitleán rialaithe:</strong> stop an freastalaí (scríobhann sé léargas iomlán <code>checkins.json</code> agus scaoileann sé an glas), cóipeáil an t-eolaire sonraí ar fad, ansin atosaigh.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Teorainneacha macánta</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Sprioc mheánach, ní sraith oll-imlonnaithe.</strong> Díríonn sé ar 50&ndash;500 meaisín. Níl aon fhreastalaí PXE/DHCP/TFTP, clónáil multicast ná bainistíocht saolré óstach ann &mdash; péireáil é le gliú PXE/netboot seachtrach má theastaíonn tosú líonra uait.</li>
+      <li><strong style="color:#d0d7e3">Stádas bailíochtaithe.</strong> Clúdaítear an scála le tástáil soak shintéiseach 500 meaisín, ní le fíor-imlonnú 500 gníomhaire. Bailíochtaítear tascanna athchóirithe i VirtualBox (WinPE BIOS/UEFI) agus i VManna QEMU/OVMF + AAVMF (tarrtháil Linux amd64/arm64); tá fíorchrua-earraí fós ar feitheamh.</li>
+      <li><strong style="color:#d0d7e3">Is téacs lom é HTTP lom ar LAN.</strong> Úsáid <code>--tls-cert/--tls-key</code> nó seachfhreastalaí TLS sula dtrasnaíonn tú líonraí nach bhfuil iontaofa.</li>
+      <li><strong style="color:#d0d7e3">Fanann hooks agus oiriúnóirí áitiúil.</strong> Ní féidir le polasaithe ach gnáth-thascanna cúltaca a iompar; caithfear gardaí feasacha ar aipeanna a chumrú ar gach meaisín.</li>
+    </ul>
+    <p>
+      Plean iomlán, nótaí bailíochtaithe agus gliú PXE:
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/fleet-middle-target.md" target="_blank">docs/fleet-middle-target.md</a>.
+    </p>
+
+    <div class="callout" style="margin-top:24px">
+      <p><strong>Gaolmhar</strong></p>
+      <p>
+        <a href="prove-your-restore.html">Cruthaigh go n-oibríonn d'athchóiriú</a> &middot;
+        <a href="cloud-backup.html">Cóipeanna lasmuigh den láthair agus an riail 3-2-1</a> &middot;
+        <a href="linux.html">Leaganacha Linux agus OPBS Rescue</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Baile</a> &middot;
+    <a href="guide.html">Treoir</a> &middot;
+    <a href="releases.html">Eisiúintí</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

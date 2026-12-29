@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Guides d'utilisation OPBS : faire sa première sauvegarde, récupérer ses fichiers quand un PC ne démarre pas, restaurer une image Macrium, passer à un nouveau PC, copies hors site 3-2-1, sauvegardes sûres pour les bases de données, secours Linux, ReDeploy, restauration delta, flotte et dépannage." />
+  <title>Guide — OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/fr/guide.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/guide.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/guide.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/guide.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/guide.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/guide.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/guide.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/guide.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/guide.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/guide.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/guide.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/guide.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/guide.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Icône OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Guide</a></li>
+        <li><a href="index.html#features">Fonctionnalités</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrer</a></li>
+        <li><a href="prove-your-restore.html">Prouvez-le</a></li>
+        <li><a href="index.html#download">Télécharger</a></li>
+        <li><a href="releases.html">Versions</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../guide.html">EN</option>
+          <option value="../de/guide.html">DE</option>
+          <option value="../es/guide.html">ES</option>
+          <option value="../zh/guide.html">ZH</option>
+          <option value="../fr/guide.html" selected>FR</option>
+          <option value="../pt/guide.html">PT</option>
+          <option value="../ja/guide.html">JA</option>
+          <option value="../pl/guide.html">PL</option>
+          <option value="../ga/guide.html">GA</option>
+          <option value="../ru/guide.html">RU</option>
+          <option value="../it/guide.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Des guides par tâche, pas un manuel</span>
+    <h1>Guide</h1>
+    <p class="lead">
+      Personne ne lit le manuel d'un outil de sauvegarde de bout en bout.
+      Choisissez la situation dans laquelle vous vous trouvez — chaque page est
+      une tâche, du début à la fin.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="cards">
+      <div class="card">
+        <p class="tag">Commencez ici &middot; 15 minutes</p>
+        <h3><a href="first-backup.html">Faites votre première sauvegarde</a></h3>
+        <p>
+          Que sélectionner, où la placer et les trois options qui comptent.
+          Inclut la décision qui déterminera si la sauvegarde vous aidera un
+          jour.
+        </p>
+        <p><a href="first-backup.html">Lire →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Quand ça compte</p>
+        <h3><a href="wont-boot.html">Mon PC ne démarre pas</a></h3>
+        <p>
+          Récupérez vos fichiers, ou remettez la machine exactement dans l'état
+          où elle était. Que faire d'abord, comment démarrer sur la clé de
+          récupération et à quoi vous attendre sur le chemin du retour.
+        </p>
+        <p><a href="wont-boot.html">Lire →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">2 minutes</p>
+        <h3><a href="one-file.html">Je n'ai besoin que d'un seul fichier</a></h3>
+        <p>
+          Vous n'avez rien à restaurer. Parcourez la sauvegarde, copiez un
+          fichier, terminé. Trois façons de faire et les deux choses qui
+          surprennent les gens.
+        </p>
+        <p><a href="one-file.html">Lire →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">La routine de tous les jours</p>
+        <h3><a href="keep-it-working.html">Des sauvegardes qui continuent de fonctionner</a></h3>
+        <p>
+          Complète ou incrémentale, planifications, rétention et pourquoi la
+          vérification vaut le temps investi. Quinze minutes de configuration
+          pour ce qui décide si un mauvais jour reste surmontable.
+        </p>
+        <p><a href="keep-it-working.html">Lire →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Vous venez de Macrium</p>
+        <h3><a href="macrium.html">J'ai des images Macrium</a></h3>
+        <p>
+          Vos fichiers <code>.mrimg</code> et <code>.mrimgx</code> s'ouvrent
+          toujours. Ce qui est pris en charge, ce qui ne l'est pas, et comment en
+          extraire les fichiers.
+        </p>
+        <p><a href="macrium.html">Lire →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Nouvelle machine</p>
+        <h3><a href="migrate.html">Passer à un nouveau PC</a></h3>
+        <p>
+          Vos fichiers, vos paramètres par utilisateur et la liste de ce qu'il
+          faut réinstaller — transférés sans emporter le bagage de l'ancienne
+          installation.
+        </p>
+        <p><a href="migrate.html">Lire →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Le but d'une sauvegarde</p>
+        <h3><a href="prove-your-restore.html">Prouvez que votre restauration fonctionne</a></h3>
+        <p>
+          Une sauvegarde jamais restaurée est un espoir, pas un plan. OPBS peut
+          restaurer selon une planification sur un disque de test et vous dire
+          si cela a fonctionné.
+        </p>
+        <p><a href="prove-your-restore.html">Lire →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Référence</p>
+        <h3><a href="index.html#features">Tout ce que fait OPBS</a></h3>
+        <p>
+          La liste complète des fonctionnalités, la ligne de commande et les
+          limites honnêtes — y compris ce qu'OPBS refuse délibérément de faire.
+        </p>
+        <p><a href="index.html#features">Lire →</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Autres guides</h2>
+    <p class="lead">
+      Les parties plus récentes d'OPBS ont leurs propres pages de tâches,
+      rédigées selon les mêmes règles : ce qu'elle fait, comment l'activer et
+      ce qu'elle ne fera pas.
+    </p>
+    <div class="cards" style="margin-top:20px">
+      <div class="card">
+        <p class="tag">Copies hors site</p>
+        <h3><a href="cloud-backup.html">Copies hors site et la règle 3-2-1</a></h3>
+        <p>
+          Destinations cloud et réseau, l'assistant de sauvegarde 3-2-1,
+          restauration depuis le cloud, Object Lock et limites honnêtes.
+        </p>
+        <p><a href="cloud-backup.html">Lire →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Bases de données</p>
+        <h3><a href="app-aware.html">Sauvegardes sûres pour les bases de données</a></h3>
+        <p>
+          Adaptateurs intégrés PostgreSQL, MySQL/MariaDB et SQLite, hooks pré/post
+          personnalisés, provenance de la cohérence et avertissements de présence
+          de bases de données.
+        </p>
+        <p><a href="app-aware.html">Lire →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Matériel différent</p>
+        <h3><a href="redeploy.html">Adaptation matérielle ReDeploy</a></h3>
+        <p>
+          Injection hors ligne de pilotes, réparation des services critiques
+          pour l'amorçage, réinitialisation PnP et actualisation bcdboot après la
+          restauration de Windows sur une nouvelle machine.
+        </p>
+        <p><a href="redeploy.html">Lire →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Restauration plus rapide</p>
+        <h3><a href="delta-restore.html">Restauration delta par destination</a></h3>
+        <p>
+          <code>delta-exact</code> et <code>delta-ntfs</code> : ignorer les blocs
+          déjà identiques, ou les clusters libres dans les deux bitmaps NTFS, et
+          quand s'en abstenir.
+        </p>
+        <p><a href="delta-restore.html">Lire →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Linux</p>
+        <h3><a href="linux.html">Versions Linux et OPBS Rescue</a></h3>
+        <p>
+          Versions AppImage et .deb, montages FUSE, CLI BitLocker et ISO de
+          secours autonome amd64/arm64 avec Secure Boot.
+        </p>
+        <p><a href="linux.html">Lire →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">De nombreuses machines</p>
+        <h3><a href="fleet.html">Tableau de bord de flotte (50 à 500 machines)</a></h3>
+        <p>
+          Serveur de flotte auto-hébergé, remontées, alertes webhook, stratégies
+          avec groupes et déploiement progressif, actions en lecture seule et
+          affectations de restauration.
+        </p>
+        <p><a href="fleet.html">Lire →</a></p>
+      </div>
+
+      <div class="card">
+        <p class="tag">Dépannage</p>
+        <h3><a href="doctor.html">Dépannage avec Doctor</a></h3>
+        <p>
+          Lancez des diagnostics depuis les Paramètres ou la CLI, lisez chaque
+          contrôle et joignez un rapport et des journaux à un rapport de bug.
+        </p>
+        <p><a href="doctor.html">Lire →</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Ce qu'OPBS ne fera pas</h2>
+    <p class="lead">
+      Les outils auxquels vous confiez vos disques devraient dire ce qu'ils
+      promettent. Voici des invariants — aucune version d'OPBS n'a le droit de
+      les affaiblir.
+    </p>
+
+    <ol class="steps" style="margin-top:28px">
+      <li>
+        <h3>Ne jamais écrire sur un disque que nous ne pouvons pas identifier</h3>
+        <p>
+          Si OPBS ne peut pas déterminer exactement quel disque et quelles
+          partitions il est sur le point de modifier, il s'arrête et indique ce
+          qu'il n'a pas pu identifier. Il ne devine pas et n'écrit pas sur une
+          cible dont il n'est pas sûr.
+        </p>
+      </li>
+      <li>
+        <h3>Ne jamais écrire sans vous montrer d'abord le plan</h3>
+        <p>
+          Chaque restauration exécute une vérification préalable qui n'écrit rien
+          et rapporte ce qui se passerait — où aboutit chaque partition, ce qui
+          sera écrasé, ce qui sera effacé. Vous saisissez ensuite un mot pour
+          confirmer. Rien n'est écrit avant cela.
+        </p>
+      </li>
+      <li>
+        <h3>Ne jamais laisser la machine dans un pire état qu'à notre arrivée</h3>
+        <p>
+          Un refus est une réussite : OPBS rejette les restaurations dont il ne
+          peut pas prouver la sûreté et vous en dit la raison avant de toucher au
+          disque. Si quelque chose ne peut pas être fait en sécurité, la réponse
+          est non — pas une tentative partielle.
+        </p>
+      </li>
+      <li>
+        <h3>Ne faire aucun travail inutile</h3>
+        <p>
+          Une sauvegarde qui ne change rien ne réécrit rien. Une restauration qui
+          n'a pas besoin d'une nouvelle table de partitions n'en écrit pas. Le
+          travail est proportionnel à la tâche.
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout warn" style="margin-top:28px">
+      <p><strong>Où tout cela est testé</strong></p>
+      <p>
+        Ce n'est pas une simple promesse écrite dans un document. Les chemins de
+        refus ont des tests de non-régression, et l'effacement de l'espace libre
+        — le seul mécanisme qui pourrait détruire des données qu'il ne devrait
+        pas toucher — dispose de tests qui reconstruisent la cible à partir des
+        appels d'écriture réels et vérifient que chaque bloc contenu dans la
+        sauvegarde survit.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Ce que ces guides ne sont pas</h2>
+    <ul class="plain limit" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">Pas un substitut aux notes de version.</strong> Les nouveaux comportements y sont décrits en premier.</li>
+      <li><strong style="color:#d0d7e3">Pas une promesse que rien ne peut mal tourner.</strong> Là où OPBS peut échouer, les guides le disent au lieu de vous laisser le découvrir.</li>
+      <li><strong style="color:#d0d7e3">Pas un contrat de support.</strong> OPBS est gratuit et open source ; si vous avez besoin d'un tel contrat, un éditeur payant est la bonne solution.</li>
+    </ul>
+    <div class="callout" style="margin-top:28px">
+      <p><strong>Quelque chose vous manque ?</strong></p>
+      <p>
+        Posez votre question sur
+        <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a> —
+        les questions que les gens se posent réellement deviennent la prochaine
+        page ici.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Accueil</a> &middot;
+    <a href="guide.html">Guide</a> &middot;
+    <a href="releases.html">Versions</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

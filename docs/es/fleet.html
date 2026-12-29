@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS Fleet para 50-500 equipos: servidor de flota autoalojado, check-ins, panel, alertas de webhook, políticas de copia con grupos y despliegue escalonado, acciones de solo lectura y asignaciones de restauración aprobadas." />
+  <title>Panel de flota para 50-500 equipos — Guía de OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/es/fleet.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/fleet.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/fleet.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/fleet.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/fleet.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/fleet.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/fleet.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/fleet.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/fleet.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/fleet.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/fleet.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/fleet.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/fleet.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Icono de OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Guía</a></li>
+        <li><a href="index.html#features">Funciones</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrar</a></li>
+        <li><a href="prove-your-restore.html">Demuéstralo</a></li>
+        <li><a href="index.html#download">Descargar</a></li>
+        <li><a href="releases.html">Versiones</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../fleet.html">EN</option>
+          <option value="../de/fleet.html">DE</option>
+          <option value="../es/fleet.html" selected>ES</option>
+          <option value="../zh/fleet.html">ZH</option>
+          <option value="../fr/fleet.html">FR</option>
+          <option value="../pt/fleet.html">PT</option>
+          <option value="../ja/fleet.html">JA</option>
+          <option value="../pl/fleet.html">PL</option>
+          <option value="../ga/fleet.html">GA</option>
+          <option value="../ru/fleet.html">RU</option>
+          <option value="../it/fleet.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Guía &middot; flota (50&ndash;500 equipos)</span>
+    <h1>Panel de flota para 50&ndash;500 equipos</h1>
+    <p class="lead">
+      Un plano de control autoalojado para la salud de las copias: una máquina
+      ejecuta <code>fleet serve</code>, todas las demás hacen check-in y una
+      página web responde &ldquo;¿mi flota hizo copia anoche?&rdquo;.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Inicio rápido</h2>
+    <ol class="steps">
+      <li>
+        <h3>Inicia el servidor de flota en una máquina</h3>
+        <pre>OPBS.exe --cli fleet serve --data C:\fleet-data</pre>
+        <p>
+          Guarda el estado como un archivo JSON atómico por máquina, crea dos
+          tokens separados <code>server-token.txt</code> (check-ins, descarga de
+          políticas, reclamación de acciones) y <code>admin-token.txt</code>
+          (envío de políticas, cola de acciones, asignaciones de restauración), y
+          bloquea el directorio de datos con <code>server.lock</code>. Se enlaza
+          a localhost salvo que pases <code>--host 0.0.0.0</code>; añade
+          <code>--tls-cert &lt;pem&gt; --tls-key &lt;pem&gt;</code> para HTTPS
+          directo o pon un proxy inverso TLS delante.
+        </p>
+      </li>
+      <li>
+        <h3>Inscribe cada máquina</h3>
+        <p>
+          En el servidor, registra un check-in programado para una máquina, por
+          ejemplo <code>schedule install-checkin PC-01 --server http://central-host:8787 --settings C:\opbs\fleet-settings.json</code>
+          (diario a las 02:00 de forma predeterminada; el archivo de ajustes
+          mantiene el token fuera de la definición de la tarea). Cada check-in
+          publica la salud de las copias: integridad de la cadena, última copia,
+          recuento de anomalías, resultados de simulacros, procedencia de la
+          consistencia, huellas de bases de datos y estado SMART.
+        </p>
+      </li>
+      <li>
+        <h3>Abre el panel</h3>
+        <p>
+          Ve a la URL del servidor: una fila verde/ámbar/roja por máquina con
+          búsqueda y filtros por estado y grupo, chips de resumen por grupo y
+          actualización cada 60 segundos. <code>fleet status --server &lt;url&gt;</code>
+          da el mismo veredicto para scripts y termina con código 1 cuando alguna
+          máquina está crítica o desactualizada.
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout">
+      <p><strong>La antigüedad se señala, no se oculta.</strong></p>
+      <p>
+        Una máquina que no ha hecho check-in durante 7 días pasa a
+        desactualizada; una máquina cuyas copias se detuvieron pasa a
+        desactualizada tras <code>--backup-stale-days</code> (14 por defecto,
+        <code>0</code> lo desactiva) con el motivo en su fila.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Alertas y políticas</h2>
+
+    <h3 style="margin-top:12px">Alertas de webhook</h3>
+    <p>
+      Añade <code>fleet serve --webhook &lt;url&gt;</code> y el servidor publica
+      una alerta JSON en cuanto una máquina pasa a crítica o desactualizada, y
+      de nuevo cuando se recupera. La carga lleva <code>text</code>/<code>content</code>
+      compatibles con Slack/Discord además de <code>kind</code>,
+      <code>status</code>, <code>reasons</code> y <code>hostname</code>
+      estructurados. Las entregas fallidas se reintentan hasta que se confirman,
+      y una alerta nunca se repite mientras el estado sigue igual. Un barrido
+      periódico (cada 5 minutos de forma predeterminada) detecta las máquinas
+      que dejan de hacer check-in en silencio.
+    </p>
+
+    <h3 style="margin-top:24px">Políticas de copia, grupos y despliegue</h3>
+    <p>
+      Publica la configuración de una tarea de copia como política en el
+      servidor:
+      <code>fleet policy push backup.json --server &lt;url&gt; --name prod.json</code>.
+      Las máquinas pueden descargarla con <code>fleet policy pull</code>, o
+      activar <code>fleet checkin --auto-apply</code> (o <code>--auto-apply</code>
+      en <code>schedule install-checkin</code>): cada check-in reconcilia la
+      máquina contra el servidor, valida las configuraciones nuevas o cambiadas,
+      las registra como tareas programadas llamadas
+      <code>OPBS Fleet &lt;name&gt;</code>, elimina las tareas de políticas
+      retiradas e informa de cada resultado de aplicación en el check-in.
+      <code>fleet policy apply --dry-run</code> lo muestra en vista previa.
+    </p>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Selección:</strong> <code>fleetTarget: { groups: [...], machines: [...] }</code> coincide con máquinas o grupos (con OR); sin destino significa todas las máquinas.</li>
+      <li><strong style="color:#d0d7e3">Despliegue escalonado:</strong> <code>fleetRollout: { percent: 10 }</code> selecciona máquinas de forma determinista y estable a medida que cambia el porcentaje.</li>
+      <li><strong style="color:#d0d7e3">Seguridad:</strong> auto-apply solo ejecuta tareas de copia simples. Las políticas que llevan <code>snapshotHooks</code> o <code>snapshotAdapter</code> se rechazan: la flota nunca distribuye comandos ejecutables ni contraseñas.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Diagnósticos de solo lectura</h2>
+    <p>
+      Pon en cola un diagnóstico de solo lectura de la lista blanca en una
+      máquina, en todas las máquinas o en un grupo:
+    </p>
+    <pre>OPBS.exe --cli fleet action verify --server &lt;url&gt; --machine "*" --dir D:\OPBS
+OPBS.exe --cli fleet action scrub  --server &lt;url&gt; --group lab --dir D:\OPBS</pre>
+    <p>
+      Las acciones permitidas son <code>verify</code>, <code>scrub</code>,
+      <code>chain</code>, <code>analytics</code>, <code>anomalies</code> y
+      <code>storage-health</code>. Una máquina inscrita con
+      <code>--run-actions</code> (<code>"runActions": true</code>) reclama las
+      acciones en cola en su siguiente check-in e informa del resultado; los
+      fallos aparecen como motivos de advertencia. No hay restauración remota,
+      clonación ni <code>--repair</code> en esta cola.
+    </p>
+
+    <h2 style="margin-top:32px">Restauración aprobada en discos locales</h2>
+    <p>
+      Las restauraciones son un flujo de trabajo separado, explícito y por
+      máquina: no un canal de comandos genérico. Crea una asignación con
+      caducidad con el token de administración:
+    </p>
+    <pre>OPBS.exe --cli fleet restore assign PC-01 --server &lt;url&gt; \
+  --image \\fileserver\images\workstation.opbs --disk 1 --partitions 0,1 --approve</pre>
+    <p>
+      <code>--approve</code> confirma el destino destructivo; un id de máquina
+      <code>*</code> se rechaza, solo puede haber una asignación activa por
+      máquina y la caducidad está acotada (24 h por defecto,
+      <code>--expires-hours</code> hasta 720). Usa
+      <code>fleet restore list</code> y <code>fleet restore revoke &lt;id&gt;</code>
+      para gestionarlas.
+    </p>
+    <p>
+      Los medios de arranque ejecutan la asignación e informan del resultado:
+      medios WinPE creados con <code>media create --fleet-restore-config &lt;fleet.json&gt;</code>,
+      o medios de rescate de Linux con un <code>OPBS-fleet-restore.json</code>
+      preparado (ver <a href="linux.html">Compilaciones para Linux y OPBS Rescue</a>).
+      Los bytes de la imagen se quedan en tu almacenamiento &mdash; SMB/UNC, S3,
+      SFTP o FTP &mdash;, no en el servidor de flota.
+    </p>
+
+    <h2 style="margin-top:32px">Operaciones</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Tokens:</strong> los tokens de máquina y de administración son distintos; los check-ins se autentican con token de portador y el panel es de solo lectura.</li>
+      <li><strong style="color:#d0d7e3">Inspección:</strong> <code>fleet inspect [--data &lt;dir&gt;] [--json]</code> informa de recuentos de máquinas/fragmentos, archivos de políticas, acciones en cola, estado de la instantánea, propietario del bloqueo y archivos de tokens.</li>
+      <li><strong style="color:#d0d7e3">Respalda el plano de control:</strong> detén el servidor (escribe una instantánea completa <code>checkins.json</code> y libera el bloqueo), copia todo el directorio de datos y vuelve a iniciarlo.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Límites honestos</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Objetivo medio, no una suite de despliegue masivo.</strong> Está pensado para 50&ndash;500 máquinas. No hay servidor PXE/DHCP/TFTP, clonación multicast ni gestión del ciclo de vida de los equipos: combínalo con tu propia infraestructura PXE/netboot si necesitas arranque por red.</li>
+      <li><strong style="color:#d0d7e3">Estado de validación.</strong> La escala está cubierta por una prueba de resistencia sintética de 500 máquinas, no por un despliegue real de 500 agentes. Las asignaciones de restauración se validan en VM de VirtualBox (WinPE BIOS/UEFI) y QEMU/OVMF + AAVMF (rescate Linux amd64/arm64); el hardware físico sigue pendiente.</li>
+      <li><strong style="color:#d0d7e3">HTTP simple en una LAN es texto plano.</strong> Usa <code>--tls-cert/--tls-key</code> o un proxy inverso TLS antes de cruzar redes no confiables.</li>
+      <li><strong style="color:#d0d7e3">Los hooks y adaptadores se quedan en local.</strong> Las políticas solo pueden llevar tareas de copia simples; las protecciones conscientes de la aplicación deben configurarse en cada máquina.</li>
+    </ul>
+    <p>
+      Plan completo, notas de validación e integración con PXE:
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/fleet-middle-target.md" target="_blank">docs/fleet-middle-target.md</a>.
+    </p>
+
+    <div class="callout" style="margin-top:24px">
+      <p><strong>Relacionado</strong></p>
+      <p>
+        <a href="prove-your-restore.html">Demuestra que tu restauración funciona</a> &middot;
+        <a href="cloud-backup.html">Copias externas y la regla 3-2-1</a> &middot;
+        <a href="linux.html">Compilaciones para Linux y OPBS Rescue</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Inicio</a> &middot;
+    <a href="guide.html">Guía</a> &middot;
+    <a href="releases.html">Versiones</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

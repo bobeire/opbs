@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS unter Linux (experimentell): AppImage- und .deb-Builds, FUSE-Mounts, absturzkonsistente Datenträgersicherungen, BitLocker-CLI und das eigenständige OPBS-Rescue-Live-ISO für amd64 und arm64 mit Secure Boot." />
+  <title>Linux-Builds und OPBS Rescue - OPBS-Anleitung</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/de/linux.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/linux.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/linux.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/linux.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/linux.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/linux.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/linux.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/linux.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/linux.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/linux.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/linux.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/linux.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/linux.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS-Symbol" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Anleitung</a></li>
+        <li><a href="index.html#features">Funktionen</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrieren</a></li>
+        <li><a href="prove-your-restore.html">Beweisen</a></li>
+        <li><a href="index.html#download">Download</a></li>
+        <li><a href="releases.html">Versionen</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../linux.html">EN</option>
+          <option value="../de/linux.html" selected>DE</option>
+          <option value="../es/linux.html">ES</option>
+          <option value="../zh/linux.html">ZH</option>
+          <option value="../fr/linux.html">FR</option>
+          <option value="../pt/linux.html">PT</option>
+          <option value="../ja/linux.html">JA</option>
+          <option value="../pl/linux.html">PL</option>
+          <option value="../ga/linux.html">GA</option>
+          <option value="../ru/linux.html">RU</option>
+          <option value="../it/linux.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Anleitung &middot; Linux (experimentell) &amp; Rettungsmedium</span>
+    <h1>Linux-Builds und OPBS Rescue</h1>
+    <p class="lead">
+      OPBS läuft experimentell unter Linux und liefert mit jeder Version ein
+      eigenständiges Linux-Rettungs-ISO &mdash; zum Erstellen braucht es weder
+      das Windows ADK noch einen Windows-PC.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Was für Linux geliefert wird</h2>
+    <table class="guide">
+      <tr>
+        <th>Datei</th>
+        <th>Was es ist</th>
+      </tr>
+      <tr>
+        <td><code>OPBS-&lt;version&gt;.AppImage</code></td>
+        <td>Die Linux-Desktop-App als einzelne ausführbare Datei (experimentell). Benötigt die installierte FUSE-3-Laufzeit (zum Beispiel <code>libfuse3-3</code> oder <code>libfuse3t64</code>), weil das native Addon sie beim Laden verknüpft.</td>
+      </tr>
+      <tr>
+        <td><code>OPBS-&lt;version&gt;.deb</code></td>
+        <td>Dieselbe Desktop-App als Debian-Paket.</td>
+      </tr>
+      <tr>
+        <td><code>OPBS-Rescue-&lt;version&gt;-amd64.iso</code></td>
+        <td>Nur-Konsole-Debian-Live-Rettungsimage für x86-64: UEFI über Debian-signiertes Shim + GRUB (Secure Boot funktioniert) und Legacy-BIOS.</td>
+      </tr>
+      <tr>
+        <td><code>OPBS-Rescue-&lt;version&gt;-arm64.iso</code></td>
+        <td>Das arm64-Rettungsimage: UEFI über das signierte arm64-Shim + GRUB (kein Legacy-BIOS-Pfad).</td>
+      </tr>
+      <tr>
+        <td><code>OPBS-Rescue-SHA256SUMS</code></td>
+        <td>SHA-256-Prüfsummen für beide ISOs.</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Was im Linux-Desktop-Build funktioniert</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">GUI und CLI</strong> &mdash; die Electron-App rendert jede Ansicht und listet Datenträger über <code>lsblk</code> auf; die Headless-CLI ist <code>node bin/opbs &lt;command&gt;</code> (oder <code>opbs</code> in der Rettungsumgebung).</li>
+      <li><strong style="color:#d0d7e3">Live-Sicherungen von Datenträgern und Partitionen</strong> &mdash; absturzkonsistente Linux-Sicherungen nach <code>.opbs</code> aus dem Sicherungsassistenten oder mit <code>opbs wizard --backup</code>. Linux hat kein VSS: Eine Live-Erfassung läuft nur, wenn die inkonsistente Erfassung ausdrücklich aktiviert ist, und das Image wird mit Warnungen als inkonsistent markiert.</li>
+      <li><strong style="color:#d0d7e3">Wiederherstellung in eine Datenträger-Image-Datei</strong> &mdash; ein Wiederherstellungsziel, das eine reguläre Datei ist, wird direkt beschrieben, ohne Volume-Sperre oder Datenträgerpfad.</li>
+      <li><strong style="color:#d0d7e3">Wiederherstellung auf einen echten Datenträger aus CLI und Rettungsmedium</strong> &mdash; geschützt durch den Linux-Wiederherstellungsschutz: Vor jedem Schreiben auf ein Blockgerät lehnt OPBS einen Datenträger ab, der das laufende System, Swap oder ein eingehängtes Dateisystem beherbergt.</li>
+      <li><strong style="color:#d0d7e3">Schreibgeschützte FUSE-Mounts</strong> &mdash; eine Partition aus einem Image als Verzeichnis-Mountpunkt einhängen, bei Bedarf bedient durch Dekomprimieren nur der benötigten Blöcke; keine Erhöhung der Rechte nötig.</li>
+      <li><strong style="color:#d0d7e3">Durchsuchen, Extrahieren, Repositories und versionierte Datei-/Ordnersicherungen</strong> &mdash; dieselbe Image-Engine, derselbe NTFS-Reader, dieselben Paritäts-Begleitdateien und derselbe Repository-Code wie unter Windows.</li>
+      <li><strong style="color:#d0d7e3">BitLocker aus CLI und Rettungsmenü</strong> &mdash; <code>opbs bitlocker status [--json]</code>, <code>opbs bitlocker unlock &lt;device&gt;</code> und <code>opbs bitlocker lock &lt;device&gt;</code> verwenden <code>cryptsetup</code> BITLK und binden das entschlüsselte Volume unter <code>/dev/mapper/opbs-blk-&lt;device&gt;</code> ein. Das 48-stellige Wiederherstellungskennwort wird ohne Echo abgefragt (oder von stdin gelesen) und nie in der Befehlszeile übergeben.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>OPBS Rescue: das Linux-Live-ISO</h2>
+    <p class="lead">
+      Ein reines Konsolen-Debian-Livesystem, das auf einem Rechner ohne
+      funktionierendes Betriebssystem in die OPBS-Headless-CLI bootet. Es hängt
+      angeschlossene Dateisysteme schreibgeschützt unter
+      <code>/run/opbs-media</code> ein und schreibt erst, wenn Sie eine
+      Wiederherstellung wählen.
+    </p>
+
+    <h3 style="margin-top:24px">Auf einen USB-Stick schreiben</h3>
+    <p>
+      Unter Linux schreibt die Seite <strong>Wiederherstellungsmedium</strong> der
+      Desktop-App das ISO nach einer Bestätigung zum destruktiven Löschen und
+      einer Polkit-Abfrage, oder führen Sie das Schreibwerkzeug direkt aus:
+    </p>
+    <pre>sudo node bin/opbs media create --iso OPBS-Rescue-&lt;version&gt;-amd64.iso --usb /dev/sdX --yes</pre>
+    <p>
+      <code>/dev/sdX</code> ist das gesamte USB-Datenträgergerät. Das
+      Schreibwerkzeug schützt vor internen/System-Datenträgern und prüft die
+      geschriebenen Daten durch Zurücklesen. Fügen Sie <code>--data-partition</code>
+      hinzu (oder aktivieren Sie die Option in der GUI), um eine exFAT-Partition
+      <code>OPBS-DATA</code> im hinteren USB-Bereich für Images und einen Ordner
+      <code>OPBS-Images</code> auf demselben Stick anzulegen; dafür wird
+      <code>mkfs.exfat</code> (<code>exfatprogs</code>) benötigt. Unter Windows
+      oder macOS schreiben Sie das ISO mit Rufus, balenaEtcher oder
+      <code>dd</code>.
+    </p>
+
+    <h3 style="margin-top:24px">Booten und das Rettungsmenü nutzen</h3>
+    <p>
+      GRUB bietet einen Eintrag für Bildschirm + Tastatur und einen
+      seriellen/Headless-Eintrag (<code>ttyS0</code> auf amd64,
+      <code>ttyAMA0</code> auf arm64). Ohne vorbereitete Datei bietet das Menü:
+    </p>
+    <ul class="plain" style="margin-top:8px">
+      <li>geführter Wiederherstellungsassistent (<code>opbs wizard --restore</code>)</li>
+      <li>vorbereitete Wiederherstellung (<code>OPBS-restore.json</code>)</li>
+      <li>schreibgeschützte Maschinenprüfung</li>
+      <li>BitLocker entsperren &mdash; entschlüsselt ein Volume und hängt es schreibgeschützt ein, damit darauf gespeicherte Images sichtbar werden</li>
+      <li>Live-Sicherung des Datenträgers (absturzkonsistent) auf ein angeschlossenes Laufwerk (<code>opbs wizard --backup</code>)</li>
+      <li>Eingabeaufforderung, Protokolle auf ein Laufwerk speichern, neu starten und herunterfahren</li>
+    </ul>
+
+    <h3 style="margin-top:24px">Vorbereitete und Flotten-Wiederherstellungen</h3>
+    <p>
+      Wenn eine <code>OPBS-restore.json</code> auf einem beliebigen
+      angeschlossenen Dateisystem vorbereitet ist, stellt das ISO deren Image
+      automatisch wieder her, gibt <code>OPBS-RESCUE-OK</code> oder
+      <code>OPBS-RESCUE-FAIL</code> aus und schaltet bei Erfolg aus. Ist
+      stattdessen <code>OPBS-fleet-restore.json</code> vorbereitet
+      (Flotteneinstellungen: <code>server</code>,
+      <code>token</code>/<code>tokenFile</code>, optional
+      <code>machineId</code>), fragt das ISO den Flotten-Server nach der
+      freigegebenen Wiederherstellungszuweisung für diesen Rechner, übernimmt
+      sie, stellt auf den lokalen Datenträger wieder her und meldet das Ergebnis,
+      bevor es ausschaltet. Siehe die <a href="fleet.html">Flotten-Anleitung</a>
+      zum Erstellen einer Zuweisung.
+    </p>
+
+    <div class="callout warn">
+      <p><strong>Ehrliche Grenzen</strong></p>
+      <p>
+        Der Linux-Port ist experimentell. VSS-Momentaufnahmen gibt es nur unter
+        Windows, die Linux-Desktop-GUI hat noch keinen Workflow für die
+        Wiederherstellung auf einen echten Datenträger (nutzen Sie die CLI oder
+        das Rettungsmedium), und das BitLocker-Panel in der Desktop-GUI gibt es
+        nur unter Windows (Linux hat die CLI <code>opbs bitlocker</code> und das
+        Rettungsmenü). Die Rettungs-ISOs werden in der CI unter QEMU mit
+        OVMF/AAVMF bootgetestet &mdash; UEFI, UEFI Secure Boot, Legacy-BIOS und
+        das interaktive Menü &mdash; die Validierung auf physischer Hardware
+        steht aber noch aus, also booten Sie Ihren eigenen Stick einmal, bevor
+        Sie sich darauf verlassen. Es gibt keine macOS-Version.
+      </p>
+    </div>
+    <p>
+      Design-, Build- und CI-Details:
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/linux.md" target="_blank">docs/linux.md</a> &middot;
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/linux-rescue.md" target="_blank">docs/linux-rescue.md</a>
+    </p>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Verwandt</h2>
+    <p>
+      <a href="wont-boot.html">Mein PC startet nicht</a> &mdash; wann Sie ein
+      Rettungsimage booten und wie Sie Ihre Dateien zurückbekommen &middot;
+      <a href="delta-restore.html">Ziel-Delta-Wiederherstellung</a> &mdash;
+      Blöcke überspringen, die auf dem Ziel bereits stimmen &middot;
+      <a href="prove-your-restore.html">Beweisen Sie, dass Ihre Wiederherstellung funktioniert</a> &mdash;
+      Übungen, Datenprüfung und Verankerungen außerhalb des Rechners.
+    </p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Start</a> &middot;
+    <a href="guide.html">Anleitung</a> &middot;
+    <a href="releases.html">Versionen</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

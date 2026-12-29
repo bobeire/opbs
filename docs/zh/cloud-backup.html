@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS 异地备份与 3-2-1 规则：支持的云和网络目标（S3、SFTP、FTP/FTPS、WebDAV、OneDrive、Google Drive）、3-2-1 备份向导、从云端还原以及诚实的局限。" />
+  <title>异地副本与 3-2-1 规则 — OPBS 指南</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/zh/cloud-backup.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/cloud-backup.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/cloud-backup.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/cloud-backup.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/cloud-backup.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/cloud-backup.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/cloud-backup.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/cloud-backup.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/cloud-backup.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/cloud-backup.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/cloud-backup.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/cloud-backup.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/cloud-backup.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS 图标" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">指南</a></li>
+        <li><a href="index.html#features">功能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">迁移</a></li>
+        <li><a href="prove-your-restore.html">验证一下</a></li>
+        <li><a href="index.html#download">下载</a></li>
+        <li><a href="releases.html">版本发布</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../cloud-backup.html">EN</option>
+          <option value="../de/cloud-backup.html">DE</option>
+          <option value="../es/cloud-backup.html">ES</option>
+          <option value="../zh/cloud-backup.html" selected>ZH</option>
+          <option value="../fr/cloud-backup.html">FR</option>
+          <option value="../pt/cloud-backup.html">PT</option>
+          <option value="../ja/cloud-backup.html">JA</option>
+          <option value="../pl/cloud-backup.html">PL</option>
+          <option value="../ga/cloud-backup.html">GA</option>
+          <option value="../ru/cloud-backup.html">RU</option>
+          <option value="../it/cloud-backup.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">指南 &middot; 异地与 3-2-1 规则</span>
+    <h1>异地副本与 3-2-1 规则</h1>
+    <p class="lead">
+      只放在电脑旁边的备份，离一场火灾、失窃或洪水就只有一步之遥。OPBS 可以写入你
+      已经在用的云和网络目标——而且还提供一个向导来搭建经典的 3-2-1 方案。
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout do">
+      <p><strong>一句话说清 3-2-1。</strong></p>
+      <p>
+        保留 <strong>3</strong> 份数据副本，存放在 <strong>2</strong> 种不同的介质上，
+        其中 <strong>1</strong> 份放在异地。这样任何一次磁盘故障、机器故障、火灾或
+        勒索软件事件，最多只能毁掉其中一两份。
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">使用 3-2-1 备份向导</h2>
+    <ol class="steps">
+      <li>
+        <h3>打开向导</h3>
+        <p>
+          从仪表板进入——标准主页上的<strong>3-2-1 备份规则</strong>卡片，或高级
+          仪表板上的 3-2-1 备份向导操作。它会询问四件事，并在最后创建计划任务。
+        </p>
+      </li>
+      <li>
+        <h3>选择源</h3>
+        <p>
+          选择要保护的磁盘以及要备份的分区，并可为两份副本设置一个加密口令。同一个
+          口令同时保护本地和异地镜像。
+        </p>
+      </li>
+      <li>
+        <h3>选择本地副本</h3>
+        <p>
+          另一块磁盘或外置驱动器上的文件夹——不能是被备份的那块磁盘。目标选择器会
+          列出在设置 → 云与目标中保存的目标，以及最近的路径。
+        </p>
+      </li>
+      <li>
+        <h3>选择异地副本</h3>
+        <p>
+          云或网络 URI，例如 <code>s3://bucket/prefix</code>、
+          <code>webdavs://host/path</code>、<code>onedrive://folder</code>、
+          <code>gdrive://folder</code>、<code>sftp://user@host/path</code> 或
+          <code>\\server\share</code>——或者如果你会把它轮换到异地，也可以选择
+          本地/可移动驱动器。对于本地驱动器，请勾选
+          <em>此本地/可移动驱动器保存在异地</em>。
+        </p>
+      </li>
+      <li>
+        <h3>计划与检查</h3>
+        <p>
+          选择每天或每周、星期几和时间，以及名称前缀。检查步骤是一份实时清单：
+          <strong>副本：3/3</strong>、<strong>不同介质：2/2</strong> 和
+          <strong>异地副本：是/否</strong>。如果某个备份指向源磁盘、两个目标是同一
+          位置，或“异地”目标实际上只是本地位置，它都会发出警告。检查界面提供
+          <strong>编辑</strong>链接，可以回到前面的步骤。
+        </p>
+        <p>
+          <strong>创建计划</strong>会添加两个计划备份——本地和异地——并提供
+          <strong>打开计划</strong>来查看或调整它们。
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>支持的目标</h2>
+    <p class="lead">
+      还原（从云端）、compact、prune 以及 <code>store</code> 命令也使用相同的 URI。
+    </p>
+    <table class="guide">
+      <tr>
+        <th>目标</th>
+        <th>工作方式</th>
+      </tr>
+      <tr>
+        <td>本地文件夹 / 外置驱动器</td>
+        <td>文件系统路径或 <code>file://</code> URI。</td>
+      </tr>
+      <tr>
+        <td>网络共享</td>
+        <td>UNC <code>\\server\share</code> 或 <code>smb://server/share</code>。</td>
+      </tr>
+      <tr>
+        <td>S3 和 S3 兼容</td>
+        <td>
+          <code>s3://bucket/prefix</code>。镜像会先写入本地再上传（SigV4，超过
+          16 MB 时使用流式分段上传）。设置中提供 Amazon S3、Backblaze B2、
+          Cloudflare R2、Wasabi、DigitalOcean Spaces 和自定义 MinIO/Ceph 端点的
+          预设，以及可选的 <strong>S3 Object Lock</strong> 保留（真正的 WORM）。
+        </td>
+      </tr>
+      <tr>
+        <td>SFTP</td>
+        <td>
+          <code>sftp://user@host/path</code> 通过 <code>ssh2</code> 客户端流式传输
+          完成的镜像。凭据来自设置或 <code>SFTP_USER</code> /
+          <code>SFTP_PASSWORD</code> / <code>SFTP_PRIVATE_KEY</code>。
+        </td>
+      </tr>
+      <tr>
+        <td>FTP / FTPS</td>
+        <td>
+          <code>ftp://</code> 或 <code>ftps://</code> 通过 <code>basic-ftp</code>
+          流式传输。默认使用 FTPS（显式 TLS）；明文 FTP 需主动开启。可在设置中
+          配置，或使用 <code>FTP_USER</code> / <code>FTP_PASSWORD</code> /
+          <code>FTP_SECURE</code>。
+        </td>
+      </tr>
+      <tr>
+        <td>WebDAV / WebDAVS</td>
+        <td>
+          <code>webdav://</code> 或 <code>webdavs://</code>，使用 Basic 认证以及
+          用于 Nextcloud、ownCloud、pCloud 或 NAS 的应用密码。可在设置中配置，或
+          使用 <code>WEBDAV_USER</code> / <code>WEBDAV_PASSWORD</code>。
+        </td>
+      </tr>
+      <tr>
+        <td>OneDrive</td>
+        <td>
+          <code>onedrive://folder</code>。在设置 → 云与目标中输入<em>你自己的</em>
+          Entra 公共客户端 ID，然后单击<strong>登录</strong>（浏览器回环 PKCE）。
+          存储在应用文件夹中，支持可续传上传。无界面 CLI 运行可使用
+          <code>OPBS_ONEDRIVE_CLIENT_ID</code> /
+          <code>OPBS_ONEDRIVE_REFRESH_TOKEN</code>。
+        </td>
+      </tr>
+      <tr>
+        <td>Google Drive</td>
+        <td>
+          <code>gdrive://folder</code>。在设置中输入你自己的 OAuth 桌面客户端 ID
+          和密钥并登录；使用 <code>drive.file</code> 范围并支持可续传上传。无界面
+          运行可使用 <code>OPBS_GDRIVE_CLIENT_ID</code> /
+          <code>OPBS_GDRIVE_CLIENT_SECRET</code> /
+          <code>OPBS_GDRIVE_REFRESH_TOKEN</code>。刷新令牌和客户端密钥会加密后
+          静态存储。
+        </td>
+      </tr>
+    </table>
+
+    <div class="callout warn">
+      <p><strong>OPBS 不内嵌任何云凭据。</strong></p>
+      <p>
+        OneDrive 和 Google Drive 使用的是你在各自服务商控制台中创建的客户端 ID。
+        登录页面和授权同意页面属于 Microsoft 或 Google；OPBS 只会收到令牌。在把
+        它当作唯一的异地副本之前，请先配置并测试一个云目标，再做一次小规模的还原。
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>目标只需配置一次</h2>
+    <p>
+      打开<strong>设置 → 云与目标</strong>。为 S3/S3 兼容、SFTP、FTP/FTPS、WebDAV、
+      OneDrive 和 Google Drive 保存的配置会出现在备份向导、计划任务、配置生成器、
+      还原向导和 3-2-1 向导的目标选择器中。同一页面还提供<strong>测试连接</strong>
+      按钮和云状态卡片，显示每个配置是否已设置完成。
+    </p>
+    <p>
+      对于 CLI 或脚本运行，凭据可以来自环境变量（见上表），而不是设置文件。从云端
+      还原时，还原向导接受与镜像路径相同的 URI；OPBS 会先把镜像及其增量链下载到
+      临时目录，然后执行普通的本地还原。
+    </p>
+
+    <h2 style="margin-top:32px">让异地副本难以被摧毁</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">S3 Object Lock</strong> 会在保留期内让已上传的对象保持不可变——由 S3 自身强制执行真正的 WORM。</li>
+      <li><strong style="color:#d0d7e3">带机外锚点的不可变存储库</strong>可以检测攻击者把整段备份历史回滚的行为。参见<a href="prove-your-restore.html">验证还原是否有效</a>以及 README 中的存储库命令。</li>
+      <li><strong style="color:#d0d7e3">分离凭据。</strong>给 OPBS 一个可以写入备份桶或文件夹的凭据；如果服务商支持，把删除/保留权限放在另一个账户下。</li>
+    </ul>
+
+    <h2 style="margin-top:32px">诚实的局限</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">云上传会先在本地暂存。</strong>S3/FTP/SFTP/WebDAV 和 OAuth 云盘在上传期间需要临时目录有足够空间；非常大的镜像需要相应的可用空间。</li>
+      <li><strong style="color:#d0d7e3">你的 OAuth 客户端需要你自己维护。</strong>OneDrive 和 Google Drive 需要一个客户端 ID（Google 还需要密钥），并在你的服务商控制台中创建和保持启用。如果你撤销了应用访问权限，下次运行会失败，直到你重新登录。</li>
+      <li><strong style="color:#d0d7e3">测试还原路径，而不只是上传。</strong>3-2-1 规则计算的是你确实能够还原的副本。请从每个目标还原一个文件或一个小型测试镜像一次。</li>
+      <li><strong style="color:#d0d7e3">带版本的文件/文件夹备份没有云目标。</strong>镜像备份引擎使用云 URI；带版本的<a href="https://github.com/bobeire/opbs/blob/main/docs/file-backup.md" target="_blank">文件和文件夹</a>存储库在此版本中仅支持本地。</li>
+    </ul>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>下一步</strong></p>
+      <p>
+        <a href="prove-your-restore.html">验证还原是否有效</a>介绍如何让 OPBS 核实这些
+        副本可读 &middot;
+        <a href="keep-it-working.html">持续有效的备份</a>涵盖计划任务和保留策略
+        &middot;
+        <a href="first-backup.html">制作第一次备份</a>从零开始。
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">首页</a> &middot;
+    <a href="guide.html">指南</a> &middot;
+    <a href="releases.html">版本发布</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

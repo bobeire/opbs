@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Восстановление по разнице с целевым диском в OPBS (delta-exact и delta-ntfs): пропускайте блоки, уже идентичные на целевом диске, или кластеры, свободные в обеих битовых картах NTFS, при восстановлении образа OPBS." />
+  <title>Восстановление по разнице с целевым диском — руководство OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ru/delta-restore.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/delta-restore.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/delta-restore.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/delta-restore.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/delta-restore.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/delta-restore.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/delta-restore.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/delta-restore.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/delta-restore.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/delta-restore.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/delta-restore.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/delta-restore.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/delta-restore.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Значок OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Руководство</a></li>
+        <li><a href="index.html#features">Возможности</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Миграция</a></li>
+        <li><a href="prove-your-restore.html">Докажите</a></li>
+        <li><a href="index.html#download">Скачать</a></li>
+        <li><a href="releases.html">Релизы</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../delta-restore.html">EN</option>
+          <option value="../de/delta-restore.html">DE</option>
+          <option value="../es/delta-restore.html">ES</option>
+          <option value="../zh/delta-restore.html">ZH</option>
+          <option value="../fr/delta-restore.html">FR</option>
+          <option value="../pt/delta-restore.html">PT</option>
+          <option value="../ja/delta-restore.html">JA</option>
+          <option value="../pl/delta-restore.html">PL</option>
+          <option value="../ga/delta-restore.html">GA</option>
+          <option value="../ru/delta-restore.html" selected>RU</option>
+          <option value="../it/delta-restore.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Руководство &middot; параметры восстановления</span>
+    <h1>Восстановление по разнице с целевым диском</h1>
+    <p class="lead">
+      Обычное восстановление записывает каждый блок образа. Дельта-режимы сначала
+      читают целевой диск и пропускают блоки, которые уже правильны, —
+      включаются по желанию, по умолчанию выключены и при этом полностью
+      проверяются.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Три режима восстановления</h2>
+    <table class="guide">
+      <tr>
+        <th>Режим</th>
+        <th>Что делает</th>
+        <th>Когда результат совпадает</th>
+      </tr>
+      <tr>
+        <td><code>full</code> (по умолчанию)</td>
+        <td>Записывает каждый блок образа. Блоки, отсутствующие в образе, обнуляются, когда включён <code>clearFreeSpace</code> (по умолчанию).</td>
+        <td>Базовая линия.</td>
+      </tr>
+      <tr>
+        <td><code>delta-exact</code></td>
+        <td>Читает каждый целевой блок и сравнивает его с блоком образа (SHA-256). Идентичные блоки пропускаются; отличающиеся или нечитаемые записываются как обычно; ход выполнения всё равно продвигается.</td>
+        <td>
+          <strong>Побайтово идентичен</strong> полному восстановлению с той же
+          настройкой <code>clearFreeSpace</code> — включая байты свободного
+          пространства.
+        </td>
+      </tr>
+      <tr>
+        <td><code>delta-ntfs</code></td>
+        <td>
+          Всё, что делает <code>delta-exact</code>, плюс: читает NTFS
+          <code>$Bitmap</code> и из образа, и с целевого диска и пропускает
+          блоки, кластеры которых отмечены как свободные в <strong>обеих</strong>
+          файловых системах — во время прохода записи и прохода очистки
+          свободного пространства.
+        </td>
+        <td>
+          Корректен для выделенных данных, но блоки, свободные в обеих, остаются
+          нетронутыми <em>даже если <code>clearFreeSpace</code> включён</em>.
+          Старые байты могут остаться в неиспользуемом пространстве.
+        </td>
+      </tr>
+    </table>
+
+    <div class="callout warn">
+      <p><strong>Не используйте <code>delta-ntfs</code>, когда содержимое свободного пространства важно.</strong></p>
+      <p>
+        Стирание свободного пространства, передача диска кому-то другому или
+        сохранение точной копии невыделенного пространства требуют
+        <code>full</code> или <code>delta-exact</code>. <code>delta-ntfs</code> —
+        оптимизация скорости: она меняет устаревшие байты свободного
+        пространства на меньшее число записей.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Как выбрать</h2>
+    <ol class="steps">
+      <li>
+        <h3>Мастер восстановления</h3>
+        <p>
+          На шаге параметров восстановления выберите <strong>Режим
+          восстановления</strong>: <em>Полный (записать каждый блок)</em>,
+          <em>Delta exact</em> или <em>Delta NTFS</em>. Выбор передаётся заданию
+          восстановления и, когда восстановление подготовлено, переходит в
+          задание восстановления WinRE.
+        </p>
+      </li>
+      <li>
+        <h3>Конструктор конфигураций / JSON</h3>
+        <p>
+          На вкладке «Восстановление» конструктора конфигураций находится тот же
+          список, и он записывает <code>"restoreMode": "delta-exact"</code> или
+          <code>"delta-ntfs"</code> (опускается для <code>full</code>).
+          Написанная вручную конфигурация восстановления может задать его
+          напрямую:
+        </p>
+        <pre>{
+  "imagePath": "D:\\OPBS\\pc.opbs",
+  "targetDiskIndex": 1,
+  "targetPartitions": [0, 1, 2],
+  "restoreMode": "delta-exact",
+  "clearFreeSpace": true
+}</pre>
+      </li>
+      <li>
+        <h3>Командная строка</h3>
+        <pre>OPBS.exe --cli restore restore.json --restore-delta exact
+OPBS.exe --cli restore restore.json --restore-delta ntfs
+OPBS.exe --cli restore restore.json --restore-delta full</pre>
+        <p><code>exact</code> соответствует <code>delta-exact</code>, <code>ntfs</code> — <code>delta-ntfs</code>; всё остальное отклоняется с понятной ошибкой.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Что вы увидите</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li>При успехе предупреждения восстановления включают разбивку, например: <code>Delta restore skipped 15 block(s) (3 unchanged, 12 free in both filesystems)</code>. <code>blocksWritten</code> в результате считает только фактически записанные блоки.</li>
+      <li>Если <code>delta-ntfs</code> не может прочитать хотя бы одну карту размещения (том не NTFS, новый или пустой целевой диск, нечитаемые метаданные), он выдаёт предупреждение <code>Delta NTFS: cannot read the image/target NTFS allocation map …; comparing blocks byte-for-byte instead</code> и переключается на <code>delta-exact</code>. Он никогда не пропускает больше блоков, чем может доказать как свободные.</li>
+      <li>Целевой блок, который не удаётся прочитать, записывается, а не пропускается.</li>
+      <li>Контейнеры Macrium (<code>.mrimg</code>/<code>.mrimgx</code>) отклоняются в дельта-режимах с сообщением <code>Delta restore is only supported for OPBS images, not Macrium containers</code> — и движком, и помощником.</li>
+      <li>Полное восстановление остаётся режимом по умолчанию; ничего не меняется, пока вы не выберете дельта-режим.</li>
+    </ul>
+
+    <h2 style="margin-top:32px">Когда помогает каждый режим</h2>
+    <table class="guide">
+      <tr>
+        <th>Ситуация</th>
+        <th>Хороший выбор</th>
+      </tr>
+      <tr>
+        <td>Повторное восстановление более новой копии поверх того же диска или раздела, который в основном всё ещё совпадает</td>
+        <td><code>delta-exact</code> (безопасный выбор по умолчанию для дельты) или <code>delta-ntfs</code>, если точность свободного пространства не важна</td>
+      </tr>
+      <tr>
+        <td>Восстановление на пустой или только что отформатированный диск</td>
+        <td><code>full</code> — сравнивать не с чем и нет битовой карты NTFS для чтения</td>
+      </tr>
+      <tr>
+        <td>Перед стиранием свободного пространства, перепродажей диска или когда на целевом диске были конфиденциальные удалённые файлы</td>
+        <td><code>full</code> (с включённым <code>clearFreeSpace</code>)</td>
+      </tr>
+      <tr>
+        <td>Максимальная скорость, когда целевой диск читается намного быстрее, чем пишется</td>
+        <td><code>delta-exact</code> / <code>delta-ntfs</code> — измерьте на своём оборудовании; на некоторых носителях чтение целевого диска стоит больше, чем сэкономленные записи</td>
+      </tr>
+    </table>
+
+    <h2 style="margin-top:32px">Честные ограничения</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Только образы OPBS.</strong> Контейнеры Macrium используют собственный читатель и отклоняются в дельта-режимах.</li>
+      <li><strong style="color:#d0d7e3">Дельта сравнивает с целевым диском в его текущем состоянии.</strong> Это не функция цепочек и не меняет способ создания или применения приростных копий.</li>
+      <li><strong style="color:#d0d7e3">Дельта NTFS зависит от обеих битовых карт.</strong> Если образ или целевой том не NTFS либо битовую карту не удаётся определить, используется только побайтовое сравнение.</li>
+      <li><strong style="color:#d0d7e3">Проверка всё равно выполняется.</strong> Записанные блоки по-прежнему проверяются по CRC, а необязательная проверка после восстановления по-прежнему читает целевой диск обратно.</li>
+    </ul>
+
+    <div class="callout" style="margin-top:24px">
+      <p><strong>Связанное</strong></p>
+      <p>
+        <a href="prove-your-restore.html">Докажите, что восстановление работает</a> &mdash;
+        пробные восстановления и проверка данных &middot;
+        <a href="wont-boot.html">Мой компьютер не запускается</a> &mdash;
+        загрузка с аварийного носителя &middot;
+        <a href="redeploy.html">Адаптация оборудования ReDeploy</a> &mdash;
+        перенос восстановленной Windows на другое оборудование.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Главная</a> &middot;
+    <a href="guide.html">Руководство</a> &middot;
+    <a href="releases.html">Релизы</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

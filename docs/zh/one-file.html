@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="无需还原任何东西，从 OPBS 备份中取出一个文件：浏览镜像、提取指定路径，或以只读方式挂载。关于权限和时间戳，你需要知道这些。" />
+  <title>我只需要取回一个文件 — OPBS 指南</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/zh/one-file.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/one-file.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/one-file.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/one-file.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/one-file.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/one-file.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/one-file.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/one-file.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/one-file.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/one-file.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/one-file.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/one-file.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/one-file.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS 图标" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">指南</a></li>
+        <li><a href="index.html#features">功能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">迁移</a></li>
+        <li><a href="prove-your-restore.html">验证一下</a></li>
+        <li><a href="index.html#download">下载</a></li>
+        <li><a href="releases.html">版本发布</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../one-file.html">EN</option>
+          <option value="../de/one-file.html">DE</option>
+          <option value="../es/one-file.html">ES</option>
+          <option value="../zh/one-file.html" selected>ZH</option>
+          <option value="../fr/one-file.html">FR</option>
+          <option value="../pt/one-file.html">PT</option>
+          <option value="../ja/one-file.html">JA</option>
+          <option value="../pl/one-file.html">PL</option>
+          <option value="../ga/one-file.html">GA</option>
+          <option value="../ru/one-file.html">RU</option>
+          <option value="../it/one-file.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">指南 &middot; 约 2 分钟</span>
+    <h1>我只需要取回一个文件</h1>
+    <p class="lead">
+      你不必还原任何东西。备份本身就是一个文件，里面的文件可以逐个打开并复制出来。
+    </p>
+    <img src="../images/browse-files.png" alt="OPBS 浏览文件界面" style="width:100%;max-width:880px;border-radius:12px;border:1px solid #1e2d44;margin-top:28px" />
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout do">
+      <p><strong>这是安全的做法。</strong></p>
+      <p>
+        不会向任何磁盘写入任何内容。你打开备份，查看里面的内容，然后把一个文件复制到
+        任何你想要的地方。如果你不确定是否需要完整还原，先做这个。
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">三种方法</h2>
+
+    <ol class="steps">
+      <li>
+        <h3>在应用中使用浏览文件</h3>
+        <p>
+          打开 OPBS，单击<strong>浏览文件</strong>。选择备份镜像，再选择其中的分区，
+          你就会得到一个可以像文件夹一样逐层浏览的文件列表。选中你想要的内容并复制
+          出来。
+        </p>
+        <p>
+          这是最快的途径，而且在 Windows 运行时就能用，因为读取备份不会改动它来自的
+          那些磁盘。
+        </p>
+      </li>
+
+      <li>
+        <h3>命令行，适合已知路径</h3>
+        <p>
+          如果你已经知道文件在哪里，可以直接提取：
+        </p>
+        <pre>OPBS.exe --cli browse "D:\backups\pc-2026-11-03.opbs" --partition 2
+OPBS.exe --cli extract "D:\backups\pc-2026-11-03.opbs" --partition 2 --path "Users\you\Documents\tax-return.pdf" --out E:\rescued</pre>
+        <p>
+          路径相对于该分区的根目录，而且是<em>备份内部</em>的路径，不是今天你磁盘上的
+          路径。
+        </p>
+      </li>
+
+      <li>
+        <h3>挂载为驱动器，适合想四处看看</h3>
+        <p>
+          只读挂载会把镜像中的某个分区挂载成一个真实的盘符。它不占用额外磁盘空间——
+          块会按需解压——而且无法向其中写入任何内容。
+        </p>
+        <p>
+          当你不确定想要哪个文件、更愿意浏览时，这是正确的选择。用完后弹出即可。
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>你的文件究竟在哪里</h2>
+    <p class="lead">
+      备份包含的是整个分区，因此其中的文件夹结构与备份时机器上的完全一致。
+    </p>
+    <table class="guide">
+      <tr>
+        <th>你想要什么</th>
+        <th>去哪里找</th>
+      </tr>
+      <tr>
+        <td>文档、图片、桌面</td>
+        <td><code>Users\&lt;you&gt;\Documents</code>、<code>Users\&lt;you&gt;\Pictures</code>、<code>Users\&lt;you&gt;\Desktop</code></td>
+      </tr>
+      <tr>
+        <td>浏览器书签和密码</td>
+        <td><code>Users\&lt;you&gt;\AppData\Local</code>——里面浏览器自己的文件夹</td>
+      </tr>
+      <tr>
+        <td>应用设置</td>
+        <td><code>Users\&lt;you&gt;\AppData\Roaming</code></td>
+      </tr>
+      <tr>
+        <td>另一个驱动器上的东西</td>
+        <td>它在同一镜像的另一个分区里——试试其他分区</td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>不确定是哪个分区？</strong></p>
+      <p>
+        存放 Windows 和你的用户文件夹的那个就是大的 NTFS 分区。小的那些是启动和恢复
+        分区，里面没有你的文档。
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>两件让人意外的事</h2>
+
+    <div class="callout warn">
+      <p><strong>提取出的文件不会保留原来的权限。</strong></p>
+      <p>
+        这是有意为之。在一套 Windows 安装上制作的备份带有那套安装的账户标识；把它们
+        复制到另一套安装上，会让文件夹归本机上不存在的账户所有，你就无法打开自己的
+        文件。提取出的文件会继承你提取到的目标文件夹的权限。
+      </p>
+    </div>
+
+    <div class="callout">
+      <p><strong>提取出的文件会带上你提取它们时的时间。</strong></p>
+      <p>
+        同样是有意为之，原因相同。完整分区还原会写入原始块，把所有内容原样保留——
+        但对于单个文件来说，目标位置的时间戳和权限才是你想要的。
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">如果机器无法启动</h2>
+    <p>
+      同样的事情也能从恢复介质完成。启动它，选择
+      <strong>[0] 检查本机</strong>查看连接了什么，然后选择
+      <strong>[1] 还原本机</strong>——镜像会在任何写入发生之前打开供浏览，你可以
+      从那里复制文件。完整步骤见
+      <a href="wont-boot.html">我的 PC 无法启动</a>。
+    </p>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>相关</strong></p>
+      <p>
+        取回一个文件是打开备份最常见的原因。第二常见的原因则是发现备份坏了，但为时
+        已晚——<a href="prove-your-restore.html">验证还原是否有效</a>就是避免这种情况
+        的方法。
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">首页</a> &middot;
+    <a href="guide.html">指南</a> &middot;
+    <a href="releases.html">版本发布</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

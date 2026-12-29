@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Il tuo PC non si avvia e hai un backup OPBS. Cosa fare prima, come avviare il supporto di ripristino, come recuperare i tuoi file o ripristinare l'intera macchina e cosa aspettarti dopo." />
+  <title>Il mio PC non si avvia — recupera i miei file — Guida OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/it/wont-boot.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/wont-boot.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/wont-boot.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/wont-boot.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/wont-boot.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/wont-boot.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/wont-boot.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/wont-boot.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/wont-boot.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/wont-boot.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/wont-boot.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/wont-boot.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/wont-boot.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Icona OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Guida</a></li>
+        <li><a href="index.html#features">Funzionalità</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migra</a></li>
+        <li><a href="prove-your-restore.html">Dimostralo</a></li>
+        <li><a href="index.html#download">Download</a></li>
+        <li><a href="releases.html">Versioni</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../wont-boot.html">EN</option>
+          <option value="../de/wont-boot.html">DE</option>
+          <option value="../es/wont-boot.html">ES</option>
+          <option value="../zh/wont-boot.html">ZH</option>
+          <option value="../fr/wont-boot.html">FR</option>
+          <option value="../pt/wont-boot.html">PT</option>
+          <option value="../ja/wont-boot.html">JA</option>
+          <option value="../pl/wont-boot.html">PL</option>
+          <option value="../ga/wont-boot.html">GA</option>
+          <option value="../ru/wont-boot.html">RU</option>
+          <option value="../it/wont-boot.html" selected>IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Guida &middot; per quando conta</span>
+    <h1>Il mio PC non si avvia</h1>
+    <p class="lead">
+      Niente di ciò che segue è così urgente da dover correre. L'ordine qui sotto
+      è quello che fa perdere meno — leggilo una volta prima di cambiare
+      qualsiasi cosa.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout warn">
+      <p><strong>Fermati prima di reinstallare Windows.</strong></p>
+      <p>
+        Reinstallare, "ripristinare" il PC o lasciare che uno strumento di
+        riparazione riparizioni il disco sovrascriverà proprio ciò che stai
+        cercando di recuperare. Se qualcuno sta per fare una di queste cose,
+        fermalo.
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">Cosa ti serve</h2>
+    <ul class="plain" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">Il tuo backup</strong> — il file <code>.opbs</code> sull'unità esterna o sulla condivisione di rete dove l'hai messo.</li>
+      <li><strong style="color:#d0d7e3">La chiavetta USB di ripristino OPBS</strong> — la chiavetta che hai creato dopo il primo backup.</li>
+      <li><strong style="color:#d0d7e3">Oppure una sola chiavetta che contiene entrambi</strong> — se hai creato il layout a due partizioni con l'immagine copiata sopra, l'ambiente di avvio e il backup sono lo stesso dispositivo: avviala e la procedura guidata di ripristino trova l'immagine in <code>OPBS-Images\</code> sulla sua partizione dati.</li>
+      <li>Se non hai mai creato la chiavetta: creala su <strong>qualsiasi altro PC Windows</strong> che possa eseguire OPBS. Non deve essere la macchina guasta. Apri OPBS → <strong>Supporto di ripristino</strong> e scrivilo su una chiavetta di riserva.</li>
+      <li><strong style="color:#d0d7e3">Nessun PC Windows per creare WinPE?</strong> Ogni versione include anche <a href="linux.html">OPBS Rescue</a>, un ISO live console autonomo per amd64 e arm64 (shim/GRUB firmati per Secure Boot). Scrivilo su una chiavetta USB con <code>dd</code>, balenaEtcher o Rufus e avvialo allo stesso modo.</li>
+      <li><strong style="color:#d0d7e3">Windows si avvia ancora?</strong> Puoi fare a meno della chiavetta USB: la Procedura guidata di ripristino può preparare un ripristino e riavviare nell'Ambiente di ripristino di Windows per eseguirlo, con la modalità di ripristino e le opzioni ReDeploy scelte incluse.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Passo 1 — Avvia dalla chiavetta USB di ripristino</h2>
+    <ol class="steps">
+      <li>
+        <h3>Inserisci la chiavetta e accendi la macchina</h3>
+        <p>
+          Premi il tasto del menu di avvio mentre si avvia. Quale tasto dipende
+          dalla macchina — <code>Esc</code>, <code>F12</code>, <code>F10</code>,
+          <code>F2</code> o <code>Del</code> sono i più comuni, e di solito è
+          indicato sulla prima schermata.
+        </p>
+      </li>
+      <li>
+        <h3>Scegli la chiavetta USB dall'elenco</h3>
+        <p>
+          Può comparire con il nome della chiavetta o come "UEFI: …". Scegli la
+          voce UEFI se ce ne sono due.
+        </p>
+        <div class="callout warn">
+          <p><strong>Nessuna voce USB nel menu di avvio?</strong></p>
+          <p>
+            Alcune macchine non aggiungono le unità rimovibili al menu. Usa
+            invece <strong>Avvia da file</strong> (spesso nello stesso menu o
+            nelle impostazioni del firmware), poi sfoglia fino a
+            <code>\EFI\BOOT\BOOTX64.EFI</code> sulla chiavetta e selezionalo. Quel
+            file è il bootloader; eseguirlo avvia l'ambiente di ripristino di
+            OPBS esattamente come farebbe la voce del menu.
+          </p>
+        </div>
+      </li>
+      <li>
+        <h3>Aspetta il menu di OPBS Recovery</h3>
+        <p>
+          Il primo minuto è l'inizializzazione dei dispositivi e può sembrare che
+          non stia succedendo nulla. Non è bloccato.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Passo 2 — Decidi cosa ti serve davvero</h2>
+    <p class="lead">
+      Due lavori molto diversi. Non fare il secondo se quello che vuoi è il
+      primo.
+    </p>
+    <div class="callout">
+      <p><strong>Non sai cosa c'è sulla macchina? Scegli [0] Controlla prima questa macchina.</strong></p>
+      <p>
+        È in sola lettura — nulla viene scritto, bloccato o smontato. Elenca i
+        dischi e le partizioni che questa macchina vede e quante immagini di
+        backup ha trovato sulle unità collegate. Guarda prima di decidere.
+      </p>
+    </div>
+    <table class="guide">
+      <tr>
+        <th>Se vuoi…</th>
+        <th>Fai questo</th>
+        <th>Tempo</th>
+      </tr>
+      <tr>
+        <td><strong style="color:#d0d7e3">I tuoi file indietro</strong></td>
+        <td>Opzione 1, poi sfoglia l'immagine e copia via i file. Nulla viene sovrascritto.</td>
+        <td>Minuti</td>
+      </tr>
+      <tr>
+        <td><strong style="color:#d0d7e3">L'intera macchina com'era</strong></td>
+        <td>Opzione 1, ripristina le partizioni che hai salvato.</td>
+        <td>Da decine di minuti a ore</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Passo 3 — Recupera i tuoi file, senza ripristinare nulla</h2>
+    <p class="lead">
+      Prima l'opzione più sicura. Nulla sulla macchina guasta viene toccato.
+    </p>
+    <ol class="steps">
+      <li>
+        <h3>Scegli <strong>[1] Ripristina questa macchina da un'immagine di backup</strong></h3>
+        <p>
+          La procedura guidata chiederà un'immagine. Indicale il tuo backup
+          sull'unità esterna — l'ambiente di ripristino assegna alle unità
+          lettere diverse da quelle di Windows, quindi cerca l'unità per
+          dimensione e nome invece di dare per scontato <code>D:</code>.
+        </p>
+      </li>
+      <li>
+        <h3>Sfoglia l'immagine invece di ripristinarla</h3>
+        <p>
+          Apri l'immagine e vedrai le partizioni che contiene, e i file al loro
+          interno, esattamente com'erano. Copia ciò che ti serve su un'altra
+          unità — diversa da quella del backup.
+        </p>
+      </li>
+      <li>
+        <h3>Copia prima ciò che conta</h3>
+        <p>
+          Documenti, foto, il desktop, i profili del browser se vuoi segnalibri e
+          password. Poi, se vuoi indietro la macchina, torna qui e fai il
+          ripristino.
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout">
+      <p><strong>Perché prima i file</strong></p>
+      <p>
+        Un ripristino sovrascrive la destinazione. Se qualcosa del backup o della
+        destinazione non è come ti aspettavi, avere già messo al sicuro i file
+        importanti fa sì che l'errore non ti costi nulla.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Passo 4 — Ripristina l'intera macchina</h2>
+    <img src="../images/restore.png" alt="La schermata di ripristino di OPBS" style="width:100%;max-width:880px;border-radius:12px;border:1px solid #1e2d44;margin:18px 0 28px" />
+    <ol class="steps">
+      <li>
+        <h3>Scegli [1], scegli l'immagine, poi scegli le partizioni</h3>
+        <p>
+          Ripristina le stesse partizioni che hai salvato — di solito tutte. La
+          procedura guidata mostra il layout acquisito e dove finirà ogni
+          partizione.
+        </p>
+      </li>
+      <li>
+        <h3>Mantieni attiva la verifica</h3>
+        <p>
+          Controlla ogni blocco rispetto al checksum memorizzato nell'immagine
+          mentre lo scrive. In un giorno come questo vuoi saperlo, non sperarlo.
+        </p>
+      </li>
+      <li>
+        <h3>Leggi la conferma, poi lascialo andare</h3>
+        <p>
+          La destinazione viene sovrascritta. Tutto il resto viene lasciato
+          com'è. La schermata mostra avanzamento e velocità per tutto il tempo, e
+          resta aperta alla fine — compresi eventuali avvisi — prima che la
+          macchina si riavvii.
+        </p>
+      </li>
+      <li>
+        <h3>Togli la chiavetta USB quando si riavvia</h3>
+        <p>
+          Il <strong>[4] Riavvia</strong> del menu ti chiede di farlo e ti
+          aspetta. Se la chiavetta è ancora inserita, la macchina avvia di nuovo
+          l'ambiente di ripristino invece di Windows.
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout warn">
+      <p><strong>Cosa potresti vedere al primo avvio</strong></p>
+      <p>
+        Windows potrebbe dire <em>"Riavvia per riparare gli errori dell'unità"</em>
+        ed eseguire un controllo del disco. Se il backup è stato eseguito da un
+        Windows in esecuzione — cosa normale — l'immagine porta il flag dirty di
+        NTFS e Windows vuole riparare ciò che vede. Quel messaggio è
+        l'acquisizione live, non il ripristino.
+      </p>
+      <p>
+        La riparazione può anche scartare file che erano in fase di scrittura
+        quando è stato fatto il backup. Ecco perché chiudere le applicazioni
+        prima del backup conta.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Nessun PC Windows? Avvia l'ISO rescue Linux</h2>
+    <p class="lead">
+      OPBS Rescue è un ISO live Debian solo console pubblicato con ogni versione
+      per amd64 e arm64. Non richiede Windows ADK e si avvia con Secure Boot
+      abilitato su amd64 (shim + GRUB firmati; anche BIOS legacy) e arm64 (UEFI).
+    </p>
+    <ol class="steps">
+      <li>
+        <h3>Scrivi l'ISO su una chiavetta USB</h3>
+        <p>
+          Su qualsiasi macchina Linux usa la pagina
+          <strong>Supporto di ripristino</strong> dell'app desktop OPBS oppure:
+        </p>
+        <pre>sudo node bin/opbs media create --iso OPBS-Rescue-&lt;version&gt;-amd64.iso --usb /dev/sdX --yes</pre>
+        <p>
+          Su Windows o su un'altra macchina, scrivilo con Rufus, balenaEtcher o
+          <code>dd</code>. Su Linux, aggiungi <code>--data-partition</code> (o
+          seleziona l'opzione nella GUI) per creare una partizione exFAT
+          <code>OPBS-DATA</code> nello spazio rimanente per le immagini sulla
+          stessa chiavetta; serve <code>mkfs.exfat</code> (<code>exfatprogs</code>).
+        </p>
+      </li>
+      <li>
+        <h3>Avvialo e scegli la voce console</h3>
+        <p>
+          GRUB offre una voce schermo + tastiera e una voce seriale/headless
+          (<code>ttyS0</code> su amd64, <code>ttyAMA0</code> su arm64). I
+          filesystem collegati vengono montati in sola lettura; nulla viene
+          scritto finché non scegli un ripristino.
+        </p>
+      </li>
+      <li>
+        <h3>Usa il menu di rescue</h3>
+        <p>
+          Il menu offre una procedura guidata di ripristino, un ripristino
+          preparato, un controllo della macchina in sola lettura, sblocco
+          BitLocker (<code>cryptsetup bitlk</code>, così le immagini su un'unità
+          BitLocker diventano visibili), un backup live coerente dopo un arresto
+          anomalo su un'unità collegata, un prompt dei comandi, salvataggio dei
+          log su un'unità, riavvio e spegnimento.
+        </p>
+        <p>
+          Preparare <code>OPBS-restore.json</code> su qualsiasi filesystem
+          collegato fa sì che l'ISO lo ripristini automaticamente e si spenga in
+          caso di successo; <code>OPBS-fleet-restore.json</code> scarica ed
+          esegue l'assegnazione di ripristino fleet approvata per questa macchina.
+          Dettagli completi:
+          <a href="linux.html">Guida Linux e rescue</a>.
+        </p>
+      </li>
+    </ol>
+    <div class="callout">
+      <p><strong>Windows si avvia ancora?</strong> Non ti serve affatto una chiavetta USB: la Procedura guidata di ripristino può preparare il ripristino e riavviare nell'Ambiente di ripristino di Windows per eseguirlo. Le opzioni scelte — compresi <code>delta-exact</code>/<code>delta-ntfs</code> e l'adattamento driver ReDeploy — viaggiano con il processo preparato.</p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Se ancora non si avvia</h2>
+    <ul class="plain" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">Prova di nuovo il menu di avvio.</strong> Dopo un ripristino il firmware a volte continua ad avviare la vecchia voce. Riseleziona il disco interno.</li>
+      <li><strong style="color:#d0d7e3">Controlla che il ripristino sia terminato.</strong> Riavvia dalla USB e guarda il rapporto che OPBS lascia — il log dell'esecuzione di ripristino è conservato sull'unità ripristinata e mostrato al successivo avvio di OPBS.</li>
+      <li><strong style="color:#d0d7e3">Una partizione di avvio mancante è una causa comune.</strong> Ripristinare solo <code>C:</code> non ripara le piccole partizioni da cui Windows si avvia. Ripristina anche quelle, se le hai salvate.</li>
+      <li><strong style="color:#d0d7e3">I tuoi file non sono spariti.</strong> Se la macchina non si avvia ma sei arrivato fin qui, il Passo 3 funziona ancora: sfoglia l'immagine e copia via.</li>
+    </ul>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>Per la prossima volta</strong></p>
+      <p>
+        <a href="first-backup.html">Fai il tuo primo backup</a> copre le scelte
+        che rendono facile questo giorno — dove mettere l'immagine e la chiavetta
+        USB che trasforma una macchina guasta in un pomeriggio.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">Solo GPL-3.0</a> &middot;
+    <a href="index.html">Home</a> &middot;
+    <a href="guide.html">Guida</a> &middot;
+    <a href="releases.html">Versioni</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

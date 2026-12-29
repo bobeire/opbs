@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="制作你的第一个 OPBS 备份：选什么、放在哪里、哪些选项重要，以及如何确认它确实成功。一份简短指南，告诉你具体该按哪些按钮。" />
+  <title>制作第一次备份 — OPBS 指南</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/zh/first-backup.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/first-backup.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/first-backup.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/first-backup.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/first-backup.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/first-backup.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/first-backup.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/first-backup.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/first-backup.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/first-backup.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/first-backup.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/first-backup.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/first-backup.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS 图标" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">指南</a></li>
+        <li><a href="index.html#features">功能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">迁移</a></li>
+        <li><a href="prove-your-restore.html">验证一下</a></li>
+        <li><a href="index.html#download">下载</a></li>
+        <li><a href="releases.html">版本发布</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../first-backup.html">EN</option>
+          <option value="../de/first-backup.html">DE</option>
+          <option value="../es/first-backup.html">ES</option>
+          <option value="../zh/first-backup.html" selected>ZH</option>
+          <option value="../fr/first-backup.html">FR</option>
+          <option value="../pt/first-backup.html">PT</option>
+          <option value="../ja/first-backup.html">JA</option>
+          <option value="../pl/first-backup.html">PL</option>
+          <option value="../ga/first-backup.html">GA</option>
+          <option value="../ru/first-backup.html">RU</option>
+          <option value="../it/first-backup.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">指南 &middot; 约 15 分钟</span>
+    <h1>制作第一次备份</h1>
+    <p class="lead">
+      今天做完的一份好备份，胜过一份你打算以后再开始的完美计划。下面就是具体该点
+      哪里，以及真正重要的三个决定。
+    </p>
+    <img src="../images/new-backup.png" alt="OPBS 备份向导" style="width:100%;max-width:880px;border-radius:12px;border:1px solid #1e2d44;margin-top:28px" />
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout do">
+      <p><strong>开始之前</strong></p>
+      <p>
+        关闭浏览器以及其他所有打开并正在写入文件的程序。对运行中的 Windows 做备份，
+        捕获的是崩溃一致的状态——和突然断电后留下的状态一样——而不是正常关机后的
+        状态。还原之后，某个应用当时正在写入的内容可能会变得不可用。文档和已经关闭
+        的应用不受影响。
+      </p>
+    </div>
+
+    <ol class="steps">
+      <li>
+        <h3>安装 OPBS 并打开它</h3>
+        <p>
+          从<a href="index.html#download">下载页面</a>获取——安装程序或便携版 exe，
+          都是同一个程序。无需账户，无需登录。系统会请求允许它以管理员权限运行：读取
+          磁盘和写入镜像需要这些权限。
+        </p>
+      </li>
+
+      <li>
+        <h3>单击 <strong>新建备份</strong></h3>
+        <p>
+          向导会依次询问四件事：备份什么、放到哪里、怎么做，以及在任何写入发生前的
+          确认页。
+        </p>
+      </li>
+
+      <li>
+        <h3>选择要备份的内容</h3>
+        <p>
+          选择 Windows 所在的<strong>磁盘</strong>，并选中它的各个分区。在普通机器
+          上，这包括几个较小的启动分区，以及存放 Windows 和你文件的那个大分区——现代
+          PC 上通常有四个分区。
+        </p>
+        <p>
+          不确定是哪块磁盘？向导会显示型号和容量。装有 Windows 安装的那个磁盘会有
+          不止一个分区，并有一个很大的 <code>C:</code>。
+        </p>
+        <div class="callout">
+          <p>
+            <strong>选中整块磁盘是安全的默认做法。</strong>这样还原后，机器会完全恢复
+            原样，包括 Windows 启动所需的部分。只有当你非常清楚自己在做什么时，才只选
+            单个分区。
+          </p>
+        </div>
+      </li>
+
+      <li>
+        <h3>选择存放位置</h3>
+        <p>
+          这个决定会直接影响备份能否帮到你。
+          <strong>把它放到另一块物理磁盘上</strong>——外置驱动器、第二块内置磁盘、
+          网络共享，或云目标（S3/S3 兼容、SFTP、FTP/FTPS、WebDAV、OneDrive 或 Google
+          Drive——参见<a href="cloud-backup.html">异地备份指南</a>）。
+        </p>
+        <div class="callout warn">
+          <p><strong>和数据放在同一块磁盘上的备份保护不了数据。</strong></p>
+          <p>
+            如果磁盘坏了，备份也会一起没。如果你现在只有一块磁盘，也请先做备份，然后
+            尽快把它复制到别处。
+          </p>
+        </div>
+      </li>
+
+      <li>
+        <h3>设置选项</h3>
+        <p>
+          确认页会列出所有选项。有三项值得从默认值改掉；其余的等你好奇时再看也不迟。
+        </p>
+        <table class="guide">
+          <tr>
+            <th>选项</th>
+            <th>怎么做</th>
+            <th>原因</th>
+          </tr>
+          <tr>
+            <td>校验</td>
+            <td>开启</td>
+            <td>回读镜像并进行检查。会多花些时间。能提前发现那种否则只会在你需要备份的那天才暴露出来的故障。</td>
+          </tr>
+          <tr>
+            <td>仅已用数据</td>
+            <td>保持开启</td>
+            <td>跳过空白空间，因此镜像小得多，也快得多。可用空间里不可能有你需要的东西。</td>
+          </tr>
+          <tr>
+            <td>加密</td>
+            <td>仅当驱动器会离开家时才开启</td>
+            <td>在驱动器丢失或被盗时保护镜像。如果你设置了口令又忘了，备份将无法读取——没有恢复办法。</td>
+          </tr>
+        </table>
+        <p>
+          正在备份数据库？<strong>高级选项 → 应用感知捕获</strong>可使用内置的
+          PostgreSQL、MySQL/MariaDB 或 SQLite 适配器，或你自己的前后钩子，使捕获达到
+          应用一致，而不仅仅是崩溃一致——参见
+          <a href="app-aware.html">数据库安全备份</a>。
+        </p>
+      </li>
+
+      <li>
+        <h3>阅读摘要，然后单击 <strong>开始备份</strong></h3>
+        <p>
+          在此之前不会写入任何内容。摘要会显示源、目标、压缩方式以及是否开启校验。
+          如果有任何不对，请使用<strong>返回</strong>。
+        </p>
+        <p>
+          你会看到实时进度、速度和预计时间。第一次备份一个典型的 Windows 安装需要
+          几十分钟到几个小时，具体取决于磁盘上的数据量以及目标的速度。
+        </p>
+      </li>
+
+      <li>
+        <h3>检查是否成功</h3>
+        <p>
+          完成后，仪表板的<strong>备份计数</strong>下会显示新的备份，目标位置中也会
+          出现一个 <code>.opbs</code> 文件。如果开启了校验且备份已完成，则该镜像在
+          块级别上已被确认完好。
+        </p>
+        <p>
+          大多数人到这里就停下了。请接着做下一步——正是这一步把备份变成摆脱麻烦的
+          出路。
+        </p>
+      </li>
+
+      <li>
+        <h3>制作恢复介质</h3>
+        <p>
+          打开<strong>恢复介质</strong>，将它写入一支你不会再作他用的 U 盘。当
+          Windows 无法启动时，你要从它启动——没有它，外置驱动器上的备份只是一个你
+          打不开的文件。
+        </p>
+        <p>
+          如果你更愿意把两者放在一起，恢复介质界面还提供可选的双分区布局：一个小的
+          启动分区，加上用于存放镜像本身的 NTFS 数据分区，并内置复制步骤。一键式
+          单分区仍是默认做法，新制作好的 U 盘应先启动一次，再依赖它。
+        </p>
+        <div class="callout">
+          <p>
+            <strong>把 U 盘和驱动器放在一起。</strong>真实紧急情况下最常见的失败并不是
+            备份坏了——而是备份躺在抽屉里，却没有任何办法启动机器去取用它。
+          </p>
+        </div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>接下来会发生什么</h2>
+    <p class="lead">
+      备份不是一次性的事情。下面是最小但确实能保护你的例行做法。
+    </p>
+    <ul class="plain" style="margin-top:20px">
+      <li><strong style="color:#d0d7e3">第一次完整备份之后，使用增量备份。</strong>它们只捕获变化的内容，因此又快又小。</li>
+      <li><strong style="color:#d0d7e3">保留不止一份。</strong>只保留一份备份时，它可能正好已经带上了你即将遇到的问题。</li>
+      <li><strong style="color:#d0d7e3">在可能要就地还原的备份之前关闭应用程序。</strong>这是应用文件唯一可能变得不可用的情况。</li>
+      <li><strong style="color:#d0d7e3">如果你容易忘记，就设置计划任务。</strong>计划任务会以同样的方式无人值守地运行备份。</li>
+      <li><strong style="color:#d0d7e3">保留一份异地副本。</strong><a href="cloud-backup.html">3-2-1 备份向导</a>会同时创建一个本地和一个异地的计划，并检查这些副本是否真的位于不同介质上、且有一份在机器之外。</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>诚实的局限</h2>
+    <ul class="plain limit" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">这是镜像，不是文件同步。</strong>OPBS 捕获的是整个分区。之后你可以浏览镜像并从中取出单个文件，但它不能替代把文件夹复制到云存储。</li>
+      <li><strong style="color:#d0d7e3">除非启用应用感知，实时备份是崩溃一致的。</strong>先关闭应用程序是简单的缓解办法；对于数据库，请使用可选启用的<a href="app-aware.html">应用感知捕获保护</a>（内置 PostgreSQL/MySQL/SQLite 适配器或自定义前后钩子）。未受保护的数据库文件会被标记为警告。</li>
+      <li><strong style="color:#d0d7e3">Windows 优先；Linux 是实验性的。</strong>没有 macOS 版本。Linux 有桌面版本（AppImage/.deb）、CLI 和独立的<a href="linux.html">OPBS Rescue</a> live ISO，但从 Linux 桌面 GUI 还原真实磁盘以及 VSS 尚未移植——本指南的步骤适用于 Windows。</li>
+      <li><strong style="color:#d0d7e3">从未还原过的备份只是希望，不是计划。</strong>OPBS 可以为你证明还原有效——参见<a href="prove-your-restore.html">验证还原</a>。</li>
+    </ul>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>下一步</strong></p>
+      <p>
+        <a href="wont-boot.html">我的 PC 无法启动——取回我的文件</a>是真正需要时该看的
+        那篇指南。现在一切正常时去读它，是最好的时机。
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">首页</a> &middot;
+    <a href="guide.html">指南</a> &middot;
+    <a href="releases.html">版本发布</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

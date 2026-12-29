@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="一度も復元したことのないバックアップは、計画ではなく願望です。OPBS はスケジュール演習、自己修復するビット化け検査、ロールバックを検知する不変リポジトリで復元を証明します — すべて無料。" />
+  <title>復元を証明する — OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ja/prove-your-restore.html" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0c1220; color: #d0d7e3; line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #61d0ff; text-decoration: none; transition: color .15s; }
+    a:hover { color: #9be2ff; }
+    code {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      background: #152238; border-radius: 4px; padding: 1px 6px; font-size: 0.88em;
+    }
+    .wrapper { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+    section { padding: 72px 0; }
+    section.alt { background: #111b2c; }
+    h1, h2, h3 { color: #fff; font-weight: 700; line-height: 1.25; }
+    h1 { font-size: clamp(2rem, 4vw, 3rem); }
+    h2 { font-size: clamp(1.5rem, 2.5vw, 2rem); margin-bottom: 24px; }
+    h3 { font-size: 1.05rem; margin-bottom: 8px; }
+    p.lead { font-size: 1.1rem; color: #8fa5c0; max-width: 680px; }
+    p.body { color: #a3b1c6; font-size: 0.97rem; max-width: 740px; margin-top: 14px; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(12, 18, 32, 0.88); backdrop-filter: blur(10px);
+      border-bottom: 1px solid #1e2d44;
+    }
+    nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .logo { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.15rem; color: #fff; }
+    .logo img { height: 34px; border-radius: 6px; }
+    nav ul { list-style: none; display: flex; gap: 22px; }
+    nav ul li a { color: #a3b1c6; font-size: 0.88rem; font-weight: 500; }
+    nav ul li a:hover, nav ul li a.active { color: #fff; }
+
+    .hero {
+      padding: 88px 0 72px;
+      background: radial-gradient(ellipse at 30% 60%, #152238 0%, #0c1220 70%);
+    }
+    .hero-badge {
+      display: inline-block; background: #1a2d4a; border: 1px solid #2a4467;
+      border-radius: 24px; padding: 6px 16px; font-size: 0.82rem;
+      color: #61d0ff; margin-bottom: 18px;
+    }
+    .hero h1 { margin-bottom: 16px; }
+    .hero p { font-size: 1.15rem; color: #8fa5c0; max-width: 640px; margin-bottom: 32px; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 28px; border-radius: 8px; font-size: 0.95rem;
+      font-weight: 600; cursor: pointer; border: none; transition: background .2s;
+    }
+    .btn-primary { background: #1d8cf8; color: #fff; }
+    .btn-primary:hover { background: #3aa1ff; color: #fff; }
+    .btn-secondary { background: transparent; border: 1px solid #2a4467; color: #a3b1c6; }
+    .btn-secondary:hover { background: #182840; color: #fff; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-top: 8px; }
+    .card {
+      background: #0f1929; border: 1px solid #1e2d44; border-radius: 14px;
+      padding: 26px; transition: border-color .25s;
+    }
+    section.alt .card { background: #0c1524; }
+    .card:hover { border-color: #2a5a9a; }
+    .card p { font-size: 0.9rem; color: #8fa5c0; }
+
+    .layer {
+      display: flex; gap: 24px; align-items: flex-start;
+      background: #0f1929; border: 1px solid #1e2d44; border-radius: 14px;
+      padding: 28px; margin-top: 20px; max-width: 820px;
+    }
+    section.alt .layer { background: #0c1524; }
+    .layer .icon { font-size: 1.8rem; flex: 0 0 48px; text-align: center; }
+    .layer h3 { margin-bottom: 6px; }
+    .layer p { font-size: 0.93rem; color: #8fa5c0; }
+    .layer .tag {
+      display: inline-block; background: #1a2d4a; border-radius: 6px;
+      padding: 1px 10px; font-size: 0.75rem; color: #61d0ff; margin-left: 8px;
+      vertical-align: middle;
+    }
+
+    pre {
+      background: #111b2c; border: 1px solid #1e2d44; border-radius: 8px;
+      padding: 14px 16px; white-space: pre-wrap; word-break: break-word;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.85rem; color: #a3b1c6; margin: 10px 0 0; max-width: 780px;
+    }
+    .note {
+      background: #0f1929; border: 1px solid #1e2d44; border-left: 3px solid #1d8cf8;
+      border-radius: 0 10px 10px 0; padding: 18px 22px; margin-top: 28px;
+      font-size: 0.92rem; color: #8fa5c0; max-width: 780px;
+    }
+    .note strong { color: #d0d7e3; }
+
+    ul.plain { list-style: none; margin-top: 12px; max-width: 740px; }
+    ul.plain li { position: relative; padding: 6px 0 6px 28px; color: #a3b1c6; font-size: 0.95rem; }
+    ul.plain li::before { content: "✓"; position: absolute; left: 0; color: #3ecf8e; font-weight: 700; }
+    ul.plain.other li::before { content: "—"; color: #586a82; }
+
+    .quote {
+      max-width: 720px; margin: 36px auto 0; text-align: center;
+      font-size: 1.35rem; color: #fff; font-weight: 600; line-height: 1.4;
+    }
+    .quote .sub { display: block; font-size: 0.9rem; color: #8fa5c0; font-weight: 400; margin-top: 10px; }
+
+    .download-box {
+      background: linear-gradient(135deg, #152238, #0f1929);
+      border: 1px solid #2a4467; border-radius: 16px; padding: 48px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 36px; justify-content: space-between;
+    }
+    .download-box h2 { margin-bottom: 8px; flex: 1 1 320px; }
+    .download-box .meta { color: #8fa5c0; font-size: 0.9rem; margin-top: 6px; }
+
+    footer {
+      text-align: center; padding: 48px 0; font-size: 0.82rem; color: #586a82;
+      border-top: 1px solid #1e2d44;
+    }
+
+    @media (max-width: 720px) {
+      .hero { padding-top: 56px; text-align: center; }
+      .hero p { margin-inline: auto; }
+      .btn-group { justify-content: center; }
+      .download-box { flex-direction: column; text-align: center; }
+      .layer { flex-direction: column; gap: 12px; }
+      nav ul { gap: 14px; }
+      nav ul li a { font-size: 0.8rem; }
+    }
+  </style>
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/prove-your-restore.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/prove-your-restore.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/prove-your-restore.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/prove-your-restore.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/prove-your-restore.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/prove-your-restore.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/prove-your-restore.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/prove-your-restore.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/prove-your-restore.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/prove-your-restore.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/prove-your-restore.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/prove-your-restore.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS アイコン" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html">ガイド</a></li>
+        <li><a href="index.html#features">機能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">移行</a></li>
+        <li><a href="benchmark.html">ベンチマーク</a></li>
+        <li><a href="prove-your-restore.html" class="active">実証</a></li>
+        <li><a href="index.html#download">ダウンロード</a></li>
+        <li><a href="releases.html">リリース</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../prove-your-restore.html">EN</option>
+          <option value="../de/prove-your-restore.html">DE</option>
+          <option value="../es/prove-your-restore.html">ES</option>
+          <option value="../zh/prove-your-restore.html">ZH</option>
+          <option value="../fr/prove-your-restore.html">FR</option>
+          <option value="../pt/prove-your-restore.html">PT</option>
+          <option value="../ja/prove-your-restore.html" selected>JA</option>
+          <option value="../pl/prove-your-restore.html">PL</option>
+          <option value="../ga/prove-your-restore.html">GA</option>
+          <option value="../ru/prove-your-restore.html">RU</option>
+          <option value="../it/prove-your-restore.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">演習 &middot; データ検査 &middot; アンカー &middot; 無料</span>
+    <h1>一度も復元したことのないバックアップは<br />計画ではなく、願望です。</h1>
+    <p>
+      ほとんどのバックアップ ツールは、無料でも有料でも、イメージを書き込んで
+      運を天に任せます。OPBS はループを閉じます：<strong style="color:#d0d7e3">実際に
+      スケジュールでバックアップを復元して結果を確認し</strong>、静かなビット化けを
+      復元失敗になる前に修復し、ランサムウェアが履歴を巻き戻すのを捕まえる
+      マシン外の証人を保ちます。どれも有料プランではありません。
+    </p>
+    <div class="btn-group">
+      <a href="#layers" class="btn btn-primary">仕組み</a>
+      <a href="benchmark.html" class="btn btn-secondary">復元速度ベンチマーク</a>
+    </div>
+  </div>
+</section>
+
+<section id="layers">
+  <div class="wrapper">
+    <h2>3 層の証明</h2>
+    <p class="lead">
+      各層は、その前の層が見逃すものを捕まえます。組み合わせることで
+      「バックアップが終わった」を「復元が機能することが分かっている」に
+      変えます。
+    </p>
+
+    <div class="layer" style="margin-top:32px">
+      <div class="icon">🪂</div>
+      <div>
+        <h3>1. スケジュール復元演習 <span class="tag">これを無料で同梱しているのは他にありません</span></h3>
+        <p>
+          OPBS は定期的に最新のバックアップを取り、<strong style="color:#d0d7e3">用意した
+          スクラッチ ディスクへ復元し</strong>（そのデータは上書きされます）、
+          <strong style="color:#d0d7e3">物理ディスクからファイルシステムを読み戻して</strong>
+          検証します：ブート セクターの <code>0x55AA</code> 署名、OEM ID、
+          NTFS の <code>$MFT</code> レコード 0 の <code>FILE</code> マジックと使用中
+          フラグ、FAT のセクター / クラスター ジオメトリ。復元は完了しても検証に
+          失敗すれば演習の失敗です — 表面化され、飲み込まれません。パスフレーズを
+          設定すれば暗号化イメージも対象になります。
+        </p>
+        <pre>OPBS.exe --cli drill --dir D:\OPBS --disk 2 --verify</pre>
+        <p style="margin-top:10px">
+          各演習はイメージごとのタイムスタンプを記録します
+          （<code>opbs-drill-history.json</code>）。ダッシュボードには
+          「演習テスト済み」バッジが表示されます。失敗の通知は N 回連続で外した
+          後（既定 2）にだけ行われます — トーストのうるささはなく、壊れたチェーンを
+          黙って通過させることもありません。演習は常に差分適用と書き込み前検証を
+          有効にして実行されます。
+        </p>
+        <p style="margin-top:10px">
+          復元と演習の記録には、元のバックアップのキャプチャ一貫性
+          （例：<code>snapshot-adapter:postgresql</code>、<code>vss-writers</code>、
+          <code>live-crash</code>）も表示されます。スケジュールされた
+          <strong>移行演習</strong>は、最新イメージに対する読み取り専用の移行計画も
+          定期的に試行します。
+        </p>
+      </div>
+    </div>
+
+    <div class="layer">
+      <div class="icon">🧩</div>
+      <div>
+        <h3>2. 自己修復するデータ検査 <span class="tag">ビット化け修復</span></h3>
+        <p>
+          ハード ディスクは静かに壊れます。すべての OPBS バックアップには XOR パリティの
+          サイドカー（<code>.opar</code>）が付きます — 保存されたフレーム バイトに
+          対する PAR2 風の 31 ブロック グループです。スケジュールまたはアイドル時の
+          データ検査がすべてのブロックを再読込し、フレームと生の CRC を再確認し、
+          <strong style="color:#d0d7e3">破損した単一ブロックをその場で再構築します</strong>
+          （パリティ グループから）。暗号化イメージでも機能します — 検証や修復に
+          パスフレーズは不要です。
+        </p>
+        <pre>OPBS.exe --cli scrub --dir D:\OPBS --repair</pre>
+        <p style="margin-top:10px">
+          設定 → スケジュール データ検査でスケジュールでき、ダッシュボードに
+          「データ検査の状態」パネル、イメージごとの履歴が
+          <code>opbs-scrub.json</code> にあります。ビット化けは次の検査で
+          修復されます — 復元時に見つかるのではありません。
+        </p>
+      </div>
+    </div>
+
+    <div class="layer">
+      <div class="icon">🔒</div>
+      <div>
+        <h3>3. 不変リポジトリとマシン外アンカー <span class="tag">ロールバック検知</span></h3>
+        <p>
+          OPBS リポジトリは、HMAC-SHA256 で連鎖したジャーナルの後ろに
+          バックアップを追記専用で保持します — 署名キーがリポジトリ内に存在する
+          ことはありません。イメージは N 日間ロックされ、削除は期限切れのものに
+          だけ触れ、ロック解除は監査され署名されたイベントです。しかし改ざん検知の
+          ジャーナルだけでは、攻撃者が<em>全体を巻き戻す</em>ことは防げません。
+          そこでリポジトリの各バックアップは<strong style="color:#d0d7e3">マシン外
+          アンカー</strong>を書き込めます — ジャーナルの正確なバイト列のスナップショットを、
+          バックアップ マシン上の攻撃者が一緒に書き換えられないローカル
+          ディレクトリ、S3、SFTP へ保存します。
+        </p>
+        <pre>OPBS.exe --cli repo init D:\BackupRepo --lock-days 30
+OPBS.exe --cli repo anchor D:\BackupRepo --to s3://my-witness/backups
+OPBS.exe --cli repo verify D:\BackupRepo --anchor s3://my-witness/backups</pre>
+        <p style="margin-top:10px">
+          <code>repo verify --anchor</code> は稼働中のジャーナルを証人とバイト単位で
+          比較します：切り詰められたジャーナル（ロールバック）、書き換えられた
+          レコード、すり替えられたヘッダー、欠けたアンカーはすべて
+          <code>anchor-mismatch</code>/<code>anchor-missing</code> で失敗します。
+          Object Lock 付きの S3 バケットと組み合わせれば、イメージ自体も
+          クラウド上で WORM 保護されます。
+        </p>
+      </div>
+    </div>
+
+    <p class="quote">
+      「バックアップが終わった」は状態です。<br />
+      「昨夜、復元をテストした」は事実です。
+      <span class="sub">演習が事実にします。データ検査がデータを復元可能に保ちます。アンカーが履歴を正直に保ちます。</span>
+    </p>
+  </div>
+</section>
+
+<section class="alt" id="stack">
+  <div class="wrapper">
+    <h2>残りの整合性スタック</h2>
+    <p class="lead">
+      3 つの主要な層は、OPBS では標準の基盤の上に乗っています — これも無料です。
+    </p>
+    <div class="grid" style="margin-top:28px">
+      <div class="card">
+        <h3>✅ ブロックごとの検証</h3>
+        <p>
+          書き込まれたすべてのブロックは CRC チェックされ、スケジュール検証が
+          イメージを最初から最後まで読み直して <code>FLAG_VERIFIED</code> を
+          付与し、ダッシュボードがイメージごとに表示します。
+        </p>
+      </div>
+      <div class="card">
+        <h3>🛡 改ざん検知</h3>
+        <p>
+          バックアップ ディレクトリのマニフェストはバックアップと整理のたびに
+          書き直され、ずれの検知が欠けた差分ベース、書き換えられたファイル、
+          チェーンの断絶を、問題になる前に指摘します。
+        </p>
+      </div>
+      <div class="card">
+        <h3>📊 ストレージの状態スコア</h3>
+        <p>
+          空き容量、チェーンの整合性、検証、データ検査と演習のカバレッジ、
+          SMART の状態を組み合わせた宛先ごとの 0〜100 の信頼性スコア — 弱った
+          ドライブを故障する前に指摘します。
+        </p>
+      </div>
+      <div class="card">
+        <h3>🌐 フリート チェックイン</h3>
+        <p>
+          無料のセルフホスト型フリート サーバーを実行すると、各マシンがバックアップの
+          状態、一貫性、演習結果、古さを投稿します。1 マシン 1 行の緑 / 黄 / 赤の
+          表、検索・状態・グループのフィルター、重大または古くなったときの
+          Webhook アラート、グループ ターゲティングと段階的ロールアウト付きの
+          バックアップ ポリシー、WinPE または Linux レスキュー メディアが実行して
+          報告する承認済みのマシン別復元割り当てを備えています。
+          <a href="fleet.html">フリート ガイド ↗</a>
+        </p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>正直に比べると。</strong>エンタープライズ製品は不変性
+      （Veeam、Datto）に対して料金を取り、一部の有料コンシューマー ツールは
+      部分的な変種 — ローカルの「イメージ ガード」風保護やクラウド専用版 — を
+      提供します。OPBS が無料で同梱する組み合わせ — ファイルシステム検証付きの
+      本物のスケジュール復元演習、自己修復パリティ検査、ロールバックを検知する
+      マシン外アンカー — は、私たちが探した限りどの価格でもバンドルとして
+      提供されていません。だからこのページがあります。
+    </div>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrapper">
+    <h2>5 分で有効にする</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li>設定 → スケジュール復元演習：スクラッチ ディスク（データは上書きされます）と実行間隔を選びます。</li>
+      <li>設定 → スケジュール データ検査：間隔を選びます。アイドル時の検査は、マシンが他に静かなときに自動で実行されます。</li>
+      <li>リポジトリ ディレクトリで <code>repo init</code> し、アンカー先（S3/SFTP/ローカルのマシン外）を設定すると、リポジトリの各バックアップが自動で再アンカーされます。</li>
+      <li>データベース：<a href="app-aware.html">アプリ対応キャプチャ ガード</a>（組み込みの PostgreSQL/MySQL/SQLite アダプターまたは pre/post フック）を追加し、クラッシュ一貫性のみではなく <code>snapshot-adapter</code> の来歴をバックアップに記録させます。</li>
+      <li>任意：どれか 1 台で <code>fleet serve</code> を実行し、他のマシンのチェックイン先に設定します — 「昨夜、フリート全体のバックアップは取れたか？」のダッシュボードです。</li>
+    </ul>
+    <div class="note">
+      <strong>できるところから始めてください。</strong>リポジトリとアンカーの層が
+      なくても、スケジュール演習 + データ検査だけで「バックアップはある」から
+      「復元が証明され、データが修復される」へ進めます。アンカーは、その上に
+      ランサムウェア対策の履歴の話を加えます。
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="download">
+  <div class="wrapper">
+    <div class="download-box">
+      <div>
+        <h2>OPBS を入手</h2>
+        <p class="meta">無料 &middot; GPL-3.0 &middot; 演習、データ検査、アンカーを含む — プランなし、追加販売なし</p>
+      </div>
+      <div class="btn-group">
+        <a id="dl-installer" href="https://github.com/bobeire/opbs/releases/latest" class="btn btn-primary" target="_blank">⬇ OPBS をダウンロード</a>
+        <a href="macrium.html" class="btn btn-secondary">Macrium からですか？</a>
+        <a href="benchmark.html" class="btn btn-secondary">ベンチマーク</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">ホーム</a> &middot;
+    <a href="macrium.html">Macrium</a> &middot;
+    <a href="releases.html">リリース</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+<script>
+  (async () => {
+    try {
+      const res = await fetch('https://api.github.com/repos/bobeire/opbs/releases/latest');
+      if (!res.ok) return;
+      const rel = await res.json();
+      const installer = (rel.assets || []).find(a => /^OPBS-Setup-.*\.exe$/.test(a.name));
+      if (installer) document.getElementById('dl-installer').href = installer.browser_download_url;
+    } catch (_) { /* keep fallback */ }
+  })();
+</script>
+
+</body>
+</html>

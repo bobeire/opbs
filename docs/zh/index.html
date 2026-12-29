@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS — 面向 Windows 和 Linux 的免费开源磁盘镜像工具。支持完整、增量、应用感知和加密备份，云目标，3-2-1 计划，目标增量还原，磁盘克隆，计划还原演练，位衰减检查，WinPE 与 Linux 恢复介质，并可还原 Macrium Reflect 的 .mrimg 和 .mrimgx 镜像。" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/zh/" />
+  <title>OPBS — Open Pickle Backup System</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <style>
+    /* ------------------------------------------------------------------ */
+    /*  Reset + base                                                       */
+    /* ------------------------------------------------------------------ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0c1220;
+      color: #d0d7e3;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    img { max-width: 100%; display: block; }
+    a { color: #61d0ff; text-decoration: none; transition: color .15s; }
+    a:hover { color: #9be2ff; }
+
+    /* ------------------------------------------------------------------ */
+    /*  Layout                                                             */
+    /* ------------------------------------------------------------------ */
+    .wrapper { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    section { padding: 72px 0; }
+    section:nth-child(even) { background: #111b2c; }
+    h1, h2, h3 { color: #fff; font-weight: 700; line-height: 1.25; }
+    h1 { font-size: clamp(2.2rem, 4vw, 3.4rem); }
+    h2 { font-size: clamp(1.6rem, 2.5vw, 2.2rem); margin-bottom: 28px; }
+
+    /* ------------------------------------------------------------------ */
+    /*  Header / nav                                                       */
+    /* ------------------------------------------------------------------ */
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(12, 18, 32, 0.88);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid #1e2d44;
+    }
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px;
+    }
+    .logo { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.15rem; color: #fff; }
+    .logo img { height: 34px; border-radius: 6px; }
+    nav ul { list-style: none; display: flex; gap: 28px; }
+    nav ul li a { color: #a3b1c6; font-size: 0.92rem; font-weight: 500; }
+    nav ul li a:hover { color: #fff; }
+
+    /* ------------------------------------------------------------------ */
+    /*  Hero                                                               */
+    /* ------------------------------------------------------------------ */
+    .hero {
+      display: flex; align-items: center; gap: 48px;
+      padding: 100px 0 80px;
+      background: radial-gradient(ellipse at 30% 60%, #152238 0%, #0c1220 70%);
+    }
+    .hero-text { flex: 1; }
+    .hero-text h1 { margin-bottom: 16px; }
+    .hero-text p  { font-size: 1.15rem; color: #8fa5c0; max-width: 540px; margin-bottom: 32px; }
+    .hero-badge {
+      display: inline-block;
+      background: #1a2d4a; border: 1px solid #2a4467; border-radius: 24px;
+      padding: 6px 16px; font-size: 0.82rem; color: #61d0ff; margin-bottom: 18px;
+    }
+    .hero-img {
+      flex: 0 0 420px; background: #111b2c; border-radius: 16px;
+      overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.45);
+      border: 1px solid #1e2d44;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  Buttons                                                            */
+    /* ------------------------------------------------------------------ */
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 28px; border-radius: 8px;
+      font-size: 0.95rem; font-weight: 600; cursor: pointer;
+      border: none; transition: background .2s, transform .15s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: #1d8cf8; color: #fff; }
+    .btn-primary:hover { background: #3aa1ff; color: #fff; }
+    .btn-secondary { background: transparent; border: 1px solid #2a4467; color: #a3b1c6; }
+    .btn-secondary:hover { background: #182840; color: #fff; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    /* ------------------------------------------------------------------ */
+    /*  Feature grid                                                       */
+    /* ------------------------------------------------------------------ */
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px; }
+    .card {
+      background: #0f1929; border: 1px solid #1e2d44; border-radius: 14px;
+      padding: 28px; transition: border-color .25s;
+    }
+    .card:hover { border-color: #2a5a9a; }
+    .card h3 { font-size: 1.05rem; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+    .card h3 .icon { font-size: 1.3rem; }
+    .card p { font-size: 0.9rem; color: #8fa5c0; }
+
+    /* ------------------------------------------------------------------ */
+    /*  Download / CTA                                                     */
+    /* ------------------------------------------------------------------ */
+    .download-box {
+      background: linear-gradient(135deg, #152238, #0f1929);
+      border: 1px solid #2a4467; border-radius: 16px;
+      padding: 48px; display: flex; flex-wrap: wrap; align-items: center;
+      gap: 36px; justify-content: space-between;
+    }
+    .download-box h2 { margin-bottom: 8px; flex: 1 1 320px; }
+    .download-box .meta { color: #8fa5c0; font-size: 0.9rem; margin-top: 6px; }
+
+    /* ------------------------------------------------------------------ */
+    /*  Footer                                                             */
+    /* ------------------------------------------------------------------ */
+    footer {
+      text-align: center; padding: 48px 0; font-size: 0.82rem; color: #586a82;
+      border-top: 1px solid #1e2d44;
+    }
+    footer a { color: #61d0ff; }
+
+    /* ------------------------------------------------------------------ */
+    /*  Responsive                                                         */
+    /* ------------------------------------------------------------------ */
+    @media (max-width: 820px) {
+      .hero { flex-direction: column; padding-top: 64px; text-align: center; }
+      .hero-text p { margin-inline: auto; }
+      .hero-img { flex: auto; width: 100%; max-width: 480px; }
+      .download-box { flex-direction: column; text-align: center; }
+    }
+  </style>
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<!-- ================================================================== -->
+<!--  Header                                                             -->
+<!-- ================================================================== -->
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="#" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS 图标" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html">指南</a></li>
+        <li><a href="#features">功能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">迁移</a></li>
+        <li><a href="benchmark.html">基准测试</a></li>
+        <li><a href="prove-your-restore.html">验证一下</a></li>
+        <li><a href="#download">下载</a></li>
+        <li><a href="releases.html">版本发布</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../index.html">EN</option>
+          <option value="../de/index.html">DE</option>
+          <option value="../es/index.html">ES</option>
+          <option value="../zh/index.html" selected>ZH</option>
+          <option value="../fr/index.html">FR</option>
+          <option value="../pt/index.html">PT</option>
+          <option value="../ja/index.html">JA</option>
+          <option value="../pl/index.html">PL</option>
+          <option value="../ga/index.html">GA</option>
+          <option value="../ru/index.html">RU</option>
+          <option value="../it/index.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<!-- ================================================================== -->
+<!--  Hero                                                               -->
+<!-- ================================================================== -->
+<section class="hero" id="home">
+  <div class="wrapper" style="display:flex;align-items:center;gap:48px;flex-wrap:wrap">
+    <div class="hero-text">
+      <span class="hero-badge">GPL-3.0 &middot; Windows 与 Linux &middot; <a href="macrium.html" style="color:#61d0ff">可还原 Macrium 镜像 ↗</a></span>
+      <h1>真正值得信赖的磁盘镜像备份</h1>
+      <p>
+        Open Pickle Backup System 将块级镜像、差异链、AES-256-GCM 加密、云目标和只读
+        WinFsp/FUSE 挂载带到 Windows 和 Linux（实验性）上——并配有可无界面运行的
+        CLI、可启动的 WinPE 与 Linux 恢复介质，以及支持 11 种语言的界面。
+        它还能打开受密码保护的 Macrium Reflect 7/8
+        <code>.mrimg</code> 镜像，支持经样本验证的低迭代 v7 变体以及经校验器确认的
+        Reflect 8（262,144 次迭代）变体；未经核实的变体会被直接拒绝。
+      </p>
+      <div class="btn-group">
+        <a href="https://github.com/bobeire/opbs/releases/latest" class="btn btn-primary" target="_blank">
+          ⬇ 下载安装程序
+        </a>
+        <a href="guide.html" class="btn btn-secondary">
+          第一次使用？从指南开始
+        </a>
+        <a href="https://github.com/bobeire/opbs" class="btn btn-secondary" target="_blank">
+          在 GitHub 上查看
+        </a>
+      </div>
+    </div>
+    <div class="hero-img">
+      <!-- Replace with a real screenshot when available -->
+      <img src="../images/opbs-icon.png" alt="OPBS" style="padding:80px" />
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<!--  Features                                                           -->
+<!-- ================================================================== -->
+<section id="features">
+  <div class="wrapper">
+    <h2>它能做什么</h2>
+    <div class="grid">
+
+      <div class="card">
+        <h3><span class="icon">📀</span> 块级镜像</h3>
+        <p>
+          备份整块磁盘或单个分区，逐块进行 CRC-32 完整性校验。完整镜像、增量差异和
+          Windows VSS 快照都使用同一套引擎。仅捕获已用块的模式会读取 NTFS
+          <code>$Bitmap</code>，在写入镜像前丢弃可用空间。
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">⚡</span> Zstandard + zlib</h3>
+        <p>
+          Zstd 多线程压缩由原生插件实现，以获得最高速度；同时提供纯 JS 回退和经典
+          deflate，保持向后兼容。
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🔒</span> AES-256-GCM 加密</h3>
+        <p>
+          逐块认证加密，使用 PBKDF2-SHA256 派生密钥。口令永远不会传到提权后的助手进程。
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🔄</span> 增量链</h3>
+        <p>
+          通过与完整的祖先链进行 CRC 匹配，只存储发生变化的块。支持 USN 日志时可只读取
+          NTFS 变更过的扇区；被中断的本地备份可以从部分镜像继续，而不必从头开始。
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">💾</span> 只读挂载</h3>
+        <p>
+          以只读方式挂载镜像中的任意分区——在 Windows 上通过 WinFsp 分配盘符，在 Linux
+          上通过 FUSE 挂载为目录——不额外占用磁盘空间。读取时按需解压所需的块。
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">📁</span> 文件级浏览与提取</h3>
+        <p>
+          无需还原整块磁盘，即可浏览并还原单个文件或文件夹。支持 NTFS 稀疏区段、LZNT1
+          压缩、备用数据流和链式镜像。
+        </p>
+        <p class="meta">
+          提取出的文件是新文件：内容和数据流来自镜像，权限和所有者则来自你提取到的
+          目标文件夹——因此，从另一套 Windows 安装还原文件，绝不会把你的文件夹交给
+          本机并不存在的账户。
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">📑</span> 带版本的文件/文件夹备份</h3>
+        <p>
+          将选定的文件和文件夹备份到 OPBS 存储库，保存为加密、不可变的版本。可以校验并
+          还原整个版本或选定路径，还提供需主动开启的单向镜像，默认只生成计划。没有实时
+          监视器、双向同步或云目标。
+          <a href="https://github.com/bobeire/opbs/blob/main/docs/file-backup.md" target="_blank">详情 ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🔔</span> 完成通知</h3>
+        <p>
+          交互式备份、还原、克隆和文件操作可以在完成时通知你：成功/失败弹窗、Webhook
+          URL，或通过你自己的 SMTP 服务器发送电子邮件（设置 → 通知）。通知尽力发送，
+          绝不会改变操作结果。
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🛡</span> 可选的镜像保护</h3>
+        <p>
+          对 OPBS 存储库进行可选的只读检查：快速的哨兵检查，加上定时的完整
+          <code>repo verify</code>，失败时发出通知。不清理、不锁定、不修复、不删除，也没有
+          实时监视器或内核驱动——不会向存储库写入任何内容。
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">💿</span> Macrium 镜像支持</h3>
+        <p>
+          直接读取、浏览、挂载和还原 Macrium Reflect 7/8（.mrimg）及 Reflect X
+          （.mrimgx）镜像——包括差异链和增量链。加密的 Reflect X 镜像可用口令打开；
+          受密码保护的 Reflect 7/8 .mrimg 镜像支持经样本验证的低迭代 v7 变体和经
+          校验器确认的 Reflect 8（262,144 次迭代）变体（浏览/挂载已验证）。未经核实
+          的加密变体会被拒绝。Reflect 7/8 v7 拆分集（<code>-00-00</code>、
+          <code>-00-01</code>……）会自动路由到其同级分卷。
+          从 Macrium Reflect Free 迁移过来？
+          <a href="macrium.html">迁移指南 ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🚚</span> 用户状态迁移</h3>
+        <p>
+          将整个用户配置文件——文件、每用户注册表设置和 winget 重装清单——从旧的磁盘
+          镜像或驱动器迁移到正在使用的 Windows 安装。先试运行生成计划并返回哈希值，
+          提前拒绝不可行的情况，迁移后再用 MD5 校验。
+          <a href="migrate.html">迁移指南 ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🧲</span> 磁盘到磁盘克隆</h3>
+        <p>
+          通过 VSS 将正在使用的分区直接复制到另一块磁盘，无需中间镜像文件。支持不相同的
+          布局、全新的 GPT/MBR 分区表以及还原时扩容。
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🛟</span> 自包含恢复介质</h3>
+        <p>
+          制作可启动的 WinPE U 盘或 ISO，其中包含 OPBS、其原生磁盘插件和 Node 运行时，
+          因此无需可用的 Windows 安装即可还原机器——或在重装前为机器制作镜像。向导会
+          在本地驱动器、U 盘本身或你输入的路径中查找镜像。
+        </p>
+        <p class="meta">
+          默认是一键式的 FAT32 U 盘。可选的双分区布局会额外增加一个 NTFS 数据分区，
+          这样即使镜像超过 FAT32 的 4 GiB 文件上限，也能放在同一支用来启动的 U 盘上。
+          它已经过端到端启动测试，但在真正需要之前，请先自行启动一次你的 U 盘。
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🪟</span> Windows 资源管理器集成</h3>
+        <p>
+          右键单击任意 .opbs 镜像即可浏览、挂载、还原或校验——按用户注册，不需要管理员
+          权限。可以在设置中通过开关控制此处理程序。
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">⏰</span> 计划备份</h3>
+        <p>
+          使用友好的日期选择器安排计划——每天、指定的星期几，或每月的某一天加时间——
+          高级用户还可以直接编辑 cron。应用打开时在应用内运行；原生 Windows 任务计划
+          程序集成则支持完全无人值守的后台备份和校验。网络共享（UNC 或 smb://）也可
+          用作计划目标。
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🌐</span> 云与网络目标</h3>
+        <p>
+          本地文件夹、SMB/UNC 共享和 <code>file://</code> URI，以及云 URI：S3 和 S3
+          兼容端点，内置服务商预设（AWS、Backblaze B2、Cloudflare R2、Wasabi、
+          DigitalOcean Spaces、MinIO/Ceph）和可选的 Object Lock；SFTP；FTP/FTPS；
+          WebDAV/WebDAVS；以及使用你自己的 OAuth 客户端登录的 OneDrive 或 Google
+          Drive。还原、compact、prune 和 store 也使用相同的 URI。
+          <a href="cloud-backup.html">异地备份指南 ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🩺</span> VSS 维护</h3>
+        <p>
+          保持卷影副本健康：查看服务状态和启动类型，深入盘点写入器/提供程序，执行非
+          破坏性的快照冒烟测试，并可一键修复——重新注册核心 VSS DLL 并启动服务。
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">📊</span> 存储健康与磁盘性能</h3>
+        <p>
+          为每个目标给出透明的 0–100 可靠性评分，综合可用空间、链完整性、校验、数据
+          检查和演练覆盖率以及 SMART 健康状态。非破坏性的写入/读取基准测试（256 MiB
+          临时文件）会为评分提供依据，并提前标记缓慢或即将故障的驱动器。
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🧩</span> 奇偶校验自愈</h3>
+        <p>
+          每次备份都会生成一个 XOR 奇偶校验附属文件（<code>.opar</code>）。空闲时或按
+          计划运行的数据检查会重新读取每个块、重新核对 CRC，并就地重建任何单个损坏的
+          块——无需口令即可为加密镜像提供位衰减保护。
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🛠</span> 无界面 CLI</h3>
+        <p>
+          所有操作——backup、restore、verify、prune、clone、browse、mount、doctor 和
+          fleet——都可以通过命令行编写脚本执行。非常适合任务计划程序和自动化流水线。
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🧭</span> 3-2-1 备份向导</h3>
+        <p>
+          按 3-2-1 规则逐步引导：3 份数据副本，保存在 2 种不同介质上，其中 1 份放在
+          异地。选择源磁盘和分区、一个本地文件夹、一个异地目标（云、网络 URI 或异地
+          轮换的驱动器），然后创建两个计划备份。实时检查清单会标出同盘、重复或本地
+          “异地”等选择。
+          <a href="cloud-backup.html">异地备份指南 ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🗄</span> 应用感知数据库备份</h3>
+        <p>
+          针对未注册 VSS 写入器的数据库，可选择启用应用感知捕获：内置 PostgreSQL、
+          MySQL/MariaDB 和 SQLite 适配器，或你自己的前后快照钩子。每次备份都会记录
+          其一致性来源，未受保护的数据库文件会被标记为警告，还原和演练则会显示源捕获
+          来源。钩子和适配器仅限本机——机群策略无法分发命令或密码。
+          <a href="app-aware.html">应用感知指南 ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">⏩</span> 目标增量还原</h3>
+        <p>
+          可选的 <code>delta-exact</code> 会读取目标磁盘，跳过已与镜像完全相同的块
+          （结果逐字节一致）。<code>delta-ntfs</code> 还会跳过在镜像和目标的 NTFS
+          <code>$Bitmap</code> 中都为空闲的簇——更快，但未使用空间中可能残留旧数据。
+          缺少元数据时会回退到精确比较并给出警告；Macrium 容器会被拒绝。完整还原仍是
+          默认方式。
+          <a href="delta-restore.html">增量还原指南 ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🔧</span> ReDeploy 硬件适配</h3>
+        <p>
+          可选的还原后适配，用于把还原后的 Windows 安装迁移到不同硬件：离线注入存储、
+          芯片组和网络驱动（DISM），根据 INF 文件修复启动关键驱动服务，可选择备份
+          SYSTEM 注册表配置单元后重置离线 PnP 设备状态，并用 <code>bcdboot</code>
+          刷新启动文件。可在还原向导、配置生成器、CLI 和 WinPE 向导中使用，还可在恢复
+          介质上放置可选的 <code>OPBS-Drivers</code> 文件夹。
+          <a href="redeploy.html">ReDeploy 指南 ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🐧</span> Linux 版本与恢复介质</h3>
+        <p>
+          实验性 Linux 桌面版本（AppImage 和 .deb）、Linux CLI、只读 FUSE 挂载以及
+          文件/文件夹备份。<strong>OPBS Rescue</strong>——面向 amd64 和 arm64 的纯
+          控制台 Debian live ISO，带有 Secure Boot 签名的 shim/GRUB——提供引导式或
+          暂存还原、BitLocker 解锁、实时备份、日志和机群还原任务。
+          <a href="linux.html">Linux 与救援指南 ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">📦</span> 转换与还原虚拟机磁盘</h3>
+        <p>
+          还原到 <code>.vhd</code>/<code>.vhdx</code> 而不是物理磁盘（动态或固定、
+          全新 GPT/MBR，安全门禁会在挂载的磁盘上重新运行），或使用一键
+          <strong>转换为虚拟机磁盘</strong>（<code>vm-disk</code>）将所有分区还原到
+          一个自动调整大小的 VHDX 中。备份也可以以写保护方式读取 VHD/VHDX 源，无需
+          挂载。
+          <a href="migrate.html">迁移指南 ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🏢</span> 机群仪表板（50–500 台机器）</h3>
+        <p>
+          自托管机群服务器：签到会报告链完整性、上次备份、异常、演练结果、一致性和
+          SMART；仪表板以绿/黄/红显示各行，支持搜索、状态和分组筛选；当某台机器变为
+          严重或过期时触发 Webhook 告警。可发布带分组定位和分阶段推出的备份策略，将
+          白名单内的只读诊断排入队列，并下发按机器设置、会过期的还原任务，由 WinPE
+          或 Linux 恢复介质执行并报告。
+          <a href="fleet.html">机群指南 ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🧪</span> Doctor 诊断</h3>
+        <p>
+          设置 → 高级 → Doctor 会检查本机的备份环境——平台、提权状态、VSS、Windows
+          ADK、WinFsp、云配置、临时目录和日志目录——并允许你复制或保存 JSON 报告、
+          打开日志文件夹或跳转到云设置。同样的报告也可以无界面方式获取：
+          <code>OPBS.exe --cli doctor --json</code>。
+          <a href="doctor.html">故障排除指南 ↗</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🧰</span> 磁盘工具</h3>
+        <p>
+          四个维护实用工具：<strong>MBR 与启动修复</strong>（分区表详情、引导代码和
+          通过 <code>bootrec</code> 修复 BCD）、<strong>磁盘错误检查</strong>（只读的
+          <code>chkdsk /scan</code>，或提权运行 <code>/f</code> 和
+          <code>/r</code>）、<strong>SSD TRIM</strong>（查询和重新修剪）以及针对每块
+          物理磁盘的 <strong>SMART 健康</strong>。
+        </p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<!--  Languages                                                          -->
+<!-- ================================================================== -->
+<section id="languages">
+  <div class="wrapper">
+    <div class="download-box" style="display:block">
+      <h2>提供 11 种语言</h2>
+      <p class="meta">
+        英语是基础语言目录。界面还提供德语、西班牙语、简体中文、法语、葡萄牙语
+        （巴西）、日语、波兰语、爱尔兰语、俄语和意大利语翻译。
+      </p>
+      <p class="meta" style="margin-top:10px">
+        OPBS 默认跟随系统显示语言——可在<strong>设置 → 语言</strong>中选择其他语言。
+        未翻译的文本会回退为英语。
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<!--  Download / CTA                                                     -->
+<!-- ================================================================== -->
+<section id="download">
+  <div class="wrapper">
+    <div class="download-box">
+      <div>
+        <h2>获取 OPBS</h2>
+        <p class="meta">免费 &middot; GPL-3.0-only &middot; Windows 10 / 11 &middot; Linux（实验性：AppImage、.deb、救援 ISO）</p>
+      </div>
+      <div class="btn-group">
+        <a id="dl-installer"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-primary" target="_blank">
+          ⬇ 安装程序 (.exe)
+        </a>
+        <a id="dl-portable"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-secondary" target="_blank">
+          便携版 (.exe)
+        </a>
+        <a id="dl-zip"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-secondary" target="_blank">
+          便携版 (.zip)
+        </a>
+        <a id="dl-appimage"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-secondary" target="_blank">
+          Linux AppImage
+        </a>
+        <a id="dl-deb"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-secondary" target="_blank">
+          Linux .deb
+        </a>
+        <a id="dl-rescue-amd64"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-secondary" target="_blank">
+          救援 ISO (amd64)
+        </a>
+        <a id="dl-rescue-arm64"
+           href="https://github.com/bobeire/opbs/releases/latest"
+           class="btn btn-secondary" target="_blank">
+          救援 ISO (arm64)
+        </a>
+        <a href="https://github.com/bobeire/opbs" class="btn btn-secondary" target="_blank">
+          GitHub 上的所有版本
+        </a>
+        <a href="https://opbs.rhitcs.com" class="btn btn-secondary" target="_blank">
+          opbs.rhitcs.com
+        </a>
+      </div>
+      <p class="meta" style="margin-top:14px">
+        Scoop: <code>scoop bucket add opbs https://github.com/bobeire/opbs</code>
+        &middot; <code>scoop install opbs</code>
+        &middot; Chocolatey: <code>choco install opbs</code>
+      </p>
+      <p class="meta">
+        .zip 是便携应用的普通压缩包——解压后运行
+        <code>OPBS.exe</code> 即可。如果杀毒软件报告自解压的便携版
+        exe 有问题（它每次启动都会解压到一个全新的临时文件夹），请使用这个版本。
+      </p>
+      <p class="meta">
+        Linux 版本（AppImage、.deb）是实验性的——参见
+        <a href="linux.html">Linux 与救援指南</a>。OPBS Rescue ISO 是面向 amd64 和
+        arm64 的独立控制台恢复镜像：无需 Windows ADK，并且可在启用 Secure Boot 的
+        情况下启动。
+      </p>
+      <p class="meta">
+        构建版本未签名——请参阅
+        <a href="code-signing.html">代码签名政策</a>和
+        <a href="privacy.html">隐私政策</a>。
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<!--  Footer                                                             -->
+<!-- ================================================================== -->
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="code-signing.html">代码签名政策</a> &middot;
+    <a href="privacy.html">隐私</a> &middot;
+    <a href="releases.html">版本发布</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+<script>
+  // Point the download buttons at the newest release's assets.
+  // Falls back to the releases page if the API is unreachable.
+  (async () => {
+    try {
+      const res = await fetch('https://api.github.com/repos/bobeire/opbs/releases/latest');
+      if (!res.ok) return;
+      const rel = await res.json();
+      const assets = rel.assets || [];
+      const set = (id, re) => {
+        const asset = assets.find(a => re.test(a.name));
+        if (asset) document.getElementById(id).href = asset.browser_download_url;
+      };
+      set('dl-installer', /^OPBS-Setup-.*\.exe$/);
+      set('dl-portable', /^OPBS-[0-9].*\.exe$/);
+      set('dl-zip', /^OPBS-Portable-.*\.zip$/);
+      set('dl-appimage', /^OPBS-.*\.AppImage$/);
+      set('dl-deb', /^OPBS-.*\.deb$/);
+      set('dl-rescue-amd64', /^OPBS-Rescue-.*-amd64\.iso$/);
+      set('dl-rescue-arm64', /^OPBS-Rescue-.*-arm64\.iso$/);
+    } catch (_) { /* keep releases/latest fallback */ }
+  })();
+</script>
+
+</body>
+</html>

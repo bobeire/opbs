@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Ihr PC startet nicht und Sie haben eine OPBS-Sicherung. Was zuerst zu tun ist, wie Sie das Wiederherstellungsmedium booten, wie Sie Ihre Dateien zurückholen oder den ganzen Rechner wiederherstellen und was danach zu erwarten ist." />
+  <title>Mein PC startet nicht — meine Dateien zurückholen — OPBS-Anleitung</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/de/wont-boot.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/wont-boot.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/wont-boot.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/wont-boot.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/wont-boot.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/wont-boot.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/wont-boot.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/wont-boot.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/wont-boot.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/wont-boot.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/wont-boot.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/wont-boot.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/wont-boot.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS-Symbol" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Anleitung</a></li>
+        <li><a href="index.html#features">Funktionen</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrieren</a></li>
+        <li><a href="prove-your-restore.html">Beweisen</a></li>
+        <li><a href="index.html#download">Download</a></li>
+        <li><a href="releases.html">Versionen</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../wont-boot.html">EN</option>
+          <option value="../de/wont-boot.html" selected>DE</option>
+          <option value="../es/wont-boot.html">ES</option>
+          <option value="../zh/wont-boot.html">ZH</option>
+          <option value="../fr/wont-boot.html">FR</option>
+          <option value="../pt/wont-boot.html">PT</option>
+          <option value="../ja/wont-boot.html">JA</option>
+          <option value="../pl/wont-boot.html">PL</option>
+          <option value="../ga/wont-boot.html">GA</option>
+          <option value="../ru/wont-boot.html">RU</option>
+          <option value="../it/wont-boot.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Anleitung &middot; für den Ernstfall</span>
+    <h1>Mein PC startet nicht</h1>
+    <p class="lead">
+      Nichts hier ist so dringend, dass Sie es überstürzen müssten. Die
+      Reihenfolge unten ist die, die am wenigsten verliert — lesen Sie sie
+      einmal, bevor Sie etwas ändern.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout warn">
+      <p><strong>Halt, bevor Sie Windows neu installieren.</strong></p>
+      <p>
+        Neu installieren, den PC „zurücksetzen“ oder ein Reparaturwerkzeug den
+        Datenträger neu partitionieren lassen überschreibt genau das, was Sie
+        wiederherstellen wollen. Wenn jemand gerade eines davon tun will, halten
+        Sie ihn auf.
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">Was Sie brauchen</h2>
+    <ul class="plain" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">Ihre Sicherung</strong> — die <code>.opbs</code>-Datei auf dem externen Laufwerk oder der Netzwerkfreigabe, auf die Sie sie gelegt haben.</li>
+      <li><strong style="color:#d0d7e3">Der OPBS-Rettungs-USB-Stick</strong> — den Stick, den Sie nach der ersten Sicherung erstellt haben.</li>
+      <li><strong style="color:#d0d7e3">Oder ein Stick, der beides enthält</strong> — wenn Sie das Zwei-Partitionen-Layout mit kopiertem Image erstellt haben, sind Bootumgebung und Sicherung dasselbe Gerät: Booten Sie ihn, und der Wiederherstellungsassistent findet das Image in <code>OPBS-Images\</code> auf seiner Datenpartition.</li>
+      <li>Wenn Sie den Stick nie erstellt haben: Erstellen Sie einen auf <strong>einem beliebigen anderen Windows-PC</strong>, auf dem OPBS läuft. Es muss nicht der defekte Rechner sein. Öffnen Sie OPBS → <strong>Wiederherstellungsmedium</strong> und schreiben Sie es auf einen Ersatzstick.</li>
+      <li><strong style="color:#d0d7e3">Kein Windows-PC, um WinPE zu erstellen?</strong> Jede Version enthält außerdem <a href="linux.html">OPBS Rescue</a>, ein eigenständiges Konsolen-Live-ISO für amd64 und arm64 (Secure-Boot-signiertes Shim/GRUB). Schreiben Sie es mit <code>dd</code>, balenaEtcher oder Rufus auf einen USB-Stick und booten Sie es auf dieselbe Weise.</li>
+      <li><strong style="color:#d0d7e3">Windows startet noch?</strong> Sie können den USB-Stick überspringen: Der Wiederherstellungsassistent kann eine Wiederherstellung vorbereiten und in die Windows-Wiederherstellungsumgebung neu starten, um sie auszuführen — mit dem gewählten Wiederherstellungsmodus und den ReDeploy-Optionen.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Schritt 1 — Vom Rettungs-USB-Stick booten</h2>
+    <ol class="steps">
+      <li>
+        <h3>Stick einstecken und Rechner einschalten</h3>
+        <p>
+          Drücken Sie beim Start die Bootmenü-Taste. Welche Taste es ist, hängt
+          vom Rechner ab — <code>Esc</code>, <code>F12</code>, <code>F10</code>,
+          <code>F2</code> oder <code>Del</code> sind die üblichen, und sie wird
+          meist auf dem ersten Bildschirm angezeigt.
+        </p>
+      </li>
+      <li>
+        <h3>USB-Stick aus der Liste wählen</h3>
+        <p>
+          Er kann unter dem Namen des Sticks erscheinen oder als „UEFI: …“.
+          Wählen Sie den UEFI-Eintrag, wenn es zwei gibt.
+        </p>
+        <div class="callout warn">
+          <p><strong>Kein USB-Eintrag im Bootmenü?</strong></p>
+          <p>
+            Manche Rechner fügen Wechselmedien nicht zum Menü hinzu. Verwenden
+            Sie stattdessen <strong>Von Datei booten</strong> (oft im selben
+            Menü oder in der Firmware-Einrichtung), navigieren Sie dann zu
+            <code>\EFI\BOOT\BOOTX64.EFI</code> auf dem Stick und wählen Sie die
+            Datei. Diese Datei ist der Bootloader; ausgeführt startet er OPBS'
+            Rettungsumgebung genau so wie der Menüeintrag.
+          </p>
+        </div>
+      </li>
+      <li>
+        <h3>Auf das OPBS-Rettungsmenü warten</h3>
+        <p>
+          Die erste Minute ist Geräteinitialisierung und kann so aussehen, als
+          passierte nichts. Er hängt nicht.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Schritt 2 — Entscheiden, was Sie wirklich brauchen</h2>
+    <p class="lead">
+      Zwei sehr verschiedene Aufgaben. Tun Sie nicht die zweite, wenn die erste
+      das ist, was Sie wollen.
+    </p>
+    <div class="callout">
+      <p><strong>Nicht sicher, was auf dem Rechner ist? Wählen Sie zuerst [0] Diesen Rechner prüfen.</strong></p>
+      <p>
+        Es ist schreibgeschützt — nichts wird geschrieben, gesperrt oder
+        ausgehängt. Es listet die Datenträger und Partitionen auf, die dieser
+        Rechner sehen kann, und wie viele Sicherungsimages er auf den
+        angeschlossenen Laufwerken gefunden hat. Schauen Sie, bevor Sie
+        entscheiden.
+      </p>
+    </div>
+    <table class="guide">
+      <tr>
+        <th>Wenn Sie wollen …</th>
+        <th>Tun Sie das</th>
+        <th>Zeit</th>
+      </tr>
+      <tr>
+        <td><strong style="color:#d0d7e3">Ihre Dateien zurück</strong></td>
+        <td>Option 1, dann das Image durchsuchen und Dateien heraus kopieren. Nichts wird überschrieben.</td>
+        <td>Minuten</td>
+      </tr>
+      <tr>
+        <td><strong style="color:#d0d7e3">Den ganzen Rechner wie zuvor</strong></td>
+        <td>Option 1, die Partitionen wiederherstellen, die Sie gesichert haben.</td>
+        <td>Einige zehn Minuten bis zu mehreren Stunden</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Schritt 3 — Ihre Dateien zurückholen, ohne etwas wiederherzustellen</h2>
+    <p class="lead">
+      Die sicherste Option zuerst. Nichts am defekten Rechner wird angefasst.
+    </p>
+    <ol class="steps">
+      <li>
+        <h3><strong>[1] Diesen Rechner aus einem Sicherungsimage wiederherstellen</strong> wählen</h3>
+        <p>
+          Der Assistent fragt nach einem Image. Verweisen Sie auf Ihre Sicherung
+          auf dem externen Laufwerk — die Rettungsumgebung vergibt andere
+          Laufwerksbuchstaben als Windows, suchen Sie das Laufwerk daher nach
+          Größe und Namen, statt <code>D:</code> anzunehmen.
+        </p>
+      </li>
+      <li>
+        <h3>Das Image durchsuchen, statt wiederherzustellen</h3>
+        <p>
+          Öffnen Sie das Image, und Sie sehen die enthaltenen Partitionen und die
+          Dateien darin genau so, wie sie waren. Kopieren Sie, was Sie brauchen,
+          auf ein anderes Laufwerk — ein anderes als das mit der Sicherung.
+        </p>
+      </li>
+      <li>
+        <h3>Zuerst kopieren, was wichtig ist</h3>
+        <p>
+          Dokumente, Fotos, den Desktop, Browserprofile, wenn Sie Lesezeichen und
+          Passwörter wollen. Wenn Sie den Rechner dann zurückhaben wollen,
+          kommen Sie hierher zurück und machen die Wiederherstellung.
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout">
+      <p><strong>Warum zuerst die Dateien</strong></p>
+      <p>
+        Eine Wiederherstellung überschreibt das Ziel. Wenn irgendetwas an der
+        Sicherung oder am Ziel nicht Ihren Erwartungen entspricht, kostet Sie
+        der Fehler nichts, wenn die wichtigen Dateien bereits draußen sind.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Schritt 4 — Den ganzen Rechner wiederherstellen</h2>
+    <img src="../images/restore.png" alt="Der OPBS-Wiederherstellungsbildschirm" style="width:100%;max-width:880px;border-radius:12px;border:1px solid #1e2d44;margin:18px 0 28px" />
+    <ol class="steps">
+      <li>
+        <h3>[1] wählen, das Image auswählen, dann die Partitionen auswählen</h3>
+        <p>
+          Stellen Sie dieselben Partitionen wieder her, die Sie gesichert haben —
+          üblicherweise alle. Der Assistent zeigt das erfasste Layout und wo
+          jede Partition landen wird.
+        </p>
+      </li>
+      <li>
+        <h3>Überprüfung aktiviert lassen</h3>
+        <p>
+          Sie prüft jeden Block beim Schreiben gegen die im Image gespeicherte
+          Prüfsumme. An einem Tag wie diesem wollen Sie es wissen, nicht hoffen.
+        </p>
+      </li>
+      <li>
+        <h3>Bestätigung lesen, dann laufen lassen</h3>
+        <p>
+          Das Ziel wird überschrieben. Alles andere bleibt unberührt. Der
+          Bildschirm zeigt durchgehend Fortschritt und Geschwindigkeit und
+          bleibt am Ende offen — einschließlich etwaiger Warnungen — bevor der
+          Rechner neu startet.
+        </p>
+      </li>
+      <li>
+        <h3>Beim Neustart den USB-Stick herausziehen</h3>
+        <p>
+          Der Menüpunkt <strong>[4] Neustart</strong> fordert Sie dazu auf und
+          wartet auf Sie. Wenn der Stick noch steckt, bootet der Rechner wieder
+          die Rettungsumgebung statt Windows.
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout warn">
+      <p><strong>Was Sie beim ersten Start danach sehen können</strong></p>
+      <p>
+        Windows meldet möglicherweise <em>„Neu starten, um Laufwerksfehler zu
+        reparieren“</em> und führt eine Datenträgerprüfung aus. Wenn die
+        Sicherung von einem laufenden Windows erstellt wurde — was normal ist —
+        trägt das Image das Dirty-Flag von NTFS, und Windows will reparieren,
+        was es sieht. Diese Aufforderung kommt von der Live-Erfassung, nicht von
+        der Wiederherstellung.
+      </p>
+      <p>
+        Die Reparatur kann außerdem Dateien verwerfen, die gerade geschrieben
+        wurden, als die Sicherung erstellt wurde. Deshalb ist es wichtig,
+        Anwendungen vor dem Sichern zu schließen.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Kein Windows-PC? Booten Sie das Linux-Rettungs-ISO</h2>
+    <p class="lead">
+      OPBS Rescue ist ein reines Konsolen-Debian-Live-ISO, das mit jeder Version
+      für amd64 und arm64 veröffentlicht wird. Es braucht kein Windows ADK und
+      bootet mit aktiviertem Secure Boot auf amd64 (signiertes Shim + GRUB; auch
+      Legacy-BIOS) und arm64 (UEFI).
+    </p>
+    <ol class="steps">
+      <li>
+        <h3>Das ISO auf einen USB-Stick schreiben</h3>
+        <p>
+          Auf einem beliebigen Linux-Rechner nutzen Sie die Seite
+          <strong>Wiederherstellungsmedium</strong> der OPBS-Desktop-App oder:
+        </p>
+        <pre>sudo node bin/opbs media create --iso OPBS-Rescue-&lt;version&gt;-amd64.iso --usb /dev/sdX --yes</pre>
+        <p>
+          Auf Windows oder einem anderen Rechner schreiben Sie es mit Rufus,
+          balenaEtcher oder <code>dd</code>. Unter Linux fügen Sie
+          <code>--data-partition</code> hinzu (oder setzen die GUI-Option), um
+          eine exFAT-Partition <code>OPBS-DATA</code> im Restplatz zu erstellen,
+          für Images auf demselben Stick; das benötigt <code>mkfs.exfat</code>
+          (<code>exfatprogs</code>).
+        </p>
+      </li>
+      <li>
+        <h3>Booten und den Konsolen-Eintrag wählen</h3>
+        <p>
+          GRUB bietet einen Eintrag für Bildschirm + Tastatur und einen
+          seriellen/Headless-Eintrag (<code>ttyS0</code> auf amd64,
+          <code>ttyAMA0</code> auf arm64). Angeschlossene Dateisysteme werden
+          schreibgeschützt eingebunden; nichts wird geschrieben, bis Sie eine
+          Wiederherstellung wählen.
+        </p>
+      </li>
+      <li>
+        <h3>Das Rettungsmenü nutzen</h3>
+        <p>
+          Das Menü bietet einen geführten Wiederherstellungsassistenten, eine
+          gestufte Wiederherstellung, eine schreibgeschützte Rechnerprüfung,
+          BitLocker-Entsperrung (<code>cryptsetup bitlk</code>, sodass Images auf
+          einem BitLocker-Laufwerk sichtbar werden), eine Live-Sicherung mit
+          Absturzkonsistenz auf ein angeschlossenes Laufwerk, eine
+          Eingabeaufforderung, das Speichern von Protokollen auf ein Laufwerk,
+          Neustart und Herunterfahren.
+        </p>
+        <p>
+          Wenn Sie <code>OPBS-restore.json</code> auf einem beliebigen
+          angeschlossenen Dateisystem ablegen, stellt das ISO es automatisch
+          wieder her und schaltet bei Erfolg ab;
+          <code>OPBS-fleet-restore.json</code> ruft den freigegebenen
+          Flotten-Wiederherstellungsauftrag dieses Rechners ab und führt ihn
+          aus. Alle Details:
+          <a href="linux.html">Linux- &amp; Rettungsanleitung</a>.
+        </p>
+      </li>
+    </ol>
+    <div class="callout">
+      <p><strong>Windows startet noch?</strong> Sie brauchen gar keinen USB-Stick: Der Wiederherstellungsassistent kann die Wiederherstellung vorbereiten und in die Windows-Wiederherstellungsumgebung neu starten, um sie auszuführen. Die gewählten Optionen — einschließlich <code>delta-exact</code>/<code>delta-ntfs</code> und ReDeploy-Treiberanpassung — reisen mit dem vorbereiteten Auftrag.</p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Wenn er immer noch nicht startet</h2>
+    <ul class="plain" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">Probieren Sie das Bootmenü noch einmal.</strong> Nach einer Wiederherstellung bootet die Firmware manchmal weiterhin den alten Eintrag. Wählen Sie erneut den internen Datenträger.</li>
+      <li><strong style="color:#d0d7e3">Prüfen Sie, ob die Wiederherstellung abgeschlossen wurde.</strong> Booten Sie den USB-Stick neu und sehen Sie sich den Bericht an, den OPBS hinterlässt — das Protokoll des Rettungslaufs bleibt auf dem wiederhergestellten Laufwerk erhalten und wird beim nächsten Start von OPBS angezeigt.</li>
+      <li><strong style="color:#d0d7e3">Eine fehlende Startpartition ist eine häufige Ursache.</strong> Nur <code>C:</code> wiederherzustellen repariert nicht die kleinen Partitionen, von denen Windows startet. Stellen Sie diese ebenfalls wieder her, wenn Sie sie gesichert haben.</li>
+      <li><strong style="color:#d0d7e3">Ihre Dateien sind nicht weg.</strong> Wenn der Rechner nicht bootet, Sie aber bis hierher gekommen sind, funktioniert Schritt 3 weiterhin: Image durchsuchen und heraus kopieren.</li>
+    </ul>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>Für das nächste Mal</strong></p>
+      <p>
+        <a href="first-backup.html">Ihre erste Sicherung erstellen</a> behandelt
+        die Entscheidungen, die diesen Tag einfach machen — wohin das Image
+        kommt und welcher USB-Stick einen defekten Rechner zu einem
+        Nachmittagsproblem macht.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Start</a> &middot;
+    <a href="guide.html">Anleitung</a> &middot;
+    <a href="releases.html">Versionen</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

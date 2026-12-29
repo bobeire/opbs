@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="持续有效的备份：完整备份与增量备份、无需你费心记忆的计划任务、避免磁盘被占满的保留策略，以及在真正需要之前就发现问题的校验。" />
+  <title>持续有效的备份 — OPBS 指南</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/zh/keep-it-working.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/keep-it-working.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/keep-it-working.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/keep-it-working.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/keep-it-working.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/keep-it-working.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/keep-it-working.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/keep-it-working.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/keep-it-working.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/keep-it-working.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/keep-it-working.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/keep-it-working.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/keep-it-working.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS 图标" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">指南</a></li>
+        <li><a href="index.html#features">功能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">迁移</a></li>
+        <li><a href="prove-your-restore.html">验证一下</a></li>
+        <li><a href="index.html#download">下载</a></li>
+        <li><a href="releases.html">版本发布</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../keep-it-working.html">EN</option>
+          <option value="../de/keep-it-working.html">DE</option>
+          <option value="../es/keep-it-working.html">ES</option>
+          <option value="../zh/keep-it-working.html" selected>ZH</option>
+          <option value="../fr/keep-it-working.html">FR</option>
+          <option value="../pt/keep-it-working.html">PT</option>
+          <option value="../ja/keep-it-working.html">JA</option>
+          <option value="../pl/keep-it-working.html">PL</option>
+          <option value="../ga/keep-it-working.html">GA</option>
+          <option value="../ru/keep-it-working.html">RU</option>
+          <option value="../it/keep-it-working.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">指南 &middot; 日常例行</span>
+    <h1>持续有效的备份</h1>
+    <p class="lead">
+      第一次备份是简单的部分。真正保护你的，是在某个星期二、一切正常的时候，自动
+      完成的第二十次备份。
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>最小但确实能保护你的例行做法</h2>
+    <ol class="steps">
+      <li>
+        <h3>一次完整备份，之后用增量备份</h3>
+        <p>
+          完整备份会捕获所有内容。增量备份只捕获自上次以来发生变化的内容——因此它小
+          得多、快得多，也正是它让每晚备份变得可行。
+        </p>
+        <p>
+          两者缺一不可：单独一个增量备份只是一串差异记录。把它们放在一起，OPBS 会在
+          还原时自动解析整条链。
+        </p>
+      </li>
+
+      <li>
+        <h3>设置计划任务，这样谁也无需惦记</h3>
+        <p>
+          <strong>计划任务</strong>会以同样的方式无人值守地运行备份——每晚、每周，
+          随你选择。你“打算做”的备份一文不值；在你睡着时凌晨两点运行的备份才价值
+          千金。
+        </p>
+        <div class="callout">
+          <p>
+            <strong>在可能要就地还原的备份之前关闭浏览器。</strong>计划备份没法替你
+            做到这一点，所以如果你依赖计划任务，就要接受应用文件可能是在写入中途被
+            备份的——最常见的情况就是浏览器配置文件。原因见
+            <a href="first-backup.html">制作第一次备份</a>。对于数据库，请为计划任务
+            加上<a href="app-aware.html">应用感知保护</a>，让捕获与数据库协调进行，
+            而不只是崩溃一致。
+          </p>
+        </div>
+      </li>
+
+      <li>
+        <h3>保留一份异地副本</h3>
+        <p>
+          一场同时带走电脑和旁边备份的火灾、失窃或洪水，无法靠保留策略或校验来挽救。
+          添加一个异地目标——S3/S3 兼容、SFTP、FTP/FTPS、WebDAV、OneDrive 或 Google
+          Drive，或者带机外锚点（off-box anchor）的不可变存储库——或者使用
+          <a href="cloud-backup.html">3-2-1 备份向导</a>，它会同时创建本地和异地计划，
+          并检查它们不会共用同一个目标。
+        </p>
+      </li>
+
+      <li>
+        <h3>设置保留策略，避免磁盘被占满</h3>
+        <p>
+          保留最新的几套完整备份链，让 OPBS 清理其余部分。没有它，备份会不断累积，直到
+          目标被占满——而一个被占满的备份目标，会悄无声息地不再是备份目标。
+        </p>
+      </li>
+
+      <li>
+        <h3>保持校验开启</h3>
+        <p>
+          校验会回读镜像并逐块检查。它在当天会多花些时间；但它是唯一能在你需要备份的
+          <em>那一天之前</em>告诉你备份坏了的办法。
+        </p>
+      </li>
+
+      <li>
+        <h3>偶尔检查一下</h3>
+        <p>
+          打开<strong>存储库</strong>看看你有什么，并不时<a href="prove-your-restore.html">验证还原是否有效</a>。仪表板上的数据检查健康状态也会告诉你上一次完整性检查是什么时候运行的。
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>完整还是增量？</h2>
+    <table class="guide">
+      <tr>
+        <th></th>
+        <th>完整</th>
+        <th>增量</th>
+      </tr>
+      <tr>
+        <td>捕获内容</td>
+        <td>所有内容</td>
+        <td>仅变化的内容</td>
+      </tr>
+      <tr>
+        <td>大小</td>
+        <td>大</td>
+        <td>小</td>
+      </tr>
+      <tr>
+        <td>速度</td>
+        <td>较慢</td>
+        <td>快得多</td>
+      </tr>
+      <tr>
+        <td>单独使用</td>
+        <td>可还原</td>
+        <td>不可还原——它需要整条链</td>
+      </tr>
+      <tr>
+        <td>适用场景</td>
+        <td>第一次，以及偶尔的重置</td>
+        <td>其余所有时候</td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>把整条链放在一起。</strong></p>
+      <p>
+        增量备份只有和它所基于的镜像放在一起才有用。把它们保存在同一个文件夹中，不要
+        在新镜像还依赖旧镜像时手动删除旧的。保留策略会替你正确处理这件事。
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>它救不了你的情况</h2>
+    <ul class="plain limit" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">和数据放在同一块磁盘上的备份。</strong>磁盘坏了，备份也会一起没。</li>
+      <li><strong style="color:#d0d7e3">同时带走电脑和备份的火灾、失窃或洪水。</strong>在别处多一份副本，决定的是一个糟糕的下午还是一个糟糕的年份。</li>
+      <li><strong style="color:#d0d7e3">连备份也一起加密的勒索软件。</strong>已连接的外置驱动器对机器上运行的任何程序都是可访问的。轮换驱动器、让其中一份离线保存，或使用带机外锚点的不可变存储库或 S3 Object Lock，让历史记录无法被改写。</li>
+      <li><strong style="color:#d0d7e3">从未还原过的备份。</strong>本指南其余部分讲的就是这一点。</li>
+    </ul>
+
+    <div class="callout do" style="margin-top:28px">
+      <p><strong>今天就做这些，然后就不用再惦记了。</strong></p>
+      <p>
+        向另一块磁盘做一次完整备份、一份异地副本、一个增量备份计划、一套保留策略，并
+        把校验打开。这就是全部例行工作，大约十五分钟的设置，换来的是决定糟糕的一天
+        能否扛过去的东西。
+      </p>
+      <p>
+        <a href="first-backup.html">制作第一次备份</a> &middot;
+        <a href="prove-your-restore.html">验证还原是否有效</a> &middot;
+        <a href="one-file.html">我只需要取回一个文件</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">首页</a> &middot;
+    <a href="guide.html">指南</a> &middot;
+    <a href="releases.html">版本发布</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

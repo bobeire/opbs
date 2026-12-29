@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS 代码签名政策——谁构建和批准版本、哪些内容会被签名，以及如何验证下载。" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/zh/code-signing.html" />
+  <title>代码签名政策 — OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0c1220; color: #d0d7e3; line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #61d0ff; text-decoration: none; }
+    a:hover { color: #9be2ff; }
+    .wrapper { max-width: 860px; margin: 0 auto; padding: 0 24px; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(12, 18, 32, 0.88); backdrop-filter: blur(10px);
+      border-bottom: 1px solid #1e2d44;
+    }
+    nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .logo { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.15rem; color: #fff; }
+    .logo img { height: 34px; border-radius: 6px; }
+    nav ul { list-style: none; display: flex; gap: 28px; }
+    nav ul li a { color: #a3b1c6; font-size: 0.92rem; font-weight: 500; }
+    nav ul li a:hover { color: #fff; }
+
+    main { padding: 56px 0 72px; }
+    h1 { color: #fff; font-size: 1.9rem; margin-bottom: 8px; }
+    .sub { color: #8fa5c0; margin-bottom: 36px; }
+    h2 { color: #fff; font-size: 1.15rem; margin: 36px 0 10px; }
+    p, li { color: #b6c3d6; }
+    p + p { margin-top: 12px; }
+    ul, ol { margin: 10px 0 0 22px; }
+    li { margin-bottom: 6px; }
+    code {
+      background: #111b2c; border: 1px solid #1e2d44; border-radius: 5px;
+      padding: 1px 5px; font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.86em; color: #a3b1c6;
+    }
+    .note {
+      background: #0f1929; border: 1px solid #2a4467; border-radius: 12px;
+      padding: 18px 20px; margin-bottom: 8px; color: #c9d5e6;
+    }
+    .note strong { color: #fff; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #1e2d44; font-size: 0.92rem; }
+    th { color: #fff; font-weight: 600; }
+    td { color: #b6c3d6; }
+
+    footer { text-align: center; padding: 48px 0; font-size: 0.82rem; color: #586a82; border-top: 1px solid #1e2d44; }
+  </style>
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/code-signing.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/code-signing.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/code-signing.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/code-signing.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/code-signing.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/code-signing.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/code-signing.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/code-signing.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/code-signing.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/code-signing.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/code-signing.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/code-signing.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS 图标" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html">指南</a></li>
+        <li><a href="index.html#features">功能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">迁移</a></li>
+        <li><a href="benchmark.html">基准测试</a></li>
+        <li><a href="prove-your-restore.html">验证一下</a></li>
+        <li><a href="index.html#download">下载</a></li>
+        <li><a href="releases.html">版本发布</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../code-signing.html">EN</option>
+          <option value="../de/code-signing.html">DE</option>
+          <option value="../es/code-signing.html">ES</option>
+          <option value="../zh/code-signing.html" selected>ZH</option>
+          <option value="../fr/code-signing.html">FR</option>
+          <option value="../pt/code-signing.html">PT</option>
+          <option value="../ja/code-signing.html">JA</option>
+          <option value="../pl/code-signing.html">PL</option>
+          <option value="../ga/code-signing.html">GA</option>
+          <option value="../ru/code-signing.html">RU</option>
+          <option value="../it/code-signing.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<main class="wrapper">
+  <h1>代码签名政策</h1>
+  <p class="sub">
+    适用于在
+    <a href="https://github.com/bobeire/opbs/releases" target="_blank">GitHub Releases</a>
+    上发布的每一个 OPBS 版本、本网站，以及镜像这些版本的包管理器。
+  </p>
+
+  <div class="note">
+    <strong>状态，2026-12-29：</strong>目前还没有已发布的构建经过签名：
+    对 1.21.0 版本（<code>OPBS-Setup-1.21.0.exe</code>）运行
+    <code>Get-AuthenticodeSignature</code> 会返回 <code>NotSigned</code>。
+    OPBS 正在准备向 SignPath Foundation 项目提交申请；下面的安排会在申请获批
+    并发布已签名构建后生效。本页并不是在声称今天已经存在已签名的构建。
+  </div>
+
+  <h2>签名安排</h2>
+  <p>
+    签名一旦启用，免费代码签名由
+    <a href="https://about.signpath.io" target="_blank">SignPath.io</a> 提供，
+    证书由 <a href="https://signpath.org" target="_blank">SignPath Foundation</a> 签发。
+    证书签发给 SignPath Foundation，因此已签名的 OPBS 二进制文件上显示的发布者名称
+    就是 SignPath Foundation。
+  </p>
+
+  <h2>哪些内容会被签名</h2>
+  <ul>
+    <li><code>OPBS-Setup-&lt;version&gt;.exe</code>——NSIS 安装程序。</li>
+    <li><code>OPBS-Portable-&lt;version&gt;.exe</code>——自解压的便携版构建。</li>
+    <li>安装程序和便携版 ZIP 中的 <code>OPBS.exe</code> 以及原生插件。</li>
+  </ul>
+  <p>
+    便携版 ZIP 只是由同一批已签名文件组成的普通压缩包。包内的第三方二进制文件
+    （Electron、Node，以及 <code>node_modules</code> 中的库）是上游开源构建，
+    本项目不会对它们重新签名。
+  </p>
+
+  <h2>版本如何签名</h2>
+  <ol>
+    <li>版本在 GitHub 托管的 runner 上，从
+      <a href="https://github.com/bobeire/opbs" target="_blank">bobeire/opbs</a>
+      中打了标签的提交构建。在其他任何地方构建的二进制文件都不会被签名。</li>
+    <li>未签名的产物会上传到工作流运行记录，并附带来源验证提交给 SignPath，
+      因此签名与该仓库、分支和提交绑定。</li>
+    <li>在使用证书之前，签名请求需要经过人工批准。</li>
+    <li>已签名文件的 SHA256 哈希会发布在版本说明中。签名之前计算的哈希不适用于
+      最终发布的文件。</li>
+  </ol>
+
+  <h2>角色与成员</h2>
+  <table>
+    <tr><th>角色</th><th>成员</th><th>职责</th></tr>
+    <tr>
+      <td>提交者（Committer）</td>
+      <td><a href="https://github.com/bobeire" target="_blank">@bobeire</a></td>
+      <td>拥有仓库，可直接向仓库提交。</td>
+    </tr>
+    <tr>
+      <td>审查者（Reviewer）</td>
+      <td><a href="https://github.com/bobeire" target="_blank">@bobeire</a></td>
+      <td>在合并前审查任何非提交者提交的每个拉取请求，包括构建脚本和 CI 配置。</td>
+    </tr>
+    <tr>
+      <td>批准者（Approver）</td>
+      <td><a href="https://github.com/bobeire" target="_blank">@bobeire</a></td>
+      <td>人工批准每一个签名请求。本项目只有一位维护者，因此这一角色并未与其他角色分离。</td>
+    </tr>
+  </table>
+
+  <h2>验证下载</h2>
+  <p>
+    对于已签名的版本，PowerShell 会报告 <code>Valid</code>，并显示签名者为
+    SignPath Foundation：
+  </p>
+  <p><code>Get-AuthenticodeSignature .\OPBS-Setup-&lt;version&gt;.exe | Format-List Status,SignerCertificate</code></p>
+  <p>
+    将版本说明中的 SHA256 与
+    <code>Get-FileHash &lt;file&gt; -Algorithm SHA256</code> 的结果进行比较。
+    未签名的构建会报告 <code>NotSigned</code>——对于已发布的构建（包括 1.21.0）
+    这是准确的，并不是错误。
+  </p>
+
+  <h2>隐私</h2>
+  <p>
+    参见<a href="privacy.html">隐私政策</a>。OPBS 不收集任何遥测数据，
+    也不会向 RHITCS 发送任何内容。
+  </p>
+
+  <h2>第三方组件</h2>
+  <p>
+    OPBS 采用 GPL-3.0-only 许可。原生插件内置了 zstandard 1.5.6
+    （BSD-3-Clause）和 WinFsp SDK 头文件（GPLv3，附 WinFsp FLOSS 例外条款）。
+    WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos —
+    <a href="https://github.com/winfsp/winfsp" target="_blank">github.com/winfsp/winfsp</a>。
+    许可证文本随仓库保存在
+    <code>src/native/vendor/</code> 下。
+  </p>
+</main>
+
+<footer class="wrapper">
+  &copy; 2026 RHITCS &middot;
+  <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+  <a href="code-signing.html">代码签名政策</a> &middot;
+  <a href="privacy.html">隐私</a> &middot;
+  <a href="releases.html">版本发布</a> &middot;
+  <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Diagnóstico Doctor de OPBS: comprueba plataforma, elevación, VSS, Windows ADK, WinFsp, perfiles de nube, directorios temporales y de registros desde Configuración o la CLI, y copia o guarda un informe JSON para soporte." />
+  <title>Solución de problemas con Doctor — Guía de OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/es/doctor.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/doctor.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/doctor.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/doctor.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/doctor.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/doctor.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/doctor.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/doctor.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/doctor.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/doctor.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/doctor.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/doctor.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/doctor.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Icono de OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Guía</a></li>
+        <li><a href="index.html#features">Funciones</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrar</a></li>
+        <li><a href="prove-your-restore.html">Demuéstralo</a></li>
+        <li><a href="index.html#download">Descargar</a></li>
+        <li><a href="releases.html">Versiones</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../doctor.html">EN</option>
+          <option value="../de/doctor.html">DE</option>
+          <option value="../es/doctor.html" selected>ES</option>
+          <option value="../zh/doctor.html">ZH</option>
+          <option value="../fr/doctor.html">FR</option>
+          <option value="../pt/doctor.html">PT</option>
+          <option value="../ja/doctor.html">JA</option>
+          <option value="../pl/doctor.html">PL</option>
+          <option value="../ga/doctor.html">GA</option>
+          <option value="../ru/doctor.html">RU</option>
+          <option value="../it/doctor.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Guía &middot; solución de problemas</span>
+    <h1>Solución de problemas con Doctor</h1>
+    <p class="lead">
+      Cuando una copia, una restauración o la creación de medios de
+      recuperación se comportan mal, empieza por Doctor: comprueba el entorno
+      del que depende OPBS y produce un informe que puedes adjuntar a un informe
+      de error.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Cómo ejecutarlo</h2>
+    <ol class="steps">
+      <li>
+        <h3>En la aplicación</h3>
+        <p>
+          Abre <strong>Configuración &rarr; Avanzado &rarr; Doctor / diagnóstico</strong>
+          y haz clic en <strong>Ejecutar diagnóstico</strong>. Cada comprobación
+          muestra <em>ok</em>, <em>aviso</em> o <em>error</em> con un detalle de
+          una línea.
+        </p>
+        <p>
+          Desde ahí puedes <strong>Copiar informe</strong>, <strong>Guardar
+          informe…</strong> como archivo JSON, <strong>Abrir ajustes de nube</strong>
+          o <strong>Abrir carpeta de registros</strong>.
+        </p>
+      </li>
+      <li>
+        <h3>Desde la línea de comandos</h3>
+        <pre>OPBS.exe --cli doctor
+OPBS.exe --cli doctor --json</pre>
+        <p>
+          La forma JSON lleva <code>generatedAt</code>, <code>version</code>,
+          <code>platform</code>, <code>arch</code>, <code>node</code> y la
+          lista de comprobaciones.
+        </p>
+      </li>
+      <li>
+        <h3>Lee el informe</h3>
+        <p>
+          El informe es de solo lectura: no cambia ajustes, servicios ni copias.
+          Usa la tabla de abajo para decidir qué corregir.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Qué significa cada comprobación</h2>
+    <table class="guide">
+      <tr>
+        <th>Comprobación</th>
+        <th>Qué examina</th>
+        <th>Si avisa o falla</th>
+      </tr>
+      <tr>
+        <td>Plataforma</td>
+        <td>Sistema operativo y arquitectura.</td>
+        <td>Avisa fuera de Windows: la interfaz gráfica de Windows y los medios de rescate WinPE son el objetivo maduro; las compilaciones para Linux son experimentales.</td>
+      </tr>
+      <tr>
+        <td>Proceso elevado</td>
+        <td>Si el proceso actual está elevado.</td>
+        <td>No estar elevado es normal: las tareas lanzan el proceso auxiliar elevado con un aviso de UAC.</td>
+      </tr>
+      <tr>
+        <td>Servicio Volume Shadow Copy</td>
+        <td>Si el servicio VSS de Windows está en ejecución (solo Windows).</td>
+        <td>Un servicio detenido puede romper las copias en vivo; usa <strong>Mantenimiento de VSS</strong> para inspeccionarlo o repararlo.</td>
+      </tr>
+      <tr>
+        <td>Windows ADK (creación de medios WinPE)</td>
+        <td>Si Windows ADK / el complemento WinPE está instalado.</td>
+        <td>Solo hace falta para crear medios de recuperación WinPE. La ISO de rescate de Linux no lo necesita.</td>
+      </tr>
+      <tr>
+        <td>Entorno de ejecución WinFsp (montajes de solo lectura)</td>
+        <td>Si el entorno de ejecución WinFsp está disponible.</td>
+        <td>Solo hace falta para montajes de solo lectura con letra de unidad en Windows; la aplicación puede instalarlo.</td>
+      </tr>
+      <tr>
+        <td>Perfiles de nube</td>
+        <td>Cuántos perfiles de nube OAuth (OneDrive / Google Drive) tienen un ID de cliente o un token de actualización.</td>
+        <td>Avisa cuando no hay ninguno configurado. Añade uno y prueba la conexión en <strong>Configuración &rarr; Nube y destinos</strong>.</td>
+      </tr>
+      <tr>
+        <td>Directorio temporal</td>
+        <td>Si existe el directorio temporal del sistema.</td>
+        <td>Un directorio temporal ausente es un fallo grave: las subidas a la nube y la preparación lo necesitan.</td>
+      </tr>
+      <tr>
+        <td>Directorio de registros</td>
+        <td>Dónde escribe OPBS sus registros y si existe.</td>
+        <td>Abre la carpeta de registros para leer <code>main.log</code>; un directorio ausente puede indicar un problema de permisos.</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Qué adjuntar a un informe de error</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">El informe de Doctor</strong> &mdash; Copiar informe / Guardar informe, o <code>OPBS.exe --cli doctor --json</code>.</li>
+      <li><strong style="color:#d0d7e3">El registro</strong> &mdash; <strong>Abrir carpeta de registros</strong> y adjunta <code>main.log</code> de la hora aproximada del fallo.</li>
+      <li><strong style="color:#d0d7e3">El resultado de la operación</strong> &mdash; para una restauración fallida, el JSON del resultado de restauración y cualquier salida de consola; para una copia fallida, el resultado de la tarea y los avisos.</li>
+      <li><strong style="color:#d0d7e3">Qué esperabas y qué ocurrió</strong> &mdash; los pasos que lo reproducen.</li>
+    </ul>
+    <div class="callout warn">
+      <p><strong>Nunca adjuntes frases de contraseña, secretos de nube ni contenidos de copias.</strong></p>
+      <p>
+        Doctor no incluye frases de contraseña, tokens ni contenidos de
+        archivos. Revisa los registros y archivos de tareas antes de publicarlos
+        y tacha las rutas o nombres de host que consideres privados.
+      </p>
+    </div>
+    <p>
+      Informa de incidencias en
+      <a href="https://github.com/bobeire/opbs/issues" target="_blank">github.com/bobeire/opbs/issues</a>.
+    </p>
+
+    <h2 style="margin-top:32px">Otras cosas que merece la pena comprobar</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Verifica la imagen:</strong> <code>verify</code> la vuelve a leer de principio a fin sin escribir en un disco.</li>
+      <li><strong style="color:#d0d7e3">Demuestra una restauración:</strong> un simulacro programado restaura en un disco de pruebas y valida los sistemas de archivos; consulta <a href="prove-your-restore.html">Demuestra que tu restauración funciona</a>.</li>
+      <li><strong style="color:#d0d7e3">Salud del almacenamiento:</strong> la puntuación de fiabilidad del Panel combina espacio libre, integridad de la cadena, verificación, cobertura de verificación de datos y de simulacros, y salud SMART.</li>
+      <li><strong style="color:#d0d7e3">Doctor es una instantánea, no una prueba completa.</strong> Comprueba presencia y estado; no ejecuta por ti una copia, una restauración ni un inicio de sesión OAuth.</li>
+    </ul>
+
+    <div class="callout" style="margin-top:24px">
+      <p><strong>Relacionado</strong></p>
+      <p>
+        <a href="first-backup.html">Haz tu primera copia de seguridad</a> &middot;
+        <a href="wont-boot.html">Mi PC no arranca</a> &middot;
+        <a href="cloud-backup.html">Copias externas y la regla 3-2-1</a> &middot;
+        <a href="linux.html">Compilaciones para Linux y OPBS Rescue</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Inicio</a> &middot;
+    <a href="guide.html">Guía</a> &middot;
+    <a href="releases.html">Versiones</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

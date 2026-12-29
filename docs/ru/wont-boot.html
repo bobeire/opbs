@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Ваш компьютер не запускается, а у вас есть резервная копия OPBS. Что делать в первую очередь, как загрузить аварийный носитель, как вернуть файлы или восстановить всю машину и чего ожидать после этого." />
+  <title>Мой компьютер не запускается — вернуть файлы — руководство OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ru/wont-boot.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/wont-boot.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/wont-boot.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/wont-boot.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/wont-boot.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/wont-boot.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/wont-boot.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/wont-boot.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/wont-boot.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/wont-boot.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/wont-boot.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/wont-boot.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/wont-boot.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Значок OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Руководство</a></li>
+        <li><a href="index.html#features">Возможности</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Миграция</a></li>
+        <li><a href="prove-your-restore.html">Докажите</a></li>
+        <li><a href="index.html#download">Скачать</a></li>
+        <li><a href="releases.html">Релизы</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../wont-boot.html">EN</option>
+          <option value="../de/wont-boot.html">DE</option>
+          <option value="../es/wont-boot.html">ES</option>
+          <option value="../zh/wont-boot.html">ZH</option>
+          <option value="../fr/wont-boot.html">FR</option>
+          <option value="../pt/wont-boot.html">PT</option>
+          <option value="../ja/wont-boot.html">JA</option>
+          <option value="../pl/wont-boot.html">PL</option>
+          <option value="../ga/wont-boot.html">GA</option>
+          <option value="../ru/wont-boot.html" selected>RU</option>
+          <option value="../it/wont-boot.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Руководство &middot; на случай, когда это важно</span>
+    <h1>Мой компьютер не запускается</h1>
+    <p class="lead">
+      Ничто здесь не настолько срочно, чтобы торопиться. Порядок ниже теряет
+      меньше всего — прочитайте его один раз, прежде чем что-либо менять.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout warn">
+      <p><strong>Остановитесь, прежде чем переустанавливать Windows.</strong></p>
+      <p>
+        Переустановка, «сброс» компьютера или разрешение ремонтной утилите
+        переразметить диск перезапишет именно то, что вы пытаетесь спасти. Если
+        кто-то собирается сделать что-то из этого, остановите его.
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">Что вам понадобится</h2>
+    <ul class="plain" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">Ваша резервная копия</strong> — файл <code>.opbs</code> на внешнем диске или в сетевой папке, куда вы её положили.</li>
+      <li><strong style="color:#d0d7e3">Аварийная USB-флешка OPBS</strong> — флешка, которую вы сделали после первой копии.</li>
+      <li><strong style="color:#d0d7e3">Или одна флешка, на которой есть и то и другое</strong> — если вы выбрали схему из двух разделов с копированием образа, загрузочная среда и копия находятся на одном устройстве: загрузитесь с неё, и мастер восстановления найдёт образ в <code>OPBS-Images\</code> на разделе данных.</li>
+      <li>Если вы так и не сделали флешку: создайте её на <strong>любом другом компьютере с Windows</strong>, на котором можно запустить OPBS. Это не обязательно должна быть сломанная машина. Откройте OPBS → <strong>Носитель восстановления</strong> и запишите его на запасную флешку.</li>
+      <li><strong style="color:#d0d7e3">Нет компьютера с Windows, чтобы собрать WinPE?</strong> В каждом релизе также есть <a href="linux.html">OPBS Rescue</a> — самостоятельный консольный live-ISO для amd64 и arm64 (подписанные для Secure Boot shim/GRUB). Запишите его на USB-флешку с помощью <code>dd</code>, balenaEtcher или Rufus и загрузитесь так же.</li>
+      <li><strong style="color:#d0d7e3">Windows всё ещё запускается?</strong> Можно обойтись без USB-флешки: мастер восстановления может подготовить восстановление и перезагрузиться в среду восстановления Windows, чтобы выполнить его с выбранным режимом восстановления и параметрами ReDeploy.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Шаг 1 — Загрузитесь с аварийной USB-флешки</h2>
+    <ol class="steps">
+      <li>
+        <h3>Вставьте флешку и включите компьютер</h3>
+        <p>
+          Нажимайте клавишу меню загрузки, пока компьютер запускается. Какая
+          именно клавиша — зависит от машины; обычно это <code>Esc</code>,
+          <code>F12</code>, <code>F10</code>, <code>F2</code> или
+          <code>Del</code>, и её обычно показывают на первом экране.
+        </p>
+      </li>
+      <li>
+        <h3>Выберите USB-флешку из списка</h3>
+        <p>
+          Она может отображаться под названием флешки или как «UEFI: …». Если
+          вариантов два, выберите запись UEFI.
+        </p>
+        <div class="callout warn">
+          <p><strong>В меню загрузки нет USB-устройства?</strong></p>
+          <p>
+            На некоторых машинах съёмные диски не добавляются в меню. Используйте
+            вместо этого <strong>Boot from File</strong> (загрузка из файла) —
+            обычно это там же в меню или в настройках прошивки, — затем
+            перейдите к <code>\EFI\BOOT\BOOTX64.EFI</code> на флешке и выберите
+            его. Этот файл — загрузчик; его запуск открывает аварийную среду OPBS
+            точно так же, как пункт меню.
+          </p>
+        </div>
+      </li>
+      <li>
+        <h3>Дождитесь меню OPBS Recovery</h3>
+        <p>
+          Первая минута уходит на инициализацию устройств, и может показаться,
+          что ничего не происходит. Это не зависание.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Шаг 2 — Решите, что вам на самом деле нужно</h2>
+    <p class="lead">
+      Две очень разные задачи. Не делайте вторую, если вам нужна первая.
+    </p>
+    <div class="callout">
+      <p><strong>Не уверены, что находится на машине? Выберите [0] Сначала проверить этот компьютер.</strong></p>
+      <p>
+        Это только чтение — ничего не записывается, не блокируется и не
+        отключается. Он показывает диски и разделы, которые видит машина, и
+        сколько образов копий найдено на подключённых дисках. Посмотрите, прежде
+        чем решать.
+      </p>
+    </div>
+    <table class="guide">
+      <tr>
+        <th>Если вы хотите…</th>
+        <th>Сделайте это</th>
+        <th>Время</th>
+      </tr>
+      <tr>
+        <td><strong style="color:#d0d7e3">Вернуть свои файлы</strong></td>
+        <td>Вариант 1, затем просмотрите образ и скопируйте файлы. Ничего не перезаписывается.</td>
+        <td>Минуты</td>
+      </tr>
+      <tr>
+        <td><strong style="color:#d0d7e3">Всю машину как было</strong></td>
+        <td>Вариант 1, восстановите разделы, которые копировали.</td>
+        <td>От десятков минут до часов</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Шаг 3 — Верните файлы, ничего не восстанавливая</h2>
+    <p class="lead">
+      Сначала самый безопасный вариант. На сломанной машине ничего не трогается.
+    </p>
+    <ol class="steps">
+      <li>
+        <h3>Выберите <strong>[1] Восстановить этот компьютер из образа копии</strong></h3>
+        <p>
+          Мастер попросит указать образ. Укажите на вашу копию на внешнем диске —
+          в аварийной среде диски получают другие буквы, чем в Windows, поэтому
+          ищите диск по размеру и названию, а не рассчитывайте, что это
+          <code>D:</code>.
+        </p>
+      </li>
+      <li>
+        <h3>Просмотрите образ вместо восстановления</h3>
+        <p>
+          Откройте образ, и вы увидите разделы, которые он содержит, и файлы
+          внутри них — точно такими, какими они были. Скопируйте нужное на
+          другой диск — не тот, на котором лежит копия.
+        </p>
+      </li>
+      <li>
+        <h3>Сначала скопируйте то, что важно</h3>
+        <p>
+          Документы, фотографии, рабочий стол, профили браузеров, если нужны
+          закладки и пароли. Затем, если хотите вернуть машину, вернитесь сюда и
+          выполните восстановление.
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout">
+      <p><strong>Почему сначала файлы</strong></p>
+      <p>
+        Восстановление перезаписывает целевой диск. Если с копией или целью
+        что-то не так, как вы ожидали, уже сохранённые важные файлы означают,
+        что ошибка ничего вам не будет стоить.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Шаг 4 — Восстановите всю машину</h2>
+    <img src="../images/restore.png" alt="Экран восстановления OPBS" style="width:100%;max-width:880px;border-radius:12px;border:1px solid #1e2d44;margin:18px 0 28px" />
+    <ol class="steps">
+      <li>
+        <h3>Выберите [1], укажите образ, затем выберите разделы</h3>
+        <p>
+          Восстановите те же разделы, которые копировали, — обычно все. Мастер
+          показывает сохранённую разметку и то, куда попадёт каждый раздел.
+        </p>
+      </li>
+      <li>
+        <h3>Оставьте проверку включённой</h3>
+        <p>
+          Она сверяет каждый блок с контрольной суммой, хранящейся в образе, по
+          мере записи. В такой день вы хотите знать наверняка, а не надеяться.
+        </p>
+      </li>
+      <li>
+        <h3>Прочитайте подтверждение и запустите</h3>
+        <p>
+          Целевой диск перезаписывается. Всё остальное остаётся нетронутым. Экран
+          всё время показывает ход выполнения и скорость и остаётся открытым в
+          конце — включая предупреждения — до перезагрузки машины.
+        </p>
+      </li>
+      <li>
+        <h3>Выньте USB-флешку при перезагрузке</h3>
+        <p>
+          Пункт меню <strong>[4] Перезагрузка</strong> просит вас сделать это и
+          ждёт. Если флешка останется вставленной, машина снова загрузит
+          аварийную среду вместо Windows.
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout warn">
+      <p><strong>Что вы можете увидеть при первой загрузке после восстановления</strong></p>
+      <p>
+        Windows может сообщить: <em>«Перезагрузите компьютер для исправления
+        ошибок диска»</em> — и запустить проверку диска. Если копия была снята с
+        работающей Windows, а это обычное дело, образ несёт флаг «грязного»
+        состояния NTFS, и Windows хочет исправить то, что видит. Это приглашение
+        — следствие копирования на лету, а не восстановления.
+      </p>
+      <p>
+        Проверка также может отбросить файлы, которые записывались в момент
+        создания копии. Именно поэтому важно закрывать приложения перед
+        копированием.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Нет компьютера с Windows? Загрузите аварийный Linux ISO</h2>
+    <p class="lead">
+      OPBS Rescue — консольный live-ISO на базе Debian, который публикуется с
+      каждым релизом для amd64 и arm64. Ему не нужен Windows ADK, и он
+      загружается с включённым Secure Boot на amd64 (подписанные shim + GRUB;
+      поддерживается и legacy BIOS) и arm64 (UEFI).
+    </p>
+    <ol class="steps">
+      <li>
+        <h3>Запишите ISO на USB-флешку</h3>
+        <p>
+          На любом компьютере с Linux используйте страницу <strong>Носитель
+          восстановления</strong> в настольном приложении OPBS или:
+        </p>
+        <pre>sudo node bin/opbs media create --iso OPBS-Rescue-&lt;version&gt;-amd64.iso --usb /dev/sdX --yes</pre>
+        <p>
+          В Windows или на другой машине запишите его с помощью Rufus,
+          balenaEtcher или <code>dd</code>. В Linux добавьте
+          <code>--data-partition</code> (или отметьте этот параметр в
+          графическом интерфейсе), чтобы создать раздел exFAT
+          <code>OPBS-DATA</code> в оставшемся пространстве для образов на той же
+          флешке; для этого нужен <code>mkfs.exfat</code>
+          (<code>exfatprogs</code>).
+        </p>
+      </li>
+      <li>
+        <h3>Загрузитесь и выберите консольный пункт</h3>
+        <p>
+          GRUB предлагает пункт с экраном и клавиатурой и пункт для
+          последовательной консоли или работы без экрана (<code>ttyS0</code> на
+          amd64, <code>ttyAMA0</code> на arm64). Подключённые файловые системы
+          монтируются только для чтения; ничего не записывается, пока вы не
+          выберете восстановление.
+        </p>
+      </li>
+      <li>
+        <h3>Используйте аварийное меню</h3>
+        <p>
+          Меню предлагает пошаговый мастер восстановления, подготовленное
+          восстановление, проверку машины только для чтения, разблокировку
+          BitLocker (<code>cryptsetup bitlk</code>, так что образы на диске с
+          BitLocker становятся видны), копирование работающей системы на лету на
+          подключённый диск, командную оболочку, сохранение журналов на диск,
+          перезагрузку и выключение.
+        </p>
+        <p>
+          Если положить <code>OPBS-restore.json</code> на любую подключённую
+          файловую систему, ISO автоматически выполнит восстановление и выключит
+          питание при успехе; <code>OPBS-fleet-restore.json</code> получает и
+          выполняет утверждённое задание флота на восстановление для этой машины.
+          Подробности: <a href="linux.html">Руководство по Linux и OPBS Rescue</a>.
+        </p>
+      </li>
+    </ol>
+    <div class="callout">
+      <p><strong>Windows всё ещё загружается?</strong> USB-флешка вообще не нужна: мастер восстановления может подготовить восстановление и перезагрузиться в среду восстановления Windows, чтобы выполнить его. Выбранные параметры — включая <code>delta-exact</code>/<code>delta-ntfs</code> и адаптацию драйверов ReDeploy — переходят вместе с подготовленным заданием.</p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Если она всё ещё не запускается</h2>
+    <ul class="plain" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">Попробуйте меню загрузки ещё раз.</strong> После восстановления прошивка иногда продолжает загружать старую запись. Выберите внутренний диск заново.</li>
+      <li><strong style="color:#d0d7e3">Проверьте, что восстановление завершилось.</strong> Перезагрузитесь с USB-флешки и посмотрите отчёт, который оставляет OPBS: журнал запуска восстановления сохраняется на восстановленном диске и показывается при следующем старте OPBS.</li>
+      <li><strong style="color:#d0d7e3">Отсутствие загрузочного раздела — частая причина.</strong> Восстановление только <code>C:</code> не исправляет небольшие разделы, с которых запускается Windows. Восстановите и их, если вы их копировали.</li>
+      <li><strong style="color:#d0d7e3">Ваши файлы не пропали.</strong> Если машина не загружается, но вы добрались до этого места, шаг 3 всё ещё работает: просмотрите образ и скопируйте файлы.</li>
+    </ul>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>В следующий раз</strong></p>
+      <p>
+        <a href="first-backup.html">Создайте первую резервную копию</a> — там
+        описаны решения, которые сделают такой день лёгким: куда положить образ
+        и какая USB-флешка превращает сломанную машину в пару часов работы.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Главная</a> &middot;
+    <a href="guide.html">Руководство</a> &middot;
+    <a href="releases.html">Релизы</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ga">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Oiriúnú crua-earraí de chineál ReDeploy in OPBS: instealladh tiománaithe as líne roghnach, deisiú seirbhísí criticiúla don tosú, athshocrú staid PnP agus athnuachan bcdboot tar éis Windows a athchóiriú chuig crua-earraí eile." />
+  <title>Bog suiteáil Windows athchóirithe chuig crua-earraí eile — treoir OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ga/redeploy.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/redeploy.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/redeploy.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/redeploy.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/redeploy.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/redeploy.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/redeploy.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/redeploy.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/redeploy.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/redeploy.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/redeploy.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/redeploy.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/redeploy.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Deilbhín OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Treoir</a></li>
+        <li><a href="index.html#features">Gnéithe</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Aistrigh</a></li>
+        <li><a href="prove-your-restore.html">Cruthaigh É</a></li>
+        <li><a href="index.html#download">Íoslódáil</a></li>
+        <li><a href="releases.html">Eisiúintí</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../redeploy.html">EN</option>
+          <option value="../de/redeploy.html">DE</option>
+          <option value="../es/redeploy.html">ES</option>
+          <option value="../zh/redeploy.html">ZH</option>
+          <option value="../fr/redeploy.html">FR</option>
+          <option value="../pt/redeploy.html">PT</option>
+          <option value="../ja/redeploy.html">JA</option>
+          <option value="../pl/redeploy.html">PL</option>
+          <option value="../ga/redeploy.html" selected>GA</option>
+          <option value="../ru/redeploy.html">RU</option>
+          <option value="../it/redeploy.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Treoir &middot; oiriúnú de chineál ReDeploy (roghnach)</span>
+    <h1>Bog suiteáil Windows athchóirithe chuig crua-earraí eile</h1>
+    <p class="lead">
+      Athchóiríonn OPBS bloic an diosca go dílis. Má tá rialaitheoir stórála,
+      sliseag nó cuibheoir líonra difriúil sa spriocmheaisín, féadann Windows
+      stopadh ag <code>INACCESSIBLE_BOOT_DEVICE</code> sula ritheann a Plug and
+      Play féin. Is céim iar-athchóirithe roghnach é oiriúnú de chineál
+      ReDeploy a sheirbhísíonn an suiteáil Windows <em>as líne</em> athchóirithe
+      sula dtosaíonn sí den chéad uair.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Cad is féidir leis a dhéanamh</h2>
+    <table class="guide">
+      <tr>
+        <th>Céim</th>
+        <th>Cad a tharlaíonn</th>
+        <th>Réamhshocrú</th>
+      </tr>
+      <tr>
+        <td>Instealladh tiománaithe</td>
+        <td>
+          Cuireann sé na pacáistí tiománaithe a sholáthraíonn tú (fillteáin a
+          scanáltar go hathchúrsach le haghaidh comhad <code>.inf</code>, nó
+          comhaid <code>.inf</code> aonair) le stór tiománaithe Windows
+          athchóirithe le DISM (<code>/Image:&lt;root&gt; /Add-Driver</code>).
+          Ní íoslódálann OPBS tiománaithe riamh agus ní chuireann sé aon cheann
+          sa phacáiste.
+        </td>
+        <td>Ar siúl nuair a thugtar conairí tiománaithe</td>
+      </tr>
+      <tr>
+        <td>Deisiú seirbhísí criticiúla don tosú</td>
+        <td>
+          Léann sé <code>AddService</code>/<code>StartType</code> ó na INFanna
+          a instealladh agus déanann sé iad a chur i gcomparáid le hive SYSTEM
+          as líne. I mód deisithe socraítear luach <code>Start</code> míchomhréire
+          ar thiománaí criticiúil don tosú faoi eochair shealadach as líne a
+          dhíluchtaítear ina dhiaidh sin.
+        </td>
+        <td>Tuairisc amháin; tá deisiú roghnach</td>
+      </tr>
+      <tr>
+        <td>Athshocrú staid gléis PnP</td>
+        <td>
+          Baineann sé focheochracha áirimh as líne atá as dáta (<code>Enum</code>)
+          ionas go ndéanann Windows gléis a áireamh as an nua ar an gcéad tosú
+          (coinnítear <code>ROOT</code> agus <code>SWD</code>). Déantar cúltaca
+          den hive SYSTEM in aice leis an mbunleagan ar dtús.
+        </td>
+        <td>As &mdash; chun cinn / turgnamhach</td>
+      </tr>
+      <tr>
+        <td>Athnuachan comhad tosaithe</td>
+        <td>
+          Ritheann sé <code>bcdboot</code> i gcoinne ESP / deighleog chórais
+          athchóirithe chun comhaid tosaithe a athnuachan, agus braitear mód na
+          micreabhogearraí go huathoibríoch nó socraítear go sainráite é.
+        </td>
+        <td>As &mdash; roghnach</td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>Tuairiscítear an t-oiriúnú ar leithligh ón athchóiriú.</strong></p>
+      <p>
+        Is féidir sonraí an diosca a athchóiriú agus a fhíorú fad a theipeann ar
+        an oiriúnú. Iompraíonn an toradh <code>hardwareAdapt.ok</code> mar aon
+        leis an liosta tiománaithe agus rabhaidh; priontálann an CLI
+        <code>Hardware adaptation OK</code> nó <code>Hardware adaptation
+        FAILED</code> agus fágfaidh sé le cód neamhnialasach nuair a theip ar
+        oiriúnú a iarradh.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Conas é a chur ar siúl</h2>
+
+    <h3 style="margin-top:20px">Treoraí Athchóirithe / Tógálaí Cumraíochta</h3>
+    <p>
+      I gcéim roghanna an Treoraí Athchóirithe, oscail na réimsí ReDeploy /
+      oiriúnaithe crua-earraí: roghnaigh fillteán tiománaithe amháin nó níos mó
+      nó comhaid <code>.inf</code>, lig do thiománaithe neamhshínithe más mian
+      leat, deisigh seirbhísí criticiúla don tosú, athshocraigh gléis PnP, nó
+      athnuaigh comhaid tosaithe (le micreabhogearraí/deighleog tosaithe
+      sainráite nuair atá an bhrath éiginnte). Scríobhann an Tógálaí
+      Cumraíochta na roghanna céanna mar <code>hardwareAdapt</code> i JSON an
+      athchóirithe:
+    </p>
+    <pre>{
+  "imagePath": "E:\\OPBS-Images\\workstation.opbs",
+  "targetDiskIndex": 1,
+  "targetPartitions": [0, 1, 2],
+  "hardwareAdapt": {
+    "driverPaths": ["E:\\OPBS-Drivers\\storage", "E:\\OPBS-Drivers\\nic"],
+    "allowUnsignedDrivers": false,
+    "repairBootCriticalServices": false,
+    "resetPnpDevices": false,
+    "refreshBootFiles": false
+  }
+}</pre>
+
+    <h3 style="margin-top:24px">Líne ordaithe</h3>
+    <pre>OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage,E:\OPBS-Drivers\nic
+
+:: explicit offline Windows volume (otherwise discovered from targetPartitions)
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-windows-root D:\
+
+:: unsigned driver packages are refused unless explicitly allowed
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-allow-unsigned
+
+:: repair a boot-critical driver's offline Start value from its INF StartType
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-repair-boot-services
+
+:: advanced / experimental: reset offline PnP Enum device state (SYSTEM hive backed up first)
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-reset-pnp
+
+:: refresh restored boot files with bcdboot (uses the restored ESP/system partition)
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-refresh-boot</pre>
+    <p>
+      Fíoraíonn <code>--preflight</code> an íomhá, an leagan amach agus na
+      foinsí tiománaithe sula scríobhtar aon rud. Teipeann fillteáin
+      tiománaithe atá ar iarraidh nó folamh ar an réamheitilt seachas diosca a
+      léirscriosadh ar dtús.
+    </p>
+
+    <h3 style="margin-top:24px">Meán aisghabhála agus WinPE</h3>
+    <p>
+      Iarrann treoraí athchóirithe WinPE na roghanna oiriúnaithe céanna le linn
+      athchóirithe. Cuir pacáistí tiománaithe i bhfillteán
+      <code>OPBS-Drivers</code> ar an meán aisghabhála (Meán Aisghabhála &rarr;
+      <em>Cuir fillteán tiománaithe san áireamh</em>, nó <code>media create
+      --driver-folder &lt;dir&gt;</code>), nó clóscríobh conair ar thiomántán
+      atá ceangailte. Cóipeálann aisghabháil WinRE chéimithe na foinsí
+      tiománaithe isteach sa phálasta céimithe agus athscríobhann sé a
+      gconairí sa chumraíocht athchóirithe chéimithe.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Rialacha sábháilteachta</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Roghnach amháin.</strong> Ní athraítear athchóirithe gan <code>hardwareAdapt</code>.</li>
+      <li><strong style="color:#d0d7e3">Windows amháin.</strong> Caithfidh an suiteáil athchóirithe a bheith ina toirt Windows. Diúltaíonn OPBS fréamh Windows atá ag rith a oiriúnú &mdash; rith ó WinPE, ó mheán aisghabhála nó ó sprioc as líne eile ar nós VHD.</li>
+      <li><strong style="color:#d0d7e3">Diúltaítear do thiománaithe neamhshínithe de réir réamhshocraithe.</strong> Tá <code>--adapt-allow-unsigned</code> / <code>allowUnsignedDrivers</code> sainráite.</li>
+      <li><strong style="color:#d0d7e3">Gan íoslódálacha uathoibríocha, gan atosú, gan tiománaí eithne.</strong> Ní fhaigheann OPBS pacáiste tiománaithe riamh agus ní athraíonn sé ord tosaithe ná ní atosaíonn sé riamh.</li>
+      <li><strong style="color:#d0d7e3">Diúltaítear do thoirt BitLocker, RAW nó anaithnide</strong> ag probe Windows as líne le teachtaireacht inláimhsithe in ionad buille faoi thuairim.</li>
+      <li><strong style="color:#d0d7e3">Tá eagarthóireacht hive sealadach agus logáilte.</strong> Tarlaíonn athruithe clárlainne criticiúla don tosú in eochair shealadach as líne a dhíluchtaítear i <code>finally</code>; déanann athshocrú PnP cúltaca den hive SYSTEM ar dtús; logáiltear argóintí <code>bcdboot</code>.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Teorainneacha macánta</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Óg fós.</strong> Tá céimeanna 1&ndash;4 curtha i bhfeidhm agus tástáilte in aonad, ach tá bailíochtú ar fhíorchrua-earraí éagsúla agus ar mhaitrís VM fós ar feitheamh, agus d'fhéadfadh gá a bheith le láimhseáil níos leithne ar <code>CriticalDeviceDatabase</code> nuair a bheidh tástáil VM déanta.</li>
+      <li><strong style="color:#d0d7e3">Gan sysprep / generalize, gan phacáistí tiománaithe.</strong> Ní ritheann sé <code>sysprep</code>, ní íoslódálann sé ná ní chuireann sé tiománaithe sa phacáiste, agus ní oiriúnaíonn sé suiteálacha Linux (tá athchóirithe Linux neamhspleách ar chrua-earraí cheana ar leibhéal blocs).</li>
+      <li><strong style="color:#d0d7e3">Toirteanna córais criptithe.</strong> Diúltaíonn an probe as líne do thoirt chórais athchóirithe atá cosanta ag BitLocker nach féidir le WinPE a fheistiú; coinnigh an eochair aisghabhála ar fáil.</li>
+      <li><strong style="color:#d0d7e3">Coinnigh bealach éalaithe.</strong> Déan tástáil tosaithe ar íomhá athchóirithe ar na crua-earraí sprice (nó i VM) sula scriostar an t-aon chóip den bhun-dhiosca.</li>
+    </ul>
+    <p>
+      Plean iomlán sábháilteachta agus bailíochtaithe:
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/redeploy.md" target="_blank">docs/redeploy.md</a>.
+    </p>
+
+    <div class="callout" style="margin-top:24px">
+      <p><strong>Gaolmhar</strong></p>
+      <p>
+        <a href="wont-boot.html">Ní thosóidh mo PC</a> &middot;
+        <a href="migrate.html">Bogadh go PC nua</a> &middot;
+        <a href="delta-restore.html">Athchóiriú deilt an sprioc</a> &middot;
+        <a href="linux.html">Meán tarrthála Linux</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Baile</a> &middot;
+    <a href="guide.html">Treoir</a> &middot;
+    <a href="releases.html">Eisiúintí</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Throughput misurato di OPBS nella lettura di immagini reali Macrium Reflect 7/8 e Reflect X — decompressione più verifica MD5 per blocco, la parte difficile di un ripristino. Riproducibile con uno script nel repository." />
+  <title>Benchmark di ripristino Macrium — OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/it/benchmark.html" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0c1220; color: #d0d7e3; line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #61d0ff; text-decoration: none; transition: color .15s; }
+    a:hover { color: #9be2ff; }
+    code {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      background: #152238; border-radius: 4px; padding: 1px 6px; font-size: 0.88em;
+    }
+    .wrapper { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+    section { padding: 72px 0; }
+    section.alt { background: #111b2c; }
+    h1, h2, h3 { color: #fff; font-weight: 700; line-height: 1.25; }
+    h1 { font-size: clamp(2rem, 4vw, 3rem); }
+    h2 { font-size: clamp(1.5rem, 2.5vw, 2rem); margin-bottom: 24px; }
+    h3 { font-size: 1.05rem; margin-bottom: 8px; }
+    p.lead { font-size: 1.1rem; color: #8fa5c0; max-width: 680px; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(12, 18, 32, 0.88); backdrop-filter: blur(10px);
+      border-bottom: 1px solid #1e2d44;
+    }
+    nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .logo { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.15rem; color: #fff; }
+    .logo img { height: 34px; border-radius: 6px; }
+    nav ul { list-style: none; display: flex; gap: 22px; }
+    nav ul li a { color: #a3b1c6; font-size: 0.88rem; font-weight: 500; }
+    nav ul li a:hover, nav ul li a.active { color: #fff; }
+
+    .hero {
+      padding: 88px 0 72px;
+      background: radial-gradient(ellipse at 30% 60%, #152238 0%, #0c1220 70%);
+    }
+    .hero-badge {
+      display: inline-block; background: #1a2d4a; border: 1px solid #2a4467;
+      border-radius: 24px; padding: 6px 16px; font-size: 0.82rem;
+      color: #61d0ff; margin-bottom: 18px;
+    }
+    .hero h1 { margin-bottom: 16px; }
+    .hero p { font-size: 1.15rem; color: #8fa5c0; max-width: 640px; margin-bottom: 32px; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 28px; border-radius: 8px; font-size: 0.95rem;
+      font-weight: 600; cursor: pointer; border: none; transition: background .2s;
+    }
+    .btn-primary { background: #1d8cf8; color: #fff; }
+    .btn-primary:hover { background: #3aa1ff; color: #fff; }
+    .btn-secondary { background: transparent; border: 1px solid #2a4467; color: #a3b1c6; }
+    .btn-secondary:hover { background: #182840; color: #fff; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-top: 8px; }
+    .stat {
+      background: #0f1929; border: 1px solid #1e2d44; border-radius: 14px;
+      padding: 24px; text-align: center;
+    }
+    section.alt .stat { background: #0c1524; }
+    .stat .num { font-size: 2rem; font-weight: 700; color: #fff; display: block; }
+    .stat .label { font-size: 0.85rem; color: #8fa5c0; margin-top: 4px; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid #1e2d44; }
+    th { color: #8fa5c0; font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    td { color: #d0d7e3; }
+    td code { font-size: 0.82em; }
+    .table-wrap { overflow-x: auto; border: 1px solid #1e2d44; border-radius: 12px; background: #0f1929; }
+    section.alt .table-wrap { background: #0c1524; }
+    .table-wrap table { margin: 0; }
+    .table-wrap th:first-child, .table-wrap td:first-child { padding-left: 20px; }
+    .hl { color: #3ecf8e; font-weight: 600; }
+
+    .note {
+      background: #0f1929; border: 1px solid #1e2d44; border-left: 3px solid #1d8cf8;
+      border-radius: 0 10px 10px 0; padding: 18px 22px; margin-top: 28px;
+      font-size: 0.92rem; color: #8fa5c0; max-width: 780px;
+    }
+    .note strong { color: #d0d7e3; }
+    pre {
+      background: #111b2c; border: 1px solid #1e2d44; border-radius: 8px;
+      padding: 14px 16px; white-space: pre-wrap; word-break: break-word;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.85rem; color: #a3b1c6; margin: 10px 0 0; max-width: 780px;
+    }
+    ul.plain { list-style: none; margin-top: 12px; max-width: 740px; }
+    ul.plain li { position: relative; padding: 6px 0 6px 28px; color: #a3b1c6; font-size: 0.95rem; }
+    ul.plain li::before { content: "✓"; position: absolute; left: 0; color: #3ecf8e; font-weight: 700; }
+
+    .download-box {
+      background: linear-gradient(135deg, #152238, #0f1929);
+      border: 1px solid #2a4467; border-radius: 16px; padding: 48px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 36px; justify-content: space-between;
+    }
+    .download-box h2 { margin-bottom: 8px; flex: 1 1 320px; }
+    .download-box .meta { color: #8fa5c0; font-size: 0.9rem; margin-top: 6px; }
+
+    footer {
+      text-align: center; padding: 48px 0; font-size: 0.82rem; color: #586a82;
+      border-top: 1px solid #1e2d44;
+    }
+
+    @media (max-width: 720px) {
+      .hero { padding-top: 56px; text-align: center; }
+      .hero p { margin-inline: auto; }
+      .btn-group { justify-content: center; }
+      .download-box { flex-direction: column; text-align: center; }
+      nav ul { gap: 14px; }
+      nav ul li a { font-size: 0.8rem; }
+    }
+  </style>
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/benchmark.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/benchmark.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/benchmark.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/benchmark.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/benchmark.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/benchmark.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/benchmark.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/benchmark.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/benchmark.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/benchmark.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/benchmark.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/benchmark.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Icona OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html">Guida</a></li>
+        <li><a href="index.html#features">Funzionalità</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migra</a></li>
+        <li><a href="benchmark.html" class="active">Benchmark</a></li>
+        <li><a href="prove-your-restore.html">Dimostralo</a></li>
+        <li><a href="index.html#download">Download</a></li>
+        <li><a href="releases.html">Versioni</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../benchmark.html">EN</option>
+          <option value="../de/benchmark.html">DE</option>
+          <option value="../es/benchmark.html">ES</option>
+          <option value="../zh/benchmark.html">ZH</option>
+          <option value="../fr/benchmark.html">FR</option>
+          <option value="../pt/benchmark.html">PT</option>
+          <option value="../ja/benchmark.html">JA</option>
+          <option value="../pl/benchmark.html">PL</option>
+          <option value="../ga/benchmark.html">GA</option>
+          <option value="../ru/benchmark.html">RU</option>
+          <option value="../it/benchmark.html" selected>IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Misurato su immagini reali &middot; Riproducibile</span>
+    <h1>Quanto velocemente OPBS legge<br />le tue immagini Macrium?</h1>
+    <p>
+      Ripristinare un'immagine Macrium è soprattutto un unico compito:
+      decomprimere ogni blocco e verificarlo rispetto all'MD5 che Macrium ha
+      memorizzato dentro l'immagine. Abbiamo misurato esattamente quel
+      percorso — ogni blocco, ogni hash — su file <code>.mrimg</code> e
+      <code>.mrimgx</code> reali. Lo script che ha prodotto questi numeri è nel
+      repository, quindi puoi rieseguirlo tu stesso.
+    </p>
+    <div class="btn-group">
+      <a href="#results" class="btn btn-primary">Vai ai risultati</a>
+      <a href="macrium.html" class="btn btn-secondary">Guida alla migrazione Macrium</a>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="headline">
+  <div class="wrapper">
+    <h2>I numeri principali</h2>
+    <p class="lead">
+      Mediana di 3 passaggi completi di lettura+verifica. Decompressione + MD5
+      su un solo thread, CPU di portatile, nessun disco scritto.
+    </p>
+    <div class="stats" style="margin-top:32px">
+      <div class="stat">
+        <span class="num">152–210</span>
+        <span class="label">MB/s — Reflect X <code>.mrimgx</code> (zstd)</span>
+      </div>
+      <div class="stat">
+        <span class="num">167</span>
+        <span class="label">MB/s — Reflect 7/8 <code>.mrimg</code> (QuickLZ), 859 MB NTFS</span>
+      </div>
+      <div class="stat">
+        <span class="num">100%</span>
+        <span class="label">dei blocchi verificati con MD5 rispetto ai digest di Macrium</span>
+      </div>
+      <div class="stat">
+        <span class="num">100 ms</span>
+        <span class="label">per analizzare un'immagine disco completa da 1,25 GB (<code>mrimg info</code>)</span>
+      </div>
+    </div>
+    <div class="note">
+      <strong>Cosa significa "lettura+verifica" qui.</strong> Il benchmark fa
+      scorrere ogni blocco della partizione attraverso lo stesso
+      <code>MacriumPartitionReader</code> che usa un ripristino: ogni blocco
+      viene decompresso (zstd per <code>.mrimgx</code>, QuickLZ per
+      <code>.mrimg</code>) e il suo MD5 viene confrontato con il digest che
+      Macrium ha scritto nell'immagine. Un singolo errore di decodifica fa
+      fallire la lettura. Questa è la parte difficile e legata alla CPU di un
+      ripristino — scrivere il risultato su disco si aggiunge a tutto questo
+      ed è limitato dal disco di destinazione.
+    </div>
+  </div>
+</section>
+
+<section id="results">
+  <div class="wrapper">
+    <h2>Risultati completi</h2>
+    <p class="lead">
+      Cinque campioni reali: tre immagini Reflect X, una piccola immagine
+      Reflect 7/8 e un'immagine completa del disco da 1,25 GB di una macchina
+      reale (disco GPT da 931,5 GB, partizioni NTFS).
+    </p>
+    <div class="table-wrap" style="margin-top:28px">
+      <table>
+        <thead>
+          <tr>
+            <th>Immagine</th>
+            <th>Formato</th>
+            <th>Compressione</th>
+            <th>Dimensione file</th>
+            <th>Partizione letta</th>
+            <th>Analisi</th>
+            <th>Lettura+verifica</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>EA9A…D76F</code></td>
+            <td>Reflect X <code>.mrimgx</code></td>
+            <td>zstd medium</td>
+            <td>17,8 MB</td>
+            <td>100 MB FAT32</td>
+            <td>3 ms</td>
+            <td class="hl">210 MB/s</td>
+          </tr>
+          <tr>
+            <td><code>8DB9…986A</code></td>
+            <td>Reflect X <code>.mrimgx</code></td>
+            <td>zstd medium</td>
+            <td>17,8 MB</td>
+            <td>100 MB FAT32</td>
+            <td>5 ms</td>
+            <td class="hl">195 MB/s</td>
+          </tr>
+          <tr>
+            <td><code>0EDC…131</code></td>
+            <td>Reflect X <code>.mrimgx</code></td>
+            <td>zstd medium</td>
+            <td>17,8 MB</td>
+            <td>100 MB FAT32</td>
+            <td>16 ms</td>
+            <td class="hl">152 MB/s</td>
+          </tr>
+          <tr>
+            <td><code>6D88…845</code></td>
+            <td>Reflect 7/8 <code>.mrimg</code></td>
+            <td>QuickLZ high</td>
+            <td>1,17 GB</td>
+            <td>859 MB NTFS</td>
+            <td>42 ms</td>
+            <td class="hl">167 MB/s</td>
+          </tr>
+          <tr>
+            <td><code>14CC…036</code></td>
+            <td>Reflect 7/8 <code>.mrimg</code></td>
+            <td>QuickLZ high</td>
+            <td>5,6 MB</td>
+            <td>16 MB (piccola)</td>
+            <td>8 ms</td>
+            <td>62 MB/s *</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note">
+      <strong>* Rumore da campione piccolo.</strong> La partizione da 16 MB è
+      dominata dall'overhead fisso per chiamata; il suo valore sottostima il
+      throughput a regime. La partizione NTFS da 859 MB è il dato
+      <code>.mrimg</code> significativo.
+    </div>
+    <div class="note">
+      <strong>Macchina.</strong> Intel Core i7-8665U @ 1,90 GHz (4 core / 8
+      thread, portatile), 34 GB di RAM, Windows 11, Node 24, build OPBS
+      0.6.87. La decodifica è a thread singolo in questo percorso — CPU più
+      veloci scalano linearmente; il decodificatore QuickLZ è
+      un'implementazione TypeScript clean-room, il percorso zstd usa il codec
+      nativo.
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="method">
+  <div class="wrapper">
+    <h2>Metodo e riproduzione</h2>
+    <p class="lead">
+      Nessuna dichiarazione di fornitore, nessun carico di lavoro scelto a
+      posta. Metti immagini Macrium reali nella cartella, esegui uno script,
+      leggi il JSON.
+    </p>
+    <ul class="plain">
+      <li>I campioni sono file reali — compresa un'immagine completa del disco di una macchina vera, non dati sintetici.</li>
+      <li>Ogni iterazione riapre l'immagine (cache del parser fredda); viene riportata la mediana di 3 esecuzioni.</li>
+      <li>L'MD5 di ogni blocco viene confrontato con il digest memorizzato da Macrium — un bug di decodifica genererebbe un errore, non falserebbe i tempi.</li>
+      <li>Non viene scritto alcun disco; si misura solo il percorso di lettura/verifica.</li>
+    </ul>
+    <pre>git clone https://github.com/bobeire/opbs && cd opbs
+npm install && npm run build && npm run build:native
+# copy your .mrimg / .mrimgx files into imagefilesamples/ (or the repo root)
+node tools/benchmark-mrimg.js 3</pre>
+    <p style="margin-top:16px;color:#8fa5c0;font-size:0.95rem;max-width:740px">
+      Lo script stampa una riga JSON per ogni esecuzione più un riepilogo con
+      la mediana — lo stesso formato mostrato nella tabella qui sopra.
+      <a href="https://github.com/bobeire/opbs/blob/master/tools/benchmark-mrimg.js" target="_blank">benchmark-mrimg.js su GitHub ↗</a>
+    </p>
+  </div>
+</section>
+
+<section id="context">
+  <div class="wrapper">
+    <h2>Cosa significa in pratica</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Una tipica partizione di sistema si rilegge in pochi minuti.</strong> A ~167 MB/s sostenuti di decompressione verificata, 100 GB di spazio usato sono ~10 minuti di sola lettura — prima del tempo di scrittura su disco, che dipende dal disco di destinazione.</li>
+      <li><strong style="color:#d0d7e3">Qui la verifica non è facoltativa.</strong> Ogni numero sopra include un controllo MD5 completo per blocco rispetto ai digest di Macrium. OPBS non scrive un byte che non sia riuscito a verificare.</li>
+      <li><strong style="color:#d0d7e3">L'analisi è istantanea.</strong> <code>mrimg info</code> sull'immagine disco da 1,25 GB termina in ~100 ms — l'interfaccia di sfoglia/estrai/ripristina non aspetta mai un indice lento.</li>
+      <li><strong style="color:#d0d7e3">Le catene vengono risolte sul posto.</strong> I membri differenziali e incrementali si sfogliano e si ripristinano senza unire prima; i blocchi invariati vengono risolti su richiesta rispetto alla catena di base.</li>
+    </ul>
+    <div class="note">
+      <strong>Ambito dichiarato con onestà.</strong> Questi numeri riguardano
+      la lettura di immagini Macrium. Le immagini native <code>.opbs</code> di
+      OPBS usano una pipeline di codec diversa (zstd multithread) e non sono
+      misurate qui. I ripristini su disco scrivono anche alla velocità del tuo
+      disco, in aggiunta ai numeri di lettura.
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="download">
+  <div class="wrapper">
+    <div class="download-box">
+      <div>
+        <h2>Ripristina le tue immagini Macrium</h2>
+        <p class="meta">Gratis &middot; Solo GPL-3.0 &middot; Ogni blocco verificato prima di finire sul disco</p>
+      </div>
+      <div class="btn-group">
+        <a id="dl-installer" href="https://github.com/bobeire/opbs/releases/latest" class="btn btn-primary" target="_blank">⬇ Scarica OPBS</a>
+        <a href="macrium.html" class="btn btn-secondary">Guida alla migrazione</a>
+        <a href="prove-your-restore.html" class="btn btn-secondary">Dimostra il tuo ripristino</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">Solo GPL-3.0</a> &middot;
+    <a href="index.html">Home</a> &middot;
+    <a href="macrium.html">Macrium</a> &middot;
+    <a href="releases.html">Versioni</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+<script>
+  (async () => {
+    try {
+      const res = await fetch('https://api.github.com/repos/bobeire/opbs/releases/latest');
+      if (!res.ok) return;
+      const rel = await res.json();
+      const installer = (rel.assets || []).find(a => /^OPBS-Setup-.*\.exe$/.test(a.name));
+      if (installer) document.getElementById('dl-installer').href = installer.browser_download_url;
+    } catch (_) { /* keep fallback */ }
+  })();
+</script>
+
+</body>
+</html>

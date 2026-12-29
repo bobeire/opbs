@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ga">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Ní thosóidh do PC agus tá cúltaca OPBS agat. Cad le déanamh ar dtús, conas an meán aisghabhála a thosú, conas do chomhaid a fháil ar ais nó an meaisín iomlán a athchóiriú, agus cad le súil leis ina dhiaidh." />
+  <title>Ní thosóidh mo PC — faigh mo chomhaid ar ais — treoir OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ga/wont-boot.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/wont-boot.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/wont-boot.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/wont-boot.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/wont-boot.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/wont-boot.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/wont-boot.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/wont-boot.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/wont-boot.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/wont-boot.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/wont-boot.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/wont-boot.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/wont-boot.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Deilbhín OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Treoir</a></li>
+        <li><a href="index.html#features">Gnéithe</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Aistrigh</a></li>
+        <li><a href="prove-your-restore.html">Cruthaigh É</a></li>
+        <li><a href="index.html#download">Íoslódáil</a></li>
+        <li><a href="releases.html">Eisiúintí</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../wont-boot.html">EN</option>
+          <option value="../de/wont-boot.html">DE</option>
+          <option value="../es/wont-boot.html">ES</option>
+          <option value="../zh/wont-boot.html">ZH</option>
+          <option value="../fr/wont-boot.html">FR</option>
+          <option value="../pt/wont-boot.html">PT</option>
+          <option value="../ja/wont-boot.html">JA</option>
+          <option value="../pl/wont-boot.html">PL</option>
+          <option value="../ga/wont-boot.html" selected>GA</option>
+          <option value="../ru/wont-boot.html">RU</option>
+          <option value="../it/wont-boot.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Treoir &middot; don uair is tábhachtaí</span>
+    <h1>Ní thosóidh mo PC</h1>
+    <p class="lead">
+      Níl aon rud anseo chomh práinneach sin go gcaithfí deifir a dhéanamh. Is
+      é an t-ord thíos an t-ord is lú caillteanas — léigh é uair amháin sula
+      n-athraíonn tú aon rud.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout warn">
+      <p><strong>Stop sula n-athshuiteálann tú Windows.</strong></p>
+      <p>
+        Má athshuiteálann tú, má "athshocraíonn" tú an PC, nó má ligeann tú
+        d'uirlis deisiúcháin an diosca a athdheighilt, scríobhfar thairis an
+        rud díreach atá tú ag iarraidh a aisghabháil. Má tá duine éigin ar tí
+        aon cheann díobh sin a dhéanamh, stop iad.
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">Cad a theastaíonn uait</h2>
+    <ul class="plain" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">Do chúltaca</strong> — an comhad <code>.opbs</code> ar an tiomántán seachtrach nó ar an sciar líonra inar chuir tú é.</li>
+      <li><strong style="color:#d0d7e3">USB aisghabhála OPBS</strong> — an tslat a rinne tú tar éis an chéad chúltaca.</li>
+      <li><strong style="color:#d0d7e3">Nó aon tslat amháin ina bhfuil an dá rud</strong> — má rinne tú an leagan amach dé-dheighleog agus an íomhá cóipeáilte air, is é an gléas céanna an timpeallacht tosaithe agus an cúltaca: tosaigh uaidh agus aimsíonn an treoraí athchóirithe an íomhá i <code>OPBS-Images\</code> ar a dheighleog sonraí.</li>
+      <li>Mura ndearna tú an tslat riamh: déan ceann ar <strong>aon PC Windows eile</strong> is féidir le OPBS a rith. Ní gá gurb é an meaisín briste é. Oscail OPBS → <strong>Meán Aisghabhála</strong> agus scríobh chuig slat spártha é.</li>
+      <li><strong style="color:#d0d7e3">Níl PC Windows agat chun WinPE a thógáil?</strong> Seoltar <a href="linux.html">OPBS Rescue</a> le gach eisiúint freisin, ISO beo consóil neamhspleách do amd64 agus arm64 (shim/GRUB sínithe do Secure Boot). Scríobh chuig slat USB é le <code>dd</code>, balenaEtcher nó Rufus agus tosaigh uaidh ar an mbealach céanna.</li>
+      <li><strong style="color:#d0d7e3">An dtosóidh Windows fós?</strong> Is féidir leat an tslat USB a scipeáil: is féidir leis an Treoraí Athchóirithe athchóiriú a chéimniú agus atosú isteach i dTimpeallacht Aisghabhála Windows chun é a rith, agus an mód athchóirithe roghnaithe agus roghanna ReDeploy san áireamh.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Céim 1 — Tosaigh ón USB aisghabhála</h2>
+    <ol class="steps">
+      <li>
+        <h3>Breac isteach an tslat agus cuir an meaisín air</h3>
+        <p>
+          Brúigh eochair an roghchláir tosaithe agus é ag tosú. Braitheann sé ar
+          an meaisín cé acu eochair — is iad <code>Esc</code>, <code>F12</code>,
+          <code>F10</code>, <code>F2</code> nó <code>Del</code> na cinn
+          choitianta, agus is gnách iad a thaispeáint ar an gcéad scáileán.
+        </p>
+      </li>
+      <li>
+        <h3>Roghnaigh an tslat USB ón liosta</h3>
+        <p>
+          Féadfaidh sí a bheith le feiceáil mar ainm na slaite, nó mar "UEFI:
+          …". Roghnaigh an iontráil UEFI má tá dhá cheann ann.
+        </p>
+        <div class="callout warn">
+          <p><strong>Níl aon iontráil USB sa roghchlár tosaithe?</strong></p>
+          <p>
+            Ní chuireann roinnt meaisíní tiomántáin inbhainte leis an
+            roghchlár. Úsáid <strong>Tosaigh ó Chomhad</strong> ina ionad (go
+            minic sa roghchlár céanna, nó i socruithe an fhirmware), ansin
+            brabhsáil chuig <code>\EFI\BOOT\BOOTX64.EFI</code> ar an tslat agus
+            roghnaigh é. Is é an comhad sin an lódóir tosaithe; tosaíonn rith
+            air timpeallacht aisghabhála OPBS go díreach mar a dhéanfadh
+            iontráil an roghchláir.
+          </p>
+        </div>
+      </li>
+      <li>
+        <h3>Fan ar roghchlár OPBS Recovery</h3>
+        <p>
+          Is é an chéad nóiméad túsú na ngléas agus d'fhéadfadh sé breathnú
+          amhail is nach bhfuil aon rud ag tarlú. Níl sé sáinnithe.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Céim 2 — Socraigh cad atá uait i ndáiríre</h2>
+    <p class="lead">
+      Dhá thasc an-difriúil. Ná déan an dara ceann má is é an chéad cheann atá
+      uait.
+    </p>
+    <div class="callout">
+      <p><strong>Níl tú cinnte cad atá ar an meaisín? Roghnaigh [0] Seiceáil an meaisín seo ar dtús.</strong></p>
+      <p>
+        Tá sé inléite amháin — ní scríobhtar, ní ghlasáiltear ná ní
+        dhífheistítear aon rud. Liostaíonn sé na dioscaí agus na deighleoga a
+        fheiceann an meaisín seo agus cé mhéad íomhá cúltaca a fuair sé ar na
+        tiomántáin cheangailte. Féach sula gcinneann tú.
+      </p>
+    </div>
+    <table class="guide">
+      <tr>
+        <th>Más mian leat…</th>
+        <th>Déan é seo</th>
+        <th>Am</th>
+      </tr>
+      <tr>
+        <td><strong style="color:#d0d7e3">Do chomhaid ar ais</strong></td>
+        <td>Rogha 1, ansin brabhsáil an íomhá agus cóipeáil comhaid amach. Ní scríobhtar thairis aon rud.</td>
+        <td>Nóiméid</td>
+      </tr>
+      <tr>
+        <td><strong style="color:#d0d7e3">An meaisín iomlán mar a bhí sé</strong></td>
+        <td>Rogha 1, athchóirigh na deighleoga a rinne tú a chúltacú.</td>
+        <td>Deichniúr nóiméad go dtí uaireanta an chloig</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Céim 3 — Faigh do chomhaid ar ais, gan aon rud a athchóiriú</h2>
+    <p class="lead">
+      An rogha is sábháilte ar dtús. Ní dhéantar aon rud ar an meaisín briste.
+    </p>
+    <ol class="steps">
+      <li>
+        <h3>Roghnaigh <strong>[1] Athchóirigh an meaisín seo ó íomhá chúltaca</strong></h3>
+        <p>
+          Iarrfaidh an treoraí íomhá ort. Treoraigh chuig do chúltaca é ar an
+          tiomántán seachtrach — tugann an timpeallacht aisghabhála litreacha
+          difriúla do thiomántáin ná mar a thug Windows, mar sin féach ar an
+          tiomántán de réir méide agus ainm seachas glacadh leis gurb é
+          <code>D:</code> é.
+        </p>
+      </li>
+      <li>
+        <h3>Brabhsáil an íomhá in ionad athchóiriú a dhéanamh</h3>
+        <p>
+          Oscail an íomhá agus feicfidh tú na deighleoga atá inti, agus na
+          comhaid istigh iontu, go díreach mar a bhí siad. Cóipeáil an méid a
+          theastaíonn uait chuig tiomántán eile — ceann difriúil ón gcúltaca.
+        </p>
+      </li>
+      <li>
+        <h3>Cóipeáil amach an rud is tábhachtaí ar dtús</h3>
+        <p>
+          Doiciméid, grianghraif, an deasc, próifílí brabhsálaí má theastaíonn
+          na leabharmharcanna agus na pasfhocail uait. Ansin, má theastaíonn an
+          meaisín ar ais uait, tar ar ais anseo agus déan an t-athchóiriú.
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout">
+      <p><strong>Cén fáth comhaid ar dtús</strong></p>
+      <p>
+        Scríobhann athchóiriú thairis an sprioc. Mura bhfuil aon rud faoin
+        gcúltaca nó faoin sprioc mar a bhí súil agat leis, ciallaíonn sé go
+        bhfuil na comhaid thábhachtacha amuigh cheana nach gcosnaíonn an botún
+        aon rud ort.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Céim 4 — Athchóirigh an meaisín iomlán</h2>
+    <img src="../images/restore.png" alt="Scáileán athchóirithe OPBS" style="width:100%;max-width:880px;border-radius:12px;border:1px solid #1e2d44;margin:18px 0 28px" />
+    <ol class="steps">
+      <li>
+        <h3>Roghnaigh [1], roghnaigh an íomhá, ansin roghnaigh na deighleoga</h3>
+        <p>
+          Athchóirigh na deighleoga céanna a rinne tú a chúltacú — gach ceann
+          acu de ghnáth. Taispeánann an treoraí an leagan amach a gabhadh agus
+          cá dtiocfaidh gach deighleog.
+        </p>
+      </li>
+      <li>
+        <h3>Coinnigh an fíorú air</h3>
+        <p>
+          Seiceálann sé gach bloc i gcoinne na suime seiceála atá stóráilte
+          san íomhá agus é ag scríobh. Ar lá mar seo is mian leat a bheith
+          cinnte, ní dóchas.
+        </p>
+      </li>
+      <li>
+        <h3>Léigh an deimhniú, ansin lig dó rith</h3>
+        <p>
+          Scríobhtar thairis an sprioc. Fágtar gach rud eile i leith.
+          Taispeánann an scáileán dul chun cinn agus luas i gcónaí, agus
+          fanann sé oscailte ag an deireadh — lena n-áirítear aon rabhadh —
+          sula n-atosaíonn an meaisín.
+        </p>
+      </li>
+      <li>
+        <h3>Bain an tslat USB amach nuair a atosaíonn sé</h3>
+        <p>
+          Iarrann <strong>[4] Atosaigh</strong> sa roghchlár ort é seo a
+          dhéanamh agus fanann sé leat. Má tá an tslat fós istigh, tosaíonn an
+          meaisín an timpeallacht aisghabhála arís in ionad Windows.
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout warn">
+      <p><strong>Cad a fheicfidh tú b'fhéidir ar an gcéad tosú ar ais</strong></p>
+      <p>
+        Féadfaidh Windows a rá <em>"Atosaigh chun earráidí tiomántáin a
+        dheisiú"</em> agus seiceáil diosca a rith. Má tógadh an cúltaca ó
+        Windows a bhí ag rith — rud is gnách — iompraíonn an íomhá bratach
+        shalach NTFS agus is mian le Windows an rud a fheiceann sé a dheisiú.
+        Is é an gabháil bheo is cúis leis an leid sin, ní an t-athchóiriú.
+      </p>
+      <p>
+        Féadfaidh an deisiú freisin comhaid a bhí á scríobh nuair a tógadh an
+        cúltaca a chaitheamh amach. Sin an fáth a bhfuil sé tábhachtach
+        feidhmchláir a dhúnadh sula ndéantar cúltaca.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Níl PC Windows agat? Tosaigh an ISO tarrthála Linux</h2>
+    <p class="lead">
+      Is ISO beo Debian ar an gconsól amháin é OPBS Rescue a fhoilsítear le
+      gach eisiúint do amd64 agus arm64. Ní theastaíonn Windows ADK uaidh agus
+      tosaíonn sé le Secure Boot cumasaithe ar amd64 (shim + GRUB sínithe; BIOS
+      oidhreachtúil freisin) agus arm64 (UEFI).
+    </p>
+    <ol class="steps">
+      <li>
+        <h3>Scríobh an ISO chuig slat USB</h3>
+        <p>
+          Ar aon mheaisín Linux úsáid leathanach <strong>Meán Aisghabhála</strong>
+          i bhfeidhmchlár deisce OPBS nó:
+        </p>
+        <pre>sudo node bin/opbs media create --iso OPBS-Rescue-&lt;version&gt;-amd64.iso --usb /dev/sdX --yes</pre>
+        <p>
+          Ar Windows nó ar mheaisín eile, scríobh é le Rufus, balenaEtcher nó
+          <code>dd</code>. Ar Linux, cuir <code>--data-partition</code> leis
+          (nó ticeáil an rogha GUI) chun deighleog exFAT <code>OPBS-DATA</code>
+          a chruthú sa spás ar deireadh le haghaidh íomhánna ar an tslat
+          chéanna; teastaíonn <code>mkfs.exfat</code> (<code>exfatprogs</code>)
+          chuige seo.
+        </p>
+      </li>
+      <li>
+        <h3>Tosaigh é agus roghnaigh an iontráil chonsóil</h3>
+        <p>
+          Tairgeann GRUB iontráil scáileáin + méarchláir agus iontráil
+          srathach/gan chomhéadan (<code>ttyS0</code> ar amd64,
+          <code>ttyAMA0</code> ar arm64). Feistítear na córais comhad atá
+          ceangailte mar inléite amháin; ní scríobhtar aon rud go dtí go
+          roghnaíonn tú athchóiriú.
+        </p>
+      </li>
+      <li>
+        <h3>Úsáid roghchlár na tarrthála</h3>
+        <p>
+          Tairgeann an roghchlár treoraí athchóirithe treoraithe, athchóiriú
+          céimithe, seiceáil mheaisín inléite amháin, díghlasáil BitLocker
+          (<code>cryptsetup bitlk</code>, ionas go mbeidh íomhánna ar
+          thiomántán BitLocker le feiceáil), cúltaca beo comhsheasmhach le
+          tuairt chuig tiomántán ceangailte, leid ordaithe, sábháil loganna
+          chuig tiomántán, atosú agus múchadh.
+        </p>
+        <p>
+          Má chéimníonn tú <code>OPBS-restore.json</code> ar aon chóras comhad
+          ceangailte, athchóiríonn an ISO é go huathoibríoch agus múchann sé
+          ar éirigh leis; tugann <code>OPBS-fleet-restore.json</code> agus
+          ritheann sé tasc athchóirithe fleet ceadaithe an mheaisín seo.
+          Sonraí iomlána: <a href="linux.html">Treoir Linux agus tarrthála</a>.
+        </p>
+      </li>
+    </ol>
+    <div class="callout">
+      <p><strong>An dtosóidh Windows fós?</strong> Ní theastaíonn slat USB uait chor ar bith: is féidir leis an Treoraí Athchóirithe an t-athchóiriú a chéimniú agus atosú isteach i dTimpeallacht Aisghabhála Windows chun é a rith. Tagann na roghanna roghnaithe — lena n-áirítear <code>delta-exact</code>/<code>delta-ntfs</code> agus oiriúnú tiománaithe ReDeploy — leis an tasc céimithe.</p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Mura dtosóidh sé fós</h2>
+    <ul class="plain" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">Bain triail eile as an roghchlár tosaithe.</strong> Tar éis athchóirithe coinníonn an firmware ag tosú ón seaniontráil uaireanta. Athroghnaigh an diosca inmheánach.</li>
+      <li><strong style="color:#d0d7e3">Seiceáil gur chríochnaigh an t-athchóiriú.</strong> Atosaigh an USB agus féach ar an tuarascáil a fhágann OPBS — coimeádtar loga an rith aisghabhála ar an tiomántán athchóirithe agus taispeántar é nuair a thosaíonn OPBS an chéad uair eile.</li>
+      <li><strong style="color:#d0d7e3">Is cúis choitianta é deighleog tosaithe a bheith ar iarraidh.</strong> Ní dheisíonn athchóiriú ar <code>C:</code> amháin na deighleoga beaga a dtosaíonn Windows uathu. Athchóirigh iadsan freisin má rinne tú cúltaca díobh.</li>
+      <li><strong style="color:#d0d7e3">Níl do chomhaid imithe.</strong> Mura dtosóidh an meaisín ach gur shroich tú anseo, oibríonn Céim 3 fós: brabhsáil an íomhá agus cóipeáil amach.</li>
+    </ul>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>Don chéad uair eile</strong></p>
+      <p>
+        Clúdaíonn <a href="first-backup.html">Déan do chéad chúltaca</a> na
+        roghanna a dhéanann an lá seo éasca — cá bhfuil an íomhá le cur, agus
+        an tslat USB a dhéanann tráthnóna oibre de mheaisín briste.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Baile</a> &middot;
+    <a href="guide.html">Treoir</a> &middot;
+    <a href="releases.html">Eisiúintí</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

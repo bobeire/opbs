@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Linux 上的 OPBS（实验性）：AppImage 和 .deb 构建、FUSE 挂载、崩溃一致性磁盘备份、BitLocker CLI，以及面向 amd64 和 arm64、支持 Secure Boot 的独立 OPBS Rescue live ISO。" />
+  <title>Linux 版本与 OPBS Rescue — OPBS 指南</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/zh/linux.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/linux.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/linux.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/linux.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/linux.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/linux.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/linux.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/linux.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/linux.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/linux.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/linux.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/linux.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/linux.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS 图标" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">指南</a></li>
+        <li><a href="index.html#features">功能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">迁移</a></li>
+        <li><a href="prove-your-restore.html">验证一下</a></li>
+        <li><a href="index.html#download">下载</a></li>
+        <li><a href="releases.html">版本发布</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../linux.html">EN</option>
+          <option value="../de/linux.html">DE</option>
+          <option value="../es/linux.html">ES</option>
+          <option value="../zh/linux.html" selected>ZH</option>
+          <option value="../fr/linux.html">FR</option>
+          <option value="../pt/linux.html">PT</option>
+          <option value="../ja/linux.html">JA</option>
+          <option value="../pl/linux.html">PL</option>
+          <option value="../ga/linux.html">GA</option>
+          <option value="../ru/linux.html">RU</option>
+          <option value="../it/linux.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">指南 &middot; Linux（实验性）与救援介质</span>
+    <h1>Linux 版本与 OPBS Rescue</h1>
+    <p class="lead">
+      OPBS 可以在 Linux 上以实验性方式运行，并且每个版本都会附带一个独立的
+      Linux 救援 ISO &mdash;&mdash; 构建它不需要 Windows ADK，也不需要 Windows
+      PC。
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Linux 版本包含什么</h2>
+    <table class="guide">
+      <tr>
+        <th>文件</th>
+        <th>说明</th>
+      </tr>
+      <tr>
+        <td><code>OPBS-&lt;version&gt;.AppImage</code></td>
+        <td>打包为单个可执行文件的 Linux 桌面应用（实验性）。需要安装 FUSE 3 运行时（例如 <code>libfuse3-3</code> 或 <code>libfuse3t64</code>），因为原生插件在加载时会链接它。</td>
+      </tr>
+      <tr>
+        <td><code>OPBS-&lt;version&gt;.deb</code></td>
+        <td>同一个桌面应用的 Debian 软件包版本。</td>
+      </tr>
+      <tr>
+        <td><code>OPBS-Rescue-&lt;version&gt;-amd64.iso</code></td>
+        <td>面向 x86-64 的纯控制台 Debian live 救援镜像：通过 Debian 签名的 shim + GRUB 支持 UEFI（Secure Boot 可用），也支持传统 BIOS。</td>
+      </tr>
+      <tr>
+        <td><code>OPBS-Rescue-&lt;version&gt;-arm64.iso</code></td>
+        <td>arm64 救援镜像：通过 arm64 签名的 shim + GRUB 支持 UEFI（没有传统 BIOS 路径）。</td>
+      </tr>
+      <tr>
+        <td><code>OPBS-Rescue-SHA256SUMS</code></td>
+        <td>两个 ISO 的 SHA-256 校验和。</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Linux 桌面版上可用的功能</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">GUI 与 CLI</strong> &mdash;&mdash; Electron 应用会渲染每个视图，并通过 <code>lsblk</code> 枚举磁盘；无界面 CLI 是 <code>node bin/opbs &lt;command&gt;</code>（在救援环境中则是 <code>opbs</code>）。</li>
+      <li><strong style="color:#d0d7e3">实时磁盘与分区备份</strong> &mdash;&mdash; 通过备份向导或 <code>opbs wizard --backup</code> 进行崩溃一致性的 Linux 备份并保存为 <code>.opbs</code>。Linux 没有 VSS：只有在显式启用不一致捕获时才会进行实时捕获，并且镜像会被标记为不一致并附带警告。</li>
+      <li><strong style="color:#d0d7e3">还原到磁盘镜像文件</strong> &mdash;&mdash; 如果还原目标是普通文件，会直接写入，不需要卷锁定或磁盘路径。</li>
+      <li><strong style="color:#d0d7e3">从 CLI 和救援介质还原到真实磁盘</strong> &mdash;&mdash; 受 Linux 还原保护机制保护：在向块设备写入任何内容之前，OPBS 会拒绝当前运行系统所在、用作 swap 或已挂载文件系统的磁盘。</li>
+      <li><strong style="color:#d0d7e3">只读 FUSE 挂载</strong> &mdash;&mdash; 把镜像中的分区挂载为目录挂载点，按需只解压所需的块来提供读取；无需提权。</li>
+      <li><strong style="color:#d0d7e3">浏览、提取、存储库和带版本的文件/文件夹备份</strong> &mdash;&mdash; 使用与 Windows 相同的镜像引擎、NTFS 读取器、奇偶校验附属文件和存储库代码。</li>
+      <li><strong style="color:#d0d7e3">从 CLI 和救援菜单使用 BitLocker</strong> &mdash;&mdash; <code>opbs bitlocker status [--json]</code>、<code>opbs bitlocker unlock &lt;device&gt;</code> 和 <code>opbs bitlocker lock &lt;device&gt;</code> 使用 <code>cryptsetup</code> BITLK，并将解密后的卷映射到 <code>/dev/mapper/opbs-blk-&lt;device&gt;</code>。48 位恢复密码会在不回显的情况下提示输入（或从 stdin 读取），绝不通过命令行传递。</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>OPBS Rescue：Linux live ISO</h2>
+    <p class="lead">
+      一个纯控制台的 Debian live 系统，在没有可用操作系统的机器上启动进入 OPBS
+      无界面 CLI。它以只读方式将已连接的文件系统挂载到 <code>/run/opbs-media</code>
+      下，在你选择还原之前绝不写入任何内容。
+    </p>
+
+    <h3 style="margin-top:24px">写入 U 盘</h3>
+    <p>
+      在 Linux 上，桌面应用的<strong>恢复介质</strong>页面会在确认破坏性擦除并通过
+      polkit 提示后写入 ISO，也可以直接运行写入器：
+    </p>
+    <pre>sudo node bin/opbs media create --iso OPBS-Rescue-&lt;version&gt;-amd64.iso --usb /dev/sdX --yes</pre>
+    <p>
+      <code>/dev/sdX</code> 是整个 U 盘设备。写入器会防范内部磁盘/系统磁盘，并通过
+      回读来校验写入的数据。添加 <code>--data-partition</code>（或在 GUI 中勾选
+      该选项）可在 U 盘尾部剩余空间中创建一个 exFAT 的 <code>OPBS-DATA</code>
+      分区，用于存放镜像，并在同一支 U 盘上创建 <code>OPBS-Images</code> 文件夹；
+      这需要 <code>mkfs.exfat</code>（<code>exfatprogs</code>）。在 Windows 或
+      macOS 上，请使用 Rufus、balenaEtcher 或 <code>dd</code> 写入 ISO。
+    </p>
+
+    <h3 style="margin-top:24px">启动并使用救援菜单</h3>
+    <p>
+      GRUB 提供屏幕 + 键盘入口和串口/无界面入口（amd64 上为 <code>ttyS0</code>，
+      arm64 上为 <code>ttyAMA0</code>）。没有暂存文件时，菜单提供：
+    </p>
+    <ul class="plain" style="margin-top:8px">
+      <li>引导式还原向导（<code>opbs wizard --restore</code>）</li>
+      <li>暂存还原（<code>OPBS-restore.json</code>）</li>
+      <li>只读机器检查</li>
+      <li>BitLocker 解锁 &mdash;&mdash; 解密卷并以只读方式挂载，让存放在其上的镜像可见</li>
+      <li>实时崩溃一致性磁盘备份到已连接的驱动器（<code>opbs wizard --backup</code>）</li>
+      <li>命令提示符、将日志保存到驱动器、重启和关机</li>
+    </ul>
+
+    <h3 style="margin-top:24px">暂存还原与机群还原</h3>
+    <p>
+      如果任何已连接的文件系统上暂存了 <code>OPBS-restore.json</code>，ISO 会自动
+      还原其中的镜像，打印 <code>OPBS-RESCUE-OK</code> 或
+      <code>OPBS-RESCUE-FAIL</code>，并在成功时关机。如果暂存的是
+      <code>OPBS-fleet-restore.json</code>（机群设置：<code>server</code>、
+      <code>token</code>/<code>tokenFile</code>、可选的 <code>machineId</code>），
+      ISO 会向机群服务器请求这台机器经批准的还原任务，认领它，还原到本地磁盘，
+      并在关机前报告结果。创建任务的方法参见<a href="fleet.html">机群指南</a>。
+    </p>
+
+    <div class="callout warn">
+      <p><strong>诚实的局限</strong></p>
+      <p>
+        Linux 移植版本是实验性的。VSS 快照仅限 Windows；Linux 桌面 GUI 目前还没有
+        面向真实磁盘的还原流程（请使用 CLI 或救援介质）；桌面 GUI 中的 BitLocker
+        面板仅限 Windows（Linux 提供 <code>opbs bitlocker</code> CLI 和救援菜单）。
+        救援 ISO 在 CI 中通过 QEMU 配合 OVMF/AAVMF 进行启动测试 &mdash;&mdash;
+        覆盖 UEFI、UEFI Secure Boot、传统 BIOS 和交互式菜单 &mdash;&mdash;
+        但物理硬件上的验证仍待完成，因此在依赖它之前，请先启动一次你自己的 U 盘。
+        没有 macOS 版本。
+      </p>
+    </div>
+    <p>
+      设计、构建与 CI 细节：
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/linux.md" target="_blank">docs/linux.md</a> &middot;
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/linux-rescue.md" target="_blank">docs/linux-rescue.md</a>
+    </p>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>相关阅读</h2>
+    <p>
+      <a href="wont-boot.html">我的 PC 无法启动</a> &mdash; 何时启动救援镜像以及如何
+      找回你的文件 &middot;
+      <a href="delta-restore.html">目标增量还原</a> &mdash; 跳过目标上已经正确的块
+      &middot;
+      <a href="prove-your-restore.html">验证还原是否有效</a> &mdash; 演练、清理和
+      异地锚点。
+    </p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">首页</a> &middot;
+    <a href="guide.html">指南</a> &middot;
+    <a href="releases.html">版本发布</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

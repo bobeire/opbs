@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Récupérez un fichier depuis une sauvegarde OPBS sans rien restaurer : parcourez l'image, extrayez un chemin ou montez-la en lecture seule. Ce qu'il faut savoir sur les autorisations et les horodatages." />
+  <title>Je n'ai besoin que d'un seul fichier — guide OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/fr/one-file.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/one-file.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/one-file.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/one-file.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/one-file.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/one-file.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/one-file.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/one-file.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/one-file.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/one-file.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/one-file.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/one-file.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/one-file.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Icône OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Guide</a></li>
+        <li><a href="index.html#features">Fonctionnalités</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrer</a></li>
+        <li><a href="prove-your-restore.html">Prouvez-le</a></li>
+        <li><a href="index.html#download">Télécharger</a></li>
+        <li><a href="releases.html">Versions</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../one-file.html">EN</option>
+          <option value="../de/one-file.html">DE</option>
+          <option value="../es/one-file.html">ES</option>
+          <option value="../zh/one-file.html">ZH</option>
+          <option value="../fr/one-file.html" selected>FR</option>
+          <option value="../pt/one-file.html">PT</option>
+          <option value="../ja/one-file.html">JA</option>
+          <option value="../pl/one-file.html">PL</option>
+          <option value="../ga/one-file.html">GA</option>
+          <option value="../ru/one-file.html">RU</option>
+          <option value="../it/one-file.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Guide &middot; environ 2 minutes</span>
+    <h1>Je n'ai besoin que d'un seul fichier</h1>
+    <p class="lead">
+      Vous n'avez rien à restaurer. Une sauvegarde est un fichier, et les
+      fichiers qu'elle contient peuvent être ouverts et copiés un par un.
+    </p>
+    <img src="../images/browse-files.png" alt="L'écran Parcourir les fichiers d'OPBS" style="width:100%;max-width:880px;border-radius:12px;border:1px solid #1e2d44;margin-top:28px" />
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout do">
+      <p><strong>C'est l'option sûre.</strong></p>
+      <p>
+        Rien n'est écrit sur aucun disque. Vous ouvrez la sauvegarde, regardez à
+        l'intérieur et copiez un fichier là où vous voulez. Si vous ne savez pas
+        si vous avez besoin d'une restauration complète, faites d'abord ceci.
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">Trois façons de faire</h2>
+
+    <ol class="steps">
+      <li>
+        <h3>Parcourir les fichiers, dans l'application</h3>
+        <p>
+          Ouvrez OPBS et cliquez sur <strong>Parcourir les fichiers</strong>.
+          Sélectionnez l'image de sauvegarde, sélectionnez la partition qu'elle
+          contient, et vous obtenez une liste de fichiers que vous parcourez
+          exactement comme un dossier. Sélectionnez ce que vous voulez et
+          copiez-le.
+        </p>
+        <p>
+          C'est la voie la plus rapide et elle fonctionne pendant que Windows
+          est en cours d'exécution, car lire une sauvegarde ne touche pas aux
+          disques dont elle provient.
+        </p>
+      </li>
+
+      <li>
+        <h3>Ligne de commande, pour un chemin connu</h3>
+        <p>
+          Si vous savez déjà où se trouve le fichier, extrayez-le directement :
+        </p>
+        <pre>OPBS.exe --cli browse "D:\backups\pc-2026-11-03.opbs" --partition 2
+OPBS.exe --cli extract "D:\backups\pc-2026-11-03.opbs" --partition 2 --path "Users\you\Documents\tax-return.pdf" --out E:\rescued</pre>
+        <p>
+          Le chemin est relatif à la racine de cette partition, et c'est le
+          chemin <em>à l'intérieur de la sauvegarde</em>, pas le chemin sur votre
+          disque aujourd'hui.
+        </p>
+      </li>
+
+      <li>
+        <h3>Montez-la comme un lecteur, quand vous voulez explorer</h3>
+        <p>
+          Un montage en lecture seule attache une partition de l'image comme une
+          véritable lettre de lecteur. Il n'utilise aucun espace disque
+          supplémentaire — les blocs sont décompressés à la demande — et rien ne
+          peut y être écrit.
+        </p>
+        <p>
+          C'est le bon choix quand vous ne savez pas quel fichier vous voulez et
+          préférez parcourir. Éjectez-la quand vous avez terminé.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Où se trouvent réellement vos fichiers</h2>
+    <p class="lead">
+      Une sauvegarde contient des partitions entières, la structure de dossiers
+      qu'elle renferme est donc celle que la machine avait au moment de la
+      capture.
+    </p>
+    <table class="guide">
+      <tr>
+        <th>Ce que vous cherchez</th>
+        <th>Où chercher</th>
+      </tr>
+      <tr>
+        <td>Documents, images, bureau</td>
+        <td><code>Users\&lt;you&gt;\Documents</code>, <code>Users\&lt;you&gt;\Pictures</code>, <code>Users\&lt;you&gt;\Desktop</code></td>
+      </tr>
+      <tr>
+        <td>Favoris et mots de passe du navigateur</td>
+        <td><code>Users\&lt;you&gt;\AppData\Local</code> &mdash; le dossier propre au navigateur s'y trouve</td>
+      </tr>
+      <tr>
+        <td>Paramètres des applications</td>
+        <td><code>Users\&lt;you&gt;\AppData\Roaming</code></td>
+      </tr>
+      <tr>
+        <td>Un élément situé sur un autre lecteur</td>
+        <td>Il se trouve dans une autre partition de la même image &mdash; essayez les autres partitions</td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>Vous ne savez pas quelle partition ?</strong></p>
+      <p>
+        Celle qui contient Windows et vos dossiers utilisateur est la grande
+        partition NTFS. Les petites sont les partitions d'amorçage et de
+        récupération ; vos documents ne s'y trouvent pas.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Deux choses qui surprennent</h2>
+
+    <div class="callout warn">
+      <p><strong>Les fichiers extraits ne conservent pas leurs autorisations d'origine.</strong></p>
+      <p>
+        C'est délibéré. Une sauvegarde prise sur une installation Windows donnée
+        porte les identifiants de comptes de cette installation ; les copier sur
+        une autre installation laisse des dossiers appartenant à des comptes qui
+        n'existent pas là-bas, et vous ne pouvez plus ouvrir vos propres
+        fichiers. Les fichiers extraits héritent à la place des autorisations
+        du dossier dans lequel vous les extrayez.
+      </p>
+    </div>
+
+    <div class="callout">
+      <p><strong>Les fichiers extraits reçoivent l'heure à laquelle vous les avez extraits.</strong></p>
+      <p>
+        C'est aussi délibéré, pour la même raison. Une restauration de partition
+        complète écrit les blocs bruts et conserve tout exactement tel que
+        capturé — mais pour un fichier isolé, ce sont les horodatages et les
+        autorisations de la destination que vous voulez.
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">Si la machine ne démarre pas</h2>
+    <p>
+      La même chose fonctionne depuis le support de récupération. Démarrez-le,
+      choisissez <strong>[0] Vérifier cette machine</strong> pour voir ce qui
+      est connecté, puis <strong>[1] Restaurer cette machine</strong> — l'image
+      s'ouvre en navigation avant que quoi que ce soit ne soit écrit, et vous
+      pouvez copier des fichiers depuis là. Étapes complètes dans
+      <a href="wont-boot.html">Mon PC ne démarre pas</a>.
+    </p>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>Lié</strong></p>
+      <p>
+        Récupérer un seul fichier est la raison la plus fréquente d'ouvrir une
+        sauvegarde. La deuxième raison la plus fréquente est de découvrir trop
+        tard que la sauvegarde était mauvaise —
+        <a href="prove-your-restore.html">Prouvez que votre restauration fonctionne</a>
+        est le moyen d'éviter cela.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Accueil</a> &middot;
+    <a href="guide.html">Guide</a> &middot;
+    <a href="releases.html">Versions</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

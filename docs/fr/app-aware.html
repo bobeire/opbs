@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Sauvegardes de bases de données adaptées aux applications dans OPBS : adaptateurs d'instantané intégrés PostgreSQL, MySQL/MariaDB et SQLite, hooks pré/post instantané personnalisés, provenance de la cohérence, avertissements de présence de bases de données et simulations de restauration." />
+  <title>Sauvegardes sûres pour les bases de données — guide OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/fr/app-aware.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/app-aware.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/app-aware.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/app-aware.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/app-aware.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/app-aware.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/app-aware.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/app-aware.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/app-aware.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/app-aware.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/app-aware.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/app-aware.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/app-aware.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Icône OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Guide</a></li>
+        <li><a href="index.html#features">Fonctionnalités</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrer</a></li>
+        <li><a href="prove-your-restore.html">Prouvez-le</a></li>
+        <li><a href="index.html#download">Télécharger</a></li>
+        <li><a href="releases.html">Versions</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../app-aware.html">EN</option>
+          <option value="../de/app-aware.html">DE</option>
+          <option value="../es/app-aware.html">ES</option>
+          <option value="../zh/app-aware.html">ZH</option>
+          <option value="../fr/app-aware.html" selected>FR</option>
+          <option value="../pt/app-aware.html">PT</option>
+          <option value="../ja/app-aware.html">JA</option>
+          <option value="../pl/app-aware.html">PL</option>
+          <option value="../ga/app-aware.html">GA</option>
+          <option value="../ru/app-aware.html">RU</option>
+          <option value="../it/app-aware.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Guide &middot; bases de données et capture adaptée aux applications</span>
+    <h1>Sauvegardes sûres pour les bases de données</h1>
+    <p class="lead">
+      Un instantané VSS ou une lecture de blocs en direct ne donne qu'une copie
+      <strong>cohérente après plantage</strong> pour une application qui ne
+      coopère pas. OPBS peut coordonner la capture avec PostgreSQL,
+      MySQL/MariaDB ou SQLite &mdash; ou vos propres hooks pré/post &mdash; et
+      il enregistre comment chaque sauvegarde a été capturée.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Trois niveaux de cohérence</h2>
+    <table class="guide">
+      <tr>
+        <th>Niveau</th>
+        <th>Ce que vous obtenez</th>
+      </tr>
+      <tr>
+        <td>Cohérente après plantage (par défaut)</td>
+        <td>
+          Un instantané Windows VSS ou une lecture en direct Linux. Pour les
+          applications compatibles VSS (SQL Server, Exchange et d'autres
+          applications avec leurs propres writers VSS), le chemin par défaut
+          <code>vssConsistency: "application"</code> recueille les métadonnées
+          des writers et les sollicite ; pour tout le reste, la base de données
+          subit l'équivalent d'une coupure de courant. Sa propre récupération
+          WAL/redo/journal doit rendre les fichiers restaurés utilisables.
+        </td>
+      </tr>
+      <tr>
+        <td>Adaptateur adapté aux applications</td>
+        <td>
+          Un adaptateur intégré maintient une session de base de données ouverte
+          pendant l'instantané/la capture : mode sauvegarde PostgreSQL, verrou
+          de sauvegarde ou verrou de lecture MySQL/MariaDB, ou transaction
+          d'écriture SQLite. Relâché dès que l'instantané VSS est figé (ou après
+          la lecture lors d'une capture en direct Linux).
+        </td>
+      </tr>
+      <tr>
+        <td>Hooks adaptés aux applications</td>
+        <td>
+          Vos propres commandes absolues pré et post figent/vident l'application
+          autour de la capture et la libèrent ensuite. OPBS les valide, les
+          exécute et en rend compte ; il ne peut pas transformer un hook non
+          atomique en garantie.
+        </td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>Les sauvegardes natives de bases de données restent l'outil principal pour la récupération à un instant précis.</strong></p>
+      <p>
+        La capture adaptée aux applications d'OPBS rend l'image par blocs
+        cohérente avec la base de données au moment de l'instantané ; elle ne
+        remplace pas <code>pg_dump</code>/pgBackRest, <code>mysqldump</code>/XtraBackup
+        ni l'API de sauvegarde de SQLite. Utilisez les deux quand la base de
+        données compte.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Activez un adaptateur intégré</h2>
+    <ol class="steps">
+      <li>
+        <h3>Ouvrez l'éditeur de capture adaptée aux applications</h3>
+        <p>
+          Dans l'Assistant de sauvegarde (<strong>Options avancées</strong>),
+          l'éditeur de Planifications (<strong>Options avancées</strong>) ou
+          Générateur de configuration &rarr; Sauvegarde &rarr; Options avancées,
+          réglez <strong>Protection de quiescence de la base de données</strong>
+          sur <strong>Adaptateur de base de données intégré</strong>. Les hooks
+          et les adaptateurs s'excluent mutuellement.
+        </p>
+      </li>
+      <li>
+        <h3>Choisissez la base de données et la connexion</h3>
+        <p>
+          <strong>PostgreSQL :</strong> protocole <code>pg15</code> (par défaut,
+          <code>pg_backup_start</code> / <code>pg_backup_stop</code>) ou
+          <code>legacy</code> pour les serveurs antérieurs à la version 15 ;
+          <code>user</code> et <code>database</code> sont requis. Le mode
+          sauvegarde marque un début cohérent et gère la rétention WAL —
+          incluez le répertoire de données, <code>pg_wal</code> et tout
+          tablespace dans le même ensemble d'instantanés, et utilisez un compte
+          autorisé à exécuter les fonctions de contrôle de sauvegarde.
+        </p>
+        <p>
+          <strong>MySQL / MariaDB :</strong> <code>lockMode</code>
+          <code>instance</code> (par défaut ; <code>LOCK INSTANCE FOR BACKUP</code>,
+          nécessite <code>BACKUP_ADMIN</code>, bloque les DDL pendant que la
+          redo/WAL d'InnoDB fournit le point de récupération) ou
+          <code>flush-read-lock</code> (<code>FLUSH TABLES WITH READ LOCK</code>,
+          bloque les écritures ; pour MyISAM/MariaDB ancien, nécessite
+          <code>RELOAD</code>).
+        </p>
+        <p>
+          <strong>SQLite :</strong> listez les chemins absolus des fichiers de
+          base de données (jusqu'à 64). OPBS exécute <code>BEGIN IMMEDIATE</code>
+          par fichier et effectue un rollback à la libération ; les lecteurs
+          continuent. Les fichiers WAL/<code>-wal</code>/<code>-shm</code>
+          doivent se trouver sur le(s) volume(s) capturé(s).
+        </p>
+      </li>
+      <li>
+        <h3>Pointez vers un fichier de mot de passe, jamais vers un mot de passe</h3>
+        <p>
+          Le <code>passwordFile</code> de l'adaptateur est un chemin absolu vers
+          un fichier de mot de passe protégé d'une seule ligne, lu par le helper
+          élevé à l'exécution. Les mots de passe ne sont jamais saisis dans la
+          tâche ni écrits dans le JSON de la tâche. Le champ facultatif
+          <code>ssl</code> accepte <code>caFile</code> et
+          <code>rejectUnauthorized</code> (vérification activée par défaut).
+        </p>
+      </li>
+      <li>
+        <h3>Vérifiez les délais et la politique d'échec</h3>
+        <p>
+          <code>timeoutSeconds</code> (1&ndash;600, 60 par défaut) borne les
+          attentes de connexion/requête/occupation. <code>onReleaseFailure</code>
+          vaut <code>fail</code> (par défaut) ou <code>warn</code> ; une
+          libération en échec avec <code>warn</code> conserve la sauvegarde mais
+          avertit que l'application peut rester en quiescence. Si l'étape de
+          démarrage échoue, la sauvegarde s'interrompt avant
+          l'instantané/la capture.
+        </p>
+      </li>
+    </ol>
+
+    <p>Exemple d'adaptateur PostgreSQL (Générateur de configuration &rarr; vue JSON / config de sauvegarde) :</p>
+    <pre>"snapshotAdapter": {
+  "type": "postgresql",
+  "connection": {
+    "host": "127.0.0.1",
+    "port": 5432,
+    "user": "opbs_backup",
+    "database": "postgres",
+    "passwordFile": "C:\\ProgramData\\OPBS\\pg-backup.pass"
+  },
+  "protocol": "pg15",
+  "timeoutSeconds": 60,
+  "onReleaseFailure": "fail"
+}</pre>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Ou écrivez vos propres hooks pré/post</h2>
+    <p>
+      Choisissez <strong>Hooks pré/post personnalisés</strong> lorsque
+      l'application ne fait pas partie des adaptateurs intégrés. Une commande
+      <code>pre</code> et une commande <code>post</code> sont toutes deux
+      requises, avec un chemin de commande absolu (pas de recherche dans PATH,
+      pas d'interprétation par un shell), des arguments et un répertoire de
+      travail facultatifs, et un délai de 1&ndash;600 secondes (30 par défaut).
+    </p>
+    <pre>"snapshotHooks": {
+  "pre": {
+    "command": "C:\\opbs\\hooks\\my-db-quiesce.exe",
+    "args": ["start"],
+    "cwd": "C:\\opbs\\hooks",
+    "timeoutSeconds": 30
+  },
+  "post": {
+    "command": "C:\\opbs\\hooks\\my-db-quiesce.exe",
+    "args": ["stop"],
+    "cwd": "C:\\opbs\\hooks",
+    "timeoutSeconds": 30
+  },
+  "onPostFailure": "fail"
+}</pre>
+    <ul class="plain" style="margin-top:8px">
+      <li>Les hooks reçoivent <code>OPBS_HOOK_PHASE</code> (<code>pre</code> ou <code>post</code>) et <code>OPBS_IMAGE_PATH</code> dans l'environnement ; stdout/stderr sont capturés (jusqu'à 8 Kio) et inclus dans les erreurs.</li>
+      <li>Sous Windows, l'application est libérée juste après le gel de l'instantané VSS, avant la longue copie des blocs ; lors d'une capture en direct Linux, elle reste en quiescence pendant toute la lecture.</li>
+      <li><strong style="color:#d0d7e3">Strictement local.</strong> Les hooks et adaptateurs s'exécutent uniquement dans l'assistant de sauvegarde de cette machine. Les stratégies de flotte qui en contiennent sont rejetées &mdash; un serveur de flotte ne peut jamais livrer de commandes exécutables ni de mots de passe.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Ce qu'OPBS enregistre et signale</h2>
+
+    <h3 style="margin-top:8px">Provenance de la cohérence</h3>
+    <p>
+      Chaque résultat de sauvegarde enregistre comment sa capture source a été
+      coordonnée, et cette provenance suit l'image dans l'analyse, la colonne
+      <strong>Cohérence</strong> du Tableau de bord, les remontées de flotte,
+      les résultats de restauration, l'historique des simulations et le résumé
+      de fin de l'Assistant de restauration.
+    </p>
+    <table class="guide">
+      <tr>
+        <th>Mode</th>
+        <th>Signification</th>
+      </tr>
+      <tr>
+        <td><code>vss-writers</code></td>
+        <td>Ensemble d'instantanés Windows VSS cohérent avec les applications (writers sollicités).</td>
+      </tr>
+      <tr>
+        <td><code>vss-crash</code></td>
+        <td>Instantané Windows VSS cohérent après plantage (<code>vssConsistency: "crash"</code>).</td>
+      </tr>
+      <tr>
+        <td><code>local-hooks</code></td>
+        <td>Un hook pré s'est terminé ; le résultat du post se trouve dans <code>snapshotHooks</code>.</td>
+      </tr>
+      <tr>
+        <td><code>snapshot-adapter</code></td>
+        <td>Un adaptateur a démarré (avec <code>adapter: postgresql|mysql|sqlite</code>) ; le résultat de la libération se trouve dans <code>snapshotAdapter</code>.</td>
+      </tr>
+      <tr>
+        <td><code>mixed</code></td>
+        <td>Certaines partitions ont un instantané, d'autres sont lues en direct sans protection.</td>
+      </tr>
+      <tr>
+        <td><code>live-crash</code></td>
+        <td>Ni instantané ni protection (capture en direct Linux, volume sans instantané ou repli en capture directe).</td>
+      </tr>
+    </table>
+
+    <h3 style="margin-top:24px">Détection des fichiers de base de données</h3>
+    <p>
+      La <strong>détection des fichiers de base de données</strong>
+      (<code>databaseScan</code>) vaut <code>common</code> par défaut (sondages
+      bornés des chemins de données/services courants), <code>image</code> pour
+      ajouter une analyse approfondie facultative de la MFT NTFS de l'image
+      finale, ou <code>off</code>. Lorsque des fichiers PostgreSQL,
+      MySQL/MariaDB ou SQLite sont trouvés dans une capture non protégée, OPBS
+      ajoute un avertissement listant les chemins témoins &mdash; l'image n'est
+      que cohérente après plantage pour cette base de données et peut nécessiter
+      une récupération après incident, mais elle n'est pas inutilisable. Les
+      avertissements ne font jamais échouer la sauvegarde.
+    </p>
+
+    <div class="callout">
+      <p><strong>Validé en CI et prêt à être répété.</strong></p>
+      <p>
+        Une vraie récupération WAL SQLite s'exécute dans la suite de tests par
+        défaut ; les simulations de récupération des adaptateurs PostgreSQL 16
+        et MySQL 8 s'exécutent contre de vrais conteneurs de services en CI. La
+        <a href="prove-your-restore.html">simulation de restauration</a> enregistre
+        la provenance de la capture source, et les procédures de restauration
+        par base de données se trouvent dans
+        <a href="https://github.com/bobeire/opbs/blob/main/docs/app-aware-restore-runbooks.md" target="_blank">docs/app-aware-restore-runbooks.md</a>.
+      </p>
+    </div>
+
+    <h2 style="margin-top:28px">Limites honnêtes</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Pas de mise en quiescence universelle des applications.</strong> Une protection ne couvre que l'adaptateur ou le hook que vous configurez ; lors d'une capture en direct Linux, le verrou est maintenu pendant toute la lecture, planifiez en conséquence.</li>
+      <li><strong style="color:#d0d7e3">Les hooks sont des commandes locales de confiance.</strong> OPBS rapporte le succès, l'échec et le délai dépassé, mais si un hook ment ou plante en plein protocole, OPBS ne peut pas réparer l'application &mdash; il ne fait que le signaler.</li>
+      <li><strong style="color:#d0d7e3">Strictement local par conception.</strong> Les stratégies de flotte rejettent les hooks et les adaptateurs ; les remontées ne rapportent que la cohérence et la provenance de la détection.</li>
+      <li><strong style="color:#d0d7e3">Testez votre restauration.</strong> Après avoir activé une protection, lancez une sauvegarde et une simulation de restauration, puis laissez la base de données effectuer son propre contrôle de récupération.</li>
+    </ul>
+    <p>
+      Conception complète et référence des champs :
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/app-aware-backup.md" target="_blank">docs/app-aware-backup.md</a>.
+    </p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Accueil</a> &middot;
+    <a href="guide.html">Guide</a> &middot;
+    <a href="releases.html">Versions</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

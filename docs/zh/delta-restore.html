@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS 中的目标增量还原（delta-exact 和 delta-ntfs）：还原 OPBS 镜像时，跳过目标上已经相同的块，或两个 NTFS 位图中都空闲的簇。" />
+  <title>目标增量还原 — OPBS 指南</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/zh/delta-restore.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/delta-restore.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/delta-restore.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/delta-restore.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/delta-restore.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/delta-restore.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/delta-restore.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/delta-restore.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/delta-restore.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/delta-restore.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/delta-restore.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/delta-restore.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/delta-restore.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS 图标" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">指南</a></li>
+        <li><a href="index.html#features">功能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">迁移</a></li>
+        <li><a href="prove-your-restore.html">验证一下</a></li>
+        <li><a href="index.html#download">下载</a></li>
+        <li><a href="releases.html">版本发布</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../delta-restore.html">EN</option>
+          <option value="../de/delta-restore.html">DE</option>
+          <option value="../es/delta-restore.html">ES</option>
+          <option value="../zh/delta-restore.html" selected>ZH</option>
+          <option value="../fr/delta-restore.html">FR</option>
+          <option value="../pt/delta-restore.html">PT</option>
+          <option value="../ja/delta-restore.html">JA</option>
+          <option value="../pl/delta-restore.html">PL</option>
+          <option value="../ga/delta-restore.html">GA</option>
+          <option value="../ru/delta-restore.html">RU</option>
+          <option value="../it/delta-restore.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">指南 &middot; 还原选项</span>
+    <h1>目标增量还原</h1>
+    <p class="lead">
+      普通还原会写入镜像中的每一个块。增量模式会先读取目标，跳过已经正确的块
+      &mdash;&mdash; 需要主动开启，默认关闭，并且仍然经过完整校验。
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>三种还原模式</h2>
+    <table class="guide">
+      <tr>
+        <th>模式</th>
+        <th>它的作用</th>
+        <th>结果何时与完整还原一致</th>
+      </tr>
+      <tr>
+        <td><code>full</code>（默认）</td>
+        <td>写入镜像中的每一个块。当 <code>clearFreeSpace</code> 开启（默认）时，镜像中不存在的块会被清零。</td>
+        <td>基准方式。</td>
+      </tr>
+      <tr>
+        <td><code>delta-exact</code></td>
+        <td>读取目标的每个块，并将其与镜像块比较（SHA-256）。相同的块被跳过；不同或无法读取的块照常写入；进度仍会推进。</td>
+        <td>
+          在相同的 <code>clearFreeSpace</code> 设置下，与完整还原<strong>逐字节一致</strong>
+          &mdash;&mdash; 包括空闲空间中的字节。
+        </td>
+      </tr>
+      <tr>
+        <td><code>delta-ntfs</code></td>
+        <td>
+          执行 <code>delta-exact</code> 的全部操作，另外：读取镜像和目标的 NTFS
+          <code>$Bitmap</code>，跳过在<strong>两个</strong>文件系统中簇都被标记为空闲的块
+          &mdash;&mdash; 写入阶段和空闲空间清理阶段都是如此。
+        </td>
+        <td>
+          对已分配的数据是正确的，但两个文件系统中都空闲的块会保持原样，<em>即使
+          <code>clearFreeSpace</code> 开启</em>。未使用空间中可能残留旧字节。
+        </td>
+      </tr>
+    </table>
+
+    <div class="callout warn">
+      <p><strong>当空闲空间的内容很重要时，不要使用 <code>delta-ntfs</code>。</strong></p>
+      <p>
+        擦除空闲空间、把磁盘交给别人，或保留未分配空间的精确副本，都需要
+        <code>full</code> 或 <code>delta-exact</code>。<code>delta-ntfs</code>
+        是一种速度优化：它用更少的写入换取空闲空间中可能残留的旧字节。
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>如何选择</h2>
+    <ol class="steps">
+      <li>
+        <h3>还原向导</h3>
+        <p>
+          在还原选项步骤中选择<strong>还原模式</strong>：<em>完整（写入每个块）</em>、
+          <em>增量精确</em>或<em>增量 NTFS</em>。所选模式会传给还原任务；当还原
+          被暂存时，也会带入 WinRE 恢复任务中。
+        </p>
+      </li>
+      <li>
+        <h3>配置生成器 / JSON</h3>
+        <p>
+          配置生成器的还原选项卡提供同样的选择，并写入
+          <code>"restoreMode": "delta-exact"</code> 或
+          <code>"delta-ntfs"</code>（为 <code>full</code> 时省略）。手写的还原配置
+          也可以直接设置它：
+        </p>
+        <pre>{
+  "imagePath": "D:\\OPBS\\pc.opbs",
+  "targetDiskIndex": 1,
+  "targetPartitions": [0, 1, 2],
+  "restoreMode": "delta-exact",
+  "clearFreeSpace": true
+}</pre>
+      </li>
+      <li>
+        <h3>命令行</h3>
+        <pre>OPBS.exe --cli restore restore.json --restore-delta exact
+OPBS.exe --cli restore restore.json --restore-delta ntfs
+OPBS.exe --cli restore restore.json --restore-delta full</pre>
+        <p><code>exact</code> 对应 <code>delta-exact</code>，<code>ntfs</code> 对应 <code>delta-ntfs</code>；其他任何值都会以清晰的错误信息被拒绝。</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>你会看到什么</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li>成功时，还原警告中会包含一份明细，例如 <code>Delta restore skipped 15 block(s) (3 unchanged, 12 free in both filesystems)</code>。结果中的 <code>blocksWritten</code> 只统计实际写入的块。</li>
+      <li>如果 <code>delta-ntfs</code> 无法读取任一分配图（非 NTFS 卷、全新或空的目标、无法读取的元数据），它会警告 <code>Delta NTFS: cannot read the image/target NTFS allocation map …; comparing blocks byte-for-byte instead</code>，并回退到 <code>delta-exact</code>。它绝不会跳过超过它能证明为空闲的块。</li>
+      <li>无法读取的目标块会被写入，而不是跳过。</li>
+      <li>Macrium 容器（<code>.mrimg</code>/<code>.mrimgx</code>）在增量模式下会被拒绝，并提示 <code>Delta restore is only supported for OPBS images, not Macrium containers</code> &mdash;&mdash; 引擎和助手进程都是如此。</li>
+      <li>完整还原仍是默认方式；除非你选择增量模式，否则不会有任何变化。</li>
+    </ul>
+
+    <h2 style="margin-top:32px">每种模式适合什么情况</h2>
+    <table class="guide">
+      <tr>
+        <th>情况</th>
+        <th>推荐选择</th>
+      </tr>
+      <tr>
+        <td>把较新的备份重新还原到大多仍与之匹配的同一磁盘或分区上</td>
+        <td><code>delta-exact</code>（增量的安全默认值），如果不关心空闲空间是否精确，也可用 <code>delta-ntfs</code></td>
+      </tr>
+      <tr>
+        <td>还原到空白或刚格式化的磁盘</td>
+        <td><code>full</code> &mdash;&mdash; 没有任何可比较的内容，也没有 NTFS 位图可读</td>
+      </tr>
+      <tr>
+        <td>在擦除空闲空间之前、转卖磁盘之前，或目标上曾有敏感的被删文件时</td>
+        <td><code>full</code>（开启 <code>clearFreeSpace</code>）</td>
+      </tr>
+      <tr>
+        <td>目标磁盘的读取速度远快于写入速度时追求最快速度</td>
+        <td><code>delta-exact</code> / <code>delta-ntfs</code> &mdash;&mdash; 请在你的硬件上实测；在某些介质上，读取目标节省的写入可能还不够抵消读取的开销</td>
+      </tr>
+    </table>
+
+    <h2 style="margin-top:32px">诚实的局限</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">仅限 OPBS 镜像。</strong>Macrium 容器使用自己的读取器，在增量模式下会被拒绝。</li>
+      <li><strong style="color:#d0d7e3">增量比较的是目标当前的状态。</strong>它不是链式功能，也不会改变增量备份的创建或应用方式。</li>
+      <li><strong style="color:#d0d7e3">NTFS 增量依赖两个位图。</strong>如果镜像或目标卷不是 NTFS，或某个位图无法解析，则只会使用逐字节比较。</li>
+      <li><strong style="color:#d0d7e3">校验仍会运行。</strong>写入的块仍会做 CRC 检查，可选的还原后校验仍会回读目标。</li>
+    </ul>
+
+    <div class="callout" style="margin-top:24px">
+      <p><strong>相关阅读</strong></p>
+      <p>
+        <a href="prove-your-restore.html">验证还原是否有效</a> &mdash;
+        演练与清理 &middot;
+        <a href="wont-boot.html">我的 PC 无法启动</a> &mdash;
+        启动恢复介质 &middot;
+        <a href="redeploy.html">ReDeploy 硬件适配</a> &mdash;
+        把还原后的 Windows 移到不同硬件上。
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">首页</a> &middot;
+    <a href="guide.html">指南</a> &middot;
+    <a href="releases.html">版本发布</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

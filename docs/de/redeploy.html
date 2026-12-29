@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="ReDeploy-artige Hardwareanpassung in OPBS: optionale Offline-Treiberinjektion, Reparatur startkritischer Dienste, PnP-Zustandsrücksetzung und bcdboot-Aktualisierung nach der Wiederherstellung von Windows auf anderer Hardware." />
+  <title>Wiederhergestellte Windows-Installation auf andere Hardware verschieben - OPBS-Anleitung</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/de/redeploy.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/redeploy.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/redeploy.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/redeploy.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/redeploy.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/redeploy.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/redeploy.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/redeploy.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/redeploy.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/redeploy.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/redeploy.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/redeploy.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/redeploy.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS-Symbol" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Anleitung</a></li>
+        <li><a href="index.html#features">Funktionen</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrieren</a></li>
+        <li><a href="prove-your-restore.html">Beweisen</a></li>
+        <li><a href="index.html#download">Download</a></li>
+        <li><a href="releases.html">Versionen</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../redeploy.html">EN</option>
+          <option value="../de/redeploy.html" selected>DE</option>
+          <option value="../es/redeploy.html">ES</option>
+          <option value="../zh/redeploy.html">ZH</option>
+          <option value="../fr/redeploy.html">FR</option>
+          <option value="../pt/redeploy.html">PT</option>
+          <option value="../ja/redeploy.html">JA</option>
+          <option value="../pl/redeploy.html">PL</option>
+          <option value="../ga/redeploy.html">GA</option>
+          <option value="../ru/redeploy.html">RU</option>
+          <option value="../it/redeploy.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Anleitung &middot; Anpassung im ReDeploy-Stil (optional)</span>
+    <h1>Eine wiederhergestellte Windows-Installation auf andere Hardware verschieben</h1>
+    <p class="lead">
+      OPBS stellt Datenträgerblöcke originalgetreu wieder her. Hat der Zielrechner
+      einen anderen Speichercontroller, Chipsatz oder Netzwerkadapter, kann
+      Windows vor seinem eigenen Plug-and-Play mit
+      <code>INACCESSIBLE_BOOT_DEVICE</code> stehen bleiben. Die Anpassung im
+      ReDeploy-Stil ist ein optionaler Schritt nach der Wiederherstellung, der
+      die wiederhergestellte Windows-Installation <em>offline</em> vor dem
+      ersten Start wartet.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Was sie kann</h2>
+    <table class="guide">
+      <tr>
+        <th>Schritt</th>
+        <th>Was passiert</th>
+        <th>Standard</th>
+      </tr>
+      <tr>
+        <td>Treiberinjektion</td>
+        <td>
+          Fügt die von Ihnen gelieferten Treiberpakete (Ordner, rekursiv nach
+          <code>.inf</code>-Dateien durchsucht, oder einzelne
+          <code>.inf</code>-Dateien) mit DISM in den Treiberspeicher des
+          wiederhergestellten Windows ein
+          (<code>/Image:&lt;root&gt; /Add-Driver</code>). OPBS lädt oder bündelt
+          niemals Treiber.
+        </td>
+        <td>An, wenn Treiberpfade angegeben sind</td>
+      </tr>
+      <tr>
+        <td>Reparatur startkritischer Dienste</td>
+        <td>
+          Liest <code>AddService</code>/<code>StartType</code> aus den injizierten
+          INFs und vergleicht sie mit der Offline-SYSTEM-Hive. Im Reparaturmodus
+          wird ein abweichender <code>Start</code>-Wert eines startkritischen
+          Treibers unter einem temporären Offline-Hive-Schlüssel korrigiert, der
+          danach entladen wird.
+        </td>
+        <td>Nur Bericht; Reparatur ist optional</td>
+      </tr>
+      <tr>
+        <td>PnP-Gerätezustand zurücksetzen</td>
+        <td>
+          Entfernt veraltete Offline-<code>Enum</code>-Enumeratorschlüssel, damit
+          Windows Geräte beim ersten Start neu erkennt (<code>ROOT</code> und
+          <code>SWD</code> bleiben erhalten). Die SYSTEM-Hive wird vorher neben
+          dem Original gesichert.
+        </td>
+        <td>Aus &mdash; fortgeschritten / experimentell</td>
+      </tr>
+      <tr>
+        <td>Startdateien aktualisieren</td>
+        <td>
+          Führt <code>bcdboot</code> gegen die wiederhergestellte
+          ESP-/Systempartition aus, um die Startdateien zu aktualisieren; der
+          Firmwaremodus wird automatisch erkannt oder explizit gesetzt.
+        </td>
+        <td>Aus &mdash; optional</td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>Die Anpassung wird getrennt von der Wiederherstellung gemeldet.</strong></p>
+      <p>
+        Die Datenträgerdaten können wiederhergestellt und verifiziert werden,
+        während die Anpassung scheitert. Das Ergebnis enthält
+        <code>hardwareAdapt.ok</code> sowie die Treiberliste und Warnungen; die
+        CLI gibt <code>Hardware adaptation OK</code> oder
+        <code>Hardware adaptation FAILED</code> aus und beendet sich mit einem
+        Fehlercode, wenn die angeforderte Anpassung fehlgeschlagen ist.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>So schalten Sie sie ein</h2>
+
+    <h3 style="margin-top:20px">Wiederherstellungsassistent / Konfigurationsassistent</h3>
+    <p>
+      Öffnen Sie im Optionsschritt des Wiederherstellungsassistenten die
+      ReDeploy-/Hardwareanpassungsfelder: Wählen Sie einen oder mehrere
+      Treiberordner bzw. <code>.inf</code>-Dateien, erlauben Sie optional
+      unsignierte Treiber, reparieren Sie startkritische Dienste, setzen Sie
+      PnP-Geräte zurück oder aktualisieren Sie die Startdateien (mit expliziter
+      Firmware-/Startpartition, wenn die Erkennung mehrdeutig ist). Der
+      Konfigurationsassistent schreibt dieselben Optionen als
+      <code>hardwareAdapt</code> in das Wiederherstellungs-JSON:
+    </p>
+    <pre>{
+  "imagePath": "E:\\OPBS-Images\\workstation.opbs",
+  "targetDiskIndex": 1,
+  "targetPartitions": [0, 1, 2],
+  "hardwareAdapt": {
+    "driverPaths": ["E:\\OPBS-Drivers\\storage", "E:\\OPBS-Drivers\\nic"],
+    "allowUnsignedDrivers": false,
+    "repairBootCriticalServices": false,
+    "resetPnpDevices": false,
+    "refreshBootFiles": false
+  }
+}</pre>
+
+    <h3 style="margin-top:24px">Befehlszeile</h3>
+    <pre>OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage,E:\OPBS-Drivers\nic
+
+:: explizites Offline-Windows-Volume (sonst aus targetPartitions ermittelt)
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-windows-root D:\
+
+:: unsignierte Treiberpakete werden abgelehnt, sofern nicht ausdrücklich erlaubt
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-allow-unsigned
+
+:: Offline-Startwert eines startkritischen Treibers aus seinem INF-StartType reparieren
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-repair-boot-services
+
+:: fortgeschritten / experimentell: Offline-PnP-Enum-Gerätezustand zurücksetzen (SYSTEM-Hive wird vorher gesichert)
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-reset-pnp
+
+:: wiederhergestellte Startdateien mit bcdboot aktualisieren (nutzt die wiederhergestellte ESP-/Systempartition)
+OPBS.exe --cli restore restore.json --elevated --adapt-drivers E:\OPBS-Drivers\storage --adapt-refresh-boot</pre>
+    <p>
+      <code>--preflight</code> validiert Image, Layout und Treiberquellen, bevor
+      irgendetwas geschrieben wird. Fehlende oder leere Treiberordner lassen die
+      Vorabprüfung scheitern, statt zuerst einen Datenträger zu löschen.
+    </p>
+
+    <h3 style="margin-top:24px">Wiederherstellungsmedium und WinPE</h3>
+    <p>
+      Der WinPE-Wiederherstellungsassistent fragt während einer Wiederherstellung
+      dieselben Anpassungsoptionen ab. Legen Sie Treiberpakete in einem Ordner
+      <code>OPBS-Drivers</code> auf dem Wiederherstellungsmedium ab (Wiederherstellungsmedium &rarr;
+      <em>Treiberordner einbeziehen</em>, oder
+      <code>media create --driver-folder &lt;dir&gt;</code>), oder geben Sie
+      einen Pfad auf einem angeschlossenen Laufwerk ein. Die vorbereitete
+      WinRE-Wiederherstellung kopiert die Treiberquellen in die vorbereitete
+      Nutzlast und schreibt deren Pfade in die vorbereitete
+      Wiederherstellungskonfiguration um.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Sicherheitsregeln</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Nur optional.</strong> Wiederherstellungen ohne <code>hardwareAdapt</code> bleiben unverändert.</li>
+      <li><strong style="color:#d0d7e3">Nur Windows.</strong> Die wiederhergestellte Installation muss ein Windows-Volume sein. OPBS verweigert die Anpassung des laufenden Windows-Stammverzeichnisses &mdash; führen Sie es aus WinPE, einem Rettungsmedium oder einem anderen Offline-Ziel wie einer VHD aus.</li>
+      <li><strong style="color:#d0d7e3">Unsignierte Treiber werden standardmäßig abgelehnt.</strong> <code>--adapt-allow-unsigned</code> / <code>allowUnsignedDrivers</code> ist explizit.</li>
+      <li><strong style="color:#d0d7e3">Keine automatischen Downloads, kein Neustart, kein Kernel-Treiber.</strong> OPBS lädt nie ein Treiberpaket herunter und ändert niemals die Startreihenfolge oder startet neu.</li>
+      <li><strong style="color:#d0d7e3">BitLocker-, RAW- oder unbekannte Volumes werden abgelehnt</strong> &mdash; von der Offline-Windows-Prüfung mit einer umsetzbaren Meldung, statt zu raten.</li>
+      <li><strong style="color:#d0d7e3">Hive-Änderungen sind temporär und werden protokolliert.</strong> Startkritische Registrierungsänderungen erfolgen in einem temporären Offline-Schlüssel, der in <code>finally</code> entladen wird; die PnP-Zurücksetzung sichert zuerst die SYSTEM-Hive; <code>bcdboot</code>-Argumente werden protokolliert.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Ehrliche Grenzen</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Noch jung.</strong> Die Phasen 1&ndash;4 sind implementiert und unit-getestet, aber die Validierung auf echter abweichender Hardware und in einer VM-Matrix steht noch aus; eine breitere Behandlung der <code>CriticalDeviceDatabase</code> könnte nötig werden, sobald die VM-Tests abgeschlossen sind.</li>
+      <li><strong style="color:#d0d7e3">Kein Sysprep / keine Generalisierung, keine Treiberpakete.</strong> Es läuft nicht <code>sysprep</code>, lädt oder bündelt keine Treiber und passt Linux-Installationen nicht an (Linux-Wiederherstellungen sind auf Blockebene bereits hardwareunabhängig).</li>
+      <li><strong style="color:#d0d7e3">Verschlüsselte Systemvolumes.</strong> Ein BitLocker-geschütztes wiederhergestelltes Systemvolume, das WinPE nicht einbinden kann, wird von der Offline-Prüfung abgelehnt; halten Sie den Wiederherstellungsschlüssel bereit.</li>
+      <li><strong style="color:#d0d7e3">Bewahren Sie sich einen Ausweg.</strong> Testen Sie ein wiederhergestelltes Image auf der Zielhardware (oder in einer VM) durch Booten, bevor Sie die einzige Kopie des Originaldatenträgers löschen.</li>
+    </ul>
+    <p>
+      Vollständiger Sicherheits- und Validierungsplan:
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/redeploy.md" target="_blank">docs/redeploy.md</a>.
+    </p>
+
+    <div class="callout" style="margin-top:24px">
+      <p><strong>Verwandt</strong></p>
+      <p>
+        <a href="wont-boot.html">Mein PC startet nicht</a> &middot;
+        <a href="migrate.html">Umzug auf einen neuen PC</a> &middot;
+        <a href="delta-restore.html">Ziel-Delta-Wiederherstellung</a> &middot;
+        <a href="linux.html">Linux-Builds und OPBS Rescue</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Start</a> &middot;
+    <a href="guide.html">Anleitung</a> &middot;
+    <a href="releases.html">Versionen</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

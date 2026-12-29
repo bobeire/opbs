@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="PC が起動せず、OPBS バックアップがある場合。まず何をするか、回復メディアからどう起動するか、ファイルを取り戻す方法やマシン全体を復元する方法、そしてその後に何が起こるかを説明します。" />
+  <title>PC が起動しない — ファイルを取り戻す — OPBS ガイド</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ja/wont-boot.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/wont-boot.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/wont-boot.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/wont-boot.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/wont-boot.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/wont-boot.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/wont-boot.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/wont-boot.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/wont-boot.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/wont-boot.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/wont-boot.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/wont-boot.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/wont-boot.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS アイコン" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">ガイド</a></li>
+        <li><a href="index.html#features">機能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">移行</a></li>
+        <li><a href="prove-your-restore.html">実証</a></li>
+        <li><a href="index.html#download">ダウンロード</a></li>
+        <li><a href="releases.html">リリース</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../wont-boot.html">EN</option>
+          <option value="../de/wont-boot.html">DE</option>
+          <option value="../es/wont-boot.html">ES</option>
+          <option value="../zh/wont-boot.html">ZH</option>
+          <option value="../fr/wont-boot.html">FR</option>
+          <option value="../pt/wont-boot.html">PT</option>
+          <option value="../ja/wont-boot.html" selected>JA</option>
+          <option value="../pl/wont-boot.html">PL</option>
+          <option value="../ga/wont-boot.html">GA</option>
+          <option value="../ru/wont-boot.html">RU</option>
+          <option value="../it/wont-boot.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">ガイド &middot; いざというときのために</span>
+    <h1>PC が起動しない</h1>
+    <p class="lead">
+      ここに急いでやるほど緊急なものはありません。以下の順序が、最も失うものが
+      少ない順序です — 何かを変更する前に一度読んでください。
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout warn">
+      <p><strong>Windows を再インストールする前に止まってください。</strong></p>
+      <p>
+        再インストール、PC の「リセット」、修復ツールによるディスクの再パーティション
+        分割は、まさに取り戻そうとしているものを上書きします。誰かがそれをしようと
+        していたら、止めてください。
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">必要なもの</h2>
+    <ul class="plain" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">バックアップ</strong> — 置いた先の外付けドライブまたはネットワーク共有にある <code>.opbs</code> ファイル。</li>
+      <li><strong style="color:#d0d7e3">OPBS 回復 USB</strong> — 最初のバックアップ後に作ったスティック。</li>
+      <li><strong style="color:#d0d7e3">または両方を載せた 1 本のスティック</strong> — イメージをコピーした 2 パーティション レイアウトを作成したなら、起動環境とバックアップは同じデバイスです：起動すれば、復元ウィザードがデータ パーティションの <code>OPBS-Images\</code> にあるイメージを見つけます。</li>
+      <li>スティックを作っていない場合：OPBS を実行できる<strong>別の Windows PC</strong> で作ってください。壊れたマシンである必要はありません。OPBS を開き、<strong>回復メディア</strong>から予備のスティックへ書き込みます。</li>
+      <li><strong style="color:#d0d7e3">WinPE をビルドする Windows PC がない？</strong> すべてのリリースには <a href="linux.html">OPBS Rescue</a> も同梱されています。amd64 および arm64 向けのスタンドアロンのコンソール ライブ ISO（Secure Boot 署名済みの shim/GRUB）です。<code>dd</code>、balenaEtcher、Rufus で USB スティックへ書き込み、同じように起動します。</li>
+      <li><strong style="color:#d0d7e3">Windows はまだ起動する？</strong> USB スティックを省けます：復元ウィザードは復元をステージングし、再起動して Windows 回復環境で実行できます。選択した復元モードと ReDeploy オプションも含まれます。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>ステップ 1 — 回復 USB から起動する</h2>
+    <ol class="steps">
+      <li>
+        <h3>スティックを差してマシンの電源を入れる</h3>
+        <p>
+          起動中にブート メニュー キーを押します。キーはマシンによって異なります —
+          <code>Esc</code>、<code>F12</code>、<code>F10</code>、<code>F2</code>、
+          <code>Del</code> が一般的で、通常は最初の画面に表示されます。
+        </p>
+      </li>
+      <li>
+        <h3>リストから USB スティックを選ぶ</h3>
+        <p>
+          スティックの名前で表示されるか、「UEFI: …」として表示されることがあります。
+          2 つある場合は UEFI の項目を選んでください。
+        </p>
+        <div class="callout warn">
+          <p><strong>ブート メニューに USB の項目がない？</strong></p>
+          <p>
+            一部のマシンはリムーバブル ドライブをメニューに追加しません。代わりに
+            <strong>ファイルから起動</strong>（多くの場合、同じメニューかファームウェア
+            設定にあります）を使い、スティックの
+            <code>\EFI\BOOT\BOOTX64.EFI</code> を参照して選択してください。このファイルが
+            ブートローダーで、実行するとメニュー項目と同じように OPBS の回復環境が
+            起動します。
+          </p>
+        </div>
+      </li>
+      <li>
+        <h3>OPBS 回復メニューを待つ</h3>
+        <p>
+          最初の 1 分はデバイスの初期化で、何も起きていないように見えることがあります。
+          固まっているわけではありません。
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>ステップ 2 — 本当に必要なものを決める</h2>
+    <p class="lead">
+      まったく異なる 2 つの作業です。欲しいのが 1 つ目なら、2 つ目はしないでください。
+    </p>
+    <div class="callout">
+      <p><strong>マシンに何があるか分からない？ まず [0] このマシンを確認するを選んでください。</strong></p>
+      <p>
+        読み取り専用です — 何も書き込まれず、ロックも解除もされません。このマシンから
+        見えるディスクとパーティション、接続されたドライブで見つかったバックアップ
+        イメージの数を一覧します。決める前に確認してください。
+      </p>
+    </div>
+    <table class="guide">
+      <tr>
+        <th>したいこと…</th>
+        <th>すること</th>
+        <th>時間</th>
+      </tr>
+      <tr>
+        <td><strong style="color:#d0d7e3">ファイルを取り戻す</strong></td>
+        <td>オプション 1 を選び、イメージを参照してファイルをコピーアウトします。何も上書きされません。</td>
+        <td>数分</td>
+      </tr>
+      <tr>
+        <td><strong style="color:#d0d7e3">マシンを元の状態に戻す</strong></td>
+        <td>オプション 1 を選び、バックアップしたパーティションを復元します。</td>
+        <td>数十分から数時間</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>ステップ 3 — 何も復元せずにファイルを取り戻す</h2>
+    <p class="lead">
+      最も安全な選択肢を先に。壊れたマシン上のものには一切触れません。
+    </p>
+    <ol class="steps">
+      <li>
+        <h3><strong>[1] バックアップ イメージからこのマシンを復元する</strong>を選ぶ</h3>
+        <p>
+          ウィザードがイメージを尋ねます。外付けドライブのバックアップを指定してください —
+          回復環境では Windows とは異なるドライブ文字が割り当てられるので、
+          <code>D:</code> と決めつけず、サイズと名前でドライブを探してください。
+        </p>
+      </li>
+      <li>
+        <h3>復元せずにイメージを参照する</h3>
+        <p>
+          イメージを開くと、含まれるパーティションとその中のファイルが、元のまま
+          表示されます。必要なものを別のドライブ — バックアップとは別のドライブ — へ
+          コピーします。
+        </p>
+      </li>
+      <li>
+        <h3>大事なものを先にコピーアウトする</h3>
+        <p>
+          ドキュメント、写真、デスクトップ、ブックマークとパスワードが欲しければ
+          ブラウザーのプロファイル。その後、マシンを取り戻したいならここへ戻って
+          復元を行います。
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout">
+      <p><strong>なぜ先にファイルか</strong></p>
+      <p>
+        復元はターゲットを上書きします。バックアップまたはターゲットについて期待と
+        違う点があっても、大事なファイルがすでに外へ出ていれば、間違いによる損失は
+        ゼロです。
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>ステップ 4 — マシン全体を復元する</h2>
+    <img src="../images/restore.png" alt="OPBS の復元画面" style="width:100%;max-width:880px;border-radius:12px;border:1px solid #1e2d44;margin:18px 0 28px" />
+    <ol class="steps">
+      <li>
+        <h3>[1] を選び、イメージを選び、パーティションを選ぶ</h3>
+        <p>
+          バックアップしたパーティションと同じものを復元します — 通常はすべてです。
+          ウィザードはキャプチャしたレイアウトと各パーティションの配置先を表示します。
+        </p>
+      </li>
+      <li>
+        <h3>検証を有効のままにする</h3>
+        <p>
+          書き込みながら各ブロックをイメージに保存されたチェックサムと照合します。
+          こういう日には、願望ではなく事実を知りたいはずです。
+        </p>
+      </li>
+      <li>
+        <h3>確認を読んで実行する</h3>
+        <p>
+          ターゲットは上書きされます。それ以外はそのままです。画面には進行状況と速度が
+          随時表示され、終了時には警告も含めて画面が開いたままになり、その後マシンが
+          再起動します。
+        </p>
+      </li>
+      <li>
+        <h3>再起動したら USB スティックを抜く</h3>
+        <p>
+          メニューの<strong>[4] 再起動</strong>はこれを促し、待ってくれます。
+          スティックが挿さったままだと、マシンは Windows ではなく回復環境を再び
+          起動します。
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout warn">
+      <p><strong>復元後の初回起動で見かけるかもしれないもの</strong></p>
+      <p>
+        Windows が<em>「ドライブのエラーを修復するために再起動してください」</em>と
+        表示し、ディスク チェックを実行することがあります。バックアップを稼働中の
+        Windows から取得した場合 — 通常はそうですが — イメージは NTFS のダーティ
+        フラグを抱えており、Windows は見つけたものを修復したがります。そのプロンプトは
+        ライブ キャプチャによるもので、復元のせいではありません。
+      </p>
+      <p>
+        修復によって、バックアップ取得時に書き込み中だったファイルが破棄されることも
+        あります。だからこそ、バックアップ前にアプリケーションを閉じることが重要なのです。
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Windows PC がない？ Linux レスキュー ISO を起動する</h2>
+    <p class="lead">
+      OPBS Rescue は、すべてのリリースで amd64 および arm64 向けに公開されている
+      コンソール専用の Debian ライブ ISO です。Windows ADK は不要で、amd64
+      （署名済み shim + GRUB、レガシー BIOS も対応）および arm64（UEFI）で
+      Secure Boot を有効にしたまま起動します。
+    </p>
+    <ol class="steps">
+      <li>
+        <h3>ISO を USB スティックへ書き込む</h3>
+        <p>
+          任意の Linux マシンで、OPBS デスクトップ アプリの
+          <strong>回復メディア</strong>ページを使うか：
+        </p>
+        <pre>sudo node bin/opbs media create --iso OPBS-Rescue-&lt;version&gt;-amd64.iso --usb /dev/sdX --yes</pre>
+        <p>
+          Windows や別のマシンでは、Rufus、balenaEtcher、<code>dd</code> で書き込みます。
+          Linux では <code>--data-partition</code> を追加する（または GUI のオプションに
+          チェックを入れる）と、末尾の空き領域に exFAT の <code>OPBS-DATA</code>
+          パーティションを作り、同じスティックにイメージを置けます。これには
+          <code>mkfs.exfat</code>（<code>exfatprogs</code>）が必要です。
+        </p>
+      </li>
+      <li>
+        <h3>起動してコンソール項目を選ぶ</h3>
+        <p>
+          GRUB は画面 + キーボードの項目と、シリアル/ヘッドレスの項目（amd64 では
+          <code>ttyS0</code>、arm64 では <code>ttyAMA0</code>）を提示します。接続された
+          ファイルシステムは読み取り専用でマウントされ、復元を選ぶまで何も
+          書き込まれません。
+        </p>
+      </li>
+      <li>
+        <h3>レスキュー メニューを使う</h3>
+        <p>
+          メニューには、ガイド付き復元ウィザード、ステージング復元、読み取り専用の
+          マシン チェック、BitLocker のロック解除（<code>cryptsetup bitlk</code>、
+          これで BitLocker ドライブ上のイメージが見えるようになります）、接続された
+          ドライブへのライブのクラッシュ一貫性バックアップ、コマンド プロンプト、
+          ログのドライブへの保存、再起動、シャットダウンがあります。
+        </p>
+        <p>
+          任意の接続ファイルシステムに <code>OPBS-restore.json</code> をステージングすると、
+          ISO はそれを自動的に復元して成功時に電源を切ります。
+          <code>OPBS-fleet-restore.json</code> はこのマシンに承認されたフリート復元
+          割り当てを取得して実行します。詳細：
+          <a href="linux.html">Linux とレスキュー ガイド</a>。
+        </p>
+      </li>
+    </ol>
+    <div class="callout">
+      <p><strong>Windows はまだ起動する？</strong> USB スティックはまったく不要です：復元ウィザードは復元をステージングし、再起動して Windows 回復環境で実行できます。選択したオプション — <code>delta-exact</code>/<code>delta-ntfs</code> や ReDeploy のドライバー適応を含む — はステージングされたジョブと一緒に移動します。</p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>それでも起動しない場合</h2>
+    <ul class="plain" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">もう一度ブート メニューを試してください。</strong>復元後、ファームウェアが古い項目を起動し続けることがあります。内蔵ディスクを選び直してください。</li>
+      <li><strong style="color:#d0d7e3">復元が完了したか確認してください。</strong>USB を再起動し、OPBS が残したレポートを見ます — 回復実行のログは復元されたドライブに保存され、OPBS の次回起動時に表示されます。</li>
+      <li><strong style="color:#d0d7e3">ブート パーティションの欠落はよくある原因です。</strong><code>C:</code> だけを復元しても、Windows が起動に使う小さなパーティションは修復されません。バックアップしていればそれらも復元してください。</li>
+      <li><strong style="color:#d0d7e3">ファイルは消えていません。</strong>マシンが起動しなくてもここまで来られたなら、ステップ 3 は依然として有効です：イメージを参照してコピーアウトしてください。</li>
+    </ul>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>次回のために</strong></p>
+      <p>
+        <a href="first-backup.html">最初のバックアップを作成する</a>では、この日を
+        楽にする選択 — イメージの保存先と、壊れたマシンを半日で終わらせる USB
+        スティック — を扱っています。
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">ホーム</a> &middot;
+    <a href="guide.html">ガイド</a> &middot;
+    <a href="releases.html">リリース</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

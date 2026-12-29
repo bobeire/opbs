@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Zrób pierwszą kopię zapasową w OPBS: co wybrać, gdzie ją zapisać, które opcje mają znaczenie i jak sprawdzić, czy działa. Krótki poradnik z dokładnymi przyciskami do kliknięcia." />
+  <title>Zrób pierwszą kopię zapasową — poradnik OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/pl/first-backup.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/first-backup.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/first-backup.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/first-backup.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/first-backup.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/first-backup.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/first-backup.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/first-backup.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/first-backup.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/first-backup.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/first-backup.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/first-backup.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/first-backup.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Ikona OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Poradnik</a></li>
+        <li><a href="index.html#features">Funkcje</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migracja</a></li>
+        <li><a href="prove-your-restore.html">Udowodnij</a></li>
+        <li><a href="index.html#download">Pobierz</a></li>
+        <li><a href="releases.html">Wydania</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../first-backup.html">EN</option>
+          <option value="../de/first-backup.html">DE</option>
+          <option value="../es/first-backup.html">ES</option>
+          <option value="../zh/first-backup.html">ZH</option>
+          <option value="../fr/first-backup.html">FR</option>
+          <option value="../pt/first-backup.html">PT</option>
+          <option value="../ja/first-backup.html">JA</option>
+          <option value="../pl/first-backup.html" selected>PL</option>
+          <option value="../ga/first-backup.html">GA</option>
+          <option value="../ru/first-backup.html">RU</option>
+          <option value="../it/first-backup.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Poradnik &middot; około 15 minut</span>
+    <h1>Zrób pierwszą kopię zapasową</h1>
+    <p class="lead">
+      Jedna dobra kopia zrobiona dzisiaj jest warta więcej niż doskonały plan,
+      do którego kiedyś miałeś przystąpić. Oto dokładnie, co kliknąć, i trzy
+      decyzje, które naprawdę mają znaczenie.
+    </p>
+    <img src="../images/new-backup.png" alt="Kreator kopii zapasowej OPBS" style="width:100%;max-width:880px;border-radius:12px;border:1px solid #1e2d44;margin-top:28px" />
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout do">
+      <p><strong>Zanim zaczniesz</strong></p>
+      <p>
+        Zamknij przeglądarkę i wszystko inne, co jest otwarte i zapisuje pliki.
+        Kopia działającego systemu Windows przechwytuje stan spójny w razie
+        awarii — taki sam, jaki zostawia nagłe wyłączenie zasilania — a nie
+        czyste zamknięcie. Wszystko, co aplikacja w tym momencie zapisywała,
+        może po przywróceniu okazać się bezużyteczne. Dokumenty i zamknięte
+        aplikacje są w porządku.
+      </p>
+    </div>
+
+    <ol class="steps">
+      <li>
+        <h3>Zainstaluj OPBS i otwórz go</h3>
+        <p>
+          Ze <a href="index.html#download">strony pobierania</a> — instalator
+          albo przenośny plik exe, to ten sam program. Bez konta, bez
+          logowania. Zostaniesz poproszony o zgodę na uruchomienie z
+          uprawnieniami administratora: są potrzebne do odczytu dysków i zapisu
+          obrazów.
+        </p>
+      </li>
+
+      <li>
+        <h3>Kliknij <strong>Nowa kopia zapasowa</strong></h3>
+        <p>
+          Kreator zadaje po kolei cztery pytania: co skopiować, gdzie to
+          zapisać, jak to zrobić, a przed zapisaniem czegokolwiek pokazuje
+          stronę potwierdzenia.
+        </p>
+      </li>
+
+      <li>
+        <h3>Wybierz, co skopiować</h3>
+        <p>
+          Wybierz <strong>dysk</strong>, z którego działa Windows, i zaznacz
+          jego partycje. Na typowym komputerze to małe partycje rozruchowe plus
+          duża partycja z Windows i Twoimi plikami — zwykle cztery partycje na
+          współczesnym komputerze.
+        </p>
+        <p>
+          Nie wiesz który to dysk? Kreator pokazuje model i rozmiar. Ten z
+          Twoją instalacją Windows ma więcej niż jedną partycję i duży dysk
+          <code>C:</code>.
+        </p>
+        <div class="callout">
+          <p>
+            <strong>Wybranie całego dysku to bezpieczne ustawienie domyślne.</strong>
+            Przywracanie przywraca wtedy komputer dokładnie do wcześniejszego
+            stanu, łącznie z tym, czego Windows potrzebuje do uruchomienia.
+            Wybieranie tylko jednej partycji jest dla sytuacji, gdy dokładnie
+            wiesz, co robisz.
+          </p>
+        </div>
+      </li>
+
+      <li>
+        <h3>Wybierz, gdzie to zapisać</h3>
+        <p>
+          To decyzja, która przesądza, czy kopia Ci pomoże.
+          <strong>Zapisz ją na innym dysku fizycznym</strong> — dysku
+          zewnętrznym, drugim dysku wewnętrznym, zasobie sieciowym lub miejscu
+          docelowym w chmurze (S3/zgodne z S3, SFTP, FTP/FTPS, WebDAV, OneDrive
+          lub Google Drive — zobacz <a href="cloud-backup.html">poradnik: kopie
+          poza siedzibą</a>).
+        </p>
+        <div class="callout warn">
+          <p><strong>Kopia na tym samym dysku co dane nie chroni danych.</strong></p>
+          <p>
+            Jeśli dysk padnie, zabierze ze sobą kopię. Jeśli masz teraz tylko
+            jeden dysk, i tak zrób kopię i skopiuj ją gdzie indziej, jak
+            najszybciej.
+          </p>
+        </div>
+      </li>
+
+      <li>
+        <h3>Ustaw opcje</h3>
+        <p>
+          Strona potwierdzenia wymienia wszystko. Trzy opcje warto zmienić
+          względem ustawień domyślnych; resztą możesz zająć się później, gdy
+          nabierzesz ciekawości.
+        </p>
+        <table class="guide">
+          <tr>
+            <th>Opcja</th>
+            <th>Co zrobić</th>
+            <th>Dlaczego</th>
+          </tr>
+          <tr>
+            <td>Weryfikacja</td>
+            <td>Włącz</td>
+            <td>Odczytuje obraz ponownie i sprawdza go. Trwa dłużej. Wychwytuje błąd, który inaczej objawiłby się dopiero w dniu, w którym potrzebujesz kopii.</td>
+          </tr>
+          <tr>
+            <td>Tylko używane dane</td>
+            <td>Zostaw włączone</td>
+            <td>Pomija puste miejsce, więc obraz jest znacznie mniejszy i szybszy. Wolne miejsce nie może zawierać niczego, czego potrzebujesz.</td>
+          </tr>
+          <tr>
+            <td>Szyfrowanie</td>
+            <td>Tylko jeśli dysk opuszcza dom</td>
+            <td>Chroni obraz w razie zgubienia lub kradzieży dysku. Jeśli ustawisz hasło i je zapomnisz, kopia stanie się nieczytelna — nie ma możliwości odzyskania.</td>
+          </tr>
+        </table>
+        <p>
+          Tworzysz kopię bazy danych? <strong>Opcje zaawansowane → Przechwytywanie
+          świadome aplikacji</strong> może użyć wbudowanego adaptera PostgreSQL,
+          MySQL/MariaDB lub SQLite albo własnych hooków przed i po migawce, aby
+          przechwycenie było spójne aplikacyjnie, a nie tylko spójne w razie
+          awarii — zobacz
+          <a href="app-aware.html">Bezpieczne kopie baz danych</a>.
+        </p>
+      </li>
+
+      <li>
+        <h3>Przeczytaj podsumowanie, a potem kliknij <strong>Rozpocznij kopię</strong></h3>
+        <p>
+          Do tego momentu nic nie jest zapisywane. Podsumowanie pokazuje źródło,
+          miejsce docelowe, kompresję i to, czy weryfikacja jest włączona.
+          Jeśli coś się nie zgadza, użyj <strong>Wstecz</strong>.
+        </p>
+        <p>
+          Zobaczysz postęp na żywo z prędkością i szacowanym czasem. Pierwsza
+          kopia typowej instalacji Windows zajmuje od kilkudziesięciu minut do
+          kilku godzin, w zależności od tego, ile jest na dysku i jak szybkie
+          jest miejsce docelowe.
+        </p>
+      </li>
+
+      <li>
+        <h3>Sprawdź, czy zadziałało</h3>
+        <p>
+          Po zakończeniu pulpit pokazuje nową kopię w polu
+          <strong>Liczba kopii</strong>, a w miejscu docelowym znajduje się plik
+          <code>.opbs</code>. Jeśli weryfikacja była włączona, a kopia się
+          zakończyła, obraz jest sprawdzony na poziomie bloków.
+        </p>
+        <p>
+          W tym miejscu większość ludzi się zatrzymuje. Zrób zamiast tego
+          następny krok — to on zamienia kopię w drogę wyjścia z kłopotów.
+        </p>
+      </li>
+
+      <li>
+        <h3>Utwórz nośnik odzyskiwania</h3>
+        <p>
+          Otwórz <strong>Nośnik odzyskiwania</strong> i zapisz go na pendrive,
+          którego nie przeznaczysz na inne cele. To z niego uruchomisz komputer,
+          jeśli Windows nie wystartuje — a bez niego kopia na dysku zewnętrznym
+          jest plikiem, którego nie otworzysz.
+        </p>
+        <p>
+          Jeśli wolisz mieć jedno i drugie w jednym miejscu, ekran Nośnik
+          odzyskiwania oferuje też opcjonalny układ dwupartycyjny: małą
+          partycję rozruchową plus partycję danych NTFS na sam obraz, z
+          wbudowanym krokiem kopiowania. Jednopartycyjny układ jednym
+          kliknięciem pozostaje domyślny, a świeżo utworzony pendrive warto raz
+          uruchomić, zanim na nim polegniesz.
+        </p>
+        <div class="callout">
+          <p>
+            <strong>Trzymaj pendrive razem z dyskiem.</strong> Najczęstszą
+            porażką w prawdziwej sytuacji awaryjnej nie jest zła kopia — tylko
+            kopia w szufladzie i brak sposobu na uruchomienie komputera, aby do
+            niej dotrzeć.
+          </p>
+        </div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Co dalej</h2>
+    <p class="lead">
+      Kopie zapasowe to nie jednorazowe wydarzenie. Oto najmniejsza rutyna,
+      która naprawdę Cię chroni.
+    </p>
+    <ul class="plain" style="margin-top:20px">
+      <li><strong style="color:#d0d7e3">Po pierwszej pełnej kopii używaj przyrostowych.</strong> Przechwytują tylko to, co się zmieniło, więc są szybkie i małe.</li>
+      <li><strong style="color:#d0d7e3">Trzymaj więcej niż jedną.</strong> Jedyna kopia może być tą, która uchwyciła problem, który właśnie masz zamiar mieć.</li>
+      <li><strong style="color:#d0d7e3">Zamykaj aplikacje przed kopią, którą możesz przywrócić na miejscu.</strong> To jedyny przypadek, w którym pliki aplikacji mogą wrócić niezdatne do użycia.</li>
+      <li><strong style="color:#d0d7e3">Zaplanuj ją, jeśli nie będziesz pamiętać.</strong> Harmonogramy uruchamiają tę samą kopię bez nadzoru.</li>
+      <li><strong style="color:#d0d7e3">Trzymaj jedną kopię poza siedzibą.</strong> <a href="cloud-backup.html">Kreator kopii 3-2-1</a> tworzy razem harmonogram lokalny i zdalny oraz sprawdza, czy kopie naprawdę leżą na różnych nośnikach i poza komputerem.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Uczciwe ograniczenia</h2>
+    <ul class="plain limit" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">To obraz, a nie synchronizacja plików.</strong> OPBS przechwytuje całe partycje. Później możesz przeglądać obraz i wyciągać z niego pojedyncze pliki, ale nie zastępuje to kopiowania folderu do chmury.</li>
+      <li><strong style="color:#d0d7e3">Kopia na żywo jest spójna w razie awarii, chyba że uczynisz ją świadomą aplikacji.</strong> Proste rozwiązanie to zamknięcie aplikacji; w przypadku baz danych użyj opcjonalnego <a href="app-aware.html">zabezpieczenia przechwytywania świadomego aplikacji</a> (wbudowane adaptery PostgreSQL/MySQL/SQLite lub własne hooki przed i po). Niechronione pliki baz danych są oznaczane ostrzeżeniami.</li>
+      <li><strong style="color:#d0d7e3">Najpierw Windows; Linux jest eksperymentalny.</strong> Nie ma wersji na macOS. Linux ma kompilację desktopową (AppImage/.deb), CLI i samodzielne obrazy ISO live <a href="linux.html">OPBS Rescue</a>, ale przywracanie na prawdziwy dysk z interfejsu graficznego Linux i VSS nie zostały jeszcze przeniesione — kroki w tym poradniku dotyczą Windows.</li>
+      <li><strong style="color:#d0d7e3">Kopia, której nigdy nie przywróciłeś, to nadzieja, a nie plan.</strong> OPBS może udowodnić, że przywracanie działa — zobacz <a href="prove-your-restore.html">Udowodnij to</a>.</li>
+    </ul>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>Dalej</strong></p>
+      <p>
+        <a href="wont-boot.html">Mój komputer nie startuje — odzyskaj pliki</a> to
+        poradnik na dzień, w którym to się liczy. Przeczytanie go teraz, gdy nic
+        złego się nie dzieje, to najlepszy możliwy moment.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Strona główna</a> &middot;
+    <a href="guide.html">Poradnik</a> &middot;
+    <a href="releases.html">Wydania</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

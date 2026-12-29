@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS Fleet для 50–500 машин: самостоятельно размещаемый сервер флота, контрольные отчёты, панель, оповещения через вебхуки, политики копирования с группами и поэтапным развёртыванием, действия только для чтения и утверждённые задания на восстановление." />
+  <title>Панель флота для 50–500 машин — руководство OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ru/fleet.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/fleet.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/fleet.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/fleet.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/fleet.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/fleet.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/fleet.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/fleet.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/fleet.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/fleet.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/fleet.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/fleet.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/fleet.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Значок OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Руководство</a></li>
+        <li><a href="index.html#features">Возможности</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Миграция</a></li>
+        <li><a href="prove-your-restore.html">Докажите</a></li>
+        <li><a href="index.html#download">Скачать</a></li>
+        <li><a href="releases.html">Релизы</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../fleet.html">EN</option>
+          <option value="../de/fleet.html">DE</option>
+          <option value="../es/fleet.html">ES</option>
+          <option value="../zh/fleet.html">ZH</option>
+          <option value="../fr/fleet.html">FR</option>
+          <option value="../pt/fleet.html">PT</option>
+          <option value="../ja/fleet.html">JA</option>
+          <option value="../pl/fleet.html">PL</option>
+          <option value="../ga/fleet.html">GA</option>
+          <option value="../ru/fleet.html" selected>RU</option>
+          <option value="../it/fleet.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Руководство &middot; флот (50&ndash;500 машин)</span>
+    <h1>Панель флота для 50&ndash;500 машин</h1>
+    <p class="lead">
+      Самостоятельно размещаемый центр управления состоянием резервного
+      копирования: одна машина запускает <code>fleet serve</code>, все остальные
+      отправляют контрольные отчёты, а одна веб-страница отвечает на вопрос
+      &laquo;сделали ли мои машины флота копии прошлой ночью?&raquo;.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Быстрый старт</h2>
+    <ol class="steps">
+      <li>
+        <h3>Запустите сервер флота на одной машине</h3>
+        <pre>OPBS.exe --cli fleet serve --data C:\fleet-data</pre>
+        <p>
+          Он хранит состояние как один атомарный JSON-файл на машину, создаёт
+          отдельные <code>server-token.txt</code> (контрольные отчёты, получение
+          политик, запрос действий) и <code>admin-token.txt</code> (отправка
+          политик, очередь действий, задания на восстановление) и блокирует
+          каталог данных файлом <code>server.lock</code>. Он привязывается к
+          localhost, если не передан <code>--host 0.0.0.0</code>; добавьте
+          <code>--tls-cert &lt;pem&gt; --tls-key &lt;pem&gt;</code> для прямого
+          HTTPS или поставьте перед ним TLS-обратный прокси.
+        </p>
+      </li>
+      <li>
+        <h3>Подключите каждую машину</h3>
+        <p>
+          На сервере зарегистрируйте запланированный контрольный отчёт для машины
+          &mdash; например, <code>schedule install-checkin PC-01 --server http://central-host:8787 --settings C:\opbs\fleet-settings.json</code>
+          (ежедневно в 02:00 по умолчанию; файл настроек хранит токен вне
+          определения задачи). Каждый контрольный отчёт отправляет состояние
+          резервного копирования: целостность цепочек, последнюю копию, число
+          аномалий, результаты пробных восстановлений, происхождение
+          согласованности, следы баз данных и состояние SMART.
+        </p>
+      </li>
+      <li>
+        <h3>Откройте панель</h3>
+        <p>
+          Перейдите по URL сервера: одна строка зелёного/жёлтого/красного цвета
+          на машину с поиском и фильтрами по состоянию и группам, сводные метки
+          групп и обновление каждые 60 секунд.
+          <code>fleet status --server &lt;url&gt;</code> выдаёт тот же вердикт
+          для скриптов и завершается с кодом 1, когда какая-либо машина критична
+          или устарела.
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout">
+      <p><strong>Устаревание отмечается, а не скрывается.</strong></p>
+      <p>
+        Машина, не отправлявшая контрольных отчётов 7 дней, становится
+        устаревшей; машина, чьи копии прекратились, становится устаревшей через
+        <code>--backup-stale-days</code> (по умолчанию 14, <code>0</code>
+        отключает) с указанием причины в её строке.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Оповещения и политики</h2>
+
+    <h3 style="margin-top:12px">Оповещения через вебхуки</h3>
+    <p>
+      Добавьте <code>fleet serve --webhook &lt;url&gt;</code>, и сервер отправит
+      JSON-оповещение в момент, когда машина становится критической или
+      устаревшей, &mdash; и снова, когда она восстановится. Полезная нагрузка
+      содержит совместимые со Slack/Discord поля <code>text</code>/<code>content</code>
+      плюс структурированные <code>kind</code>, <code>status</code>,
+      <code>reasons</code> и <code>hostname</code>. Неудачные доставки
+      повторяются до подтверждения, и оповещение никогда не повторяется, пока
+      состояние остаётся прежним. Периодическая проверка (по умолчанию каждые
+      5 минут) ловит машины, которые молча перестали отправлять контрольные
+      отчёты.
+    </p>
+
+    <h3 style="margin-top:24px">Политики копирования, группы и развёртывание</h3>
+    <p>
+      Опубликуйте конфигурацию задания резервного копирования как политику на
+      сервере:
+      <code>fleet policy push backup.json --server &lt;url&gt; --name prod.json</code>.
+      Машины могут получать её через <code>fleet policy pull</code> или включить
+      <code>fleet checkin --auto-apply</code> (либо <code>--auto-apply</code> в
+      <code>schedule install-checkin</code>): каждый контрольный отчёт сверяет
+      машину с сервером, проверяет новые/изменённые конфигурации, регистрирует
+      их как запланированные задачи с именем <code>OPBS Fleet &lt;name&gt;</code>,
+      удаляет задачи для удалённых политик и сообщает каждый результат
+      применения в контрольном отчёте. <code>fleet policy apply --dry-run</code>
+      показывает предварительный просмотр.
+    </p>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Адресация:</strong> <code>fleetTarget: { groups: [...], machines: [...] }</code> сопоставляет машины или группы (по логическому ИЛИ); отсутствие цели означает все машины.</li>
+      <li><strong style="color:#d0d7e3">Поэтапное развёртывание:</strong> <code>fleetRollout: { percent: 10 }</code> детерминированно и стабильно выбирает машины по мере изменения процента.</li>
+      <li><strong style="color:#d0d7e3">Безопасность:</strong> авто-применение запускает только обычные задания резервного копирования. Политики с <code>snapshotHooks</code> или <code>snapshotAdapter</code> отклоняются &mdash; флот никогда не распространяет исполняемые команды или пароли.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Диагностика только для чтения</h2>
+    <p>
+      Поставьте в очередь разрешённую диагностику только для чтения для одной
+      машины, всех машин или группы:
+    </p>
+    <pre>OPBS.exe --cli fleet action verify --server &lt;url&gt; --machine "*" --dir D:\OPBS
+OPBS.exe --cli fleet action scrub  --server &lt;url&gt; --group lab --dir D:\OPBS</pre>
+    <p>
+      Разрешены действия <code>verify</code>, <code>scrub</code>,
+      <code>chain</code>, <code>analytics</code>, <code>anomalies</code> и
+      <code>storage-health</code>. Машина, подключённая с
+      <code>--run-actions</code> (<code>"runActions": true</code>), берёт
+      поставленные в очередь действия при следующем контрольном отчёте и
+      сообщает результат; сбои отображаются как причины предупреждений. В этой
+      очереди нет удалённого восстановления, клонирования или
+      <code>--repair</code>.
+    </p>
+
+    <h2 style="margin-top:32px">Утверждённое восстановление на локальные диски</h2>
+    <p>
+      Восстановления — это отдельный явный процесс для каждой машины, а не общий
+      канал команд. Создайте истекающее задание с токеном администратора:
+    </p>
+    <pre>OPBS.exe --cli fleet restore assign PC-01 --server &lt;url&gt; \
+  --image \\fileserver\images\workstation.opbs --disk 1 --partitions 0,1 --approve</pre>
+    <p>
+      <code>--approve</code> подтверждает разрушительность целевого диска; id
+      машины <code>*</code> отклоняется, одновременно может быть активно только
+      одно задание на машину, а срок действия ограничен (по умолчанию 24 ч,
+      <code>--expires-hours</code> до 720). Используйте
+      <code>fleet restore list</code> и <code>fleet restore revoke &lt;id&gt;</code>,
+      чтобы управлять ими.
+    </p>
+    <p>
+      Аварийные носители выполняют задание и сообщают результат: носители WinPE,
+      собранные с <code>media create --fleet-restore-config &lt;fleet.json&gt;</code>,
+      или аварийные носители Linux с подготовленным
+      <code>OPBS-fleet-restore.json</code> (см.
+      <a href="linux.html">Сборки для Linux и OPBS Rescue</a>). Байты образа
+      остаются в вашем хранилище &mdash; SMB/UNC, S3, SFTP или FTP, &mdash; а не
+      на сервере флота.
+    </p>
+
+    <h2 style="margin-top:32px">Эксплуатация</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Токены:</strong> токены машин и администратора раздельные; контрольные отчёты аутентифицируются bearer-токеном, а панель доступна только для чтения.</li>
+      <li><strong style="color:#d0d7e3">Проверка:</strong> <code>fleet inspect [--data &lt;dir&gt;] [--json]</code> сообщает число машин/сегментов, файлы политик, поставленные в очередь действия, состояние снимка, владельца блокировки и файлы токенов.</li>
+      <li><strong style="color:#d0d7e3">Резервное копирование плоскости управления:</strong> остановите сервер (он записывает полный снимок <code>checkins.json</code> и освобождает блокировку), скопируйте весь каталог данных, затем перезапустите.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Честные ограничения</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Средняя цель, а не комплекс массового развёртывания.</strong> Он рассчитан на 50&ndash;500 машин. Здесь нет PXE/DHCP/TFTP-сервера, многоадресного клонирования или управления жизненным циклом хостов &mdash; сочетайте его с внешним PXE/netboot-слоем, если нужна сетевая загрузка.</li>
+      <li><strong style="color:#d0d7e3">Статус проверки.</strong> Масштаб покрыт синтетическим нагрузочным тестом на 500 машин, а не реальным развёртыванием 500 агентов. Задания на восстановление проверены в виртуальных машинах VirtualBox (WinPE BIOS/UEFI) и QEMU/OVMF + AAVMF (Linux rescue amd64/arm64); проверка на физическом оборудовании ещё ожидается.</li>
+      <li><strong style="color:#d0d7e3">Простой HTTP в локальной сети — это открытый текст.</strong> Используйте <code>--tls-cert/--tls-key</code> или TLS-обратный прокси, прежде чем выходить в недоверенные сети.</li>
+      <li><strong style="color:#d0d7e3">Хуки и адаптеры остаются локальными.</strong> Политики могут нести только обычные задания резервного копирования; защиты с учётом приложений должны настраиваться на каждой машине.</li>
+    </ul>
+    <p>
+      Полный план, заметки о проверке и PXE-слой:
+      <a href="https://github.com/bobeire/opbs/blob/main/docs/fleet-middle-target.md" target="_blank">docs/fleet-middle-target.md</a>.
+    </p>
+
+    <div class="callout" style="margin-top:24px">
+      <p><strong>Связанное</strong></p>
+      <p>
+        <a href="prove-your-restore.html">Докажите, что восстановление работает</a> &middot;
+        <a href="cloud-backup.html">Копии вне площадки и правило 3-2-1</a> &middot;
+        <a href="linux.html">Сборки для Linux и OPBS Rescue</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Главная</a> &middot;
+    <a href="guide.html">Руководство</a> &middot;
+    <a href="releases.html">Релизы</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

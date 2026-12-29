@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Tu PC no arranca y tienes una copia de OPBS. Qué hacer primero, cómo arrancar el medio de recuperación, cómo recuperar tus archivos o restaurar el equipo completo y qué esperar después." />
+  <title>Mi PC no arranca — recupera tus archivos — Guía de OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/es/wont-boot.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/wont-boot.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/wont-boot.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/wont-boot.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/wont-boot.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/wont-boot.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/wont-boot.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/wont-boot.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/wont-boot.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/wont-boot.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/wont-boot.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/wont-boot.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/wont-boot.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Icono de OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Guía</a></li>
+        <li><a href="index.html#features">Funciones</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrar</a></li>
+        <li><a href="prove-your-restore.html">Demuéstralo</a></li>
+        <li><a href="index.html#download">Descargar</a></li>
+        <li><a href="releases.html">Versiones</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../wont-boot.html">EN</option>
+          <option value="../de/wont-boot.html">DE</option>
+          <option value="../es/wont-boot.html" selected>ES</option>
+          <option value="../zh/wont-boot.html">ZH</option>
+          <option value="../fr/wont-boot.html">FR</option>
+          <option value="../pt/wont-boot.html">PT</option>
+          <option value="../ja/wont-boot.html">JA</option>
+          <option value="../pl/wont-boot.html">PL</option>
+          <option value="../ga/wont-boot.html">GA</option>
+          <option value="../ru/wont-boot.html">RU</option>
+          <option value="../it/wont-boot.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Guía &middot; para cuando importa</span>
+    <h1>Mi PC no arranca</h1>
+    <p class="lead">
+      Nada de esto es tan urgente como para tener prisa. El orden de abajo es
+      el que menos pierde: léelo una vez antes de cambiar nada.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout warn">
+      <p><strong>Detente antes de reinstalar Windows.</strong></p>
+      <p>
+        Reinstalar, «restablecer» el PC o dejar que una herramienta de
+        reparación vuelva a particionar el disco sobrescribirá justo lo que
+        intentas recuperar. Si alguien está a punto de hacer algo de eso,
+        detenlo.
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">Lo que necesitas</h2>
+    <ul class="plain" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">Tu copia de seguridad</strong>: el archivo <code>.opbs</code> en la unidad externa o el recurso compartido de red donde la guardaste.</li>
+      <li><strong style="color:#d0d7e3">El USB de recuperación de OPBS</strong>: el que creaste después de la primera copia.</li>
+      <li><strong style="color:#d0d7e3">O un solo USB que lleve ambos</strong>: si creaste el diseño de dos particiones con la imagen copiada, el entorno de arranque y la copia están en el mismo dispositivo; arráncalo y el asistente de restauración encontrará la imagen en <code>OPBS-Images\</code> en su partición de datos.</li>
+      <li>Si nunca creaste el USB: créalo en <strong>cualquier otro PC con Windows</strong> que pueda ejecutar OPBS. No tiene que ser el equipo averiado. Abre OPBS → <strong>Medio de recuperación</strong> y escríbelo en un USB de repuesto.</li>
+      <li><strong style="color:#d0d7e3">¿No tienes un PC con Windows para crear WinPE?</strong> Cada versión incluye además <a href="linux.html">OPBS Rescue</a>, una ISO en vivo independiente de solo consola para amd64 y arm64 (shim/GRUB firmados para Secure Boot). Escríbela en un USB con <code>dd</code>, balenaEtcher o Rufus y arráncala del mismo modo.</li>
+      <li><strong style="color:#d0d7e3">¿Windows todavía arranca?</strong> Puedes prescindir del USB: el Asistente de restauración puede preparar una restauración y reiniciar en el Entorno de recuperación de Windows para ejecutarla, con el modo de restauración y las opciones de ReDeploy elegidos incluidos.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Paso 1 — Arranca desde el USB de recuperación</h2>
+    <ol class="steps">
+      <li>
+        <h3>Conecta el USB y enciende el equipo</h3>
+        <p>
+          Pulsa la tecla del menú de arranque mientras arranca. La tecla depende
+          del equipo: <code>Esc</code>, <code>F12</code>, <code>F10</code>,
+          <code>F2</code> o <code>Del</code> son las habituales, y suele
+          aparecer en la primera pantalla.
+        </p>
+      </li>
+      <li>
+        <h3>Elige el USB de la lista</h3>
+        <p>
+          Puede aparecer con el nombre del USB o como «UEFI: …». Elige la
+          entrada UEFI si hay dos.
+        </p>
+        <div class="callout warn">
+          <p><strong>¿No hay entrada USB en el menú de arranque?</strong></p>
+          <p>
+            Algunos equipos no añaden unidades extraíbles al menú. Usa
+            <strong>Arrancar desde archivo</strong> (Boot from File) en su
+            lugar, a menudo en el mismo menú o en la configuración del firmware,
+            navega hasta <code>\EFI\BOOT\BOOTX64.EFI</code> en el USB y
+            selecciónalo. Ese archivo es el cargador de arranque; ejecutarlo
+            inicia el entorno de recuperación de OPBS exactamente como lo haría
+            la entrada del menú.
+          </p>
+        </div>
+      </li>
+      <li>
+        <h3>Espera al menú de recuperación de OPBS</h3>
+        <p>
+          El primer minuto es de inicialización de dispositivos y puede parecer
+          que no pasa nada. No está colgado.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Paso 2 — Decide qué necesitas realmente</h2>
+    <p class="lead">
+      Dos tareas muy distintas. No hagas la segunda si lo que quieres es la
+      primera.
+    </p>
+    <div class="callout">
+      <p><strong>¿No sabes qué hay en el equipo? Elige [0] Comprobar este equipo primero.</strong></p>
+      <p>
+        Es de solo lectura: no se escribe, bloquea ni desmonta nada. Enumera
+        los discos y particiones que este equipo puede ver y cuántas imágenes de
+        copia encontró en las unidades conectadas. Mira antes de decidir.
+      </p>
+    </div>
+    <table class="guide">
+      <tr>
+        <th>Si quieres…</th>
+        <th>Haz esto</th>
+        <th>Tiempo</th>
+      </tr>
+      <tr>
+        <td><strong style="color:#d0d7e3">Recuperar tus archivos</strong></td>
+        <td>Opción 1, luego examina la imagen y copia los archivos fuera. No se sobrescribe nada.</td>
+        <td>Minutos</td>
+      </tr>
+      <tr>
+        <td><strong style="color:#d0d7e3">Todo el equipo tal como estaba</strong></td>
+        <td>Opción 1, restaura las particiones de las que hiciste copia.</td>
+        <td>De decenas de minutos a horas</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Paso 3 — Recupera tus archivos sin restaurar nada</h2>
+    <p class="lead">
+      Primero la opción más segura. No se toca nada del equipo averiado.
+    </p>
+    <ol class="steps">
+      <li>
+        <h3>Elige <strong>[1] Restaurar este equipo desde una imagen de copia de seguridad</strong></h3>
+        <p>
+          El asistente te pedirá una imagen. Apunta a tu copia en la unidad
+          externa: el entorno de recuperación asigna a las unidades letras
+          distintas de las que usaba Windows, así que busca la unidad por
+          tamaño y nombre en lugar de dar por hecho que es <code>D:</code>.
+        </p>
+      </li>
+      <li>
+        <h3>Examina la imagen en lugar de restaurar</h3>
+        <p>
+          Abre la imagen y verás las particiones que contiene y los archivos
+          dentro de ellas, exactamente como estaban. Copia lo que necesites en
+          otra unidad, distinta de la de la copia.
+        </p>
+      </li>
+      <li>
+        <h3>Copia primero lo que importa</h3>
+        <p>
+          Documentos, fotos, el escritorio, perfiles del navegador si quieres
+          tus marcadores y contraseñas. Luego, si quieres recuperar el equipo,
+          vuelve aquí y haz la restauración.
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout">
+      <p><strong>Por qué primero los archivos</strong></p>
+      <p>
+        Una restauración sobrescribe el destino. Si algo de la copia o del
+        destino no es lo que esperabas, tener ya fuera los archivos importantes
+        hace que el error no te cueste nada.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Paso 4 — Restaura todo el equipo</h2>
+    <img src="../images/restore.png" alt="La pantalla de restauración de OPBS" style="width:100%;max-width:880px;border-radius:12px;border:1px solid #1e2d44;margin:18px 0 28px" />
+    <ol class="steps">
+      <li>
+        <h3>Elige [1], selecciona la imagen y luego las particiones</h3>
+        <p>
+          Restaura las mismas particiones de las que hiciste copia, normalmente
+          todas. El asistente muestra el diseño capturado y dónde acabará cada
+          partición.
+        </p>
+      </li>
+      <li>
+        <h3>Mantén la verificación activada</h3>
+        <p>
+          Comprueba cada bloque contra la suma de comprobación guardada en la
+          imagen a medida que escribe. Un día como este quieres saberlo, no
+          esperarlo.
+        </p>
+      </li>
+      <li>
+        <h3>Lee la confirmación y deja que se ejecute</h3>
+        <p>
+          El destino se sobrescribe. Todo lo demás queda intacto. La pantalla
+          muestra el progreso y la velocidad en todo momento, y permanece
+          abierta al final —incluidas las advertencias— antes de que el equipo
+          se reinicie.
+        </p>
+      </li>
+      <li>
+        <h3>Retira el USB cuando se reinicie</h3>
+        <p>
+          La opción <strong>[4] Reiniciar</strong> del menú te lo pide y espera
+          por ti. Si el USB sigue puesto, el equipo vuelve a arrancar el entorno
+          de recuperación en lugar de Windows.
+        </p>
+      </li>
+    </ol>
+
+    <div class="callout warn">
+      <p><strong>Lo que puedes ver en el primer arranque</strong></p>
+      <p>
+        Windows puede decir <em>«Reiniciar para reparar errores de unidad»</em>
+        y ejecutar una comprobación de disco. Si la copia se tomó de un Windows
+        en ejecución —lo normal—, la imagen lleva el indicador de sucio de NTFS
+        y Windows quiere reparar lo que ve. Ese aviso es de la captura en vivo,
+        no de la restauración.
+      </p>
+      <p>
+        La reparación también puede descartar archivos que se estaban
+        escribiendo cuando se tomó la copia. Por eso importa cerrar las
+        aplicaciones antes de hacer la copia.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>¿No tienes un PC con Windows? Arranca la ISO de rescate de Linux</h2>
+    <p class="lead">
+      OPBS Rescue es una ISO en vivo de Debian de solo consola que se publica
+      con cada versión para amd64 y arm64. No necesita Windows ADK y arranca con
+      Secure Boot activado en amd64 (shim + GRUB firmados; también BIOS
+      heredado) y arm64 (UEFI).
+    </p>
+    <ol class="steps">
+      <li>
+        <h3>Escribe la ISO en un USB</h3>
+        <p>
+          En cualquier equipo Linux, usa la página
+          <strong>Medio de recuperación</strong> de la aplicación de escritorio
+          de OPBS o:
+        </p>
+        <pre>sudo node bin/opbs media create --iso OPBS-Rescue-&lt;version&gt;-amd64.iso --usb /dev/sdX --yes</pre>
+        <p>
+          En Windows o en otro equipo, escríbela con Rufus, balenaEtcher o
+          <code>dd</code>. En Linux, añade <code>--data-partition</code> (o
+          marca la opción en la interfaz gráfica) para crear una partición
+          exFAT <code>OPBS-DATA</code> en el espacio restante para imágenes en el
+          mismo USB; esto necesita <code>mkfs.exfat</code>
+          (<code>exfatprogs</code>).
+        </p>
+      </li>
+      <li>
+        <h3>Arráncala y elige la entrada de consola</h3>
+        <p>
+          GRUB ofrece una entrada con pantalla y teclado y otra serie/sin
+          interfaz (<code>ttyS0</code> en amd64, <code>ttyAMA0</code> en
+          arm64). Los sistemas de archivos conectados se montan en solo lectura;
+          no se escribe nada hasta que elijas una restauración.
+        </p>
+      </li>
+      <li>
+        <h3>Usa el menú de rescate</h3>
+        <p>
+          El menú ofrece un asistente de restauración guiada, una restauración
+          preparada, una comprobación del equipo de solo lectura, desbloqueo de
+          BitLocker (<code>cryptsetup bitlk</code>, para que las imágenes en una
+          unidad BitLocker sean visibles), una copia en vivo consistente ante
+          fallos en una unidad conectada, una línea de comandos, guardar
+          registros en una unidad, reiniciar y apagar.
+        </p>
+        <p>
+          Preparar <code>OPBS-restore.json</code> en cualquier sistema de
+          archivos conectado hace que la ISO lo restaure automáticamente y se
+          apague si tiene éxito; <code>OPBS-fleet-restore.json</code> obtiene y
+          ejecuta la asignación de restauración de flota aprobada para este
+          equipo. Todos los detalles:
+          <a href="linux.html">Guía de Linux y rescate</a>.
+        </p>
+      </li>
+    </ol>
+    <div class="callout">
+      <p><strong>¿Windows todavía arranca?</strong> No necesitas ningún USB: el Asistente de restauración puede preparar la restauración y reiniciar en el Entorno de recuperación de Windows para ejecutarla. Las opciones elegidas —incluidas <code>delta-exact</code>/<code>delta-ntfs</code> y la adaptación de controladores ReDeploy— viajan con la tarea preparada.</p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Si sigue sin arrancar</h2>
+    <ul class="plain" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">Prueba el menú de arranque otra vez.</strong> Después de una restauración, el firmware a veces sigue arrancando la entrada antigua. Vuelve a seleccionar el disco interno.</li>
+      <li><strong style="color:#d0d7e3">Comprueba que la restauración terminó.</strong> Reinicia desde el USB y mira el informe que deja OPBS: el registro de la ejecución de recuperación se conserva en la unidad restaurada y se muestra la próxima vez que se inicie OPBS.</li>
+      <li><strong style="color:#d0d7e3">Que falte la partición de arranque es una causa habitual.</strong> Restaurar solo <code>C:</code> no repara las particiones pequeñas desde las que arranca Windows. Restáuralas también si las copiaste.</li>
+      <li><strong style="color:#d0d7e3">Tus archivos no se han perdido.</strong> Si el equipo no arranca pero has llegado hasta aquí, el paso 3 sigue funcionando: examina la imagen y copia lo que necesites.</li>
+    </ul>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>Para la próxima vez</strong></p>
+      <p>
+        <a href="first-backup.html">Haz tu primera copia de seguridad</a> explica
+        las decisiones que hacen que este día sea fácil: dónde guardar la imagen
+        y el USB que convierte un equipo averiado en una tarde.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Inicio</a> &middot;
+    <a href="guide.html">Guía</a> &middot;
+    <a href="releases.html">Versiones</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

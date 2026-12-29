@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ga">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Polasaí sínithe cóid OPBS — cé a thógann agus a cheadaíonn eisiúintí, cad a shínítear, agus conas íoslódáil a fhíorú." />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ga/code-signing.html" />
+  <title>Polasaí sínithe cóid — OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0c1220; color: #d0d7e3; line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #61d0ff; text-decoration: none; }
+    a:hover { color: #9be2ff; }
+    .wrapper { max-width: 860px; margin: 0 auto; padding: 0 24px; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(12, 18, 32, 0.88); backdrop-filter: blur(10px);
+      border-bottom: 1px solid #1e2d44;
+    }
+    nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .logo { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.15rem; color: #fff; }
+    .logo img { height: 34px; border-radius: 6px; }
+    nav ul { list-style: none; display: flex; gap: 28px; }
+    nav ul li a { color: #a3b1c6; font-size: 0.92rem; font-weight: 500; }
+    nav ul li a:hover { color: #fff; }
+
+    main { padding: 56px 0 72px; }
+    h1 { color: #fff; font-size: 1.9rem; margin-bottom: 8px; }
+    .sub { color: #8fa5c0; margin-bottom: 36px; }
+    h2 { color: #fff; font-size: 1.15rem; margin: 36px 0 10px; }
+    p, li { color: #b6c3d6; }
+    p + p { margin-top: 12px; }
+    ul, ol { margin: 10px 0 0 22px; }
+    li { margin-bottom: 6px; }
+    code {
+      background: #111b2c; border: 1px solid #1e2d44; border-radius: 5px;
+      padding: 1px 5px; font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.86em; color: #a3b1c6;
+    }
+    .note {
+      background: #0f1929; border: 1px solid #2a4467; border-radius: 12px;
+      padding: 18px 20px; margin-bottom: 8px; color: #c9d5e6;
+    }
+    .note strong { color: #fff; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #1e2d44; font-size: 0.92rem; }
+    th { color: #fff; font-weight: 600; }
+    td { color: #b6c3d6; }
+
+    footer { text-align: center; padding: 48px 0; font-size: 0.82rem; color: #586a82; border-top: 1px solid #1e2d44; }
+  </style>
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/code-signing.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/code-signing.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/code-signing.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/code-signing.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/code-signing.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/code-signing.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/code-signing.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/code-signing.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/code-signing.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/code-signing.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/code-signing.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/code-signing.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Deilbhín OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html">Treoir</a></li>
+        <li><a href="index.html#features">Gnéithe</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Aistrigh</a></li>
+        <li><a href="benchmark.html">Tagarmharcanna</a></li>
+        <li><a href="prove-your-restore.html">Cruthaigh É</a></li>
+        <li><a href="index.html#download">Íoslódáil</a></li>
+        <li><a href="releases.html">Eisiúintí</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../code-signing.html">EN</option>
+          <option value="../de/code-signing.html">DE</option>
+          <option value="../es/code-signing.html">ES</option>
+          <option value="../zh/code-signing.html">ZH</option>
+          <option value="../fr/code-signing.html">FR</option>
+          <option value="../pt/code-signing.html">PT</option>
+          <option value="../ja/code-signing.html">JA</option>
+          <option value="../pl/code-signing.html">PL</option>
+          <option value="../ga/code-signing.html" selected>GA</option>
+          <option value="../ru/code-signing.html">RU</option>
+          <option value="../it/code-signing.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<main class="wrapper">
+  <h1>Polasaí sínithe cóid</h1>
+  <p class="sub">
+    Baineann sé le gach eisiúint OPBS a fhoilsítear ar
+    <a href="https://github.com/bobeire/opbs/releases" target="_blank">Eisiúintí GitHub</a>,
+    leis an suíomh seo agus leis na bainisteoirí pacáistí a dhéanann scáthánú orthu.
+  </p>
+
+  <div class="note">
+    <strong>Stádas, 2026-12-29:</strong> níl aon leagan foilsithe sínithe fós:
+    filleann <code>Get-AuthenticodeSignature</code> ar eisiúint 1.21.0
+    (<code>OPBS-Setup-1.21.0.exe</code>) <code>NotSigned</code>. Tá iarratas OPBS
+    ar chlár Fondúireacht SignPath á ullmhú; baineann an socrú thíos le nuair a
+    ghlactar leis agus a fhoilsítear leagan sínithe. Ní éilíonn an leathanach
+    seo go bhfuil leagan sínithe ann inniu.
+  </div>
+
+  <h2>Socrú sínithe</h2>
+  <p>
+    Nuair a bheidh síniú gníomhach, síniú cóid in aisce arna soláthar ag
+    <a href="https://about.signpath.io" target="_blank">SignPath.io</a>,
+    teastas ag <a href="https://signpath.org" target="_blank">Fondúireacht SignPath</a>.
+    Eisítear an teastas chuig Fondúireacht SignPath, mar sin is é sin an t-ainm
+    foilsitheora a thaispeántar ar dhénártha OPBS sínithe.
+  </p>
+
+  <h2>Cad a shínítear</h2>
+  <ul>
+    <li><code>OPBS-Setup-&lt;version&gt;.exe</code> — an suiteálaí NSIS.</li>
+    <li><code>OPBS-Portable-&lt;version&gt;.exe</code> — an leagan iniompartha féin-eastósctha.</li>
+    <li><code>OPBS.exe</code> agus an breiseán dúchasach taobh istigh den suiteálaí agus den ZIP iniompartha.</li>
+  </ul>
+  <p>
+    Is cartlann lom de na comhaid shínithe chéanna é an ZIP iniompartha.
+    Is leaganacha foinse oscailte ón bhfoinse chéanna iad na dénártha tríú
+    páirtí sa phacáiste (Electron, Node, agus na leabharlanna i
+    <code>node_modules</code>) agus ní shíníonn an tionscadal seo arís iad.
+  </p>
+
+  <h2>Conas a shínítear eisiúint</h2>
+  <ol>
+    <li>Tógtar an eisiúint ar rithneoirí arna n-óstáil ag GitHub ón tiomántán
+      clibeáilte i
+      <a href="https://github.com/bobeire/opbs" target="_blank">bobeire/opbs</a>.
+      Ní shínítear dénártha a tógadh in aon áit eile.</li>
+    <li>Uaslódáiltear an déantán neamhshínithe chuig rith an tsreafa oibre
+      agus cuirtear chuig SignPath é le fíorú bunáite, ionas go bhfuil an síniú
+      ceangailte leis an stór, an brainse agus an tiomántán sin.</li>
+    <li>Ceadaítear an iarratas sínithe de láimh sula n-úsáidtear an teastas.</li>
+    <li>Foilsítear haiseanna SHA256 de na comhaid shínithe sna nótaí eisiúna.
+      Ní bhaineann haiseanna a tógadh roimh shíniú leis an gcomhad foilsithe.</li>
+  </ol>
+
+  <h2>Róil agus baill</h2>
+  <table>
+    <tr><th>Ról</th><th>Ball</th><th>Freagracht</th></tr>
+    <tr>
+      <td>Tiomnaitheoir</td>
+      <td><a href="https://github.com/bobeire" target="_blank">@bobeire</a></td>
+      <td>Is leis an stór agus féadfaidh sé tiomnú chuige go díreach.</td>
+    </tr>
+    <tr>
+      <td>Athbhreithneoir</td>
+      <td><a href="https://github.com/bobeire" target="_blank">@bobeire</a></td>
+      <td>Déanann sé athbhreithniú ar gach iarratas tarraingthe ó aon duine nach tiomnaitheoir é sula gcumascfar é, lena n-áirítear scripteanna tógála agus cumraíocht CI.</td>
+    </tr>
+    <tr>
+      <td>Ceadaitheoir</td>
+      <td><a href="https://github.com/bobeire" target="_blank">@bobeire</a></td>
+      <td>Ceadaíonn sé gach iarratas sínithe de láimh. Tá cothaitheoir amháin ag an tionscadal, mar sin ní dhéantar an ról seo a scaradh ó na cinn eile.</td>
+    </tr>
+  </table>
+
+  <h2>Íoslódáil a fhíorú</h2>
+  <p>
+    Ar eisiúint shínithe, tuairiscíonn PowerShell <code>Valid</code> agus
+    ainmníonn sé Fondúireacht SignPath mar an síneoir:
+  </p>
+  <p><code>Get-AuthenticodeSignature .\OPBS-Setup-&lt;version&gt;.exe | Format-List Status,SignerCertificate</code></p>
+  <p>
+    Cuir an SHA256 sna nótaí eisiúna i gcomparáid le
+    <code>Get-FileHash &lt;file&gt; -Algorithm SHA256</code>. Tuairiscíonn leagan
+    neamhshínithe <code>NotSigned</code> - tá sé sin cruinn do na leaganacha
+    foilsithe, lena n-áirítear 1.21.0, agus ní earráid é.
+  </p>
+
+  <h2>Príobháideachas</h2>
+  <p>
+    Féach an <a href="privacy.html">polasaí príobháideachais</a>. Ní bhailíonn
+    OPBS aon teileaiméadracht agus ní sheolann sé aon rud chuig RHITCS.
+  </p>
+
+  <h2>Comhpháirteanna tríú páirtí</h2>
+  <p>
+    Tá OPBS GPL-3.0-only. Soláthraíonn an breiseán dúchasach zstandard 1.5.6
+    (BSD-3-Clause) agus ceanntásca SDK WinFsp (GPLv3 le heisceacht FLOSS WinFsp).
+    WinFsp - Windows File System Proxy, Copyright (C) Bill
+    Zissimopoulos — <a href="https://github.com/winfsp/winfsp" target="_blank">github.com/winfsp/winfsp</a>.
+    Seoltar téacsanna na gceadúnas sa stór faoi
+    <code>src/native/vendor/</code>.
+  </p>
+</main>
+
+<footer class="wrapper">
+  &copy; 2026 RHITCS &middot;
+  <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+  <a href="code-signing.html">Polasaí sínithe cóid</a> &middot;
+  <a href="privacy.html">Príobháideachas</a> &middot;
+  <a href="releases.html">Eisiúintí</a> &middot;
+  <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+</footer>
+
+</body>
+</html>

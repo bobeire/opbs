@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ga">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Cúltacaí OPBS lasmuigh den láthair agus an riail 3-2-1: spriocanna scamall agus líonra a dtacaítear leo (S3, SFTP, FTP/FTPS, WebDAV, OneDrive, Google Drive), an treoraí cúltaca 3-2-1, athchóiriú ón scamall, agus teorainneacha macánta." />
+  <title>Cóipeanna lasmuigh den láthair agus an riail 3-2-1 — treoir OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/ga/cloud-backup.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/cloud-backup.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/cloud-backup.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/cloud-backup.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/cloud-backup.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/cloud-backup.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/cloud-backup.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/cloud-backup.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/cloud-backup.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/cloud-backup.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/cloud-backup.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/cloud-backup.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/cloud-backup.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Deilbhín OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Treoir</a></li>
+        <li><a href="index.html#features">Gnéithe</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Aistrigh</a></li>
+        <li><a href="prove-your-restore.html">Cruthaigh É</a></li>
+        <li><a href="index.html#download">Íoslódáil</a></li>
+        <li><a href="releases.html">Eisiúintí</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../cloud-backup.html">EN</option>
+          <option value="../de/cloud-backup.html">DE</option>
+          <option value="../es/cloud-backup.html">ES</option>
+          <option value="../zh/cloud-backup.html">ZH</option>
+          <option value="../fr/cloud-backup.html">FR</option>
+          <option value="../pt/cloud-backup.html">PT</option>
+          <option value="../ja/cloud-backup.html">JA</option>
+          <option value="../pl/cloud-backup.html">PL</option>
+          <option value="../ga/cloud-backup.html" selected>GA</option>
+          <option value="../ru/cloud-backup.html">RU</option>
+          <option value="../it/cloud-backup.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Treoir &middot; lasmuigh den láthair &amp; an riail 3-2-1</span>
+    <h1>Cóipeanna lasmuigh den láthair agus an riail 3-2-1</h1>
+    <p class="lead">
+      Tá cúltaca nach bhfuil ina chónaí ach in aice leis an ríomhaire uair
+      amháin ó bheith imithe de bharr tine, goide nó tuile. Scríobhann OPBS
+      chuig na spriocanna scamall agus líonra atá in úsáid agat cheana — agus
+      tógann treoraí an gnáthshocrú 3-2-1 duit.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout do">
+      <p><strong>3-2-1 in aon abairt amháin.</strong></p>
+      <p>
+        Coinnigh <strong>3</strong> chóip de do chuid sonraí, ar <strong>2</strong>
+        chineál éagsúla meán, le <strong>1</strong> chóip áit éigin lasmuigh den
+        láthair. Ansin ní féidir le haon diosca, meaisín, tine nó eachtra
+        ransomware ach ceann nó dhó acu a scriosadh.
+      </p>
+    </div>
+
+    <h2 style="margin-top:32px">Úsáid an treoraí cúltaca 3-2-1</h2>
+    <ol class="steps">
+      <li>
+        <h3>Oscail an treoraí</h3>
+        <p>
+          Ón bPainéal — an cárta <strong>riail chúltaca 3-2-1</strong> ar an
+          mBaile Caighdeánach, nó gníomh an treoraí cúltaca 3-2-1 ar an bPainéal
+          Chun Cinn. Fiafraíonn sé ceithre rud agus cruthaíonn sé na sceidil ag
+          an deireadh.
+        </p>
+      </li>
+      <li>
+        <h3>Roghnaigh an fhoinse</h3>
+        <p>
+          Roghnaigh an diosca le cosaint agus na deighleoga le cúltacú, agus go
+          roghnach socraigh frása faire criptiúcháin don dá chóip. Cosnaíonn an
+          frása faire céanna na híomhánna ar an láthair agus lasmuigh den
+          láthair.
+        </p>
+      </li>
+      <li>
+        <h3>Roghnaigh an chóip ar an láthair</h3>
+        <p>
+          Fillteán ar dhiosca eile nó ar thiomántán seachtrach — ní ar an
+          diosca atá á chúltacú. Liostaíonn roghnóir na sprice spriocanna
+          sábháilte ó Shocruithe &rarr; Scamall &amp; spriocanna agus conairí
+          le déanaí.
+        </p>
+      </li>
+      <li>
+        <h3>Roghnaigh an chóip lasmuigh den láthair</h3>
+        <p>
+          URI scamall nó líonra ar nós <code>s3://bucket/prefix</code>,
+          <code>webdavs://host/path</code>, <code>onedrive://folder</code>,
+          <code>gdrive://folder</code>, <code>sftp://user@host/path</code> nó
+          <code>\\server\share</code> — nó tiomántán áitiúil/inbhainte má
+          rothlaíonn tú amach é. Le haghaidh tiomántáin áitiúil, ticeáil
+          <em>Stóráiltear an tiomántán áitiúil/inbhainte seo lasmuigh den
+          láthair</em>.
+        </p>
+      </li>
+      <li>
+        <h3>Sceideal agus athbhreithnigh</h3>
+        <p>
+          Roghnaigh laethúil nó seachtainiúil, na laethanta agus an t-am, agus
+          réimír ainm. Is seicliosta beo é an chéim athbhreithnithe:
+          <strong>Cóipeanna: 3/3</strong>, <strong>Méin éagsúla: 2/2</strong>
+          agus <strong>Cóip lasmuigh den láthair: tá/níl</strong>. Tugann sé
+          rabhadh nuair a dhíríonn cúltaca ar an diosca foinse, nuair is ionann
+          an dá sprioc, nó nuair atá an sprioc "lasmuigh den láthair" áitiúil
+          amháin. Tá <strong>Eagar</strong> nasctha go dtí na céimeanna roimhe
+          seo ar an scáileán athbhreithnithe.
+        </p>
+        <p>
+          Cuireann <strong>Cruthaigh sceidil</strong> dhá chúltaca sceidealaithe
+          leis — ceann ar an láthair agus ceann lasmuigh den láthair — agus
+          tairgeann sé <strong>Oscail Sceidil</strong> chun iad a fheiceáil nó a
+          choigeartú.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Spriocanna a dtacaítear leo</h2>
+    <p class="lead">
+      Oibríonn na URI céanna le haghaidh cúltacaí, athchóiriú ón scamall,
+      dlúthú, bearradh agus an t-ordú <code>store</code>.
+    </p>
+    <table class="guide">
+      <tr>
+        <th>Sprioc</th>
+        <th>Conas a oibríonn sé</th>
+      </tr>
+      <tr>
+        <td>Fillteán áitiúil / tiomántán seachtrach</td>
+        <td>Conair chórais comhad nó URI <code>file://</code>.</td>
+      </tr>
+      <tr>
+        <td>Sciar líonra</td>
+        <td>UNC <code>\\server\share</code> nó <code>smb://server/share</code>.</td>
+      </tr>
+      <tr>
+        <td>S3 agus comhoiriúnach S3</td>
+        <td>
+          <code>s3://bucket/prefix</code>. Scríobhtar an íomhá go háitiúil
+          ansin uaslódáiltear í (SigV4, ilchodach sruthaithe os cionn 16 MB).
+          Tairgeann Socruithe réamhshocruithe do Amazon S3, Backblaze B2,
+          Cloudflare R2, Wasabi, DigitalOcean Spaces agus críochphointí
+          saincheaptha MinIO/Ceph, chomh maith le coinneáil roghnach
+          <strong>S3 Object Lock</strong> (fíor-WORM).
+        </td>
+      </tr>
+      <tr>
+        <td>SFTP</td>
+        <td>
+          Sruthaíonn <code>sftp://user@host/path</code> an íomhá chríochnaithe
+          tríd an gcliaint <code>ssh2</code>. Tagann dintiúir ó Shocruithe nó
+          ó <code>SFTP_USER</code> / <code>SFTP_PASSWORD</code> /
+          <code>SFTP_PRIVATE_KEY</code>.
+        </td>
+      </tr>
+      <tr>
+        <td>FTP / FTPS</td>
+        <td>
+          Sruthaíonn <code>ftp://</code> nó <code>ftps://</code> trí
+          <code>basic-ftp</code>. Is é FTPS (TLS sainráite) an réamhshocrú; tá
+          FTP lom roghnach. Próifíl in Socruithe nó <code>FTP_USER</code> /
+          <code>FTP_PASSWORD</code> / <code>FTP_SECURE</code>.
+        </td>
+      </tr>
+      <tr>
+        <td>WebDAV / WebDAVS</td>
+        <td>
+          <code>webdav://</code> nó <code>webdavs://</code> le fíordheimhniú
+          Bunúsach agus pasfhocail aipe do Nextcloud, ownCloud, pCloud nó NAS.
+          Próifíl in Socruithe nó <code>WEBDAV_USER</code> /
+          <code>WEBDAV_PASSWORD</code>.
+        </td>
+      </tr>
+      <tr>
+        <td>OneDrive</td>
+        <td>
+          <code>onedrive://folder</code>. Iontráil <em>do</em> ID cliaint
+          phoiblí Entra féin i Socruithe &rarr; Scamall &amp; spriocanna agus
+          cliceáil <strong>Sínigh isteach</strong> (lúb siar sa bhrabhsálaí
+          PKCE). Stórálann sé san fhillteán aipe le huaslódálacha is féidir a
+          atosú. Is féidir le ritheann CLI gan chomhéadan
+          <code>OPBS_ONEDRIVE_CLIENT_ID</code> /
+          <code>OPBS_ONEDRIVE_REFRESH_TOKEN</code> a úsáid.
+        </td>
+      </tr>
+      <tr>
+        <td>Google Drive</td>
+        <td>
+          <code>gdrive://folder</code>. Iontráil do ID cliaint deisce OAuth féin
+          agus do rún i Socruithe agus sínigh isteach; úsáideann sé an raon
+          feidhme <code>drive.file</code> agus uaslódálacha is féidir a atosú.
+          Is féidir le ritheann gan chomhéadan <code>OPBS_GDRIVE_CLIENT_ID</code>
+          / <code>OPBS_GDRIVE_CLIENT_SECRET</code> /
+          <code>OPBS_GDRIVE_REFRESH_TOKEN</code> a úsáid. Criptítear comharthaí
+          athnuachana agus an rún cliaint nuair atá siad ar stóráil.
+        </td>
+      </tr>
+    </table>
+
+    <div class="callout warn">
+      <p><strong>Ní chuireann OPBS aon dintiúir scamall isteach.</strong></p>
+      <p>
+        Úsáideann OneDrive agus Google Drive an ID cliaint a chruthaíonn tú i do
+        chonsól soláthraí féin. Is le Microsoft nó Google an leathanach sínithe
+        isteach agus an scáileán toilithe; ní fhaigheann OPBS ach na comharthaí.
+        Cumraigh agus tástáil sprioc scamall, agus déan athchóiriú beag uaithi,
+        sula mbraitheann tú uirthi mar do t-aon chóip lasmuigh den láthair.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Socraigh spriocanna uair amháin</h2>
+    <p>
+      Oscail <strong>Socruithe &rarr; Scamall &amp; spriocanna</strong>.
+      Taispeántar próifílí sábháilte do S3/comhoiriúnach S3, SFTP, FTP/FTPS,
+      WebDAV, OneDrive agus Google Drive i roghnóir na sprice ar fud an Treoraí
+      Cúltaca, Sceidil, Tógálaí Cumraíochta, Treoraí Athchóirithe agus an
+      treoraí 3-2-1. Tá cnaipí <strong>Tástáil nasc</strong> ar an leathanach
+      céanna agus cártaí stádais scamall a thaispeánann an bhfuil gach próifíl
+      cumraithe.
+    </p>
+    <p>
+      Le haghaidh ritheann CLI nó scriptithe, is féidir dintiúir a tháil ó
+      athróga timpeallachta (féach an tábla thuas) in ionad an chomhaid
+      socruithe. Le haghaidh athchóiriú ón scamall, glacann an Treoraí
+      Athchóirithe leis an URI céanna mar chonair na híomhá; íoslódálann OPBS an
+      íomhá agus a slabhra deilt chuig eolaire sealadach ar dtús, ansin ritheann
+      sé an gnáth-athchóiriú áitiúil.
+    </p>
+
+    <h2 style="margin-top:32px">Déan an chóip lasmuigh den láthair deacair a scriosadh</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">S3 Object Lock</strong> coimeádann sé réada uaslódáilte neamh-athraitheach ar feadh tréimhse coinneála &mdash; fíor-WORM a fhorghníomhaíonn S3 féin.</li>
+      <li><strong style="color:#d0d7e3">Stóir neamh-athraitheacha le hancaire lasmuigh den bhosca</strong> aithníonn siad ionsaitheoir ag rolladh stair iomlán an chúltaca ar ais. Féach <a href="prove-your-restore.html">Cruthaigh go n-oibríonn d'athchóiriú</a> agus orduithe an stóir sa README.</li>
+      <li><strong style="color:#d0d7e3">Dintiúir ar leith.</strong> Tabhair do OPBS dintiúr is féidir leis scríobh chuig an mbuicéad nó an fillteán cúltaca, agus coinnigh ceadanna scriosta/coinneála faoi chuntas eile má cheadaíonn do sholáthraí é.</li>
+    </ul>
+
+    <h2 style="margin-top:32px">Teorainneacha macánta</h2>
+    <ul class="plain limit" style="margin-top:8px">
+      <li><strong style="color:#d0d7e3">Céimnítear uaslódáil scamall go háitiúil ar dtús.</strong> Teastaíonn spás ó S3/FTP/SFTP/WebDAV agus na tiomántáin OAuth san eolaire sealadach agus iad ag uaslódáil; teastaíonn an spás saor sin ó íomhá an-mhór.</li>
+      <li><strong style="color:#d0d7e3">Is leatsa do chliant OAuth le cothabháil.</strong> Teastaíonn ID cliaint ó OneDrive agus Google Drive (agus rún do Google) a chruthú agus a choimeád cumasaithe i do chonsól soláthraí. Má chúlghairm tú rochtain na haipe, teipfidh an chéad rith eile go dtí go sínigh tú isteach arís.</li>
+      <li><strong style="color:#d0d7e3">Tástáil an cosán athchóirithe, ní an t-uaslódáil amháin.</strong> Comhaireann riail 3-2-1 cóipeanna is féidir leat a athchóiriú i ndáiríre. Athchóirigh comhad nó íomhá bheag thástála ó gach sprioc uair amháin.</li>
+      <li><strong style="color:#d0d7e3">Níl aon sprioc scamall do chúltacaí comhad/fillteán le leaganacha.</strong> Úsáideann inneall cúltaca íomhánna URI scamall; tá an stór <a href="https://github.com/bobeire/opbs/blob/main/docs/file-backup.md" target="_blank">Comhaid &amp; Fillteáin</a> le leaganacha áitiúil amháin sa leagan seo.</li>
+    </ul>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>A chéad rud eile</strong></p>
+      <p>
+        Taispeánann <a href="prove-your-restore.html">Cruthaigh go n-oibríonn
+        d'athchóiriú</a> conas a chur ar OPBS fíorú go bhfuil na cóipeanna
+        inléite &middot; Clúdaíonn <a href="keep-it-working.html">Cúltacaí a
+        choimeád ag obair</a> sceidil agus coinneáil &middot; Tosaíonn
+        <a href="first-backup.html">Déan do chéad chúltaca</a> ón tús.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Baile</a> &middot;
+    <a href="guide.html">Treoir</a> &middot;
+    <a href="releases.html">Eisiúintí</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

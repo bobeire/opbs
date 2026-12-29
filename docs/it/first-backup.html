@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Fai il tuo primo backup con OPBS: cosa selezionare, dove metterlo, quali opzioni contano e come verificare che abbia funzionato. Una guida breve con i pulsanti esatti da premere." />
+  <title>Fai il tuo primo backup — Guida OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/it/first-backup.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/first-backup.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/first-backup.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/first-backup.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/first-backup.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/first-backup.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/first-backup.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/first-backup.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/first-backup.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/first-backup.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/first-backup.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/first-backup.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/first-backup.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Icona OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Guida</a></li>
+        <li><a href="index.html#features">Funzionalità</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migra</a></li>
+        <li><a href="prove-your-restore.html">Dimostralo</a></li>
+        <li><a href="index.html#download">Download</a></li>
+        <li><a href="releases.html">Versioni</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../first-backup.html">EN</option>
+          <option value="../de/first-backup.html">DE</option>
+          <option value="../es/first-backup.html">ES</option>
+          <option value="../zh/first-backup.html">ZH</option>
+          <option value="../fr/first-backup.html">FR</option>
+          <option value="../pt/first-backup.html">PT</option>
+          <option value="../ja/first-backup.html">JA</option>
+          <option value="../pl/first-backup.html">PL</option>
+          <option value="../ga/first-backup.html">GA</option>
+          <option value="../ru/first-backup.html">RU</option>
+          <option value="../it/first-backup.html" selected>IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Guida &middot; circa 15 minuti</span>
+    <h1>Fai il tuo primo backup</h1>
+    <p class="lead">
+      Un buon backup fatto oggi vale più di un piano perfetto che avresti voluto
+      preparare. Ecco esattamente su cosa fare clic e le tre decisioni che
+      contano davvero.
+    </p>
+    <img src="../images/new-backup.png" alt="La procedura guidata di backup di OPBS" style="width:100%;max-width:880px;border-radius:12px;border:1px solid #1e2d44;margin-top:28px" />
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <div class="callout do">
+      <p><strong>Prima di iniziare</strong></p>
+      <p>
+        Chiudi il browser e qualsiasi altra cosa che sia aperta e stia scrivendo
+        file. Un backup di un Windows in esecuzione acquisisce uno stato
+        coerente dopo un arresto anomalo — lo stesso che lascia un'interruzione
+        di corrente — non uno spegnimento pulito. Tutto ciò che un'applicazione
+        stava scrivendo in quel momento può tornare inutilizzabile dopo un
+        ripristino. I documenti e le applicazioni chiuse sono a posto.
+      </p>
+    </div>
+
+    <ol class="steps">
+      <li>
+        <h3>Installa OPBS e aprilo</h3>
+        <p>
+          Dalla <a href="index.html#download">pagina di download</a> — l'installer
+          o l'eseguibile portatile, è lo stesso programma. Nessun account,
+          nessun accesso. Ti verrà chiesto di consentirgli di essere eseguito con
+          i diritti di amministratore: servono per leggere i dischi e scrivere le
+          immagini.
+        </p>
+      </li>
+
+      <li>
+        <h3>Fai clic su <strong>Nuovo backup</strong></h3>
+        <p>
+          La procedura guidata chiede quattro cose in ordine: cosa salvare, dove
+          metterlo, come farlo e una pagina di conferma prima che venga scritto
+          qualcosa.
+        </p>
+      </li>
+
+      <li>
+        <h3>Scegli cosa salvare</h3>
+        <p>
+          Scegli il <strong>disco</strong> da cui si avvia Windows e seleziona le
+          sue partizioni. Su una macchina normale sono le piccole partizioni di
+          avvio più quella grande che contiene Windows e i tuoi file — di solito
+          quattro partizioni su un PC moderno.
+        </p>
+        <p>
+          Non sai quale disco sia? La procedura guidata mostra modello e
+          dimensione. Quello con la tua installazione di Windows è quello con più
+          di una partizione e una grande <code>C:</code>.
+        </p>
+        <div class="callout">
+          <p>
+            <strong>Selezionare l'intero disco è l'impostazione predefinita sicura.</strong>
+            Un ripristino rimette poi la macchina esattamente com'era, comprese
+            le parti che Windows necesita per avviarsi. Selezionare una sola
+            partizione serve quando sai con precisione cosa stai facendo.
+          </p>
+        </div>
+      </li>
+
+      <li>
+        <h3>Scegli dove metterlo</h3>
+        <p>
+          Questa è la decisione che stabilisce se il backup ti sarà d'aiuto.
+          <strong>Mettilo su un disco fisico diverso</strong> - un'unità esterna,
+          un secondo disco interno, una condivisione di rete o una destinazione
+          cloud (S3/compatibile S3, SFTP, FTP/FTPS, WebDAV, OneDrive o Google
+          Drive - vedi la <a href="cloud-backup.html">guida fuori sede</a>).
+        </p>
+        <div class="callout warn">
+          <p><strong>Un backup sullo stesso disco dei dati non protegge i dati.</strong></p>
+          <p>
+            Se il disco muore, si porta via anche il backup. Se per ora hai un
+            solo disco, fai comunque il backup e copialo altrove il prima
+            possibile.
+          </p>
+        </div>
+      </li>
+
+      <li>
+        <h3>Imposta le opzioni</h3>
+        <p>
+          La pagina di conferma elenca tutto. Tre vale la pena cambiarle rispetto
+          alle impostazioni predefinite; il resto può aspettare finché non sarai
+          curioso.
+        </p>
+        <table class="guide">
+          <tr>
+            <th>Opzione</th>
+            <th>Cosa fare</th>
+            <th>Perché</th>
+          </tr>
+          <tr>
+            <td>Verifica</td>
+            <td>Attivala</td>
+            <td>Rilegge l'immagine e la controlla. Richiede più tempo. Cattura il guasto che altrimenti emergerebbe solo il giorno in cui ti serve il backup.</td>
+          </tr>
+          <tr>
+            <td>Solo dati usati</td>
+            <td>Lasciala attiva</td>
+            <td>Salta lo spazio vuoto, così l'immagine è molto più piccola e più veloce. Lo spazio libero non può contenere nulla che ti serva.</td>
+          </tr>
+          <tr>
+            <td>Cifratura</td>
+            <td>Solo se l'unità esce di casa</td>
+            <td>Protegge l'immagine se l'unità viene persa o rubata. Se imposti una passphrase e la dimentichi, il backup è illeggibile - non c'è recupero.</td>
+          </tr>
+        </table>
+        <p>
+          Stai salvando un database? <strong>Opzioni avanzate → Acquisizione
+          app-aware</strong> può usare un adattatore integrato per PostgreSQL,
+          MySQL/MariaDB o SQLite oppure i tuoi hook pre/post, così
+          l'acquisizione è coerente con l'applicazione invece che solo coerente
+          dopo un arresto anomalo - vedi
+          <a href="app-aware.html">Backup sicuri per i database</a>.
+        </p>
+      </li>
+
+      <li>
+        <h3>Leggi il riepilogo, poi fai clic su <strong>Avvia backup</strong></h3>
+        <p>
+          Non viene scritto nulla prima di questo punto. Il riepilogo mostra
+          l'origine, la destinazione, la compressione e se la verifica è attiva.
+          Se qualcosa non va, usa <strong>Indietro</strong>.
+        </p>
+        <p>
+          Vedrai l'avanzamento in tempo reale con velocità e stima. Un primo
+          backup di un'installazione Windows tipica richiede da decine di minuti
+          a un paio d'ore a seconda di quanto c'è sul disco e di quanto è veloce
+          la destinazione.
+        </p>
+      </li>
+
+      <li>
+        <h3>Verifica che abbia funzionato</h3>
+        <p>
+          Al termine, il Pannello mostra il nuovo backup sotto
+          <strong>Numero di backup</strong>, e nella destinazione c'è un file
+          <code>.opbs</code>. Se la verifica era attiva e il backup è stato
+          completato, l'immagine è nota come integra a livello di blocco.
+        </p>
+        <p>
+          È il punto in cui quasi tutti si fermano. Fai invece il passo
+          successivo — è quello che trasforma un backup in una via d'uscita dai
+          guai.
+        </p>
+      </li>
+
+      <li>
+        <h3>Crea il supporto di ripristino</h3>
+        <p>
+          Apri <strong>Supporto di ripristino</strong> e scrivilo su una
+          chiavetta USB che non riutilizzerai per altro. È ciò da cui avvii se
+          Windows non parte — e senza di esso, un backup su un'unità esterna è un
+          file che non puoi aprire.
+        </p>
+        <p>
+          Se preferisci tenere entrambi in un solo posto, la schermata Supporto
+          di ripristino offre anche un layout opzionale a due partizioni: una
+          piccola partizione di avvio più una partizione dati NTFS per l'immagine
+          stessa, con il passaggio di copia integrato. La partizione singola con
+          un clic resta l'impostazione predefinita, e una chiavetta appena creata
+          va avviata una volta prima di farci affidamento.
+        </p>
+        <div class="callout">
+          <p>
+            <strong>Tieni la chiavetta insieme all'unità.</strong> Il guasto più
+            comune in una vera emergenza non è un backup difettoso — è un backup
+            in un cassetto e nessun modo di avviare la macchina per
+            raggiungerlo.
+          </p>
+        </div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Cosa succede dopo</h2>
+    <p class="lead">
+      I backup non sono un evento singolo. Ecco la routine più piccola che ti
+      protegge davvero.
+    </p>
+    <ul class="plain" style="margin-top:20px">
+      <li><strong style="color:#d0d7e3">Dopo il primo backup completo, usa gli incrementali.</strong> Acquisiscono solo ciò che è cambiato, quindi sono veloci e piccoli.</li>
+      <li><strong style="color:#d0d7e3">Tienine più di uno.</strong> Un backup singolo può essere proprio quello che ha catturato il problema che stai per avere.</li>
+      <li><strong style="color:#d0d7e3">Chiudi le applicazioni prima di un backup che potresti ripristinare sul posto.</strong> È l'unico caso in cui i file di un'applicazione possono tornare inutilizzabili.</li>
+      <li><strong style="color:#d0d7e3">Pianificalo se rischi di dimenticartelo.</strong> Le pianificazioni eseguono lo stesso backup senza sorveglianza.</li>
+      <li><strong style="color:#d0d7e3">Tieni una copia fuori sede.</strong> La <a href="cloud-backup.html">procedura guidata backup 3-2-1</a> crea insieme una pianificazione locale e una fuori sede, e controlla che le copie stiano davvero su supporti diversi e da qualche parte fuori dalla macchina.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Limiti dichiarati con onestà</h2>
+    <ul class="plain limit" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">Questa è un'immagine, non una sincronizzazione di file.</strong> OPBS acquisisce intere partizioni. Puoi sfogliare ed estrarre singoli file da un'immagine in seguito, ma non sostituisce la copia di una cartella su un cloud storage.</li>
+      <li><strong style="color:#d0d7e3">Un backup live è coerente dopo un arresto anomalo a meno che tu non lo renda app-aware.</strong> Chiudere prima le applicazioni è la mitigazione semplice; per i database usa l'opzionale <a href="app-aware.html">guardia di acquisizione app-aware</a> (adattatori integrati PostgreSQL/MySQL/SQLite o hook pre/post personalizzati). I file di database non protetti vengono segnalati come avvisi.</li>
+      <li><strong style="color:#d0d7e3">Prima Windows; Linux è sperimentale.</strong> Non esiste una versione macOS. Linux ha una build desktop (AppImage/.deb), una CLI e le ISO live autonome <a href="linux.html">OPBS Rescue</a>, ma il ripristino su disco reale dalla GUI desktop Linux e VSS non sono ancora portati - i passi di questa guida sono per Windows.</li>
+      <li><strong style="color:#d0d7e3">Un backup che non hai mai ripristinato è una speranza, non un piano.</strong> OPBS può dimostrarti che i ripristini funzionano — vedi <a href="prove-your-restore.html">Dimostralo</a>.</li>
+    </ul>
+
+    <div class="callout" style="margin-top:28px">
+      <p><strong>Prossimo passo</strong></p>
+      <p>
+        <a href="wont-boot.html">Il mio PC non si avvia — recupera i miei file</a>
+        è la guida per il giorno in cui questo conta. Leggerla ora, mentre non
+        c'è nulla che non va, è il momento migliore possibile.
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">Solo GPL-3.0</a> &middot;
+    <a href="index.html">Home</a> &middot;
+    <a href="guide.html">Guida</a> &middot;
+    <a href="releases.html">Versioni</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

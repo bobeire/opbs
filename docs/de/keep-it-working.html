@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Sicherungen, die weiter funktionieren: vollständig versus inkrementell, Zeitpläne, damit Sie sich nicht erinnern müssen, Aufbewahrung, damit der Datenträger nicht voll läuft, und Überprüfung, damit Sie es vorher wissen." />
+  <title>Sicherungen, die weiter funktionieren — OPBS-Anleitung</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/de/keep-it-working.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/keep-it-working.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/keep-it-working.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/keep-it-working.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/keep-it-working.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/keep-it-working.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/keep-it-working.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/keep-it-working.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/keep-it-working.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/keep-it-working.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/keep-it-working.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/keep-it-working.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/keep-it-working.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS-Symbol" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Anleitung</a></li>
+        <li><a href="index.html#features">Funktionen</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migrieren</a></li>
+        <li><a href="prove-your-restore.html">Beweisen</a></li>
+        <li><a href="index.html#download">Download</a></li>
+        <li><a href="releases.html">Versionen</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../keep-it-working.html">EN</option>
+          <option value="../de/keep-it-working.html" selected>DE</option>
+          <option value="../es/keep-it-working.html">ES</option>
+          <option value="../zh/keep-it-working.html">ZH</option>
+          <option value="../fr/keep-it-working.html">FR</option>
+          <option value="../pt/keep-it-working.html">PT</option>
+          <option value="../ja/keep-it-working.html">JA</option>
+          <option value="../pl/keep-it-working.html">PL</option>
+          <option value="../ga/keep-it-working.html">GA</option>
+          <option value="../ru/keep-it-working.html">RU</option>
+          <option value="../it/keep-it-working.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Anleitung &middot; die laufende Routine</span>
+    <h1>Sicherungen, die weiter funktionieren</h1>
+    <p class="lead">
+      Die erste Sicherung ist der leichte Teil. Was Sie schützt, ist die
+      zwanzigste — automatisch erstellt, an einem Dienstag, als nichts falsch
+      war.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Die kleinste Routine, die Sie tatsächlich schützt</h2>
+    <ol class="steps">
+      <li>
+        <h3>Eine vollständige Sicherung, dann inkrementelle</h3>
+        <p>
+          Eine vollständige Sicherung erfasst alles. Eine inkrementelle erfasst
+          nur, was sich seit der letzten geändert hat &mdash; sie ist daher viel
+          kleiner und viel schneller und macht eine nächtliche Sicherung
+          praktikabel.
+        </p>
+        <p>
+          Beide werden gebraucht: Eine inkrementelle Sicherung allein ist nur
+          eine Liste von Unterschieden. Bewahren Sie sie zusammen auf, und OPBS
+          löst die Kette beim Wiederherstellen automatisch auf.
+        </p>
+      </li>
+
+      <li>
+        <h3>Planen, damit niemand sich erinnern muss</h3>
+        <p>
+          <strong>Zeitpläne</strong> führen dieselbe Sicherung unbeaufsichtigt aus
+          &mdash; nächtlich, wöchentlich, wie es passt. Eine Sicherung, die Sie
+          vorhatten, ist nichts wert; eine Sicherung, die um 2 Uhr nachts läuft,
+          während Sie schlafen, ist sehr viel wert.
+        </p>
+        <div class="callout">
+          <p>
+            <strong>Schließen Sie den Browser vor einer Sicherung, die Sie
+            möglicherweise direkt wiederherstellen.</strong> Eine geplante
+            Sicherung kann das nicht für Sie tun; wenn Sie sich auf Zeitpläne
+            verlassen, akzeptieren Sie, dass Dateien einer Anwendung mitten im
+            Schreiben zurückkommen können &mdash; der übliche Fall ist ein
+            Browserprofil. Warum, steht in
+            <a href="first-backup.html">Ihre erste Sicherung erstellen</a>.
+            Für Datenbanken fügen Sie dem geplanten Auftrag einen
+            <a href="app-aware.html">App-bewussten Schutz</a> hinzu, sodass die
+            Erfassung mit der Datenbank koordiniert statt nur absturzkonsistent
+            ist.
+          </p>
+        </div>
+      </li>
+
+      <li>
+        <h3>Eine Kopie außer Haus aufbewahren</h3>
+        <p>
+          Ein Feuer, Diebstahl oder Hochwasser, das Rechner und Sicherungen
+          nebeneinander erwischt, lässt sich weder durch Aufbewahrung noch durch
+          Überprüfung retten. Fügen Sie ein externes Ziel hinzu &mdash;
+          S3/S3-kompatibel, SFTP, FTP/FTPS, WebDAV, OneDrive oder Google Drive
+          oder ein unveränderliches Repository mit einer Verankerung außerhalb
+          des Rechners &mdash; oder nutzen Sie den
+          <a href="cloud-backup.html">3-2-1-Sicherungsassistenten</a>, der die
+          lokalen und externen Zeitpläne zusammen erstellt und prüft, dass sie
+          nicht dasselbe Ziel verwenden.
+        </p>
+      </li>
+
+      <li>
+        <h3>Eine Aufbewahrungsrichtlinie festlegen, damit der Datenträger nicht voll läuft</h3>
+        <p>
+          Behalten Sie die neuesten paar vollständigen Ketten und lassen Sie OPBS
+          den Rest bereinigen. Ohne das sammeln sich Sicherungen an, bis das Ziel
+          voll ist &mdash; und ein volles Sicherungsziel ist still und leise kein
+          Sicherungsziel mehr.
+        </p>
+      </li>
+
+      <li>
+        <h3>Überprüfung eingeschaltet lassen</h3>
+        <p>
+          Die Überprüfung liest das Image zurück und prüft es Block für Block.
+          Sie kostet Zeit am Tag der Sicherung. Sie ist das Einzige, das Ihnen
+          sagt, dass eine Sicherung schlecht ist, <em>bevor</em> Sie sie
+          brauchen.
+        </p>
+      </li>
+
+      <li>
+        <h3>Gelegentlich nachsehen</h3>
+        <p>
+          Öffnen Sie <strong>Repositories</strong>, um zu sehen, was Sie haben,
+          und <a href="prove-your-restore.html">beweisen Sie ab und zu, dass eine
+          Wiederherstellung funktioniert</a>. Der Zustand der Datenprüfung in der
+          Übersicht zeigt Ihnen außerdem, wann die letzte Integritätsprüfung
+          lief.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Vollständig oder inkrementell?</h2>
+    <table class="guide">
+      <tr>
+        <th></th>
+        <th>Vollständig</th>
+        <th>Inkrementell</th>
+      </tr>
+      <tr>
+        <td>Was erfasst wird</td>
+        <td>Alles</td>
+        <td>Nur was sich geändert hat</td>
+      </tr>
+      <tr>
+        <td>Größe</td>
+        <td>Groß</td>
+        <td>Klein</td>
+      </tr>
+      <tr>
+        <td>Geschwindigkeit</td>
+        <td>Langsamer</td>
+        <td>Viel schneller</td>
+      </tr>
+      <tr>
+        <td>Für sich allein</td>
+        <td>Wiederherstellbar</td>
+        <td>Nicht wiederherstellbar &mdash; braucht seine Kette</td>
+      </tr>
+      <tr>
+        <td>Verwenden für</td>
+        <td>Die erste und gelegentliche Zurücksetzungen</td>
+        <td>Alles dazwischen</td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>Halten Sie die ganze Kette zusammen.</strong></p>
+      <p>
+        Eine inkrementelle Sicherung ist nur zusammen mit den Images nützlich,
+        auf denen sie aufbaut. Bewahren Sie sie im selben Ordner auf und löschen
+        Sie die älteren nicht von Hand, während neuere von ihnen abhängen. Die
+        Aufbewahrung erledigt das korrekt für Sie.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Wovor dies Sie nicht bewahrt</h2>
+    <ul class="plain limit" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">Eine Sicherung auf demselben Datenträger wie die Daten.</strong> Wenn der Datenträger stirbt, nimmt er die Sicherung mit.</li>
+      <li><strong style="color:#d0d7e3">Ein Feuer, Diebstahl oder Hochwasser, das Rechner und Sicherung zusammen erwischt.</strong> Eine Kopie woanders ist der Unterschied zwischen einem schlechten Nachmittag und einem schlechten Jahr.</li>
+      <li><strong style="color:#d0d7e3">Ransomware, die die Sicherung ebenfalls verschlüsselt.</strong> Ein angeschlossenes externes Laufwerk ist für alles erreichbar, was auf dem Rechner läuft. Rotieren Sie Laufwerke, halten Sie eines offline, oder nutzen Sie ein unveränderliches Repository mit einer Verankerung außerhalb des Rechners oder S3 Object Lock, damit der Verlauf nicht neu geschrieben werden kann.</li>
+      <li><strong style="color:#d0d7e3">Eine Sicherung, die Sie nie wiederhergestellt haben.</strong> Der Rest dieser Anleitung dreht sich genau darum.</li>
+    </ul>
+
+    <div class="callout do" style="margin-top:28px">
+      <p><strong>Tun Sie das heute und denken Sie dann nicht mehr darüber nach.</strong></p>
+      <p>
+        Eine vollständige Sicherung auf einen anderen Datenträger, eine Kopie
+        außer Haus, ein inkrementeller Zeitplan, eine Aufbewahrungsrichtlinie
+        und Überprüfung an. Das ist die ganze Routine, und es sind etwa fünfzehn
+        Minuten Einrichtung für die Sache, die entscheidet, ob ein schlechter
+        Tag zu überstehen ist.
+      </p>
+      <p>
+        <a href="first-backup.html">Ihre erste Sicherung erstellen</a> &middot;
+        <a href="prove-your-restore.html">Beweisen Sie, dass Ihre Wiederherstellung funktioniert</a> &middot;
+        <a href="one-file.html">Ich brauche nur eine Datei zurück</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+    <a href="index.html">Start</a> &middot;
+    <a href="guide.html">Anleitung</a> &middot;
+    <a href="releases.html">Versionen</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

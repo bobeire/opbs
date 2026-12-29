@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OPBS 隐私政策——无遥测，并列出应用可能发起的每一条网络连接。" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/zh/privacy.html" />
+  <title>隐私政策 — OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0c1220; color: #d0d7e3; line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #61d0ff; text-decoration: none; }
+    a:hover { color: #9be2ff; }
+    .wrapper { max-width: 860px; margin: 0 auto; padding: 0 24px; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(12, 18, 32, 0.88); backdrop-filter: blur(10px);
+      border-bottom: 1px solid #1e2d44;
+    }
+    nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .logo { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.15rem; color: #fff; }
+    .logo img { height: 34px; border-radius: 6px; }
+    nav ul { list-style: none; display: flex; gap: 28px; }
+    nav ul li a { color: #a3b1c6; font-size: 0.92rem; font-weight: 500; }
+    nav ul li a:hover { color: #fff; }
+
+    main { padding: 56px 0 72px; }
+    h1 { color: #fff; font-size: 1.9rem; margin-bottom: 8px; }
+    .sub { color: #8fa5c0; margin-bottom: 36px; }
+    h2 { color: #fff; font-size: 1.15rem; margin: 36px 0 10px; }
+    p, li { color: #b6c3d6; }
+    p + p { margin-top: 12px; }
+    ul { margin: 10px 0 0 22px; }
+    li { margin-bottom: 10px; }
+    li strong { color: #fff; }
+    code {
+      background: #111b2c; border: 1px solid #1e2d44; border-radius: 5px;
+      padding: 1px 5px; font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.86em; color: #a3b1c6;
+    }
+
+    footer { text-align: center; padding: 48px 0; font-size: 0.82rem; color: #586a82; border-top: 1px solid #1e2d44; }
+  </style>
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/privacy.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/privacy.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/privacy.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/privacy.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/privacy.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/privacy.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/privacy.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/privacy.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/privacy.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/privacy.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/privacy.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/privacy.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="OPBS 图标" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html">指南</a></li>
+        <li><a href="index.html#features">功能</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">迁移</a></li>
+        <li><a href="benchmark.html">基准测试</a></li>
+        <li><a href="prove-your-restore.html">验证一下</a></li>
+        <li><a href="index.html#download">下载</a></li>
+        <li><a href="releases.html">版本发布</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../privacy.html">EN</option>
+          <option value="../de/privacy.html">DE</option>
+          <option value="../es/privacy.html">ES</option>
+          <option value="../zh/privacy.html" selected>ZH</option>
+          <option value="../fr/privacy.html">FR</option>
+          <option value="../pt/privacy.html">PT</option>
+          <option value="../ja/privacy.html">JA</option>
+          <option value="../pl/privacy.html">PL</option>
+          <option value="../ga/privacy.html">GA</option>
+          <option value="../ru/privacy.html">RU</option>
+          <option value="../it/privacy.html">IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<main class="wrapper">
+  <h1>隐私政策</h1>
+  <p class="sub">自 2026-12-29 起生效，适用于 OPBS 1.21.0 及更高版本。</p>
+
+  <h2>默认不收集任何遥测</h2>
+  <p>
+    OPBS 没有统计分析、没有使用情况上报，也没有账户，RHITCS 不会收到关于你、你的
+    机器或你的备份的任何信息。应用中的任何内容都不会把备份内容、文件名、分区布局
+    或设置发送给 RHITCS。
+  </p>
+  <p>
+    <strong>可选加入的错误报告默认关闭。</strong>如果你在设置中启用它并填写端点
+    URL，未捕获的错误和未处理的 Promise 拒绝会被批量发送到该端点，绝对路径会被
+    遮蔽（<code>&lt;path&gt;</code>）。处于关闭状态或未配置端点时，不会发送任何
+    内容；RHITCS 不会为你运营任何端点。
+  </p>
+
+  <h2>应用可能发起的网络连接</h2>
+  <p>
+    OPBS 是一个离线优先的程序。下面列出的请求是它能够自行发起的全部连接：
+  </p>
+  <ul>
+    <li>
+      <strong>检查更新。</strong>如果启用了<em>启动时检查更新</em>（默认开启），
+      应用会向 GitHub 版本发布 API 查询 <code>bobeire/opbs</code> 的最新版本。
+      与任何 HTTPS 请求一样，GitHub 会看到请求方的 IP 地址和用户代理。可以在
+      设置中关闭此检查；手动<em>检查更新</em>按钮仍然可用。
+    </li>
+    <li>
+      <strong>下载更新。</strong>仅在你接受更新提示之后才会发生。安装程序从
+      GitHub Releases 下载。
+    </li>
+    <li>
+      <strong>安装 WinFsp 运行时。</strong>当你选择<em>安装 WinFsp</em> 时，应用会
+      从 GitHub 下载 WinFsp 项目发布的 MSI，并在 UAC 提示后运行它。除了请求本身
+      之外，不会发送任何与你相关的信息。
+    </li>
+    <li>
+      <strong>安装 Windows ADK 和 Node.js 运行时。</strong>当你选择这些选项时，
+      安装程序会分别从 Microsoft 或 nodejs.org 下载。
+    </li>
+    <li>
+      <strong>你配置的目标。</strong>本地/UNC/SMB 共享、S3 及 S3 兼容端点
+      （包括服务商预设）、SFTP、FTP/FTPS、WebDAV/WebDAVS、OneDrive 和 Google
+      Drive 只会在你配置或使用它们时才被连接。凭据和云配置档案存储在本地设置文件
+      中，只会发送给你指定的服务。登录 OneDrive 或 Google Drive 使用你自己的
+      OAuth 客户端 ID，并在浏览器中打开服务商的登录页面；刷新令牌和 Google 客户端
+      密钥在静态存储时加密。存储库锚点使用你选择的 S3/SFTP/本地目标。
+    </li>
+    <li>
+      <strong>你配置的通知。</strong>如果你启用了通知，任务结果可以发布到你输入的
+      Webhook URL，或通过你配置的 SMTP 服务器、使用你提供的凭据发送电子邮件。
+    </li>
+    <li>
+      <strong>你的机群服务器。</strong>如果你把这台机器注册到机群服务器，签到
+      （备份健康、一致性来源、演练结果、SMART 状态和已配置的分组）以及策略、操作
+      和还原分配请求都会发送到你配置的服务器 URL。机群服务器是自托管的；除非你
+      显式使用 <code>--host 0.0.0.0</code> 启动它，否则它只绑定到 localhost。
+    </li>
+    <li>
+      <strong>可选加入的错误报告。</strong>如果启用，经过脱敏的错误报告会发送到你
+      配置的端点 URL（见上文）。
+    </li>
+  </ul>
+
+  <h2>保存在你机器上的数据</h2>
+  <p>
+    设置、日志、备份任务元数据、分析数据以及演练、清理和迁移历史的附属文件，
+    存放在你的用户配置文件目录中，或按文档所述存放在镜像旁边；镜像则存放在你选择
+    写入的位置。保存的机密信息（例如云 OAuth 刷新令牌、Google 客户端密钥和计划
+    演练口令）在静态存储时加密。移除应用及其数据目录即可一并删除它们。你创建的
+    备份归你所有，卸载不会触碰它们。
+  </p>
+
+  <h2>第三方服务</h2>
+  <p>
+    GitHub 托管源代码、版本发布和更新检查；Microsoft 提供 Windows ADK，并在
+    GitHub 上托管 WinFsp 项目；OpenJS Foundation 托管 Node.js。你配置的服务
+    &mdash;&mdash; 你的云或网络存储服务商（例如 Microsoft OneDrive、Google Drive、
+    S3 兼容服务商，或 SFTP/FTP/WebDAV 服务器）、你的 SMTP 服务器、你的 Webhook
+    接收端或你的机群服务器 &mdash;&mdash; 只会看到你发给它们的请求，并各自遵守
+    其隐私政策。不涉及其他任何第三方。
+  </p>
+
+  <h2>联系</h2>
+  <p>
+    有问题或需要更正：请在
+    <a href="https://github.com/bobeire/opbs/issues" target="_blank">github.com/bobeire/opbs/issues</a>
+    提交 issue。
+  </p>
+</main>
+
+<footer class="wrapper">
+  &copy; 2026 RHITCS &middot;
+  <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">GPL-3.0-only</a> &middot;
+  <a href="code-signing.html">代码签名政策</a> &middot;
+  <a href="privacy.html">隐私</a> &middot;
+  <a href="releases.html">版本发布</a> &middot;
+  <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+</footer>
+
+</body>
+</html>

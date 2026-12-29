@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Backup che continuano a funzionare: completo o incrementale, pianificazioni per non doverci pensare, conservazione per non riempire il disco e verifica per scoprire i problemi prima di averne bisogno." />
+  <title>Backup che continuano a funzionare — Guida OPBS</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../images/opbs-icon.png" />
+  <link rel="apple-touch-icon" href="../images/opbs-icon.png" />
+  <link rel="canonical" href="https://opbs.rhitcs.com/it/keep-it-working.html" />
+  <link rel="stylesheet" href="../guide.css" />
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://opbs.rhitcs.com/keep-it-working.html" />
+  <link rel="alternate" hreflang="de" href="https://opbs.rhitcs.com/de/keep-it-working.html" />
+  <link rel="alternate" hreflang="es" href="https://opbs.rhitcs.com/es/keep-it-working.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://opbs.rhitcs.com/zh/keep-it-working.html" />
+  <link rel="alternate" hreflang="fr" href="https://opbs.rhitcs.com/fr/keep-it-working.html" />
+  <link rel="alternate" hreflang="pt-BR" href="https://opbs.rhitcs.com/pt/keep-it-working.html" />
+  <link rel="alternate" hreflang="ja" href="https://opbs.rhitcs.com/ja/keep-it-working.html" />
+  <link rel="alternate" hreflang="pl" href="https://opbs.rhitcs.com/pl/keep-it-working.html" />
+  <link rel="alternate" hreflang="ga" href="https://opbs.rhitcs.com/ga/keep-it-working.html" />
+  <link rel="alternate" hreflang="ru" href="https://opbs.rhitcs.com/ru/keep-it-working.html" />
+  <link rel="alternate" hreflang="it" href="https://opbs.rhitcs.com/it/keep-it-working.html" />
+  <link rel="alternate" hreflang="x-default" href="https://opbs.rhitcs.com/keep-it-working.html" />
+  <!-- /hreflang -->
+</head>
+<body>
+
+<header>
+  <div class="wrapper">
+    <nav>
+      <a href="index.html" class="logo">
+        <img src="../images/opbs-icon.png" alt="Icona OPBS" />
+        OPBS
+      </a>
+      <ul>
+        <li><a href="guide.html" class="active">Guida</a></li>
+        <li><a href="index.html#features">Funzionalità</a></li>
+        <li><a href="macrium.html">Macrium</a></li>
+        <li><a href="migrate.html">Migra</a></li>
+        <li><a href="prove-your-restore.html">Dimostralo</a></li>
+        <li><a href="index.html#download">Download</a></li>
+        <li><a href="releases.html">Versioni</a></li>
+        <li><a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a></li>
+      </ul>
+        <select class="lang-select" aria-label="Language" title="Language" onchange="location.href=this.value" style="background:#0f1929;color:#d0d7e3;border:1px solid #2e4466;border-radius:6px;padding:6px 8px;font:inherit;font-size:.82rem;width:62px;margin-left:12px">
+          <option value="../keep-it-working.html">EN</option>
+          <option value="../de/keep-it-working.html">DE</option>
+          <option value="../es/keep-it-working.html">ES</option>
+          <option value="../zh/keep-it-working.html">ZH</option>
+          <option value="../fr/keep-it-working.html">FR</option>
+          <option value="../pt/keep-it-working.html">PT</option>
+          <option value="../ja/keep-it-working.html">JA</option>
+          <option value="../pl/keep-it-working.html">PL</option>
+          <option value="../ga/keep-it-working.html">GA</option>
+          <option value="../ru/keep-it-working.html">RU</option>
+          <option value="../it/keep-it-working.html" selected>IT</option>
+        </select>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrapper">
+    <span class="hero-badge">Guida &middot; la routine continua</span>
+    <h1>Backup che continuano a funzionare</h1>
+    <p class="lead">
+      Il primo backup è la parte facile. Ciò che ti protegge è il ventesimo, fatto
+      automaticamente, di martedì, quando non c'era nulla che non andava.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>La routine più piccola che ti protegge davvero</h2>
+    <ol class="steps">
+      <li>
+        <h3>Un backup completo, poi gli incrementali</h3>
+        <p>
+          Un backup completo acquisisce tutto. Un incrementale acquisisce solo
+          ciò che è cambiato dall'ultimo &mdash; quindi è molto più piccolo e
+          molto più veloce, ed è ciò che rende pratico un backup notturno.
+        </p>
+        <p>
+          Servono entrambi: un incrementale da solo è solo un elenco di
+          differenze. Tienili insieme e OPBS risolve la catena automaticamente
+          quando ripristini.
+        </p>
+      </li>
+
+      <li>
+        <h3>Pianificalo, così nessuno deve ricordarselo</h3>
+        <p>
+          Le <strong>pianificazioni</strong> eseguono lo stesso backup senza
+          sorveglianza &mdash; ogni notte, ogni settimana, come preferisci. Un
+          backup che intendevi fare non vale nulla; un backup che parte alle 2 di
+          notte mentre dormi vale moltissimo.
+        </p>
+        <div class="callout">
+          <p>
+            <strong>Chiudi il browser prima di un backup che potresti ripristinare
+            sul posto.</strong> Un backup pianificato non può farlo per te, quindi
+            se ti affidi alle pianificazioni accetta che i file di
+            un'applicazione possano tornare a metà scrittura &mdash; il caso
+            tipico è il profilo di un browser. Vedi
+            <a href="first-backup.html">Fai il tuo primo backup</a> per il perché.
+            Per i database, aggiungi una <a href="app-aware.html">guardia
+            app-aware</a> al processo pianificato, così l'acquisizione è
+            coordinata con il database invece che solo coerente dopo un arresto
+            anomalo.
+          </p>
+        </div>
+      </li>
+
+      <li>
+        <h3>Tieni una copia fuori sede</h3>
+        <p>
+          Un incendio, un furto o un'alluvione che porta via il computer e i
+          backup accanto non può essere salvato dalla conservazione o dalla
+          verifica. Aggiungi una destinazione fuori sede &mdash; S3/compatibile
+          S3, SFTP, FTP/FTPS, WebDAV, OneDrive o Google Drive, oppure un
+          repository immutabile con un'ancora esterna alla macchina &mdash;
+          oppure usa la <a href="cloud-backup.html">procedura guidata backup
+          3-2-1</a>, che crea insieme le pianificazioni locale e fuori sede e
+          controlla che non condividano la stessa destinazione.
+        </p>
+      </li>
+
+      <li>
+        <h3>Imposta una politica di conservazione, così il disco non si riempie</h3>
+        <p>
+          Tieni le catene complete più recenti e lascia che OPBS elimini il resto.
+          Senza, i backup si accumulano finché la destinazione è piena &mdash; e
+          una destinazione di backup piena smette silenziosamente di essere una
+          destinazione di backup.
+        </p>
+      </li>
+
+      <li>
+        <h3>Lascia attiva la verifica</h3>
+        <p>
+          La verifica rilegge l'immagine e la controlla blocco per blocco. Costa
+          tempo quel giorno. È l'unica cosa che ti dice che un backup è guasto
+          <em>prima</em> del giorno in cui ti serve.
+        </p>
+      </li>
+
+      <li>
+        <h3>Controllalo di tanto in tanto</h3>
+        <p>
+          Apri <strong>Repository</strong> per vedere cosa hai, e di tanto in
+          tanto <a href="prove-your-restore.html">dimostra che un ripristino
+          funziona</a>. Anche lo stato del controllo dati nel pannello ti dice
+          quando è stato eseguito l'ultimo controllo di integrità.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrapper">
+    <h2>Completo o incrementale?</h2>
+    <table class="guide">
+      <tr>
+        <th></th>
+        <th>Completo</th>
+        <th>Incrementale</th>
+      </tr>
+      <tr>
+        <td>Cosa acquisisce</td>
+        <td>Tutto</td>
+        <td>Solo ciò che è cambiato</td>
+      </tr>
+      <tr>
+        <td>Dimensione</td>
+        <td>Grande</td>
+        <td>Piccola</td>
+      </tr>
+      <tr>
+        <td>Velocità</td>
+        <td>Più lento</td>
+        <td>Molto più veloce</td>
+      </tr>
+      <tr>
+        <td>Da solo</td>
+        <td>Ripristinabile</td>
+        <td>Non ripristinabile &mdash; gli serve la sua catena</td>
+      </tr>
+      <tr>
+        <td>Usalo per</td>
+        <td>Il primo e un reset occasionale</td>
+        <td>Tutto ciò che sta in mezzo</td>
+      </tr>
+    </table>
+
+    <div class="callout">
+      <p><strong>Tieni insieme l'intera catena.</strong></p>
+      <p>
+        Un incrementale è utile solo insieme alle immagini su cui si basa.
+        Tienili nella stessa cartella e non eliminare a mano quelli più vecchi
+        mentre quelli più nuovi dipendono da loro. La conservazione lo fa
+        correttamente per te.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrapper">
+    <h2>Da cosa non ti salverà</h2>
+    <ul class="plain limit" style="margin-top:16px">
+      <li><strong style="color:#d0d7e3">Un backup sullo stesso disco dei dati.</strong> Se il disco muore, si porta via anche il backup.</li>
+      <li><strong style="color:#d0d7e3">Un incendio, un furto o un'alluvione che portano via il computer e il backup insieme.</strong> Una copia da qualche altra parte è la differenza tra un brutto pomeriggio e un brutto anno.</li>
+      <li><strong style="color:#d0d7e3">Ransomware che cifra anche il backup.</strong> Un'unità esterna collegata è raggiungibile da qualunque cosa giri sulla macchina. Ruota le unità, tienine una offline o usa un repository immutabile con un'ancora esterna alla macchina o S3 Object Lock, così la cronologia non può essere riscritta.</li>
+      <li><strong style="color:#d0d7e3">Un backup che non hai mai ripristinato.</strong> Il resto di questa guida parla proprio di questo.</li>
+    </ul>
+
+    <div class="callout do" style="margin-top:28px">
+      <p><strong>Fallo oggi, e poi smetti di pensarci.</strong></p>
+      <p>
+        Un backup completo su un disco diverso, una copia fuori sede, una
+        pianificazione incrementale, una politica di conservazione e la verifica
+        attiva. È tutta la routine, e sono circa quindici minuti di
+        configurazione per la cosa che decide se una brutta giornata è superabile.
+      </p>
+      <p>
+        <a href="first-backup.html">Fai il tuo primo backup</a> &middot;
+        <a href="prove-your-restore.html">Dimostra che il ripristino funziona</a> &middot;
+        <a href="one-file.html">Mi serve solo un file</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrapper">
+    &copy; 2026 RHITCS &middot;
+    <a href="https://github.com/bobeire/opbs/blob/master/COPYING" target="_blank">Solo GPL-3.0</a> &middot;
+    <a href="index.html">Home</a> &middot;
+    <a href="guide.html">Guida</a> &middot;
+    <a href="releases.html">Versioni</a> &middot;
+    <a href="https://github.com/bobeire/opbs" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>
