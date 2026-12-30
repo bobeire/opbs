@@ -2199,11 +2199,10 @@ async function cmdFsCheck(ctx: CommandContext): Promise<number> {
     return 1;
   }
   const { baseVolumePath, resolveImageChain } = await import('../imaging/image-format');
-  const { partitionReaderForChain } = await import('../imaging/image-browse');
-  const { checkNtfsConsistency, describeConsistency } = await import('../imaging/fs/ntfs-consistency');
-
+  const { partitionReaderForChain, readChainInfos } = await import('../imaging/image-browse');
+  const { checkFilesystemConsistency, describeConsistency } = await import('../imaging/fs/fs-consistency');
   const chain = resolveImageChain(baseVolumePath(imagePath));
-  const { info } = (await import('../imaging/image-browse')).readChainInfos(chain)[0];
+  const { info } = readChainInfos(chain)[0];
   const partitionFlag = flagValue(ctx.argv, '--partition');
   const indexes =
     partitionFlag !== undefined
@@ -2211,11 +2210,11 @@ async function cmdFsCheck(ctx: CommandContext): Promise<number> {
       : info.partitions.map((p) => p.partitionIndex);
 
   let anyFailed = false;
-  const reports: Array<{ partitionIndex: number; report: ReturnType<typeof checkNtfsConsistency> }> = [];
+  const reports: Array<{ partitionIndex: number; report: import('../imaging/fs/ntfs-consistency').ConsistencyReport }> = [];
   for (const partitionIndex of indexes) {
     try {
       const { reader } = partitionReaderForChain(chain, partitionIndex);
-      reports.push({ partitionIndex, report: checkNtfsConsistency(reader) });
+      reports.push({ partitionIndex, report: checkFilesystemConsistency(reader) });
     } catch (error) {
       reports.push({
         partitionIndex,
@@ -2280,7 +2279,7 @@ async function cmdVerify(ctx: CommandContext): Promise<number> {
   // image whose filesystem is internally inconsistent — the 2026-11-03
   // images passed every CRC and still restored as a corrupt filesystem. Ask
   // the filesystem too, and say so when we could not.
-  const { checkImageConsistency, describeConsistency } = await import('../imaging/fs/ntfs-consistency');
+  const { checkImageConsistency, describeConsistency } = await import('../imaging/fs/fs-consistency');
   const fsReports: Array<{ partitionIndex: number; summary: string; ok: boolean }> = [];
   for (const p of readImageInfo(imagePath).partitions) {
     const report = checkImageConsistency(imagePath, p.partitionIndex, passphrase);
@@ -2289,7 +2288,7 @@ async function cmdVerify(ctx: CommandContext): Promise<number> {
         ? { partitionIndex: p.partitionIndex, summary: describeConsistency(report), ok: report.ok }
         : {
             partitionIndex: p.partitionIndex,
-            summary: 'not checked (not NTFS, or unreadable without a passphrase)',
+            summary: 'not checked (not NTFS or ext2/3/4, or unreadable without a passphrase)',
             ok: true
           }
     );

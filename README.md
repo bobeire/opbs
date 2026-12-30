@@ -387,12 +387,18 @@ as `verifyAfterRestore`) reads every written block back and compares it
 against the image. That proves the restore *landed*; it says nothing about
 whether the image's contents were internally consistent to begin with — those
 are two different questions, and it helps to know which one you are asking.
+`opbs fscheck <image.opbs>` checks the allocation map against the filesystem's
+own records for NTFS and ext2/3/4 (the same check `verify` and a post-backup
+run perform); unsupported filesystems are reported as **not checked**, never
+as OK.
 
 ### Used-blocks-only capture (`usedBlocksOnly`)
 
-A backup (or clone) can drop free space: `usedBlocksOnly` reads the NTFS
-**$Bitmap** from the snapshot/volume and stores only blocks that contain at
-least one allocated cluster (non-NTFS partitions fall back to a full capture).
+A backup (or clone) can drop free space: `usedBlocksOnly` reads the filesystem
+allocation map from the snapshot/volume - NTFS `$Bitmap`, FAT32/exFAT
+allocation tables, ext2/3/4 block bitmaps or XFS per-AG free-space btrees - and
+stores only blocks that contain at least one allocated cluster/block (unknown
+or unreadable layouts fall back to a full capture).
 Skipped blocks are simply absent from the image (the same gap mechanism
 incrementals already use), so the `.opbs` format is unchanged. On restore,
 blocks that are **not** in the image chain are zero-filled on the target by
@@ -684,11 +690,11 @@ prompts and real different-hardware validation remain planned in
 still only for WinPE's own `boot.wim` and is unrelated to this restored-OS
 step.
 
-### Filesystem grow-on-restore (NTFS and XFS)
+### Filesystem grow/shrink-on-restore (NTFS, XFS and ext2/3/4)
 
-A layout entry may also specify a **larger size** — `targetLayout[].size` or a
-third field in `--layout` — so a captured partition can be expanded onto a
-bigger disk:
+A layout entry may also specify a **different size** — `targetLayout[].size` or
+a third field in `--layout` — so a captured partition can be expanded (or, for
+supported layouts, shrunk) onto a different disk:
 
 ```bash
 # Place partition 0 at 2 MiB and grow it to 32 GiB.
@@ -701,12 +707,28 @@ sizes, with the newly added clusters marked free) and the `$BadClus` sparse run
 are patched from the image's metadata. For XFS (v4/v5), a larger target grows
 the filesystem by extending its last allocation group: the last AG's
 single-block free-space btrees, AGF/AGI headers and free counters, and all
-superblock copies are updated (with CRC32c checksums on v5). Growing is
-**grow-only** - a size below the captured size is refused at job-build time;
-a target that is not cluster-aligned, an NTFS layout that is not a simple
-single-run volume, or an XFS volume that would need a new allocation group,
-has multi-level free-space btrees or a full btree leaf is reported as a
-warning and the restore still completes with the original filesystem size.
+superblock copies are updated (with CRC32c checksums on v5). For ext2/3/4, a
+larger target extends the last block group and adds new block groups with
+their bitmaps, zeroed inode tables, backup superblocks and group descriptor
+copies; growing the descriptor table uses the reserved GDT blocks created with
+`resize_inode`, and superblock/group/bitmap checksums are refreshed when
+`metadata_csum`/`gdt_csum` is enabled. Unsupported layouts - a non-cluster
+aligned NTFS target, an NTFS volume that is not a simple single-run layout, an
+XFS volume needing a new allocation group or having multi-level/full free-space
+btrees, or an ext volume needing journal recovery, using bigalloc/meta_bg, or
+lacking reserved GDT blocks for the new groups - are reported as a warning and
+the restore still completes with the original filesystem size.
+
+A smaller target is handled as **shrink-on-restore** for NTFS, FAT32 and ext2/3/4
+(the shrink plan is validated before anything is written, so an infeasible
+shrink fails without touching the disk). NTFS and FAT32 relocate trailing data
+clusters downward. The ext2/3/4 shrink planner is deliberately conservative and
+never moves data: it succeeds only when blocks beyond the new end are free or
+belong solely to trailing block groups with no allocated inodes, then trims the
+bitmaps, descriptor table, backup/reserved GDT accounting, resize inode and
+superblock copies. A volume with file data, inodes or retained metadata in the
+tail, or a shrink that would remove a group-descriptor block, is refused with
+the reason; use `resize2fs` on a mounted/unmounted copy for general ext shrink.
 
 ### Restore into a virtual disk (VHD/VHDX)
 
@@ -1602,7 +1624,7 @@ it.
   backups + chain restore, retention/GFS pruning + manifest, cron scheduling +
   toast/webhook notifications, SMART/disk-health reporting, headless CLI, NTFS
   browse/extract (folder trees, sparse, LZNT1, ADS, EFS decryption), used-blocks-only capture
-  via NTFS `$Bitmap`, disk-to-disk clone (live VSS copy, dissimilar layout +
+  via filesystem allocation maps, disk-to-disk clone (live VSS copy, dissimilar layout +
   fresh partition table), Macrium `.mrimgx`/`.mrimg` browse/extract/restore, read-only
   WinFsp mount of image partitions (GUI + CLI), WinPE media with driver
   injection + headless payload smoke, an opt-in dual-partition USB layout that

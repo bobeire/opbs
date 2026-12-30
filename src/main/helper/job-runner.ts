@@ -86,9 +86,10 @@ import { writeRestoreMarker, clearRestoreMarker } from '../utils/restore-marker'
 import { snapshotFailureMessage, adviseVssFailure, isTransientVssFailure, isVolumeNotSnapshotable, volumeNotSnapshotableMessage, noneSnapshotableMessage } from '../utils/vss-health';
 import { planNtfsShrink, NtfsShrinkPlan } from '../imaging/fs/ntfs-shrink';
 import { planFat32Shrink, Fat32ShrinkPlan } from '../imaging/fs/fat32-shrink';
+import { planExtShrink, ExtShrinkPlan } from '../imaging/fs/ext-shrink';
+import { planExtGrow } from '../imaging/fs/ext-grow';
+import { isExtVolume } from '../imaging/fs/ext';
 import { detectFatType } from '../imaging/fs/fat32';
-
-type AnyShrinkPlan = NtfsShrinkPlan | Fat32ShrinkPlan;
 import { readUsedBlockIndexes } from '../imaging/fs/used-blocks';
 import { BlockPrefetcher, MAX_READ_LANES } from './read-prefetcher';
 import { verifyImageAsync, verifyWorkerAvailable } from '../imaging/verify-runner';
@@ -129,6 +130,12 @@ import {
   CloneJobResult,
   NativeImagingApi
 } from '../imaging/imaging-job';
+
+type AnyShrinkPlan = NtfsShrinkPlan | Fat32ShrinkPlan | ExtShrinkPlan;
+
+function isExtShrinkPlan(plan: AnyShrinkPlan): plan is ExtShrinkPlan {
+  return 'filesystem' in plan && plan.filesystem === 'ext';
+}
 
 interface SnapshotHandle {
   id: string;
@@ -2098,7 +2105,7 @@ export async function runBackupJob(
           'available here. Run `opbs fscheck` on it after the run for the same verdict.'
       );
     } else {
-      const { checkImageConsistency, describeConsistency } = await import('../imaging/fs/ntfs-consistency');
+      const { checkImageConsistency, describeConsistency } = await import('../imaging/fs/fs-consistency');
       const fsCheckStartedAt = Date.now();
       for (const p of job.partitions) {
         let report;
@@ -2110,7 +2117,7 @@ export async function runBackupJob(
           continue;
         }
         if (!report) {
-          warnings.push(`${p.label}: filesystem consistency not checked (not NTFS, or unreadable).`);
+          warnings.push(`${p.label}: filesystem consistency not checked (not NTFS/ext2/3/4, or unreadable).`);
           continue;
         }
         if (report.truncated) {
@@ -2794,9 +2801,11 @@ export async function runRestoreJob(
       );
       try {
         const isFat32 = detectFatType(reader.read(0, 512)) === 'FAT32';
-        const plan = isFat32
-          ? planFat32Shrink(reader, Math.floor(target.size / SECTOR_SIZE))
-          : planNtfsShrink(reader, Math.floor(target.size / SECTOR_SIZE));
+        const plan = isExtVolume(reader)
+          ? planExtShrink(reader, Math.floor(target.size / SECTOR_SIZE))
+          : isFat32
+            ? planFat32Shrink(reader, Math.floor(target.size / SECTOR_SIZE))
+            : planNtfsShrink(reader, Math.floor(target.size / SECTOR_SIZE));
         shrinkPlans.set(target.partitionIndex, { plan, reader });
       } catch (error) {
         throw new Error(
@@ -3186,122 +3195,142 @@ export async function runRestoreJob(
         if (isCancelled()) {
           throw new CancelledError();
         }
-        // 1. Boot sector. NTFS keeps a backup at the new last sector; FAT32
-        //    keeps one at a fixed BPB slot inside the retained metadata area.
-        await writeRaw(
-          devicePath,
-          BigInt(target.offset),
-          plan.bootSector,
-          `Shrink boot-sector write failed on ${target.label}`
-        );
-        if ('backupBootRegion' in plan) {
-          if (plan.backupBootRegion) {
+        if (isExtShrinkPlan(plan)) {
+          // ext2/3/4: metadata regions only (no relocation); the primary
+          // superblock is the last region in the plan.
+          for (const region of plan.regions) {
+            if (isCancelled()) {
+              throw new CancelledError();
+            }
             await writeRaw(
               devicePath,
-              BigInt(target.offset) + BigInt(plan.backupBootRegion.relativeOffset),
+              BigInt(target.offset) + BigInt(region.relativeOffset),
+              region.data,
+              `Shrink ext metadata write failed on ${target.label}`
+            );
+          }
+          warnings.push(
+            `Shrank filesystem on ${target.label} from ${capturedPartition.size} to ${target.size} bytes ` +
+              `(${plan.oldBlocks} -> ${plan.newBlocks} blocks)`
+          );
+        } else {
+          // 1. Boot sector. NTFS keeps a backup at the new last sector; FAT32
+          //    keeps one at a fixed BPB slot inside the retained metadata area.
+          await writeRaw(
+            devicePath,
+            BigInt(target.offset),
+            plan.bootSector,
+            `Shrink boot-sector write failed on ${target.label}`
+          );
+          if ('backupBootRegion' in plan) {
+            if (plan.backupBootRegion) {
+              await writeRaw(
+                devicePath,
+                BigInt(target.offset) + BigInt(plan.backupBootRegion.relativeOffset),
+                plan.bootSector,
+                `Shrink backup boot-sector write failed on ${target.label}`
+              );
+            }
+          } else {
+            await writeRaw(
+              devicePath,
+              BigInt(target.offset) + BigInt((plan.newTotalSectors - 1) * SECTOR_SIZE),
               plan.bootSector,
               `Shrink backup boot-sector write failed on ${target.label}`
             );
           }
-        } else {
-          await writeRaw(
-            devicePath,
-            BigInt(target.offset) + BigInt((plan.newTotalSectors - 1) * SECTOR_SIZE),
-            plan.bootSector,
-            `Shrink backup boot-sector write failed on ${target.label}`
+          // 2. Relocate data clusters that lived at/above the old boundary down
+          //    into their planned destinations, reading each from the image chain
+          //    (the data phase skipped them, so the image is the only source).
+          //    NTFS runs are LCN-based; FAT32 carries explicit partition-relative
+          //    offsets because its clusters start after the metadata area.
+          for (const move of plan.moves) {
+            if (isCancelled()) {
+              throw new CancelledError();
+            }
+            const srcOffset = 'srcOffset' in move ? move.srcOffset : move.srcCluster * plan.clusterSize;
+            const dstOffset = 'dstOffset' in move ? move.dstOffset : move.dstCluster * plan.clusterSize;
+            const bytes = reader.read(srcOffset, move.clusterCount * plan.clusterSize);
+            await writeRaw(
+              devicePath,
+              BigInt(target.offset) + BigInt(dstOffset),
+              bytes,
+              `Shrink relocation write failed on ${target.label} (LCN ${move.srcCluster} -> ${move.dstCluster})`
+            );
+            bytesWritten += bytes.length;
+            progress.bytesDone += bytes.length;
+            const elapsedSec = (Date.now() - start) / 1000;
+            progress.speed = elapsedSec > 0 ? progress.bytesDone / elapsedSec : 0;
+            if (Date.now() - lastProgressWrite > 100) {
+              writeProgress('writing');
+            }
+          }
+          // 3. Metadata: FAT32 re-links the FAT and patches moved directory
+          //    entries + FSInfo; NTFS patches MFT runlists and the $Bitmap.
+          if ('fatRegions' in plan) {
+            for (const patch of plan.dirPatches) {
+              if (isCancelled()) {
+                throw new CancelledError();
+              }
+              await writeRaw(
+                devicePath,
+                BigInt(target.offset) + BigInt(patch.relativeOffset),
+                patch.data,
+                `Shrink directory patch write failed on ${target.label}`
+              );
+            }
+            for (const region of plan.fatRegions) {
+              if (isCancelled()) {
+                throw new CancelledError();
+              }
+              await writeRaw(
+                devicePath,
+                BigInt(target.offset) + BigInt(region.relativeOffset),
+                region.data,
+                `Shrink FAT write failed on ${target.label}`
+              );
+            }
+            if (plan.fsInfoRegion) {
+              if (isCancelled()) {
+                throw new CancelledError();
+              }
+              await writeRaw(
+                devicePath,
+                BigInt(target.offset) + BigInt(plan.fsInfoRegion.relativeOffset),
+                plan.fsInfoRegion.data,
+                `Shrink FSInfo write failed on ${target.label}`
+              );
+            }
+          } else {
+            for (const patch of plan.recordPatches) {
+              if (isCancelled()) {
+                throw new CancelledError();
+              }
+              await writeRaw(
+                devicePath,
+                BigInt(target.offset) + BigInt(patch.relativeOffset),
+                patch.data,
+                `Shrink MFT patch write failed on ${target.label} (record ${patch.recordNumber})`
+              );
+            }
+            for (const region of plan.bitmapRegions) {
+              if (isCancelled()) {
+                throw new CancelledError();
+              }
+              await writeRaw(
+                devicePath,
+                BigInt(target.offset) + BigInt(region.relativeOffset),
+                region.data,
+                `Shrink $Bitmap write failed on ${target.label}`
+              );
+            }
+          }
+          warnings.push(
+            `Shrank filesystem on ${target.label} from ${capturedPartition.size} to ${target.size} bytes ` +
+              `(${plan.oldTotalClusters} -> ${plan.newTotalClusters} clusters, ${plan.moves.length} relocation(s), ` +
+              `${plan.relocatedBytes} bytes moved)`
           );
         }
-        // 2. Relocate data clusters that lived at/above the old boundary down
-        //    into their planned destinations, reading each from the image chain
-        //    (the data phase skipped them, so the image is the only source).
-        //    NTFS runs are LCN-based; FAT32 carries explicit partition-relative
-        //    offsets because its clusters start after the metadata area.
-        for (const move of plan.moves) {
-          if (isCancelled()) {
-            throw new CancelledError();
-          }
-          const srcOffset = 'srcOffset' in move ? move.srcOffset : move.srcCluster * plan.clusterSize;
-          const dstOffset = 'dstOffset' in move ? move.dstOffset : move.dstCluster * plan.clusterSize;
-          const bytes = reader.read(srcOffset, move.clusterCount * plan.clusterSize);
-          await writeRaw(
-            devicePath,
-            BigInt(target.offset) + BigInt(dstOffset),
-            bytes,
-            `Shrink relocation write failed on ${target.label} (LCN ${move.srcCluster} -> ${move.dstCluster})`
-          );
-          bytesWritten += bytes.length;
-          progress.bytesDone += bytes.length;
-          const elapsedSec = (Date.now() - start) / 1000;
-          progress.speed = elapsedSec > 0 ? progress.bytesDone / elapsedSec : 0;
-          if (Date.now() - lastProgressWrite > 100) {
-            writeProgress('writing');
-          }
-        }
-        // 3. Metadata: FAT32 re-links the FAT and patches moved directory
-        //    entries + FSInfo; NTFS patches MFT runlists and the $Bitmap.
-        if ('fatRegions' in plan) {
-          for (const patch of plan.dirPatches) {
-            if (isCancelled()) {
-              throw new CancelledError();
-            }
-            await writeRaw(
-              devicePath,
-              BigInt(target.offset) + BigInt(patch.relativeOffset),
-              patch.data,
-              `Shrink directory patch write failed on ${target.label}`
-            );
-          }
-          for (const region of plan.fatRegions) {
-            if (isCancelled()) {
-              throw new CancelledError();
-            }
-            await writeRaw(
-              devicePath,
-              BigInt(target.offset) + BigInt(region.relativeOffset),
-              region.data,
-              `Shrink FAT write failed on ${target.label}`
-            );
-          }
-          if (plan.fsInfoRegion) {
-            if (isCancelled()) {
-              throw new CancelledError();
-            }
-            await writeRaw(
-              devicePath,
-              BigInt(target.offset) + BigInt(plan.fsInfoRegion.relativeOffset),
-              plan.fsInfoRegion.data,
-              `Shrink FSInfo write failed on ${target.label}`
-            );
-          }
-        } else {
-          for (const patch of plan.recordPatches) {
-            if (isCancelled()) {
-              throw new CancelledError();
-            }
-            await writeRaw(
-              devicePath,
-              BigInt(target.offset) + BigInt(patch.relativeOffset),
-              patch.data,
-              `Shrink MFT patch write failed on ${target.label} (record ${patch.recordNumber})`
-            );
-          }
-          for (const region of plan.bitmapRegions) {
-            if (isCancelled()) {
-              throw new CancelledError();
-            }
-            await writeRaw(
-              devicePath,
-              BigInt(target.offset) + BigInt(region.relativeOffset),
-              region.data,
-              `Shrink $Bitmap write failed on ${target.label}`
-            );
-          }
-        }
-        warnings.push(
-          `Shrank filesystem on ${target.label} from ${capturedPartition.size} to ${target.size} bytes ` +
-            `(${plan.oldTotalClusters} -> ${plan.newTotalClusters} clusters, ${plan.moves.length} relocation(s), ` +
-            `${plan.relocatedBytes} bytes moved)`
-        );
       }
 
       targetsRestored++;
@@ -4162,9 +4191,11 @@ export async function runCloneJob(
       };
       try {
         const isFat32 = detectFatType(reader.read(0, 512)) === 'FAT32';
-        const plan = isFat32
-          ? planFat32Shrink(reader, Math.floor(target.size / SECTOR_SIZE))
-          : planNtfsShrink(reader, Math.floor(target.size / SECTOR_SIZE));
+        const plan = isExtVolume(reader)
+          ? planExtShrink(reader, Math.floor(target.size / SECTOR_SIZE))
+          : isFat32
+            ? planFat32Shrink(reader, Math.floor(target.size / SECTOR_SIZE))
+            : planNtfsShrink(reader, Math.floor(target.size / SECTOR_SIZE));
         shrinkPlans.set(target.partitionIndex, { plan, reader });
       } catch (error) {
         throw new Error(`Cannot shrink ${target.label} to ${target.size} bytes: ${errorMessage(error)}`, {
@@ -4393,122 +4424,140 @@ export async function runCloneJob(
         }
         progress.currentPartition = `${target.label}: shrinking`;
         writeProgress('writing');
-        // 1. Boot sector. NTFS keeps a backup at the new last sector; FAT32
-        //    keeps one at a fixed BPB slot inside the retained metadata area.
-        await writeRaw(
-          targetDevice,
-          BigInt(target.offset),
-          plan.bootSector,
-          `Shrink boot-sector write failed on ${target.label}`
-        );
-        if ('backupBootRegion' in plan) {
-          if (plan.backupBootRegion) {
+        if (isExtShrinkPlan(plan)) {
+          for (const region of plan.regions) {
+            if (isCancelled()) {
+              throw new CancelledError();
+            }
             await writeRaw(
               targetDevice,
-              BigInt(target.offset) + BigInt(plan.backupBootRegion.relativeOffset),
+              BigInt(target.offset) + BigInt(region.relativeOffset),
+              region.data,
+              `Shrink ext metadata write failed on ${target.label}`
+            );
+          }
+          warnings.push(
+            `Shrank filesystem on ${target.label} from ${part.size} to ${target.size} bytes ` +
+              `(${plan.oldBlocks} -> ${plan.newBlocks} blocks)`
+          );
+        } else {
+          // 1. Boot sector. NTFS keeps a backup at the new last sector; FAT32
+          //    keeps one at a fixed BPB slot inside the retained metadata area.
+          await writeRaw(
+            targetDevice,
+            BigInt(target.offset),
+            plan.bootSector,
+            `Shrink boot-sector write failed on ${target.label}`
+          );
+          if ('backupBootRegion' in plan) {
+            if (plan.backupBootRegion) {
+              await writeRaw(
+                targetDevice,
+                BigInt(target.offset) + BigInt(plan.backupBootRegion.relativeOffset),
+                plan.bootSector,
+                `Shrink backup boot-sector write failed on ${target.label}`
+              );
+            }
+          } else {
+            await writeRaw(
+              targetDevice,
+              BigInt(target.offset) + BigInt((plan.newTotalSectors - 1) * SECTOR_SIZE),
               plan.bootSector,
               `Shrink backup boot-sector write failed on ${target.label}`
             );
           }
-        } else {
-          await writeRaw(
-            targetDevice,
-            BigInt(target.offset) + BigInt((plan.newTotalSectors - 1) * SECTOR_SIZE),
-            plan.bootSector,
-            `Shrink backup boot-sector write failed on ${target.label}`
+          // 2. Relocate data clusters that lived at/above the old boundary down
+          //    into their planned destinations, reading each from the live source
+          //    (the data phase skipped them, so the source is the only copy).
+          //    NTFS runs are LCN-based; FAT32 carries explicit partition-relative
+          //    offsets because its clusters start after the metadata area.
+          for (const move of plan.moves) {
+            if (isCancelled()) {
+              throw new CancelledError();
+            }
+            const srcOffset = 'srcOffset' in move ? move.srcOffset : move.srcCluster * plan.clusterSize;
+            const dstOffset = 'dstOffset' in move ? move.dstOffset : move.dstCluster * plan.clusterSize;
+            const bytes = reader.read(srcOffset, move.clusterCount * plan.clusterSize);
+            await writeRaw(
+              targetDevice,
+              BigInt(target.offset) + BigInt(dstOffset),
+              bytes,
+              `Shrink relocation write failed on ${target.label} (LCN ${move.srcCluster} -> ${move.dstCluster})`
+            );
+            bytesWritten += bytes.length;
+            progress.bytesDone += bytes.length;
+            const elapsedSec = (Date.now() - start) / 1000;
+            progress.speed = elapsedSec > 0 ? progress.bytesDone / elapsedSec : 0;
+            if (Date.now() - lastProgressWrite > 100) {
+              writeProgress('writing');
+            }
+          }
+          // 3. Metadata: FAT32 re-links the FAT and patches moved directory
+          //    entries + FSInfo; NTFS patches MFT runlists and the $Bitmap.
+          if ('fatRegions' in plan) {
+            for (const patch of plan.dirPatches) {
+              if (isCancelled()) {
+                throw new CancelledError();
+              }
+              await writeRaw(
+                targetDevice,
+                BigInt(target.offset) + BigInt(patch.relativeOffset),
+                patch.data,
+                `Shrink directory patch write failed on ${target.label}`
+              );
+            }
+            for (const region of plan.fatRegions) {
+              if (isCancelled()) {
+                throw new CancelledError();
+              }
+              await writeRaw(
+                targetDevice,
+                BigInt(target.offset) + BigInt(region.relativeOffset),
+                region.data,
+                `Shrink FAT write failed on ${target.label}`
+              );
+            }
+            if (plan.fsInfoRegion) {
+              if (isCancelled()) {
+                throw new CancelledError();
+              }
+              await writeRaw(
+                targetDevice,
+                BigInt(target.offset) + BigInt(plan.fsInfoRegion.relativeOffset),
+                plan.fsInfoRegion.data,
+                `Shrink FSInfo write failed on ${target.label}`
+              );
+            }
+          } else {
+            for (const patch of plan.recordPatches) {
+              if (isCancelled()) {
+                throw new CancelledError();
+              }
+              await writeRaw(
+                targetDevice,
+                BigInt(target.offset) + BigInt(patch.relativeOffset),
+                patch.data,
+                `Shrink MFT patch write failed on ${target.label} (record ${patch.recordNumber})`
+              );
+            }
+            for (const region of plan.bitmapRegions) {
+              if (isCancelled()) {
+                throw new CancelledError();
+              }
+              await writeRaw(
+                targetDevice,
+                BigInt(target.offset) + BigInt(region.relativeOffset),
+                region.data,
+                `Shrink $Bitmap write failed on ${target.label}`
+              );
+            }
+          }
+          warnings.push(
+            `Shrank filesystem on ${target.label} from ${part.size} to ${target.size} bytes ` +
+              `(${plan.oldTotalClusters} -> ${plan.newTotalClusters} clusters, ${plan.moves.length} relocation(s), ` +
+              `${plan.relocatedBytes} bytes moved)`
           );
         }
-        // 2. Relocate data clusters that lived at/above the old boundary down
-        //    into their planned destinations, reading each from the live source
-        //    (the data phase skipped them, so the source is the only copy).
-        //    NTFS runs are LCN-based; FAT32 carries explicit partition-relative
-        //    offsets because its clusters start after the metadata area.
-        for (const move of plan.moves) {
-          if (isCancelled()) {
-            throw new CancelledError();
-          }
-          const srcOffset = 'srcOffset' in move ? move.srcOffset : move.srcCluster * plan.clusterSize;
-          const dstOffset = 'dstOffset' in move ? move.dstOffset : move.dstCluster * plan.clusterSize;
-          const bytes = reader.read(srcOffset, move.clusterCount * plan.clusterSize);
-          await writeRaw(
-            targetDevice,
-            BigInt(target.offset) + BigInt(dstOffset),
-            bytes,
-            `Shrink relocation write failed on ${target.label} (LCN ${move.srcCluster} -> ${move.dstCluster})`
-          );
-          bytesWritten += bytes.length;
-          progress.bytesDone += bytes.length;
-          const elapsedSec = (Date.now() - start) / 1000;
-          progress.speed = elapsedSec > 0 ? progress.bytesDone / elapsedSec : 0;
-          if (Date.now() - lastProgressWrite > 100) {
-            writeProgress('writing');
-          }
-        }
-        // 3. Metadata: FAT32 re-links the FAT and patches moved directory
-        //    entries + FSInfo; NTFS patches MFT runlists and the $Bitmap.
-        if ('fatRegions' in plan) {
-          for (const patch of plan.dirPatches) {
-            if (isCancelled()) {
-              throw new CancelledError();
-            }
-            await writeRaw(
-              targetDevice,
-              BigInt(target.offset) + BigInt(patch.relativeOffset),
-              patch.data,
-              `Shrink directory patch write failed on ${target.label}`
-            );
-          }
-          for (const region of plan.fatRegions) {
-            if (isCancelled()) {
-              throw new CancelledError();
-            }
-            await writeRaw(
-              targetDevice,
-              BigInt(target.offset) + BigInt(region.relativeOffset),
-              region.data,
-              `Shrink FAT write failed on ${target.label}`
-            );
-          }
-          if (plan.fsInfoRegion) {
-            if (isCancelled()) {
-              throw new CancelledError();
-            }
-            await writeRaw(
-              targetDevice,
-              BigInt(target.offset) + BigInt(plan.fsInfoRegion.relativeOffset),
-              plan.fsInfoRegion.data,
-              `Shrink FSInfo write failed on ${target.label}`
-            );
-          }
-        } else {
-          for (const patch of plan.recordPatches) {
-            if (isCancelled()) {
-              throw new CancelledError();
-            }
-            await writeRaw(
-              targetDevice,
-              BigInt(target.offset) + BigInt(patch.relativeOffset),
-              patch.data,
-              `Shrink MFT patch write failed on ${target.label} (record ${patch.recordNumber})`
-            );
-          }
-          for (const region of plan.bitmapRegions) {
-            if (isCancelled()) {
-              throw new CancelledError();
-            }
-            await writeRaw(
-              targetDevice,
-              BigInt(target.offset) + BigInt(region.relativeOffset),
-              region.data,
-              `Shrink $Bitmap write failed on ${target.label}`
-            );
-          }
-        }
-        warnings.push(
-          `Shrank filesystem on ${target.label} from ${part.size} to ${target.size} bytes ` +
-            `(${plan.oldTotalClusters} -> ${plan.newTotalClusters} clusters, ${plan.moves.length} relocation(s), ` +
-            `${plan.relocatedBytes} bytes moved)`
-        );
       }
 
       targetsRestored++;
@@ -4764,6 +4813,10 @@ function planFilesystemGrow(
   metadata: Buffer,
   newTotalSectors: number
 ): FilesystemGrowPlan {
+  if (isExtVolume(reader)) {
+    const plan = planExtGrow(reader, newTotalSectors);
+    return { regions: plan.regions, description: `ext, ${plan.addedBlocks} blocks added` };
+  }
   if (metadata.length >= 4 && metadata.toString('ascii', 0, 4) === 'XFSB') {
     const plan = planXfsGrow(reader, newTotalSectors);
     return { regions: plan.regions, description: `XFS, ${plan.addedBlocks} blocks added` };

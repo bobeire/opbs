@@ -227,7 +227,9 @@ export function parseExtSuperblock(reader: PartitionReader): ExtLayout {
     }
     descSize = declared;
   }
-  const groupCount = Math.ceil(blocksCount / blocksPerGroup);
+  // Group 0 starts at s_first_data_block, so the 1 KiB block layout's boot
+  // block 0 does not count towards the last group.
+  const groupCount = Math.ceil((blocksCount - firstDataBlock) / blocksPerGroup);
   if (groupCount <= 0 || groupCount > 4294967296) throw extError('invalid block group count');
   if (Math.ceil(inodesCount / inodesPerGroup) > groupCount) {
     throw extError('inode groups exceed block groups');
@@ -386,7 +388,8 @@ export function readExtInode(reader: PartitionReader, layout: ExtLayout, inodeNu
 function collectExtentRuns(
   reader: PartitionReader,
   layout: ExtLayout,
-  inode: ExtInode
+  inode: ExtInode,
+  treeBlocks?: number[]
 ): ExtDataRun[] {
   const runs: ExtDataRun[] = [];
   const visited = new Set<number>();
@@ -441,6 +444,7 @@ function collectExtentRuns(
       }
       if (visited.has(child)) throw extError('extent tree loops');
       visited.add(child);
+      treeBlocks?.push(child);
       const childBuf = reader.read(child * layout.blockSize, layout.blockSize);
       if (childBuf.length < layout.blockSize) throw extError(`extent block ${child} is truncated`);
       visit(childBuf, depth - 1, `block ${child}`);
@@ -454,7 +458,8 @@ function collectExtentRuns(
 function collectIndirectRuns(
   reader: PartitionReader,
   layout: ExtLayout,
-  inode: ExtInode
+  inode: ExtInode,
+  metadataBlocks?: number[]
 ): ExtDataRun[] {
   const ptrs = Math.floor(layout.blockSize / 4);
   if (ptrs <= 1) throw extError('block size is too small for indirect blocks');
@@ -479,6 +484,7 @@ function collectIndirectRuns(
     if (block === 0) return;
     if (depthBudget <= 0) throw extError('indirect block tree is too deep');
     if (block >= layout.blocksCount) throw extError(`indirect block ${block} points outside the volume`);
+    metadataBlocks?.push(block);
     const buf = reader.read(block * layout.blockSize, layout.blockSize);
     if (buf.length < layout.blockSize) throw extError(`indirect block ${block} is truncated`);
     for (let i = 0; i < ptrs; i++) {
@@ -537,6 +543,39 @@ function collectRuns(reader: PartitionReader, layout: ExtLayout, inode: ExtInode
   if (inode.size === 0) return [];
   if ((inode.flags & EXT4_EXTENTS_FL) !== 0) return collectExtentRuns(reader, layout, inode);
   return collectIndirectRuns(reader, layout, inode);
+}
+
+/**
+ * Every filesystem block an inode's data fork references: data blocks (both
+ * written and unwritten extents) plus the indirect/extent-tree blocks that
+ * locate them. Used by the allocation-map consistency checker; not for data
+ * reading. Inline-data inodes and fast symlinks own no external blocks.
+ */
+export function collectExtInodeBlocks(
+  reader: PartitionReader,
+  layout: ExtLayout,
+  inode: ExtInode
+): number[] {
+  const blocks = new Set<number>();
+  if (inode.inlineData) return [];
+  const extents = (inode.flags & EXT4_EXTENTS_FL) !== 0;
+  if (inode.kind === 'symlink' && !extents && inode.size <= 60) return [];
+  if (inode.size === 0) return [];
+  const treeBlocks: number[] = [];
+  const runs = extents
+    ? collectExtentRuns(reader, layout, inode, treeBlocks)
+    : collectIndirectRuns(reader, layout, inode, treeBlocks);
+  for (const block of treeBlocks) blocks.add(block);
+  for (const run of runs) {
+    // Unwritten extents normally carry a real physical block. A synthetic
+    // zero unit started at block zero carries none; skip it rather than
+    // claiming the boot/superblock area.
+    for (let offset = 0; offset < run.length; offset++) {
+      const block = run.physicalBlock + offset;
+      if (!run.unwritten || block > 0) blocks.add(block);
+    }
+  }
+  return [...blocks];
 }
 
 function spanBytes(startBlock: number, blockCount: number, blockSize: number, size: number): number {

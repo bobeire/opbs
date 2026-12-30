@@ -6,6 +6,12 @@ import { runCloneJob, runBackupJob } from '../../src/main/helper/job-runner';
 import { readImageInfo } from '../../src/main/imaging/image-format';
 import { CloneJob, JobResult, CloneJobResult, NativeImagingApi } from '../../src/main/imaging/imaging-job';
 import { buildCanonicalNtfsVolumeData, GR_CLUSTER } from '../helpers/ntfs-resize-fixture';
+import { buildExtResizeFixture, extResizeReader } from '../helpers/ext-resize-fixture';
+import { parseExtSuperblock } from '../../src/main/imaging/fs/ext';
+import {
+  createExtResizeContext,
+  readExtSuperblockU64
+} from '../../src/main/imaging/fs/ext-resize';
 import {
   buildShrinkVolumeData,
   clusterPattern,
@@ -213,6 +219,57 @@ describe('runCloneJob', () => {
     // The copied region reconstructs to the source exactly (free clusters are
     // zeroes in the fixture, matching their untouched target state).
     expect(reconstruct(native, VOLUME_SIZE).equals(vol)).toBe(true);
+  });
+
+  it('grows an ext4 filesystem onto a larger clone target', async () => {
+    const fx = buildExtResizeFixture({ groupCount: 2 });
+    const newBlocks = fx.firstDataBlock + 3 * fx.blocksPerGroup;
+    const targetSize = newBlocks * fx.blockSize;
+    writeJob({
+      type: 'clone',
+      sourceDiskIndex: 0,
+      blockSize: fx.blockSize,
+      partitions: [
+        { diskIndex: 0, partitionIndex: 0, size: fx.data.length, offset: 0, label: 'P0', readSource: 'physical' }
+      ],
+      targets: [{ partitionIndex: 0, diskIndex: 1, offset: 0, size: targetSize, label: 'P0' }]
+    });
+    const native = bufferNative(fx.data);
+    await runCloneJob(jobPath, resultPath, progressPath, cancelPath, native);
+    const result = readResult();
+    expect(result.ok).toBe(true);
+    expect(result.warnings.some((w) => /Grew filesystem on P0 .*\(ext, 128 blocks added\)/.test(w))).toBe(true);
+
+    const target = reconstruct(native, targetSize);
+    const ctx = createExtResizeContext(extResizeReader(target));
+    expect(ctx.layout.blocksCount).toBe(newBlocks);
+    expect(ctx.layout.groupCount).toBe(3);
+    expect(readExtSuperblockU64(ctx.superblock, 0x0c, 0x158)).toBeGreaterThan(fx.freeBlocks);
+  });
+
+  it('shrinks an ext4 filesystem onto a smaller clone target', async () => {
+    const fx = buildExtResizeFixture({ groupCount: 4 });
+    const newBlocks = fx.firstDataBlock + 2 * fx.blocksPerGroup;
+    const targetSize = newBlocks * fx.blockSize;
+    writeJob({
+      type: 'clone',
+      sourceDiskIndex: 0,
+      blockSize: fx.blockSize,
+      partitions: [
+        { diskIndex: 0, partitionIndex: 0, size: fx.data.length, offset: 0, label: 'P0', readSource: 'physical' }
+      ],
+      targets: [{ partitionIndex: 0, diskIndex: 1, offset: 0, size: targetSize, label: 'P0' }]
+    });
+    const native = bufferNative(fx.data);
+    await runCloneJob(jobPath, resultPath, progressPath, cancelPath, native);
+    const result = readResult();
+    expect(result.ok).toBe(true);
+    expect(result.warnings.some((w) => w.includes('Shrank filesystem on P0') && w.includes('(513 -> 257 blocks)'))).toBe(true);
+
+    const target = reconstruct(native, targetSize);
+    const layout = parseExtSuperblock(extResizeReader(target));
+    expect(layout.blocksCount).toBe(newBlocks);
+    expect(layout.groupCount).toBe(2);
   });
 
   it('cancels cleanly', async () => {

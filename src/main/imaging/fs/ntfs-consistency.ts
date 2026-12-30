@@ -8,8 +8,6 @@ import {
   type NtfsFile
 } from './ntfs';
 import type { PartitionReader } from '../image-browse';
-import { partitionReaderForChain } from '../image-browse';
-import { baseVolumePath, resolveImageChain } from '../image-format';
 
 /**
  * Filesystem-level consistency: does the allocation map agree with what the
@@ -51,6 +49,8 @@ export interface ConsistencyIssue {
 
 export interface ConsistencyReport {
   ok: boolean;
+  /** Which checker produced this report; absent/ntfs uses cluster wording. */
+  filesystem?: 'ntfs' | 'ext';
   clusterSize: number;
   totalClusters: number;
   /** Records we managed to parse and walk. */
@@ -75,6 +75,8 @@ export interface ConsistencyReport {
    * could not be read.
    */
   volumeDirty?: boolean | 'unknown';
+  /** Inodes skipped by the ext checker because they could not be parsed. */
+  skippedInodes?: number;
   /** Set when the check could not run to completion. */
   truncated?: string;
 }
@@ -241,39 +243,21 @@ export function checkNtfsConsistency(reader: PartitionReader): ConsistencyReport
 }
 
 /**
- * Check one partition of an image file. Builds the reader from the image
- * chain, so verification can answer "is this filesystem consistent?" without
- * restoring anything first.
- *
- * Returns null when the partition is not NTFS or cannot be read — callers
- * report that as "not checked", never as "fine".
- */
-export function checkImageConsistency(
-  imagePath: string,
-  partitionIndex: number,
-  passphrase?: string
-): ConsistencyReport | null {
-  try {
-    const chain = resolveImageChain(baseVolumePath(imagePath));
-    const { reader } = partitionReaderForChain(chain, partitionIndex, passphrase);
-    return checkNtfsConsistency(reader);
-  } catch {
-    return null;
-  }
-}
-
-/**
  * The summary line. `claimedButFree` is the chkdsk error a tester saw, so the
- * wording matches it rather than inventing new vocabulary.
+ * NTFS wording matches it rather than inventing new vocabulary; ext reports
+ * describe blocks/inodes in the same shape.
  */
 export function describeConsistency(report: ConsistencyReport): string {
   if (report.truncated) {
     return `Filesystem consistency could not be checked (${report.truncated}).`;
   }
+  const ext = report.filesystem === 'ext';
+  const unit = ext ? 'block' : 'cluster';
+  const owner = ext ? 'inode' : 'file record';
   if (report.ok) {
     return (
-      `Filesystem consistency: OK — ${report.recordsChecked} file record(s) agree with the ` +
-      `allocation map${report.unreferencedClusterCount > 0 ? ` (${report.unreferencedClusterCount} allocated cluster(s) claimed by no file we could parse, which is usually metadata we do not walk)` : ''}.`
+      `Filesystem consistency: OK — ${report.recordsChecked} ${owner}(s) agree with the ` +
+      `${ext ? 'block allocation map' : 'allocation map'}${report.unreferencedClusterCount > 0 ? ` (${report.unreferencedClusterCount} allocated ${unit}(s) claimed by no ${ext ? 'inode' : 'file'} we could parse, which is usually metadata we do not walk)` : ''}${report.skippedInodes ? ` (${report.skippedInodes} inode(s) could not be parsed and were skipped)` : ''}.`
     );
   }
   // A capped list is a lower bound, and saying "50" when there are 50,000
@@ -282,15 +266,15 @@ export function describeConsistency(report: ConsistencyReport): string {
   const parts: string[] = [];
   if (report.claimedButFree.length > 0) {
     parts.push(
-      `${count(report.claimedButFree.length, report.claimedButFreeCapped)} cluster(s) are allocated ` +
-        `to a file but marked free in the allocation map — the same error chkdsk reports as ` +
+      `${count(report.claimedButFree.length, report.claimedButFreeCapped)} ${unit}(s) are allocated ` +
+        `to ${ext ? 'an inode' : 'a file'} but marked free in the allocation map — the same error chkdsk reports as ` +
         `"clusters allocated to file ... marked as free"`
     );
   }
   if (report.doubleClaimed.length > 0) {
     parts.push(
-      `${count(report.doubleClaimed.length, report.doubleClaimedCapped)} cluster(s) are claimed by ` +
-        `more than one file`
+      `${count(report.doubleClaimed.length, report.doubleClaimedCapped)} ${unit}(s) are claimed by ` +
+        `more than one ${ext ? 'inode' : 'file'}`
     );
   }
   return `Filesystem consistency FAILED: ${parts.join('; ')}. The image is internally inconsistent and should not be relied on.`;

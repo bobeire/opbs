@@ -139,10 +139,10 @@ function readExtUsedBlocks(
   }
   if (fsBlockSize <= 0 || blocksPerGroup === 0) return null;
 
-  const groupCount = Math.ceil(blocksCount / blocksPerGroup);
   // The descriptor table starts right after the superblock's block:
   // block 2 with 1 KiB blocks, block 1 otherwise.
   const firstDataBlock = fsBlockSize === 1024 ? 1 : 0;
+  const groupCount = Math.ceil((blocksCount - firstDataBlock) / blocksPerGroup);
   const gdtOffset = (firstDataBlock + 1) * fsBlockSize;
 
   const imageBlockCount = Math.ceil(partitionSize / blockSize);
