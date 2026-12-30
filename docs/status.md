@@ -17,14 +17,14 @@ the chat. Update it after each approved commit.
   `860b092`, `v1.18.1` at `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at
   `f230079`, `v1.16.9` at `6784a43`; `feat/delta-restore` deleted after
   squash-merge
-- Feature branch: `feat/linux-filesystems` at `8788a4b` (`feat(fs): add
-  read-only LVM2 logical volume browsing`), pushed to
-  `origin/feat/linux-filesystems`; earlier commits `4b5b092` (status docs) and
-  `da24af7` (ext2/3/4); no PR
+- Feature branch: `feat/linux-filesystems` at `1966b49` (`feat(fs): add
+  read-only LUKS1/LUKS2 volume browsing`), pushed to
+  `origin/feat/linux-filesystems`; earlier commits `8788a4b` (LVM2),
+  `4b5b092` (status docs), `da24af7` (ext2/3/4); no PR
 - Version: `1.21.0` in `package.json`; released as `v1.21.0` (latest release
   `v1.21.0`)
-- Working tree: uncommitted LUKS slice on `feat/linux-filesystems` (pending
-  commit approval); pre-existing untracked `release-1.0/` untouched
+- Working tree: `docs/status.md` refreshed after `1966b49` (uncommitted,
+  awaiting approval); pre-existing untracked `release-1.0/` untouched
 
 ## Done
 
@@ -55,7 +55,7 @@ the chat. Update it after each approved commit.
   LVs per-LV with a reason; MBR 0x8e for LVM2 PV. `BrowseView` shows
   `vg/lv — size` labels. Tests: `test/unit/lvm.test.ts` (6), fixture
   `test/helpers/lvm-fixture.ts`; `npm run verify` passed (13 files / 73 tests).
-- Linux filesystems slice 3 (working tree, uncommitted, pending approval):
+- Linux filesystems slice 3 (`feat/linux-filesystems`, `1966b49`, unreleased):
   read-only LUKS1/LUKS2 unlock in memory (`src/main/imaging/fs/luks.ts`,
   `src/main/imaging/fs/argon2.ts`): LUKS1/LUKS2 header parsing, LUKS2 metadata
   checksum + config/keyslot-area bounds validation, PBKDF2 and Argon2i/Argon2id
