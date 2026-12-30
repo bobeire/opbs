@@ -7,14 +7,15 @@ import { logger } from '../../utils/logger';
 import { parseBootSector, readFileRecords, buildTree, readFileData, readStreamData, readDirectoryIndex, forEachNtfsFileChunk, EfsEncryptedError, NtfsFile, NtfsLayout, NtfsNode } from './ntfs';
 import { parseFat32BootSector, listFat32Directory, readFileData as readFat32FileData, forEachFat32FileChunk, Fat32Layout, Fat32Entry, detectFatType } from './fat32';
 import { parseExfatBootSector, listExfatDirectory, readExfatFileData, forEachExfatFileChunk, detectExfat, ExfatLayout, ExfatEntry } from './exfat';
+import { EXT_ROOT_INODE, ExtDirRecord, ExtInode, ExtLayout, forEachExtFileChunk, isExtVolume, parseExtSuperblock, readExtDirectoryEntries, readExtFileData, readExtInode } from './ext';
 import { detectMacriumFormat, readMacriumImage, openMacriumPartitionReader, MacriumUnsupportedError, MacriumPasswordError, MacriumUnlock } from '../mrimg';
 
 /**
  * High-level file browsing/extraction over a backup image (OPBS `.opbs` chain
  * or a Macrium Reflect `.mrimgx`).
  *
- * Supports NTFS, FAT32 and exFAT filesystems. The filesystem is auto-detected
- * from the boot sector.
+ * Supports NTFS, FAT32, exFAT and ext2/3/4 filesystems. The filesystem is
+ * auto-detected from the boot sector / superblock.
  */
 
 /** Generic browse node returned by listDirectory — works for all filesystems. */
@@ -67,7 +68,21 @@ export interface ExfatBrowseSession {
   rootCluster: number;
 }
 
-export type BrowseSession = NtfsBrowseSession | Fat32BrowseSession | ExfatBrowseSession;
+export interface ExtBrowseSession {
+  filesystem: 'ext';
+  imagePath: string;
+  chain: string[];
+  partitionIndex: number;
+  reader: PartitionReader;
+  layout: ExtLayout;
+  /** Cached inode metadata keyed by inode number. */
+  inodes: Map<number, ExtInode>;
+  /** Cached directory entries keyed by directory inode number. */
+  directories: Map<number, ExtDirRecord[]>;
+  rootInode: number;
+}
+
+export type BrowseSession = NtfsBrowseSession | Fat32BrowseSession | ExfatBrowseSession | ExtBrowseSession;
 
 /**
  * The `.opbs` reader wants a raw passphrase; a Macrium unlock can also be
@@ -125,6 +140,9 @@ export function openBrowseFromReader(
   if (detectExfat(bpb)) {
     return openExfatBrowse(imagePath, partitionIndex, reader);
   }
+  if (isExtVolume(reader)) {
+    return openExtBrowse(imagePath, partitionIndex, reader);
+  }
   // Default: NTFS (throws with a clear error on unrecognised filesystems).
   return openNtfsBrowse(imagePath, partitionIndex, reader);
 }
@@ -176,6 +194,46 @@ function openExfatBrowse(
   // Pre-cache the root directory.
   directories.set(layout.rootDirCluster, listExfatDirectory(reader, layout, layout.rootDirCluster));
   return { filesystem: 'exfat', imagePath, chain: [imagePath], partitionIndex, reader, layout, directories, rootCluster: layout.rootDirCluster };
+}
+
+function openExtBrowse(
+  imagePath: string,
+  partitionIndex: number,
+  reader: PartitionReader
+): ExtBrowseSession {
+  const layout = parseExtSuperblock(reader);
+  const session: ExtBrowseSession = {
+    filesystem: 'ext',
+    imagePath,
+    chain: [imagePath],
+    partitionIndex,
+    reader,
+    layout,
+    inodes: new Map(),
+    directories: new Map(),
+    rootInode: EXT_ROOT_INODE
+  };
+  const root = getExtInode(session, session.rootInode);
+  if (root.kind !== 'dir') {
+    throw new Error(`Cannot browse partition ${partitionIndex}: the ext root inode is not a directory`);
+  }
+  return session;
+}
+
+function getExtInode(session: ExtBrowseSession, inodeNumber: number): ExtInode {
+  const cached = session.inodes.get(inodeNumber);
+  if (cached) return cached;
+  const inode = readExtInode(session.reader, session.layout, inodeNumber);
+  session.inodes.set(inodeNumber, inode);
+  return inode;
+}
+
+function getExtDirectoryEntries(session: ExtBrowseSession, dirInode: ExtInode): ExtDirRecord[] {
+  const cached = session.directories.get(dirInode.inodeNumber);
+  if (cached) return cached;
+  const entries = readExtDirectoryEntries(session.reader, session.layout, dirInode);
+  session.directories.set(dirInode.inodeNumber, entries);
+  return entries;
 }
 
 /**
@@ -244,6 +302,13 @@ export function detectPartitionFilesystem(
     if (fatType === 'FAT16') return { fsType: 'FAT16', browsable: false };
     if (fatType === 'FAT12') return { fsType: 'FAT12', browsable: false };
     if (detectExfat(bpb)) return { fsType: 'exFAT', browsable: true };
+    if (isExtVolume(reader)) {
+      try {
+        return { fsType: parseExtSuperblock(reader).version, browsable: true };
+      } catch (e) {
+        return { fsType: 'ext', browsable: false, reason: e instanceof Error ? e.message : String(e) };
+      }
+    }
     // Not every partition has a filesystem. A Microsoft Reserved partition (or
     // any raw/reserved region) has no boot sector, so bytes 3..10 are just
     // whatever the partition table left there — printing them as an OEM id
@@ -324,6 +389,7 @@ export function mbrTypeForFs(fsType: string): number {
   if (fsType === 'FAT32') return 0x0c;
   if (fsType === 'FAT16') return 0x06;
   if (fsType === 'FAT12') return 0x01;
+  if (fsType === 'ext2' || fsType === 'ext3' || fsType === 'ext4') return 0x83;
   return 0x07;
 }
 
@@ -470,8 +536,43 @@ function resolveExfatPath(session: ExfatBrowseSession, relPath: string): ExfatEn
   return null;
 }
 
+/** Resolve a relative path to an ext inode plus its displayed name and parent id. */
+function resolveExtRecord(
+  session: ExtBrowseSession,
+  relPath: string
+): { inode: ExtInode; name: string; parentId: number } | null {
+  const segs = splitPath(relPath);
+  const root = getExtInode(session, session.rootInode);
+  if (segs.length === 0) return { inode: root, name: '', parentId: session.rootInode };
+  let dir = root;
+  for (let i = 0; i < segs.length; i++) {
+    if (dir.kind !== 'dir') return null;
+    const entries = getExtDirectoryEntries(session, dir);
+    const match = entries.find((e) => e.name === segs[i]);
+    if (!match) return null;
+    const child = getExtInode(session, match.inode);
+    if (i === segs.length - 1) return { inode: child, name: match.name, parentId: dir.inodeNumber };
+    if (child.kind !== 'dir') return null;
+    dir = child;
+  }
+  return null;
+}
+
 /** Resolve a relative path to a browse node (filesystem-agnostic). */
 export function resolvePath(session: BrowseSession, relPath: string): BrowseNode | null {
+  if (session.filesystem === 'ext') {
+    const rec = resolveExtRecord(session, relPath);
+    if (!rec) return null;
+    return {
+      name: rec.name,
+      isDirectory: rec.inode.kind === 'dir',
+      size: rec.inode.kind === 'dir' ? 0 : rec.inode.size,
+      modified: rec.inode.mtimeT100ns,
+      id: rec.inode.inodeNumber,
+      parentId: rec.parentId,
+      ...(rec.inode.encrypted ? { isEncrypted: true } : {})
+    };
+  }
   if (session.filesystem === 'ntfs') {
     const rec = resolveNtfsPath(session, relPath);
     if (!rec) return null;
@@ -530,7 +631,42 @@ export function listDirectory(session: BrowseSession, relPath = ''): BrowseNode[
   if (session.filesystem === 'exfat') {
     return listExfat(session, relPath);
   }
+  if (session.filesystem === 'ext') {
+    return listExt(session, relPath);
+  }
   return listNtfs(session, relPath);
+}
+
+function listExt(session: ExtBrowseSession, relPath: string): BrowseNode[] {
+  const target = relPath.trim().length > 0 ? resolveExtRecord(session, relPath) : null;
+  if (relPath.trim().length > 0 && !target) throw new Error(`Directory not found: ${relPath}`);
+  const dir = target ? target.inode : getExtInode(session, session.rootInode);
+  if (dir.kind !== 'dir') throw new Error(`Directory not found: ${relPath}`);
+  const nodes: BrowseNode[] = [];
+  for (const entry of getExtDirectoryEntries(session, dir)) {
+    let inode: ExtInode;
+    try {
+      inode = getExtInode(session, entry.inode);
+    } catch (error) {
+      logger.warn(
+        `listExt: skipping "${entry.name}" in "${relPath || '/'}": ` +
+          `${error instanceof Error ? error.message : String(error)}`
+      );
+      continue;
+    }
+    // A deleted entry can keep a dirent pointing at an inode whose mode is 0.
+    if (inode.mode === 0) continue;
+    nodes.push({
+      name: entry.name,
+      isDirectory: inode.kind === 'dir',
+      size: inode.kind === 'dir' ? 0 : inode.size,
+      modified: inode.mtimeT100ns,
+      id: inode.inodeNumber,
+      parentId: dir.inodeNumber,
+      ...(inode.encrypted ? { isEncrypted: true } : {})
+    });
+  }
+  return nodes.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
 
 function listNtfs(session: NtfsBrowseSession, relPath: string): BrowseNode[] {
@@ -643,6 +779,13 @@ function listExfat(session: ExfatBrowseSession, relPath: string): BrowseNode[] {
 
 /** Read the bytes of a file path. */
 export function readPath(session: BrowseSession, relPath: string): Buffer {
+  if (session.filesystem === 'ext') {
+    const rec = resolveExtRecord(session, relPath);
+    if (!rec) throw new Error(`File not found: ${relPath}`);
+    if (rec.inode.kind === 'dir') throw new Error(`Is a directory: ${relPath}`);
+    if (rec.inode.kind !== 'file') throw new Error(`Not a regular file: ${relPath}`);
+    return readExtFileData(session.reader, session.layout, rec.inode);
+  }
   if (session.filesystem === 'fat32') {
     const entry = resolveFat32Path(session, relPath);
     if (!entry) throw new Error(`File not found: ${relPath}`);
@@ -915,6 +1058,8 @@ export function extractPath(
       extractFat32(session, relPath, outPath, ex);
     } else if (session.filesystem === 'exfat') {
       extractExfat(session, relPath, outPath, ex);
+    } else if (session.filesystem === 'ext') {
+      extractExt(session, relPath, outPath, ex);
     } else {
       extractNtfs(session, relPath, outPath, ex);
     }
@@ -1116,6 +1261,66 @@ function extractExfatDir(
         return false;
       }
       copyExfatFile(session, entry, dest, ex);
+      return true;
+    });
+  }
+}
+
+function copyExtFile(session: ExtBrowseSession, inode: ExtInode, dest: string, ex: Extraction): void {
+  if (inode.kind === 'symlink') throw new Error('Symbolic links are not extracted.');
+  if (inode.kind !== 'file') throw new Error('Not a regular file.');
+  if (inode.encrypted) {
+    throw new Error('Encrypted with ext4 fscrypt, and its key is not available on this computer.');
+  }
+  if (inode.inlineData) throw new Error('Stored with ext4 inline_data, which is not supported.');
+  writeStreamed(dest, (emit) => forEachExtFileChunk(session.reader, session.layout, inode, emit), ex);
+  applyTimes(dest, inode.mtimeUnixSeconds);
+}
+
+function extractExt(session: ExtBrowseSession, relPath: string, outPath: string, ex: Extraction): void {
+  const rec = resolveExtRecord(session, relPath);
+  if (!rec) throw new Error(`Path not found: ${relPath}`);
+  if (rec.inode.kind === 'dir') {
+    const isRoot = rec.inode.inodeNumber === session.rootInode;
+    const dir = isRoot ? outPath : path.join(outPath, safeFileName(rec.name));
+    mkdirpSafe(dir);
+    extractExtDir(session, rec.inode.inodeNumber, dir, relPath, ex, new Set());
+    applyTimes(dir, rec.inode.mtimeUnixSeconds);
+  } else {
+    mkdirpSafe(path.dirname(outPath));
+    copyExtFile(session, rec.inode, outPath, ex);
+    ex.count = 1;
+  }
+}
+
+function extractExtDir(
+  session: ExtBrowseSession,
+  inodeNumber: number,
+  outDir: string,
+  shownDir: string,
+  ex: Extraction,
+  ancestors: Set<number>
+): void {
+  const dirInode = getExtInode(session, inodeNumber);
+  const entries = getExtDirectoryEntries(session, dirInode);
+  const here = new Set(ancestors).add(inodeNumber);
+  const names = new DirectoryNames();
+  for (const entry of entries) {
+    const shown = joinShown(shownDir, entry.name);
+    ex.attempt(shown, () => {
+      const inode = getExtInode(session, entry.inode);
+      if (inode.mode === 0) throw new Error('The inode for this entry could not be read.');
+      const dest = ex.place(outDir, names, entry.name, shown);
+      if (inode.kind === 'dir') {
+        if (here.has(inode.inodeNumber)) {
+          throw new Error('This folder loops back to one of its parent folders.');
+        }
+        mkdirpSafe(dest);
+        extractExtDir(session, inode.inodeNumber, dest, shown, ex, here);
+        applyTimes(dest, inode.mtimeUnixSeconds);
+        return false;
+      }
+      copyExtFile(session, inode, dest, ex);
       return true;
     });
   }

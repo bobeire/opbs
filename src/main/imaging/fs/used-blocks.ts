@@ -61,18 +61,25 @@ function readExtUsedBlocks(
     return null;
   }
   // s_magic at 0x38 inside the superblock (which starts at byte 1024).
-  if (sb.length < 0x140 || sb.readUInt16LE(0x38) !== 0xef53) return null;
+  if (sb.length < 0x6c || sb.readUInt16LE(0x38) !== 0xef53) return null;
+  const incompat = sb.readUInt32LE(0x60);
+  const roCompat = sb.readUInt32LE(0x64);
+  // META_BG moves the descriptor table; bigalloc tracks clusters, not blocks.
+  // Without parsing those layouts the bitmap cannot be trusted - capture all.
+  if ((incompat & 0x10) !== 0 || (roCompat & 0x200) !== 0) return null;
 
   const fsBlockSize = 1024 << sb.readUInt32LE(0x18); // s_log_block_size
   const blocksPerGroup = sb.readUInt32LE(0x20);
-  const incompat = sb.readUInt32LE(0x60);
   const is64Bit = (incompat & 0x80) !== 0;
   let blocksCount = sb.readUInt32LE(0x04); // s_blocks_count_lo
   let descSize = 32;
   if (is64Bit) {
-    blocksCount += sb.readUInt32LE(0x104) * 0x100000000; // s_blocks_count_hi
-    const declared = sb.readUInt16LE(0x100); // s_desc_size
-    if (declared >= 64) descSize = declared;
+    // s_blocks_count_hi is at 0x150; s_desc_size is at 0xFE.
+    if (sb.length < 0x154) return null;
+    blocksCount += sb.readUInt32LE(0x150) * 0x100000000;
+    const declared = sb.readUInt16LE(0xfe);
+    if (declared < 64 || declared > fsBlockSize) return null;
+    descSize = declared;
   }
   if (fsBlockSize <= 0 || blocksPerGroup === 0) return null;
 

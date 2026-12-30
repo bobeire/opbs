@@ -2396,7 +2396,7 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
       const msg = error instanceof Error ? error.message : String(error);
       logger.error(`browse-list failed: ${imagePath}#${partitionIndex} path="${relPath}": ${msg}`, error);
       if (msg.includes('Not an NTFS') || msg.includes('Not a FAT32') || msg.includes('Not an exFAT')) {
-        throw new Error('This partition uses an unsupported filesystem. NTFS, FAT32 and exFAT partitions can be browsed.', { cause: error });
+        throw new Error('This partition uses an unsupported filesystem. NTFS, FAT32, exFAT and ext2/3/4 partitions can be browsed.', { cause: error });
       }
       if (msg.includes('chain too long') || msg.includes('chain cycle') || msg.includes('chain spans')) {
         throw new Error(

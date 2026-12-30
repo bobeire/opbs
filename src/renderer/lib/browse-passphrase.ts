@@ -55,7 +55,7 @@ export function browsePartitionHint(
       fs: partition.fsType ?? t('browse.partitionUnsupported')
     });
   }
-  return `Partition ${partition.partitionIndex} uses ${partition.fsType ?? 'an unsupported'} — only NTFS, FAT32 and exFAT partitions can be browsed.`;
+  return `Partition ${partition.partitionIndex} uses ${partition.fsType ?? 'an unsupported'} - only NTFS, FAT32, exFAT and ext2/3/4 partitions can be browsed.`;
 }
 
 /**

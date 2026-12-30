@@ -91,6 +91,42 @@ describe('readUsedBlockIndexes', () => {
     expect(Array.from(used!).sort((a, b) => a - b)).toEqual([0, 1, 2]);
   });
 
+  it('reads 64-bit ext4 group descriptors (s_desc_size at 0xFE, s_blocks_count_hi at 0x150)', () => {
+    const FS_BLOCK = 1024;
+    const BLOCKS = 8192; // 8 MiB, two 4096-block groups
+    const buf = Buffer.alloc(BLOCKS * FS_BLOCK);
+    const sb = 1024;
+    buf.writeUInt32LE(BLOCKS, sb + 0x04);
+    buf.writeUInt32LE(1, sb + 0x14); // s_first_data_block
+    buf.writeUInt32LE(0, sb + 0x18); // 1 KiB blocks
+    buf.writeUInt32LE(4096, sb + 0x20); // blocks per group
+    buf.writeUInt32LE(4096, sb + 0x28);
+    buf.writeUInt16LE(0xef53, sb + 0x38);
+    buf.writeUInt32LE(0x80, sb + 0x60); // INCOMPAT_64BIT
+    buf.writeUInt16LE(64, sb + 0xfe); // s_desc_size
+    buf.writeUInt32LE(7, sb + 0x104); // s_first_meta_bg - not blocks_count_hi
+    buf.writeUInt32LE(0, sb + 0x150); // s_blocks_count_hi
+    const gdt = 2 * FS_BLOCK;
+    buf.writeUInt32LE(5, gdt + 0x00); // group 0 block bitmap
+    buf.writeUInt32LE(100, gdt + 64 + 0x00); // group 1 block bitmap (64-byte stride)
+    buf[5 * FS_BLOCK + (2048 >> 3)] |= 1 << (2048 & 7); // group 0: block 2048
+    buf[100 * FS_BLOCK + (7 >> 3)] |= 1 << (7 & 7); // group 1: relative 7 -> block 4103
+
+    const used = readUsedBlockIndexes(readerOf(buf), BLOCKS * FS_BLOCK, FS_BLOCK);
+    expect(used).not.toBeNull();
+    expect(Array.from(used!).sort((a, b) => a - b)).toEqual([2048, 4103]);
+  });
+
+  it('returns null for ext4 volumes using META_BG or bigalloc', () => {
+    const metaBg = buildExt4VolumeData([0, 1]);
+    metaBg.writeUInt32LE(0x10, 1024 + 0x60);
+    expect(readUsedBlockIndexes(readerOf(metaBg), 8 * 1024 * 1024, 1024 * 1024)).toBeNull();
+
+    const bigalloc = buildExt4VolumeData([0, 1]);
+    bigalloc.writeUInt32LE(0x200, 1024 + 0x64);
+    expect(readUsedBlockIndexes(readerOf(bigalloc), 8 * 1024 * 1024, 1024 * 1024)).toBeNull();
+  });
+
   it('treats an ext4 group with an uninitialized bitmap as fully used', () => {
     const MiB = 1024 * 1024;
     const volume = buildExt4VolumeData([0]);
