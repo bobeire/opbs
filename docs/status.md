@@ -17,14 +17,14 @@ the chat. Update it after each approved commit.
   `860b092`, `v1.18.1` at `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at
   `f230079`, `v1.16.9` at `6784a43`; `feat/delta-restore` deleted after
   squash-merge
-- Feature branch: `feat/linux-filesystems` at `1966b49` (`feat(fs): add
-  read-only LUKS1/LUKS2 volume browsing`), pushed to
-  `origin/feat/linux-filesystems`; earlier commits `8788a4b` (LVM2),
-  `4b5b092` (status docs), `da24af7` (ext2/3/4); no PR
+- Feature branch: `feat/linux-filesystems` at `74b3643` (`feat(fs): add
+  read-only XFS browsing, used-block map and last-AG grow`), pushed to
+  `origin/feat/linux-filesystems`; earlier commits `e15b5f8` (LUKS status),
+  `1966b49` (LUKS), `8788a4b` (LVM2), `4b5b092` (status docs), `da24af7`
+  (ext2/3/4); no PR
 - Version: `1.21.0` in `package.json`; released as `v1.21.0` (latest release
   `v1.21.0`)
-- Working tree: `docs/status.md` refreshed after `1966b49` (uncommitted,
-  awaiting approval); pre-existing untracked `release-1.0/` untouched
+- Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
@@ -91,9 +91,42 @@ the chat. Update it after each approved commit.
   Known limits: pure-JS Argon2/XTS in Electron are slower than native (~0.6 s
   per 64 MiB·pass Argon2id, ~80 MB/s XTS measured in Electron-as-Node) and run
   synchronously; LUKS2 secondary-header recovery, tokens, detached headers and
-  non-AES ciphers are unsupported. Remaining slices: XFS used-block map + grow
-  + browse, ext4 shrink/grow and consistency checks; Btrfs/HFS+ read-only
-  later; raw fallback stays default.
+  non-AES ciphers are unsupported.
+- Linux filesystems slice 4 (`feat/linux-filesystems`, `74b3643`, unreleased):
+  XFS v4/v5 read-only browsing, free-space used-block map and offline grow
+  (`src/main/imaging/fs/xfs.ts`, `src/main/imaging/fs/xfs-grow.ts`):
+  superblock validation + CRC32c (CRC offsets/endianness and AGF/AGI parsing
+  checked against libyal/libfsxfs real v5 superblock/AGF/AGI test data),
+  inode v2/v3 parsing (di_forkoff attr forks, bigtime, NREXT64, realtime/
+  metadata-inode refusal), inline/EXTENTS/BMBT data forks (holes, unwritten
+  extents, delayed-allocation refusal), v2 directories in shortform, block,
+  leaf1 and node/leafN formats (left/leaf pointers as absolute dablk), used
+  blocks = complement of per-AG bnobt free extents (AGFL/btree blocks counted
+  used, conservative; failure falls back to full capture), `detectPartitionFilesystem`
+  returns `XFS` browsable, `mbrTypeForFs('XFS') = 0x83`, browse/extract session
+  with per-inode/dir cache and symlink skip problems. Grow-on-restore
+  `planXfsGrow(reader, newTotalSectors)` extends only the last AG (no new
+  AGs): requires single-leaf bnobt/cntbt roots with room, matching free
+  records/AGF counters, merged trailing extent or one inserted record,
+  updates bnobt/cntbt (v5 CRC at 52), AGF (length/freeblks/longest, CRC 216),
+  AGI (length, CRC 312), every secondary superblock and primary superblock
+  (dblocks/fdblocks, CRC 224) last; refuses shrink/non-block growth/new AG/
+  multi-level trees/full leaves/unsupported features. Wired into
+  `helper/job-runner.ts` for OPBS restore, Macrium restore and clone grow via
+  `planFilesystemGrow` (XFS detected by the "XFSB" metadata prefix; OPBS path
+  uses `ChainPartitionReader` for random access, clone uses a live
+  `PartitionReader`). README updated (used-blocks, file browse, grow section);
+  i18n hint values in all 11 catalogs changed `ext2/3/4` -> `ext2/3/4/XFS`
+  (no new keys; translations pending native review). Known limits: no XFS
+  shrink, no new-AG grow, no log-replay/dirty-log handling (delayed-allocation
+  extents refused), realtime/metadir/zoned refused, no xattrs/ACL exposure,
+  directory data parsing assumes leaf entries point at valid live entries;
+  grow regions are not atomic on crash. Tests: `test/unit/xfs.test.ts` (8),
+  `test/unit/xfs-browse.test.ts` (5), `test/unit/xfs-grow.test.ts` (4),
+  `test/unit/xfs-restore-grow.test.ts` (2), fixture
+  `test/helpers/xfs-fixture.ts` (v4/v5, bigtime/NREXT64/attr-fork/alternating
+  AG options). Remaining slices: ext4 shrink/grow and consistency checks;
+  Btrfs/HFS+ read-only later; raw fallback stays default.
 - Docs site updates (main, 2026-12-29): `e887a2e` new logo/favicon on all
   pages (local `docs/images/opbs-icon.png`, `docs/favicon.ico`; replaced stale
   `raw.githubusercontent.com/.../master` icon URLs); `a0d453c` refreshed
