@@ -1,24 +1,65 @@
 # OPBS status
 
-Last updated: 2026-12-28
+Last updated: 2026-12-30
 
 Use this file to resume work in a fresh session: it is the durable state, not
 the chat. Update it after each approved commit.
 
 ## Snapshot
 
-- Branch: `main` at `b1f5bc3` (`chore(winget): update manifests to 1.21.0`)
-  after release commit `48d51fa` (`chore: release 1.21.0`) and squash-merged
-  PR #33 `b54b5ba` (`feat(restore): destination-delta restore modes
-  (delta-exact / delta-ntfs)`); tags `v1.21.0` at `48d51fa`, `v1.20.0` at
-  `2717339`, `v1.19.1` at `a860d0b`, `v1.19.0` at `860b092`, `v1.18.1` at
-  `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at `f230079`, `v1.16.9` at
-  `6784a43`; `feat/delta-restore` branch deleted after squash-merge
+- Branch: `main` at `fa07e8d` (`docs(pages): localize the site into 10
+  languages`) after `a0d453c` (site feature/guide update), `e887a2e` (site
+  logo/favicon), `504c4ec` (`docs(status): record v1.21.0 release`),
+  `b1f5bc3` (`chore(winget): update manifests to 1.21.0`), release commit
+  `48d51fa` (`chore: release 1.21.0`) and squash-merged PR #33 `b54b5ba`
+  (`feat(restore): destination-delta restore modes`); tags `v1.21.0` at
+  `48d51fa`, `v1.20.0` at `2717339`, `v1.19.1` at `a860d0b`, `v1.19.0` at
+  `860b092`, `v1.18.1` at `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at
+  `f230079`, `v1.16.9` at `6784a43`; `feat/delta-restore` deleted after
+  squash-merge
+- Feature branch: `feat/linux-filesystems` at `da24af7` (`feat(fs): add
+  ext2/3/4 read-only browsing and fix ext allocation-map offsets`) — local
+  commit only, not pushed, no PR
 - Version: `1.21.0` in `package.json`; released as `v1.21.0` (latest release
   `v1.21.0`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
+
+- Linux filesystems slice 1 (`feat/linux-filesystems`, `da24af7`, unreleased):
+  ext2/3/4 read-only file browsing/extraction in the image browser and CLI
+  (`src/main/imaging/fs/ext.ts`, `file-browse.ts` `ExtBrowseSession`):
+  superblock validation, 1K-64K blocks, 128+ byte inodes, 32/64-byte group
+  descriptors, 64-bit block numbers, flex_bg, ext4 extent trees (unwritten
+  extents/holes), ext2/3 direct + single/double/triple indirect maps, linear +
+  htree directory parsing, fast symlinks, extra mtime nanoseconds/epoch,
+  64-bit sizes; fail-closed on META_BG/bigalloc/journal-dev/inline_data/
+  fscrypt/unknown incompat/out-of-bounds. `detectPartitionFilesystem` returns
+  `ext2`/`ext3`/`ext4` browsable (or `ext` + reason); `mbrTypeForFs` maps ext
+  to 0x83; extraction skips symlinks/encrypted/inline_data files with
+  problems. Fixed ext allocation-map offsets in `used-blocks.ts`
+  (`s_blocks_count_hi` 0x150 not 0x104, `s_desc_size` 0xFE not 0x100) and
+  rejected META_BG/bigalloc there. `browse.partitionHint` /
+  `browse.error.noBrowsablePartitions` / `backup.options.usedDataHint` list
+  ext2/3/4 across all 11 catalogs. Tests: `test/unit/ext-browse.test.ts` (10),
+  `test/unit/used-blocks.test.ts` (+2), fixture `test/helpers/ext-fixture.ts`.
+  `npm run verify` passed (13 files / 73 tests; i18n 2105/2105, 78/78).
+  Next slices: LVM2 metadata + volume composition, LUKS detection/unlock via
+  Linux rescue/CLI, XFS used-block map + grow + browse, ext4 shrink/grow and
+  consistency checks; Btrfs/HFS+ read-only later; raw fallback stays default.
+- Docs site updates (main, 2026-12-29): `e887a2e` new logo/favicon on all
+  pages (local `docs/images/opbs-icon.png`, `docs/favicon.ico`; replaced stale
+  `raw.githubusercontent.com/.../master` icon URLs); `a0d453c` refreshed
+  index features (cloud destinations, 3-2-1, app-aware, delta restore,
+  ReDeploy, Linux/rescue, VM disks, fleet, Doctor, disk tools), Linux
+  downloads, 11-language section, added guides (`cloud-backup`, `app-aware`,
+  `delta-restore`, `redeploy`, `linux`, `fleet`, `doctor`), fixed stale claims
+  in first-backup/macrium/migrate/privacy/code-signing/wont-boot/
+  keep-it-working/prove-your-restore; `fa07e8d` localized all 20 pages into
+  10 languages (`de`, `es`, `zh`, `fr`, `pt`, `ja`, `pl`, `ga`, `ru`, `it`;
+  220 pages) with language switcher, hreflang alternates, localized
+  canonicals and 220-URL sitemap. Translations are AI-generated and pending
+  native-speaker review (terminology notes recorded in chat).
 
 - `v1.21.0` released (release commit `48d51fa`, annotated tag `v1.21.0`):
   destination-delta restore (PR #33 squash-merged as `b54b5ba`): `restoreMode`
