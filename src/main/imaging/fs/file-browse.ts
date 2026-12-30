@@ -8,6 +8,7 @@ import { parseBootSector, readFileRecords, buildTree, readFileData, readStreamDa
 import { parseFat32BootSector, listFat32Directory, readFileData as readFat32FileData, forEachFat32FileChunk, Fat32Layout, Fat32Entry, detectFatType } from './fat32';
 import { parseExfatBootSector, listExfatDirectory, readExfatFileData, forEachExfatFileChunk, detectExfat, ExfatLayout, ExfatEntry } from './exfat';
 import { EXT_ROOT_INODE, ExtDirRecord, ExtInode, ExtLayout, forEachExtFileChunk, isExtVolume, parseExtSuperblock, readExtDirectoryEntries, readExtFileData, readExtInode } from './ext';
+import { isLvmLvReadable, isLvmPv, openLvmLvReader, readLvmVolumeGroup } from './lvm';
 import { detectMacriumFormat, readMacriumImage, openMacriumPartitionReader, MacriumUnsupportedError, MacriumPasswordError, MacriumUnlock } from '../mrimg';
 
 /**
@@ -92,18 +93,69 @@ function opbsPassphrase(unlock?: MacriumUnlock): string | undefined {
   return typeof unlock === 'string' ? unlock : undefined;
 }
 
-/** Open a browse session for a partition in an image chain. */
+/**
+ * Synthetic partition indexes for LVM logical volumes: a logical volume in a
+ * volume group on partition P at slot N is addressed as
+ * LVM_LV_INDEX_BASE + P * LVM_LV_INDEX_STRIDE + N, where slot N is the index
+ * in the list of visible logical volumes returned by listLvmBrowsePartitions.
+ * Real partition indexes are tiny, so the ranges cannot collide.
+ */
+export const LVM_LV_INDEX_BASE = 1_000_000;
+const LVM_LV_INDEX_STRIDE = 1000;
+
+export function lvmLvPartitionIndex(pvPartitionIndex: number, slot: number): number {
+  return LVM_LV_INDEX_BASE + pvPartitionIndex * LVM_LV_INDEX_STRIDE + slot;
+}
+
+export function isLvmLvPartitionIndex(partitionIndex: number): boolean {
+  return Number.isInteger(partitionIndex) && partitionIndex >= LVM_LV_INDEX_BASE;
+}
+
+/** Reader for one real partition of a `.opbs` chain or Macrium image. */
+function rawImagePartitionReader(
+  imagePath: string,
+  partitionIndex: number,
+  passphrase?: MacriumUnlock
+): PartitionReader {
+  // Normalise a multi-volume path (`.001`, `.002`, ...) to the base image so
+  // chain resolution and volume mapping start from volume 0.
+  const format = detectMacriumFormat(imagePath);
+  if (format) {
+    const info = readMacriumImage(imagePath, passphrase);
+    return openMacriumPartitionReader(info, partitionIndex);
+  }
+  const basePath = baseVolumePath(imagePath);
+  const chain = resolveImageChain(basePath);
+  return partitionReaderForChain(chain, partitionIndex, opbsPassphrase(passphrase)).reader;
+}
+
+/** Reader for a real partition or an LVM logical volume (synthetic index). */
+function imagePartitionReader(
+  imagePath: string,
+  partitionIndex: number,
+  passphrase?: MacriumUnlock
+): PartitionReader {
+  if (!isLvmLvPartitionIndex(partitionIndex)) {
+    return rawImagePartitionReader(imagePath, partitionIndex, passphrase);
+  }
+  const encoded = partitionIndex - LVM_LV_INDEX_BASE;
+  const pvPartitionIndex = Math.floor(encoded / LVM_LV_INDEX_STRIDE);
+  const slot = encoded % LVM_LV_INDEX_STRIDE;
+  const pvReader = rawImagePartitionReader(imagePath, pvPartitionIndex, passphrase);
+  const { pvUuid, vg } = readLvmVolumeGroup(pvReader);
+  const visible = vg.lvs.filter((lv) => lv.visible);
+  const lv = visible[slot];
+  if (!lv) throw new Error(`This LVM physical volume has no logical volume at index ${slot}`);
+  return openLvmLvReader(pvReader, pvUuid, vg, lv);
+}
+
+/** Open a browse session for a partition (or LVM logical volume) in an image. */
 export function openBrowse(
   imagePath: string,
   partitionIndex: number,
   passphrase?: MacriumUnlock
 ): BrowseSession {
-  // Normalise a multi-volume path (`.001`, `.002`, ...) to the base image so
-  // chain resolution and volume mapping start from volume 0.
-  const basePath = baseVolumePath(imagePath);
-  const chain = resolveImageChain(basePath);
-  const { reader } = partitionReaderForChain(chain, partitionIndex, opbsPassphrase(passphrase));
-  return openBrowseFromReader(basePath, partitionIndex, reader);
+  return openBrowseFromReader(imagePath, partitionIndex, imagePartitionReader(imagePath, partitionIndex, passphrase));
 }
 
 /**
@@ -241,13 +293,7 @@ function getExtDirectoryEntries(session: ExtBrowseSession, dirInode: ExtInode): 
  * image chain, a `.mrimgx` Reflect X image, or a `.mrimg` Reflect 7/8 image.
  */
 export function openAnyBrowse(imagePath: string, partitionIndex: number, passphrase?: MacriumUnlock): BrowseSession {
-  const format = detectMacriumFormat(imagePath);
-  if (format) {
-    const info = readMacriumImage(imagePath, passphrase);
-    const reader = openMacriumPartitionReader(info, partitionIndex);
-    return openBrowseFromReader(imagePath, partitionIndex, reader);
-  }
-  return openBrowse(imagePath, partitionIndex, passphrase);
+  return openBrowseFromReader(imagePath, partitionIndex, imagePartitionReader(imagePath, partitionIndex, passphrase));
 }
 
 /**
@@ -267,54 +313,61 @@ export function sanitizeOemId(raw: string): string | null {
   return /^[A-Za-z0-9 ._-]+$/.test(trimmed) ? trimmed : null;
 }
 
+/** Filesystem detection over an already-open partition/logical-volume reader. */
+function detectFilesystemOnReader(reader: PartitionReader): { fsType: string; browsable: boolean; reason?: string } {
+  if (reader.size === 0) return { fsType: 'Empty', browsable: false };
+  const bpb = reader.read(0, 512);
+  const oem = bpb.toString('ascii', 3, 11);
+  if (oem === '-FVE-FS-') {
+    // BitLocker: the boot sector is Microsoft's FVE header, not a filesystem.
+    return {
+      fsType: 'BitLocker',
+      browsable: false,
+      reason:
+        'The partition is BitLocker-encrypted. Unlock it first (Windows: Disk Tools; Linux: cryptsetup open --type bitlk).'
+    };
+  }
+  if (oem === 'NTFS    ') return { fsType: 'NTFS', browsable: true };
+  const fatType = detectFatType(bpb);
+  if (fatType === 'FAT32') return { fsType: 'FAT32', browsable: true };
+  if (fatType === 'FAT16') return { fsType: 'FAT16', browsable: false };
+  if (fatType === 'FAT12') return { fsType: 'FAT12', browsable: false };
+  if (detectExfat(bpb)) return { fsType: 'exFAT', browsable: true };
+  if (isExtVolume(reader)) {
+    try {
+      return { fsType: parseExtSuperblock(reader).version, browsable: true };
+    } catch (e) {
+      return { fsType: 'ext', browsable: false, reason: e instanceof Error ? e.message : String(e) };
+    }
+  }
+  if (isLvmPv(reader)) {
+    return {
+      fsType: 'LVM2 PV',
+      browsable: false,
+      reason: 'LVM2 physical volume. Its logical volumes are listed separately as partitions when they are readable.'
+    };
+  }
+  // Not every partition has a filesystem. A Microsoft Reserved partition (or
+  // any raw/reserved region) has no boot sector, so bytes 3..10 are just
+  // whatever the partition table left there - printing them as an OEM id
+  // produced "(??????PcFP)" on a real machine (field report 2026-11-03).
+  // Only accept a plausible identifier.
+  return { fsType: sanitizeOemId(oem) ?? 'None', browsable: false };
+}
+
 export function detectPartitionFilesystem(
   imagePath: string,
   partitionIndex: number,
   passphrase?: MacriumUnlock
 ): { fsType: string; browsable: boolean; reason?: string } {
   try {
-    const format = detectMacriumFormat(imagePath);
-    let reader: PartitionReader;
-    if (format) {
-      const info = readMacriumImage(imagePath, passphrase);
-      reader = openMacriumPartitionReader(info, partitionIndex);
-    } else {
-      const basePath = baseVolumePath(imagePath);
-      const chain = resolveImageChain(basePath);
-      reader = partitionReaderForChain(chain, partitionIndex, opbsPassphrase(passphrase)).reader;
-    }
+    const reader = imagePartitionReader(imagePath, partitionIndex, passphrase);
     if (reader.size === 0) return { fsType: 'Empty', browsable: false };
-    const bpb = reader.read(0, 512);
-    const oem = bpb.toString('ascii', 3, 11);
-    logger.info(`detectPartitionFilesystem: partition ${partitionIndex} size=${reader.size} OEM="${oem}"`);
-    if (oem === '-FVE-FS-') {
-      // BitLocker: the boot sector is Microsoft's FVE header, not a filesystem.
-      return {
-        fsType: 'BitLocker',
-        browsable: false,
-        reason:
-          'The partition is BitLocker-encrypted. Unlock it first (Windows: Disk Tools; Linux: cryptsetup open --type bitlk).'
-      };
-    }
-    if (oem === 'NTFS    ') return { fsType: 'NTFS', browsable: true };
-    const fatType = detectFatType(bpb);
-    if (fatType === 'FAT32') return { fsType: 'FAT32', browsable: true };
-    if (fatType === 'FAT16') return { fsType: 'FAT16', browsable: false };
-    if (fatType === 'FAT12') return { fsType: 'FAT12', browsable: false };
-    if (detectExfat(bpb)) return { fsType: 'exFAT', browsable: true };
-    if (isExtVolume(reader)) {
-      try {
-        return { fsType: parseExtSuperblock(reader).version, browsable: true };
-      } catch (e) {
-        return { fsType: 'ext', browsable: false, reason: e instanceof Error ? e.message : String(e) };
-      }
-    }
-    // Not every partition has a filesystem. A Microsoft Reserved partition (or
-    // any raw/reserved region) has no boot sector, so bytes 3..10 are just
-    // whatever the partition table left there — printing them as an OEM id
-    // produced "(??????PcFP)" on a real machine (field report 2026-11-03).
-    // Only accept a plausible identifier.
-    return { fsType: sanitizeOemId(oem) ?? 'None', browsable: false };
+    const result = detectFilesystemOnReader(reader);
+    logger.info(
+      `detectPartitionFilesystem: partition ${partitionIndex} size=${reader.size} fsType=${result.fsType} browsable=${result.browsable}`
+    );
+    return result;
   } catch (e) {
     if (e instanceof MacriumPasswordError) {
       // Wrong/missing passphrase for a password-protected Macrium image: keep
@@ -329,9 +382,74 @@ export function detectPartitionFilesystem(
       logger.info(`detectPartitionFilesystem: partition ${partitionIndex} unsupported: ${e.message}`);
       return { fsType: 'Unsupported', browsable: false, reason: e.message };
     }
+    if (isLvmLvPartitionIndex(partitionIndex)) {
+      const reason = e instanceof Error ? e.message : String(e);
+      logger.info(`detectPartitionFilesystem: LVM logical volume ${partitionIndex}: ${reason}`);
+      return { fsType: 'LVM LV', browsable: false, reason };
+    }
     logger.warn(`detectPartitionFilesystem: partition ${partitionIndex} failed: ${e instanceof Error ? e.message : e}`);
     return { fsType: 'Unknown', browsable: false };
   }
+}
+
+export interface LvmBrowsePartition {
+  partitionIndex: number;
+  size: number;
+  offsetOnDisk: number;
+  blockCount: number;
+  fsType: string;
+  browsable: boolean;
+  reason?: string;
+  label: string;
+}
+
+/**
+ * Enumerate the visible logical volumes of an LVM2 physical volume partition
+ * as synthetic browse partitions. Readable linear LVs get the filesystem
+ * detected through their mapped reader; unsupported ones stay listed with a
+ * reason so the UI can explain why they cannot be opened.
+ */
+export function listLvmBrowsePartitions(
+  imagePath: string,
+  pvPartitionIndex: number,
+  passphrase?: MacriumUnlock
+): LvmBrowsePartition[] {
+  const pvReader = rawImagePartitionReader(imagePath, pvPartitionIndex, passphrase);
+  const { pvUuid, vg } = readLvmVolumeGroup(pvReader);
+  const out: LvmBrowsePartition[] = [];
+  const visible = vg.lvs.filter((lv) => lv.visible);
+  visible.forEach((lv, slot) => {
+    const base = {
+      partitionIndex: lvmLvPartitionIndex(pvPartitionIndex, slot),
+      size: lv.sizeBytes,
+      offsetOnDisk: 0,
+      blockCount: Math.ceil(lv.sizeBytes / 512),
+      label: `${vg.name}/${lv.name}`
+    };
+    const readable = isLvmLvReadable(vg, lv, pvUuid, pvReader.size);
+    if (!readable.readable) {
+      out.push({ ...base, fsType: 'LVM LV', browsable: false, reason: readable.reason ?? 'unsupported logical volume layout' });
+      return;
+    }
+    try {
+      const lvReader = openLvmLvReader(pvReader, pvUuid, vg, lv);
+      const det = detectFilesystemOnReader(lvReader);
+      out.push({
+        ...base,
+        fsType: det.fsType,
+        browsable: det.browsable,
+        ...(det.browsable ? {} : { reason: det.reason ?? `Logical volume contains ${det.fsType}, which is not browsable` })
+      });
+    } catch (e) {
+      out.push({
+        ...base,
+        fsType: 'LVM LV',
+        browsable: false,
+        reason: e instanceof Error ? e.message : String(e)
+      });
+    }
+  });
+  return out;
 }
 
 /**
@@ -390,6 +508,7 @@ export function mbrTypeForFs(fsType: string): number {
   if (fsType === 'FAT16') return 0x06;
   if (fsType === 'FAT12') return 0x01;
   if (fsType === 'ext2' || fsType === 'ext3' || fsType === 'ext4') return 0x83;
+  if (fsType === 'LVM2 PV') return 0x8e;
   return 0x07;
 }
 

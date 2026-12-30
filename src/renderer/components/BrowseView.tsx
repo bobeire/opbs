@@ -34,6 +34,8 @@ interface BrowsePartition {
   browsable?: boolean;
   /** Why the partition cannot be browsed (recognised-but-refused container). */
   reason?: string;
+  /** Display name for a volume that is not a real partition (e.g. an LVM logical volume). */
+  label?: string;
 }
 
 interface MountStatus {
@@ -515,7 +517,7 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
                   value={p.partitionIndex}
                   disabled={p.browsable === false}
                 >
-                  {t('browse.partitionOption', { index: p.partitionIndex, size: formatSize(p.size) })}
+                  {p.label ? `${p.label} — ${formatSize(p.size)}` : t('browse.partitionOption', { index: p.partitionIndex, size: formatSize(p.size) })}
                   {p.fsType ? t('browse.partitionFs', { fs: p.fsType }) : ''}
                   {p.browsable === false ? t('browse.partitionNotBrowsable') : ''}
                 </option>

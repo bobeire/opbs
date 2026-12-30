@@ -446,7 +446,7 @@ declare global {
           unhealthy: boolean;
         }>
       >;
-      browsePartitions: (imagePath: string, passphrase?: string) => Promise<{ encrypted: boolean; imageFormat?: string; partitions: Array<{ partitionIndex: number; size: number; offsetOnDisk: number; blockCount: number; fsType?: string; browsable?: boolean; reason?: string }> }>;
+      browsePartitions: (imagePath: string, passphrase?: string) => Promise<{ encrypted: boolean; imageFormat?: string; partitions: Array<{ partitionIndex: number; size: number; offsetOnDisk: number; blockCount: number; fsType?: string; browsable?: boolean; reason?: string; label?: string }> }>;
       browseList: (imagePath: string, partitionIndex: number, relPath: string, passphrase?: string) => Promise<ApiBrowseNode[]>;
       browseExtract: (imagePath: string, partitionIndex: number, relPath: string, outPath: string, passphrase?: string) => Promise<{
         ok?: boolean;

@@ -36,7 +36,7 @@ import { listProfileNames } from './imaging/migrate/inventory';
 import { isElevatedSync } from './imaging/migrate/identity';
 import { readMigrateDrillHistory } from './utils/migrate-drill-history';
 import { readImageInfo, verifyImage, CIPHER_NONE, clearImageInfoCache } from './imaging/image-format';
-import { openAnyBrowse as fsOpenBrowseAny, listDirectory, detectPartitionFilesystem, BrowseSession, ExtractProblem } from './imaging/fs/file-browse';
+import { openAnyBrowse as fsOpenBrowseAny, listDirectory, detectPartitionFilesystem, listLvmBrowsePartitions, BrowseSession, ExtractProblem } from './imaging/fs/file-browse';
 import { runExtractionInWorker, RunningExtraction } from './imaging/fs/extract-runner';
 import { detectMacriumFormat, readMacriumImage, macriumJobKey, closeImageFds, closeImageFdsExcept, cachedImageFdPaths, clearMacriumInfoCache } from './imaging/mrimg';
 import { locateAdk, peArchForProcess } from './utils/adk';
@@ -2346,46 +2346,74 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
   });
 
   // File browsing over a backup image
+  type BrowsePartitionInfo = {
+    partitionIndex: number;
+    diskIndex?: number;
+    size: number;
+    offsetOnDisk: number;
+    blockCount: number;
+    fsType?: string;
+    browsable?: boolean;
+    reason?: string;
+    label?: string;
+  };
   ipcMain.handle('browse-partitions', async (_, imagePath: string, passphrase?: string) => {
     const format = detectMacriumFormat(imagePath);
+    let encrypted: boolean;
+    let imageFormat: string;
+    let partitions: BrowsePartitionInfo[];
     if (format) {
       const info = readMacriumImage(imagePath, passphrase);
-      return {
-        encrypted: info.encryption.enable,
-        imageFormat: format === 'mrimgx' ? 'mrimgx' : 'mrimg',
-        partitions: info.partitions.map((p, i) => {
-          const { fsType, browsable, reason } = detectPartitionFilesystem(imagePath, i, passphrase);
-          return {
-            partitionIndex: i,
-            diskIndex: p.diskIndex,
-            size: p.blockCount * p.blockSize,
-            offsetOnDisk: p.dataStart,
-            blockCount: p.blockCount,
-            fsType,
-            browsable,
-            ...(reason ? { reason } : {})
-          };
-        })
-      };
-    }
-    const info = readImageInfo(imagePath);
-    return {
-      encrypted: info.header.cipherId !== CIPHER_NONE,
-      imageFormat: 'opbs',
-      partitions: info.partitions
+      encrypted = info.encryption.enable;
+      imageFormat = format === 'mrimgx' ? 'mrimgx' : 'mrimg';
+      partitions = info.partitions.map((p, i) => {
+        const { fsType, browsable, reason } = detectPartitionFilesystem(imagePath, i, passphrase);
+        return {
+          partitionIndex: i,
+          diskIndex: p.diskIndex,
+          size: p.blockCount * p.blockSize,
+          offsetOnDisk: p.dataStart,
+          blockCount: p.blockCount,
+          fsType,
+          browsable,
+          ...(reason ? { reason } : {})
+        };
+      });
+    } else {
+      const info = readImageInfo(imagePath);
+      encrypted = info.header.cipherId !== CIPHER_NONE;
+      imageFormat = 'opbs';
+      partitions = info.partitions
         .filter((p) => p.size > 0)
         .map((p) => {
-          const { fsType, browsable } = detectPartitionFilesystem(imagePath, p.partitionIndex, passphrase);
+          const { fsType, browsable, reason } = detectPartitionFilesystem(imagePath, p.partitionIndex, passphrase);
           return {
             partitionIndex: p.partitionIndex,
             size: p.size,
             offsetOnDisk: p.offsetOnDisk,
             blockCount: p.blockCount,
             fsType,
-            browsable
+            browsable,
+            ...(reason ? { reason } : {})
           };
-        })
-    };
+        });
+    }
+    // LVM2 physical volumes list their visible logical volumes as additional
+    // synthetic partitions so an ext4/XFS/etc. LV inside a PV can be browsed.
+    const lvmPartitions: BrowsePartitionInfo[] = [];
+    for (const p of partitions) {
+      if (p.fsType !== 'LVM2 PV') continue;
+      try {
+        lvmPartitions.push(...listLvmBrowsePartitions(imagePath, p.partitionIndex, passphrase));
+      } catch (error) {
+        logger.warn(
+          `browse-partitions: LVM scan failed for partition ${p.partitionIndex}: ` +
+            `${error instanceof Error ? error.message : String(error)}`
+        );
+      }
+    }
+    if (lvmPartitions.length > 0) partitions.push(...lvmPartitions);
+    return { encrypted, imageFormat, partitions };
   });
 
   ipcMain.handle('browse-list', async (_, imagePath: string, partitionIndex: number, relPath: string, passphrase?: string) => {
