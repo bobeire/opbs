@@ -17,11 +17,11 @@ the chat. Update it after each approved commit.
   `860b092`, `v1.18.1` at `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at
   `f230079`, `v1.16.9` at `6784a43`; `feat/delta-restore` deleted after
   squash-merge
-- Feature branch: `feat/linux-filesystems` at `74b3643` (`feat(fs): add
-  read-only XFS browsing, used-block map and last-AG grow`), pushed to
-  `origin/feat/linux-filesystems`; earlier commits `e15b5f8` (LUKS status),
-  `1966b49` (LUKS), `8788a4b` (LVM2), `4b5b092` (status docs), `da24af7`
-  (ext2/3/4); no PR
+- Feature branch: `feat/linux-filesystems` at `4cb30a3` (`feat(fs): add ext4
+  grow/shrink and ext allocation-map consistency`), pushed to
+  `origin/feat/linux-filesystems`; earlier commits `0011562` (XFS status),
+  `74b3643` (XFS), `e15b5f8` (LUKS status), `1966b49` (LUKS), `8788a4b`
+  (LVM2), `4b5b092` (status docs), `da24af7` (ext2/3/4); no PR
 - Version: `1.21.0` in `package.json`; released as `v1.21.0` (latest release
   `v1.21.0`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
@@ -125,8 +125,62 @@ the chat. Update it after each approved commit.
   `test/unit/xfs-browse.test.ts` (5), `test/unit/xfs-grow.test.ts` (4),
   `test/unit/xfs-restore-grow.test.ts` (2), fixture
   `test/helpers/xfs-fixture.ts` (v4/v5, bigtime/NREXT64/attr-fork/alternating
-  AG options). Remaining slices: ext4 shrink/grow and consistency checks;
-  Btrfs/HFS+ read-only later; raw fallback stays default.
+  AG options).
+- Linux filesystems slice 5 (`feat/linux-filesystems`, `4cb30a3`, unreleased):
+  ext2/3/4 offline grow/shrink and allocation-map consistency
+  (`src/main/imaging/fs/ext-resize.ts`, `ext-grow.ts`, `ext-shrink.ts`,
+  `ext-consistency.ts`, `fs-consistency.ts`):
+  - Shared resize helpers: ext4 CRC32C (no final XOR, matching Linux/ext4),
+    legacy CRC16 group-descriptor checksum, superblock/group-descriptor/bitmap
+    checksum updates, 64-bit field codecs, sparse_super/sparse_super2 backup
+    group layout, backup/primary superblock builders, resize-inode i_blocks +
+    inode-checksum updates.
+  - Grow (`planExtGrow`): extends the old last group's bitmap and adds any
+    required new groups (metadata inside each group: bitmaps, zeroed inode
+    tables, backup SB/GDT when the group has a superblock, reserved GDT backup
+    space). When the descriptor table must grow it consumes pre-reserved GDT
+    blocks from `resize_inode`, appends new backup groups to the primary
+    reserved-GDT pointer blocks, updates resize inode i_blocks, and refreshes
+    backup superblocks/GDTs plus primary superblock last. Refuses dirty/needs-
+    recovery filesystems, bigalloc/meta_bg, descriptor-table growth without
+    enough reserved GDT blocks, uninitialised last-group bitmap, inconsistent
+    free counts/checksums and invalid targets. Wired into `job-runner`
+    `planFilesystemGrow` for OPBS restore, Macrium restore and clone grow
+    (detected before XFS/NTFS; refusal warns and keeps old filesystem size).
+  - Shrink (`planExtShrink`, conservative, no data relocation): trims free tail
+    blocks in the last retained group and removes trailing groups only when
+    their inodes are free and allocated blocks are removable metadata; frees
+    metadata of removed groups stored in retained groups; refuses allocated
+    data/inodes/metadata crossing the boundary, shrinking across a GDT block
+    boundary, dirty/recovery/bigalloc/meta_bg/corrupt volumes. Updates trimmed
+    bitmaps, GDT/backup GDTs, backup/primary superblocks (primary last),
+    reserved-GDT pointer arrays and resize inode blocks. Planned before writes
+    in restore and clone; infeasible shrink fails the job without touching the
+    target.
+  - Consistency (`checkExtConsistency`): walks allocated ext inodes (extent
+    trees, indirect/extent-index blocks, written/unwritten blocks) and compares
+    with per-group block bitmaps; reports `claimedButFree` and `doubleClaimed`
+    failures, informational unreferenced blocks, skipped inodes, and
+    truncated/unreadable metadata. `checkFilesystemConsistency` dispatches NTFS
+    or ext; `verify`, `fscheck`, post-backup checks and `checkImageConsistency`
+    now use it (`describeConsistency` says block/inode for ext). ext 1 KiB
+    group-count math corrected in `ext.ts`/`used-blocks.ts` to
+    `ceil((blocks - first_data_block) / blocks_per_group)`.
+  - README updated (fscheck, used-blocks maps, grow/shrink section for
+    NTFS/XFS/ext2/3/4 with limitations). Known limits: ext shrink never
+    relocates data and removes no GDT block; ext grow can add groups only while
+    the descriptor table has free slots or reserved GDT blocks cover its
+    growth; `s_overhead_clusters` is not recomputed; no journal replay/dirty
+    mounts, bigalloc/meta_bg or uninitialised bitmap handling; grow/shrink
+    patch regions are not crash-atomic. Tests: `test/unit/ext-grow.test.ts` (7),
+    `test/unit/ext-shrink.test.ts` (8), `test/unit/ext-consistency.test.ts`
+    (6), `test/unit/ext-restore-resize.test.ts` (3), `clone-job.test.ts`
+    (+2 ext clone grow/shrink), fixture `test/helpers/ext-resize-fixture.ts`
+    (1 KiB blocks, configurable groups/GDT reservations/metadata_csum, corrupt
+    and tail-allocation cases). `npm run verify` passed (13 files / 73 tests;
+    i18n 2110/2110, 78/78); full `npx vitest run` passed (212 files passed,
+    3 skipped; 2223 tests passed, 28 skipped). Later slices: Btrfs/HFS+
+    read-only; raw fallback stays default.
 - Docs site updates (main, 2026-12-29): `e887a2e` new logo/favicon on all
   pages (local `docs/images/opbs-icon.png`, `docs/favicon.ico`; replaced stale
   `raw.githubusercontent.com/.../master` icon URLs); `a0d453c` refreshed
