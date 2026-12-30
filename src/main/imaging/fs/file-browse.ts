@@ -11,6 +11,17 @@ import { EXT_ROOT_INODE, ExtDirRecord, ExtInode, ExtLayout, forEachExtFileChunk,
 import { isLvmLvReadable, isLvmPv, openLvmLvReader, readLvmVolumeGroup } from './lvm';
 import { detectLuksVersion, openLuksVolume } from './luks';
 import {
+  BtrfsDirEntry,
+  BtrfsInode,
+  BtrfsVolume,
+  forEachBtrfsFileChunk,
+  isBtrfsVolume,
+  parseBtrfsVolume,
+  readBtrfsDirectory,
+  readBtrfsFileData,
+  readBtrfsInode
+} from './btrfs';
+import {
   XfsDirEntry,
   XfsInode,
   XfsSuperblock,
@@ -109,12 +120,27 @@ export interface XfsBrowseSession {
   rootInode: number;
 }
 
+export interface BtrfsBrowseSession {
+  filesystem: 'btrfs';
+  imagePath: string;
+  chain: string[];
+  partitionIndex: number;
+  reader: PartitionReader;
+  volume: BtrfsVolume;
+  /** Cached inodes keyed by inode number. */
+  inodes: Map<number, BtrfsInode>;
+  /** Cached directory entries keyed by directory inode number. */
+  directories: Map<number, BtrfsDirEntry[]>;
+  rootInode: number;
+}
+
 export type BrowseSession =
   | NtfsBrowseSession
   | Fat32BrowseSession
   | ExfatBrowseSession
   | ExtBrowseSession
-  | XfsBrowseSession;
+  | XfsBrowseSession
+  | BtrfsBrowseSession;
 
 /**
  * The `.opbs` reader wants a raw passphrase; a Macrium unlock can also be
@@ -266,6 +292,9 @@ export function openBrowseFromReader(
   if (detectExfat(bpb)) {
     return openExfatBrowse(imagePath, partitionIndex, reader);
   }
+  if (isBtrfsVolume(reader)) {
+    return openBtrfsBrowse(imagePath, partitionIndex, reader);
+  }
   if (isXfsVolume(reader)) {
     return openXfsBrowse(imagePath, partitionIndex, reader);
   }
@@ -323,6 +352,46 @@ function openExfatBrowse(
   // Pre-cache the root directory.
   directories.set(layout.rootDirCluster, listExfatDirectory(reader, layout, layout.rootDirCluster));
   return { filesystem: 'exfat', imagePath, chain: [imagePath], partitionIndex, reader, layout, directories, rootCluster: layout.rootDirCluster };
+}
+
+function openBtrfsBrowse(
+  imagePath: string,
+  partitionIndex: number,
+  reader: PartitionReader
+): BtrfsBrowseSession {
+  const volume = parseBtrfsVolume(reader);
+  const session: BtrfsBrowseSession = {
+    filesystem: 'btrfs',
+    imagePath,
+    chain: [imagePath],
+    partitionIndex,
+    reader,
+    volume,
+    inodes: new Map(),
+    directories: new Map(),
+    rootInode: volume.rootInode
+  };
+  const root = getBtrfsInode(session, session.rootInode);
+  if (root.kind !== 'dir') {
+    throw new Error(`Cannot browse partition ${partitionIndex}: the Btrfs root inode is not a directory`);
+  }
+  return session;
+}
+
+function getBtrfsInode(session: BtrfsBrowseSession, ino: number): BtrfsInode {
+  const cached = session.inodes.get(ino);
+  if (cached) return cached;
+  const inode = readBtrfsInode(session.volume, ino);
+  session.inodes.set(ino, inode);
+  return inode;
+}
+
+function getBtrfsDirectoryEntries(session: BtrfsBrowseSession, dirInode: BtrfsInode): BtrfsDirEntry[] {
+  const cached = session.directories.get(dirInode.ino);
+  if (cached) return cached;
+  const entries = readBtrfsDirectory(session.volume, dirInode);
+  session.directories.set(dirInode.ino, entries);
+  return entries;
 }
 
 function openXfsBrowse(
@@ -505,6 +574,14 @@ function detectFilesystemOnReader(reader: PartitionReader, luksPassphrase?: stri
   if (fatType === 'FAT16') return { fsType: 'FAT16', browsable: false };
   if (fatType === 'FAT12') return { fsType: 'FAT12', browsable: false };
   if (detectExfat(bpb)) return { fsType: 'exFAT', browsable: true };
+  if (isBtrfsVolume(reader)) {
+    try {
+      parseBtrfsVolume(reader);
+      return { fsType: 'Btrfs', browsable: true };
+    } catch (e) {
+      return { fsType: 'Btrfs', browsable: false, reason: e instanceof Error ? e.message : String(e) };
+    }
+  }
   if (isXfsVolume(reader)) {
     try {
       parseXfsSuperblock(reader);
@@ -699,7 +776,7 @@ export function mbrTypeForFs(fsType: string): number {
   if (fsType === 'FAT16') return 0x06;
   if (fsType === 'FAT12') return 0x01;
   if (fsType === 'ext2' || fsType === 'ext3' || fsType === 'ext4') return 0x83;
-  if (fsType === 'XFS') return 0x83;
+  if (fsType === 'XFS' || fsType === 'Btrfs') return 0x83;
   if (fsType === 'LUKS1' || fsType === 'LUKS2') return 0x83;
   if (fsType === 'LVM2 PV') return 0x8e;
   return 0x07;
@@ -892,8 +969,42 @@ function resolveXfsRecord(
   return null;
 }
 
+/** Resolve a relative path to a Btrfs inode plus its displayed name and parent id. */
+function resolveBtrfsRecord(
+  session: BtrfsBrowseSession,
+  relPath: string
+): { inode: BtrfsInode; name: string; parentId: number } | null {
+  const segs = splitPath(relPath);
+  const root = getBtrfsInode(session, session.rootInode);
+  if (segs.length === 0) return { inode: root, name: '', parentId: session.rootInode };
+  let dir = root;
+  for (let i = 0; i < segs.length; i++) {
+    if (dir.kind !== 'dir') return null;
+    const entries = getBtrfsDirectoryEntries(session, dir);
+    const match = entries.find((entry) => entry.name === segs[i]);
+    if (!match || match.locationType !== 1) return null;
+    const child = getBtrfsInode(session, match.locationObjectid);
+    if (i === segs.length - 1) return { inode: child, name: match.name, parentId: dir.ino };
+    if (child.kind !== 'dir') return null;
+    dir = child;
+  }
+  return null;
+}
+
 /** Resolve a relative path to a browse node (filesystem-agnostic). */
 export function resolvePath(session: BrowseSession, relPath: string): BrowseNode | null {
+  if (session.filesystem === 'btrfs') {
+    const rec = resolveBtrfsRecord(session, relPath);
+    if (!rec) return null;
+    return {
+      name: rec.name,
+      isDirectory: rec.inode.kind === 'dir',
+      size: rec.inode.kind === 'dir' ? 0 : rec.inode.size,
+      modified: rec.inode.mtimeT100ns,
+      id: rec.inode.ino,
+      parentId: rec.parentId
+    };
+  }
   if (session.filesystem === 'xfs') {
     const rec = resolveXfsRecord(session, relPath);
     if (!rec) return null;
@@ -983,7 +1094,40 @@ export function listDirectory(session: BrowseSession, relPath = ''): BrowseNode[
   if (session.filesystem === 'ext') {
     return listExt(session, relPath);
   }
+  if (session.filesystem === 'btrfs') {
+    return listBtrfs(session, relPath);
+  }
   return listNtfs(session, relPath);
+}
+
+function listBtrfs(session: BtrfsBrowseSession, relPath: string): BrowseNode[] {
+  const target = relPath.trim().length > 0 ? resolveBtrfsRecord(session, relPath) : null;
+  if (relPath.trim().length > 0 && !target) throw new Error(`Directory not found: ${relPath}`);
+  const dir = target ? target.inode : getBtrfsInode(session, session.rootInode);
+  if (dir.kind !== 'dir') throw new Error(`Directory not found: ${relPath}`);
+  const nodes: BrowseNode[] = [];
+  for (const entry of getBtrfsDirectoryEntries(session, dir)) {
+    if (entry.locationType !== 1) continue;
+    let inode: BtrfsInode;
+    try {
+      inode = getBtrfsInode(session, entry.locationObjectid);
+    } catch (error) {
+      logger.warn(
+        `listBtrfs: skipping "${entry.name}" in "${relPath || '/'}": ` +
+          `${error instanceof Error ? error.message : String(error)}`
+      );
+      continue;
+    }
+    nodes.push({
+      name: entry.name,
+      isDirectory: inode.kind === 'dir',
+      size: inode.kind === 'dir' ? 0 : inode.size,
+      modified: inode.mtimeT100ns,
+      id: inode.ino,
+      parentId: dir.ino
+    });
+  }
+  return nodes.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
 
 function listXfs(session: XfsBrowseSession, relPath: string): BrowseNode[] {
@@ -1157,6 +1301,13 @@ function listExfat(session: ExfatBrowseSession, relPath: string): BrowseNode[] {
 
 /** Read the bytes of a file path. */
 export function readPath(session: BrowseSession, relPath: string): Buffer {
+  if (session.filesystem === 'btrfs') {
+    const rec = resolveBtrfsRecord(session, relPath);
+    if (!rec) throw new Error(`File not found: ${relPath}`);
+    if (rec.inode.kind === 'dir') throw new Error(`Is a directory: ${relPath}`);
+    if (rec.inode.kind !== 'file') throw new Error(`Not a regular file: ${relPath}`);
+    return readBtrfsFileData(session.volume, rec.inode);
+  }
   if (session.filesystem === 'xfs') {
     const rec = resolveXfsRecord(session, relPath);
     if (!rec) throw new Error(`File not found: ${relPath}`);
@@ -1447,6 +1598,8 @@ export function extractPath(
       extractXfs(session, relPath, outPath, ex);
     } else if (session.filesystem === 'ext') {
       extractExt(session, relPath, outPath, ex);
+    } else if (session.filesystem === 'btrfs') {
+      extractBtrfs(session, relPath, outPath, ex);
     } else {
       extractNtfs(session, relPath, outPath, ex);
     }
@@ -1763,6 +1916,69 @@ function extractXfsDir(
         return false;
       }
       copyXfsFile(session, inode, dest, ex);
+      return true;
+    });
+  }
+}
+
+function copyBtrfsFile(session: BtrfsBrowseSession, inode: BtrfsInode, dest: string, ex: Extraction): void {
+  if (inode.kind === 'symlink') throw new Error('Symbolic links are not extracted.');
+  if (inode.kind !== 'file') throw new Error('Not a regular file.');
+  writeStreamed(dest, (emit) => forEachBtrfsFileChunk(session.volume, inode, emit), ex);
+  applyTimes(dest, inode.mtimeUnixSeconds);
+}
+
+function extractBtrfs(session: BtrfsBrowseSession, relPath: string, outPath: string, ex: Extraction): void {
+  const rec = resolveBtrfsRecord(session, relPath);
+  if (!rec) throw new Error(`Path not found: ${relPath}`);
+  if (rec.inode.kind === 'dir') {
+    const isRoot = rec.inode.ino === session.rootInode;
+    const dir = isRoot ? outPath : path.join(outPath, safeFileName(rec.name));
+    mkdirpSafe(dir);
+    extractBtrfsDir(session, rec.inode.ino, dir, relPath, ex, new Set());
+    applyTimes(dir, rec.inode.mtimeUnixSeconds);
+  } else {
+    mkdirpSafe(path.dirname(outPath));
+    copyBtrfsFile(session, rec.inode, outPath, ex);
+    ex.count = 1;
+  }
+}
+
+function extractBtrfsDir(
+  session: BtrfsBrowseSession,
+  ino: number,
+  outDir: string,
+  shownDir: string,
+  ex: Extraction,
+  ancestors: Set<number>
+): void {
+  const dirInode = getBtrfsInode(session, ino);
+  const entries = getBtrfsDirectoryEntries(session, dirInode);
+  const here = new Set(ancestors).add(ino);
+  const names = new DirectoryNames();
+  for (const entry of entries) {
+    const shown = joinShown(shownDir, entry.name);
+    ex.attempt(shown, () => {
+      if (entry.locationType !== 1) {
+        ex.note({
+          path: shown,
+          kind: 'skipped',
+          reason: 'Btrfs subvolume entries are not extracted.'
+        });
+        return false;
+      }
+      const inode = getBtrfsInode(session, entry.locationObjectid);
+      const dest = ex.place(outDir, names, entry.name, shown);
+      if (inode.kind === 'dir') {
+        if (here.has(inode.ino)) {
+          throw new Error('This folder loops back to one of its parent folders.');
+        }
+        mkdirpSafe(dest);
+        extractBtrfsDir(session, inode.ino, dest, shown, ex, here);
+        applyTimes(dest, inode.mtimeUnixSeconds);
+        return false;
+      }
+      copyBtrfsFile(session, inode, dest, ex);
       return true;
     });
   }

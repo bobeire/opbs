@@ -857,9 +857,15 @@ OPBS.exe --cli extract img.opbs --partition 2 --path "Users\me" --out D:\restore
 For encrypted images pass `--passphrase p`. The NTFS reader supports directory
 trees, resident and non-resident files (via data runlists), chains of
 full + delta images, sparse runs, LZNT1-compressed files, alternate data
-streams, and EFS. FAT32, exFAT, ext2/3/4 and XFS (v4/v5, including shortform,
-block, leaf and node directories, extent lists and BMBT trees) are browsed
-read-only too, as are linear LVM2 logical volumes and LUKS1/LUKS2 containers
+streams, and EFS. FAT32, exFAT, ext2/3/4, XFS (v4/v5, including shortform,
+block, leaf and node directories, extent lists and BMBT trees) and single-device
+Btrfs (CRC32C metadata, single/DUP chunks, default-subvolume selection,
+inline/regular/prealloc extents, sparse holes, zlib-compressed extents and
+two-level+ trees) are browsed read-only too; Btrfs multi-device volumes, RAID
+chunk profiles, zoned/encrypted/remap-tree filesystems, unreplayed log trees
+and LZO/ZSTD-compressed extents are refused rather than guessed, and
+used-blocks-only capture falls back to a full capture for Btrfs. Linear LVM2
+logical volumes and LUKS1/LUKS2 containers
 unlocked in memory with `--luks-passphrase-file`, `OPBS_LUKS_PASSPHRASE` or
 `--luks-passphrase`. LUKS XTS is implemented over AES-ECB and Argon2 falls
 back to pure JavaScript when the runtime lacks native support (Electron/
