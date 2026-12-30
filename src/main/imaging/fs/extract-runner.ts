@@ -8,6 +8,8 @@ export interface ExtractRequest {
   partitionIndex: number;
   /** A Macrium unlock cannot cross IPC, so only a raw passphrase reaches here. */
   passphrase?: string;
+  /** Passphrase for a LUKS-encrypted partition or logical volume. */
+  luksPassphrase?: string;
   /** Path inside the image; '' is the partition root. */
   relPath: string;
   /** Destination on the host: a folder for a directory, the file itself for a single file. */

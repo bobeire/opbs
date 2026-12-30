@@ -129,11 +129,18 @@ contextBridge.exposeInMainWorld('electronAPI', {
   vssServiceControl: (action: 'start' | 'stop') => ipcRenderer.invoke('vss-service-control', action),
 
   // Browse backup images (file-level)
-  browsePartitions: (imagePath: string, passphrase?: string) => ipcRenderer.invoke('browse-partitions', imagePath, passphrase),
-  browseList: (imagePath: string, partitionIndex: number, relPath: string, passphrase?: string) =>
-    ipcRenderer.invoke('browse-list', imagePath, partitionIndex, relPath, passphrase),
-  browseExtract: (imagePath: string, partitionIndex: number, relPath: string, outPath: string, passphrase?: string) =>
-    ipcRenderer.invoke('browse-extract', imagePath, partitionIndex, relPath, outPath, passphrase),
+  browsePartitions: (imagePath: string, passphrase?: string, luksPassphrase?: string) =>
+    ipcRenderer.invoke('browse-partitions', imagePath, passphrase, luksPassphrase),
+  browseList: (imagePath: string, partitionIndex: number, relPath: string, passphrase?: string, luksPassphrase?: string) =>
+    ipcRenderer.invoke('browse-list', imagePath, partitionIndex, relPath, passphrase, luksPassphrase),
+  browseExtract: (
+    imagePath: string,
+    partitionIndex: number,
+    relPath: string,
+    outPath: string,
+    passphrase?: string,
+    luksPassphrase?: string
+  ) => ipcRenderer.invoke('browse-extract', imagePath, partitionIndex, relPath, outPath, passphrase, luksPassphrase),
   browseClose: () => ipcRenderer.invoke('browse-close'),
 
   // Read-only mount of an image partition (WinFsp, elevated helper)

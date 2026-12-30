@@ -36,6 +36,8 @@ interface BrowsePartition {
   reason?: string;
   /** Display name for a volume that is not a real partition (e.g. an LVM logical volume). */
   label?: string;
+  /** LUKS version wrapping this volume (locked or unlocked). */
+  luks?: 1 | 2;
 }
 
 interface MountStatus {
@@ -85,6 +87,11 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
   } | null>(null);
   const [partitionIndex, setPartitionIndex] = useState<number | null>(null);
   const [passphrase, setPassphrase] = useState('');
+  // `luksPassphrase` is the field being typed; `activeLuksPassphrase` is the
+  // last submitted value that sessions are actually opened with, so typing
+  // does not re-open the volume on every keystroke.
+  const [luksPassphrase, setLuksPassphrase] = useState('');
+  const [activeLuksPassphrase, setActiveLuksPassphrase] = useState('');
   const [cwd, setCwd] = useState('');
   const [nodes, setNodes] = useState<BrowseNode[]>([]);
   const [loading, setLoading] = useState(false);
@@ -163,7 +170,7 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
       void loadDirectory('');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [imagePath, partitionIndex, passphrase, currentBrowsable]);
+  }, [imagePath, partitionIndex, passphrase, activeLuksPassphrase, currentBrowsable]);
 
   // Auto-mount triggered by context menu "Mount image" verb
   useEffect(() => {
@@ -185,24 +192,41 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialImagePath]);
 
-  const openImage = async (path: string, keepSelection = false) => {
+  const openImage = async (path: string, keepSelection = false, submittedLuks?: string) => {
+    // A different image must not inherit the previous image's LUKS passphrase.
+    const luksForCall = keepSelection ? (submittedLuks ?? activeLuksPassphrase) || undefined : undefined;
     if (!keepSelection) {
       setImagePath(path);
       setPartitionIndex(null);
       setNodes([]);
       setCwd('');
       setNotice('');
+      setLuksPassphrase('');
+      setActiveLuksPassphrase('');
     }
     setError('');
     try {
-      const loaded = await window.electronAPI.browsePartitions(path, passphrase || undefined);
+      const loaded = await window.electronAPI.browsePartitions(
+        path,
+        passphrase || undefined,
+        luksForCall
+      );
       setInfo(loaded);
       if (keepSelection) {
-        // Re-open after a passphrase change: keep the current partition when it
-        // is still browsable, and just clear the previous error.
+        setActiveLuksPassphrase(submittedLuks ?? activeLuksPassphrase);
+        // Re-open after a passphrase change: keep the current partition. When
+        // it is browsable again the unlock succeeded; otherwise its refusal
+        // reason (wrong passphrase, LVM PV now unlocked, ...) stays visible.
         const current = loaded.partitions.find((p: BrowsePartition) => p.partitionIndex === partitionIndex);
-        if (current && current.browsable !== false) {
-          setNotice(t('browse.imageUnlocked'));
+        if (current) {
+          if (current.browsable !== false) {
+            setNotice(submittedLuks !== undefined ? t('browse.luks.unlocked') : t('browse.imageUnlocked'));
+          } else {
+            setNotice('');
+            if (needsBrowsePartitionError(current.reason)) {
+              setError(t('browse.error.noBrowsablePartitions'));
+            }
+          }
           return;
         }
       }
@@ -270,7 +294,8 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
         imagePath,
         partitionIndex,
         relPath,
-        passphrase || undefined
+        passphrase || undefined,
+        activeLuksPassphrase || undefined
       );
       setNodes(list);
       setCwd(relPath);
@@ -357,7 +382,8 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
         partitionIndex,
         relPath,
         outPath,
-        passphrase || undefined
+        passphrase || undefined,
+        activeLuksPassphrase || undefined
       );
       const problems = result.problems ?? [];
       const skipped = problems.filter((p) => p.kind === 'skipped');
@@ -405,7 +431,8 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
           index: partitionIndex
         }),
         ...(mountLetter ? { driveLetter: mountLetter } : {}),
-        passphrase: passphrase || undefined
+        passphrase: passphrase || undefined,
+        luksPassphrase: activeLuksPassphrase || undefined
       });
       // Refs first so a concurrent mount-status event is not dropped.
       const key = `${imagePath}#${partitionIndex}`;
@@ -501,6 +528,33 @@ function BrowseView({ onComplete, initialImagePath, autoMount }: BrowseViewProps
               placeholder={t('browse.passphrasePlaceholder')}
               ariaLabel={t('browse.passphraseAria')}
             />
+          </div>
+        )}
+
+        {info?.partitions.some((p) => p.luks) && (
+          <div className="setting-item">
+            <label>{t('browse.luks.passphraseLabel')}</label>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <PassphraseInput
+                value={luksPassphrase}
+                onChange={setLuksPassphrase}
+                placeholder={t('browse.luks.passphrasePlaceholder')}
+                ariaLabel={t('browse.luks.passphraseAria')}
+                onEnter={() => {
+                  if (imagePath) void openImage(imagePath, true, luksPassphrase);
+                }}
+              />
+              <button
+                type="button"
+                className="btn-secondary btn-small"
+                disabled={!imagePath}
+                onClick={() => {
+                  if (imagePath) void openImage(imagePath, true, luksPassphrase);
+                }}
+              >
+                {t('browse.luks.unlock')}
+              </button>
+            </div>
           </div>
         )}
 

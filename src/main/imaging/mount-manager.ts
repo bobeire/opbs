@@ -28,6 +28,8 @@ export interface MountConfig {
   /** Volume label shown in Explorer. */
   label?: string;
   passphrase?: string;
+  /** Passphrase for a LUKS-encrypted partition or logical volume. */
+  luksPassphrase?: string;
   /**
    * Derived key for a password-protected Reflect X image: the helper's job
    * file carries this instead of the passphrase.
@@ -107,7 +109,12 @@ export function mountImage(config: MountConfig): MountHandle {
     );
   }
   logger.info(`mountImage: opening ${config.imagePath}#${config.partitionIndex}`);
-  const session = openAnyBrowse(config.imagePath, config.partitionIndex, config.macriumKey ?? config.passphrase);
+  const session = openAnyBrowse(
+    config.imagePath,
+    config.partitionIndex,
+    config.macriumKey ?? config.passphrase,
+    config.luksPassphrase
+  );
   const handler = (req: BridgeRequest): BridgeReply => handleBridgeRequest(session, req);
   const label = config.label ?? `OPBS ${path.basename(config.imagePath)}`;
 

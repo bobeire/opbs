@@ -327,8 +327,8 @@ function queueFileAction(action: FileAction): void {
   pendingFileAction = action;
 }
 
-function browseCacheKey(imagePath: string, partitionIndex: number, secret?: string): string {
-  return `${imagePath}#${partitionIndex}${secret ? '#' + secret : ''}`;
+function browseCacheKey(imagePath: string, partitionIndex: number, secret?: string, luksSecret?: string): string {
+  return `${imagePath}#${partitionIndex}${secret ? '#' + secret : ''}${luksSecret ? '#luks#' + luksSecret : ''}`;
 }
 
 function imageFileSignature(imagePath: string): string {
@@ -395,9 +395,14 @@ function assertPartitionBrowsable(imagePath: string, partitionIndex: number): vo
   }
 }
 
-function openBrowseSession(imagePath: string, partitionIndex: number, passphrase?: string): BrowseSession {
+function openBrowseSession(
+  imagePath: string,
+  partitionIndex: number,
+  passphrase?: string,
+  luksPassphrase?: string
+): BrowseSession {
   assertPartitionBrowsable(imagePath, partitionIndex);
-  const cacheKey = browseCacheKey(imagePath, partitionIndex, passphrase);
+  const cacheKey = browseCacheKey(imagePath, partitionIndex, passphrase, luksPassphrase);
   const signature = imageFileSignature(imagePath);
   const cached = browseSessions.get(cacheKey);
   if (cached && cached.signature === signature) {
@@ -412,7 +417,7 @@ function openBrowseSession(imagePath: string, partitionIndex: number, passphrase
     );
     browseSessions.delete(cacheKey);
   }
-  const session = fsOpenBrowseAny(imagePath, partitionIndex, passphrase);
+  const session = fsOpenBrowseAny(imagePath, partitionIndex, passphrase, luksPassphrase);
   browseSessions.set(cacheKey, { session, signature: imageFileSignature(imagePath) });
   logMemory(`browse open ${path.basename(imagePath)}#${partitionIndex}`);
   return session;
@@ -2356,8 +2361,10 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
     browsable?: boolean;
     reason?: string;
     label?: string;
+    /** LUKS version wrapping this partition/logical volume (locked or unlocked). */
+    luks?: 1 | 2;
   };
-  ipcMain.handle('browse-partitions', async (_, imagePath: string, passphrase?: string) => {
+  ipcMain.handle('browse-partitions', async (_, imagePath: string, passphrase?: string, luksPassphrase?: string) => {
     const format = detectMacriumFormat(imagePath);
     let encrypted: boolean;
     let imageFormat: string;
@@ -2367,7 +2374,7 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
       encrypted = info.encryption.enable;
       imageFormat = format === 'mrimgx' ? 'mrimgx' : 'mrimg';
       partitions = info.partitions.map((p, i) => {
-        const { fsType, browsable, reason } = detectPartitionFilesystem(imagePath, i, passphrase);
+        const { fsType, browsable, reason, luks } = detectPartitionFilesystem(imagePath, i, passphrase, luksPassphrase);
         return {
           partitionIndex: i,
           diskIndex: p.diskIndex,
@@ -2376,6 +2383,7 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
           blockCount: p.blockCount,
           fsType,
           browsable,
+          ...(luks ? { luks } : {}),
           ...(reason ? { reason } : {})
         };
       });
@@ -2386,7 +2394,12 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
       partitions = info.partitions
         .filter((p) => p.size > 0)
         .map((p) => {
-          const { fsType, browsable, reason } = detectPartitionFilesystem(imagePath, p.partitionIndex, passphrase);
+          const { fsType, browsable, reason, luks } = detectPartitionFilesystem(
+            imagePath,
+            p.partitionIndex,
+            passphrase,
+            luksPassphrase
+          );
           return {
             partitionIndex: p.partitionIndex,
             size: p.size,
@@ -2394,17 +2407,19 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
             blockCount: p.blockCount,
             fsType,
             browsable,
+            ...(luks ? { luks } : {}),
             ...(reason ? { reason } : {})
           };
         });
     }
     // LVM2 physical volumes list their visible logical volumes as additional
     // synthetic partitions so an ext4/XFS/etc. LV inside a PV can be browsed.
+    // A LUKS-unlocked PV shows up as LVM2 PV here too (LVM on LUKS).
     const lvmPartitions: BrowsePartitionInfo[] = [];
     for (const p of partitions) {
       if (p.fsType !== 'LVM2 PV') continue;
       try {
-        lvmPartitions.push(...listLvmBrowsePartitions(imagePath, p.partitionIndex, passphrase));
+        lvmPartitions.push(...listLvmBrowsePartitions(imagePath, p.partitionIndex, passphrase, luksPassphrase));
       } catch (error) {
         logger.warn(
           `browse-partitions: LVM scan failed for partition ${p.partitionIndex}: ` +
@@ -2416,9 +2431,11 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
     return { encrypted, imageFormat, partitions };
   });
 
-  ipcMain.handle('browse-list', async (_, imagePath: string, partitionIndex: number, relPath: string, passphrase?: string) => {
+  ipcMain.handle(
+    'browse-list',
+    async (_, imagePath: string, partitionIndex: number, relPath: string, passphrase?: string, luksPassphrase?: string) => {
     try {
-      const session = openBrowseSession(imagePath, partitionIndex, passphrase);
+      const session = openBrowseSession(imagePath, partitionIndex, passphrase, luksPassphrase);
       return listDirectory(session, relPath ?? '');
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
@@ -2444,7 +2461,17 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
     }
   };
 
-  ipcMain.handle('browse-extract', async (_, imagePath: string, partitionIndex: number, relPath: string, outPath: string, passphrase?: string) => {
+  ipcMain.handle(
+    'browse-extract',
+    async (
+      _,
+      imagePath: string,
+      partitionIndex: number,
+      relPath: string,
+      outPath: string,
+      passphrase?: string,
+      luksPassphrase?: string
+    ) => {
     if (activeExtraction) {
       throw new Error('Another extraction is already running. Wait for it to finish, or cancel it first.');
     }
@@ -2455,7 +2482,7 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
       // only relays progress. Problems are collected there, so one unreadable file does not end the
       // extraction of the rest and the user is told exactly which files were skipped or renamed.
       const running = runExtractionInWorker(
-        { imagePath, partitionIndex, passphrase, relPath, outPath },
+        { imagePath, partitionIndex, passphrase, luksPassphrase, relPath, outPath },
         sendExtractProgress,
         () => sendExtractProgress({ files: 0, bytes: 0, current: relPath })
       );
@@ -2507,6 +2534,7 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
           partitionIndex: config.partitionIndex,
           label: config.label,
           passphrase: config.passphrase,
+          luksPassphrase: config.luksPassphrase,
           mountPoint: config.mountPoint
         });
         const id = `mount-${crypto.randomUUID()}`;
@@ -2547,7 +2575,8 @@ ipcMain.handle('add-recent-destination', async (_, directory: string) => {
       partitionIndex: config.partitionIndex,
       driveLetter: config.driveLetter,
       label: config.label,
-      ...(macriumKey ? { macriumKey } : { passphrase: config.passphrase })
+      ...(macriumKey ? { macriumKey } : { passphrase: config.passphrase }),
+      ...(config.luksPassphrase ? { luksPassphrase: config.luksPassphrase } : {})
     };
     logger.info(`mount-image: launching helper for ${job.imagePath}#${job.partitionIndex} (${id})`);
     const launcher = launchElevatedJob<typeof job, MountJobProgress, MountJobResult>(job);

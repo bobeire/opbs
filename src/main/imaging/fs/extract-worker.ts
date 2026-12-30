@@ -24,6 +24,7 @@ interface ExtractWorkerData {
   imagePath?: string;
   partitionIndex?: number;
   passphrase?: string;
+  luksPassphrase?: string;
   relPath?: string;
   outPath?: string;
   cancel?: SharedArrayBuffer;
@@ -41,7 +42,7 @@ if (!data.imagePath || data.partitionIndex === undefined || data.relPath === und
   let bytes = 0;
   let lastPost = 0;
   try {
-    const session = openAnyBrowse(data.imagePath, data.partitionIndex, data.passphrase);
+    const session = openAnyBrowse(data.imagePath, data.partitionIndex, data.passphrase, data.luksPassphrase);
     post({ type: 'opened' });
     const files = extractPath(session, data.relPath, data.outPath, problems, {
       isCancelled: () => flag !== undefined && Atomics.load(flag, 0) !== 0,

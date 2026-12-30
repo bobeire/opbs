@@ -9,6 +9,7 @@ import { parseFat32BootSector, listFat32Directory, readFileData as readFat32File
 import { parseExfatBootSector, listExfatDirectory, readExfatFileData, forEachExfatFileChunk, detectExfat, ExfatLayout, ExfatEntry } from './exfat';
 import { EXT_ROOT_INODE, ExtDirRecord, ExtInode, ExtLayout, forEachExtFileChunk, isExtVolume, parseExtSuperblock, readExtDirectoryEntries, readExtFileData, readExtInode } from './ext';
 import { isLvmLvReadable, isLvmPv, openLvmLvReader, readLvmVolumeGroup } from './lvm';
+import { detectLuksVersion, openLuksVolume } from './luks';
 import { detectMacriumFormat, readMacriumImage, openMacriumPartitionReader, MacriumUnsupportedError, MacriumPasswordError, MacriumUnlock } from '../mrimg';
 
 /**
@@ -129,11 +130,31 @@ function rawImagePartitionReader(
   return partitionReaderForChain(chain, partitionIndex, opbsPassphrase(passphrase)).reader;
 }
 
-/** Reader for a real partition or an LVM logical volume (synthetic index). */
-function imagePartitionReader(
+/**
+ * Unwrap a LUKS1/LUKS2 container in memory. Readers that are not LUKS pass
+ * through unchanged; a locked or wrongly-keyed volume fails with a message
+ * that tells the user what to do.
+ */
+function unlockLuksIfPresent(reader: PartitionReader, luksPassphrase?: string, where = 'this partition'): PartitionReader {
+  const version = detectLuksVersion(reader);
+  if (version === null) return reader;
+  if (!luksPassphrase) {
+    throw new Error(`Cannot browse ${where}: it is LUKS${version}-encrypted. Enter the LUKS passphrase to unlock it.`);
+  }
+  return openLuksVolume(reader, luksPassphrase).reader;
+}
+
+/**
+ * Reader for a real partition or an LVM logical volume (synthetic index),
+ * before any LUKS unwrapping. The physical volume backing an LVM synthetic
+ * index may itself be a LUKS container (LVM on LUKS), so it is unwrapped here
+ * with `luksPassphrase` before the LVM metadata is parsed.
+ */
+function basePartitionReader(
   imagePath: string,
   partitionIndex: number,
-  passphrase?: MacriumUnlock
+  passphrase?: MacriumUnlock,
+  luksPassphrase?: string
 ): PartitionReader {
   if (!isLvmLvPartitionIndex(partitionIndex)) {
     return rawImagePartitionReader(imagePath, partitionIndex, passphrase);
@@ -141,7 +162,8 @@ function imagePartitionReader(
   const encoded = partitionIndex - LVM_LV_INDEX_BASE;
   const pvPartitionIndex = Math.floor(encoded / LVM_LV_INDEX_STRIDE);
   const slot = encoded % LVM_LV_INDEX_STRIDE;
-  const pvReader = rawImagePartitionReader(imagePath, pvPartitionIndex, passphrase);
+  const rawPvReader = rawImagePartitionReader(imagePath, pvPartitionIndex, passphrase);
+  const pvReader = unlockLuksIfPresent(rawPvReader, luksPassphrase, `partition ${pvPartitionIndex}`);
   const { pvUuid, vg } = readLvmVolumeGroup(pvReader);
   const visible = vg.lvs.filter((lv) => lv.visible);
   const lv = visible[slot];
@@ -149,18 +171,34 @@ function imagePartitionReader(
   return openLvmLvReader(pvReader, pvUuid, vg, lv);
 }
 
+/** Reader for a real partition or LVM logical volume, with LUKS unwrapped. */
+function imagePartitionReader(
+  imagePath: string,
+  partitionIndex: number,
+  passphrase?: MacriumUnlock,
+  luksPassphrase?: string
+): PartitionReader {
+  const reader = basePartitionReader(imagePath, partitionIndex, passphrase, luksPassphrase);
+  return unlockLuksIfPresent(reader, luksPassphrase, `partition ${partitionIndex}`);
+}
+
 /** Open a browse session for a partition (or LVM logical volume) in an image. */
 export function openBrowse(
   imagePath: string,
   partitionIndex: number,
-  passphrase?: MacriumUnlock
+  passphrase?: MacriumUnlock,
+  luksPassphrase?: string
 ): BrowseSession {
-  return openBrowseFromReader(imagePath, partitionIndex, imagePartitionReader(imagePath, partitionIndex, passphrase));
+  return openBrowseFromReader(
+    imagePath,
+    partitionIndex,
+    imagePartitionReader(imagePath, partitionIndex, passphrase, luksPassphrase)
+  );
 }
 
 /**
  * Open a browse session over an already-built `PartitionReader`.
- * Auto-detects the filesystem (NTFS or FAT32) from the boot sector.
+ * Auto-detects the filesystem from the boot sector / superblock.
  */
 export function openBrowseFromReader(
   imagePath: string,
@@ -180,6 +218,12 @@ export function openBrowseFromReader(
     throw new Error(
       `Cannot browse partition ${partitionIndex}: it is BitLocker-encrypted. Unlock it first ` +
         `(Windows: Disk Tools; Linux: cryptsetup open --type bitlk).`
+    );
+  }
+  const luksVersion = detectLuksVersion(reader);
+  if (luksVersion !== null) {
+    throw new Error(
+      `Cannot browse partition ${partitionIndex}: it is LUKS${luksVersion}-encrypted. Enter the LUKS passphrase to unlock it.`
     );
   }
   if (oem === 'NTFS    ') {
@@ -292,8 +336,17 @@ function getExtDirectoryEntries(session: ExtBrowseSession, dirInode: ExtInode): 
  * Open a browse session for whatever image flavor the path holds: a `.opbs`
  * image chain, a `.mrimgx` Reflect X image, or a `.mrimg` Reflect 7/8 image.
  */
-export function openAnyBrowse(imagePath: string, partitionIndex: number, passphrase?: MacriumUnlock): BrowseSession {
-  return openBrowseFromReader(imagePath, partitionIndex, imagePartitionReader(imagePath, partitionIndex, passphrase));
+export function openAnyBrowse(
+  imagePath: string,
+  partitionIndex: number,
+  passphrase?: MacriumUnlock,
+  luksPassphrase?: string
+): BrowseSession {
+  return openBrowseFromReader(
+    imagePath,
+    partitionIndex,
+    imagePartitionReader(imagePath, partitionIndex, passphrase, luksPassphrase)
+  );
 }
 
 /**
@@ -313,9 +366,55 @@ export function sanitizeOemId(raw: string): string | null {
   return /^[A-Za-z0-9 ._-]+$/.test(trimmed) ? trimmed : null;
 }
 
-/** Filesystem detection over an already-open partition/logical-volume reader. */
-function detectFilesystemOnReader(reader: PartitionReader): { fsType: string; browsable: boolean; reason?: string } {
+export interface FilesystemDetection {
+  fsType: string;
+  browsable: boolean;
+  reason?: string;
+  /** LUKS version wrapping this volume (even when already unlocked). */
+  luks?: 1 | 2;
+}
+
+/**
+ * Filesystem detection over an already-open partition/logical-volume reader.
+ * When the reader starts with a LUKS header the volume is detected as LUKS1 /
+ * LUKS2; if `luksPassphrase` is supplied the container is unlocked in memory
+ * and the filesystem inside it is reported instead (with `luks` set).
+ */
+function detectFilesystemOnReader(reader: PartitionReader, luksPassphrase?: string): FilesystemDetection {
   if (reader.size === 0) return { fsType: 'Empty', browsable: false };
+  const luksVersion = detectLuksVersion(reader);
+  if (luksVersion !== null) {
+    const fsType = luksVersion === 1 ? 'LUKS1' : 'LUKS2';
+    if (!luksPassphrase) {
+      return {
+        fsType,
+        browsable: false,
+        luks: luksVersion,
+        reason: `The partition is LUKS${luksVersion}-encrypted. Enter the LUKS passphrase to unlock it.`
+      };
+    }
+    try {
+      const opened = openLuksVolume(reader, luksPassphrase);
+      if (detectLuksVersion(opened.reader) !== null) {
+        return {
+          fsType,
+          browsable: false,
+          luks: luksVersion,
+          reason: 'Nested LUKS volumes are not supported.'
+        };
+      }
+      const inner = detectFilesystemOnReader(opened.reader);
+      return { ...inner, luks: luksVersion };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return {
+        fsType,
+        browsable: false,
+        luks: luksVersion,
+        reason: `The LUKS${luksVersion} volume could not be unlocked: ${message.replace(/^LUKS: /, '')}`
+      };
+    }
+  }
   const bpb = reader.read(0, 512);
   const oem = bpb.toString('ascii', 3, 11);
   if (oem === '-FVE-FS-') {
@@ -358,14 +457,18 @@ function detectFilesystemOnReader(reader: PartitionReader): { fsType: string; br
 export function detectPartitionFilesystem(
   imagePath: string,
   partitionIndex: number,
-  passphrase?: MacriumUnlock
-): { fsType: string; browsable: boolean; reason?: string } {
+  passphrase?: MacriumUnlock,
+  luksPassphrase?: string
+): FilesystemDetection {
   try {
-    const reader = imagePartitionReader(imagePath, partitionIndex, passphrase);
+    // basePartitionReader leaves LUKS locked containers wrapped so detection
+    // can report LUKS1/LUKS2 (with a reason) instead of throwing.
+    const reader = basePartitionReader(imagePath, partitionIndex, passphrase, luksPassphrase);
     if (reader.size === 0) return { fsType: 'Empty', browsable: false };
-    const result = detectFilesystemOnReader(reader);
+    const result = detectFilesystemOnReader(reader, luksPassphrase);
     logger.info(
-      `detectPartitionFilesystem: partition ${partitionIndex} size=${reader.size} fsType=${result.fsType} browsable=${result.browsable}`
+      `detectPartitionFilesystem: partition ${partitionIndex} size=${reader.size} fsType=${result.fsType} browsable=${result.browsable}` +
+        (result.luks ? ` luks=${result.luks}` : '')
     );
     return result;
   } catch (e) {
@@ -401,20 +504,26 @@ export interface LvmBrowsePartition {
   browsable: boolean;
   reason?: string;
   label: string;
+  /** LUKS version wrapping this logical volume (locked or unlocked). */
+  luks?: 1 | 2;
 }
 
 /**
  * Enumerate the visible logical volumes of an LVM2 physical volume partition
  * as synthetic browse partitions. Readable linear LVs get the filesystem
  * detected through their mapped reader; unsupported ones stay listed with a
- * reason so the UI can explain why they cannot be opened.
+ * reason so the UI can explain why they cannot be opened. The PV itself may be
+ * a LUKS container (LVM on LUKS) and an LV may be one too (LUKS on LVM); both
+ * are unwrapped in memory with `luksPassphrase`.
  */
 export function listLvmBrowsePartitions(
   imagePath: string,
   pvPartitionIndex: number,
-  passphrase?: MacriumUnlock
+  passphrase?: MacriumUnlock,
+  luksPassphrase?: string
 ): LvmBrowsePartition[] {
-  const pvReader = rawImagePartitionReader(imagePath, pvPartitionIndex, passphrase);
+  const rawPvReader = rawImagePartitionReader(imagePath, pvPartitionIndex, passphrase);
+  const pvReader = unlockLuksIfPresent(rawPvReader, luksPassphrase, `partition ${pvPartitionIndex}`);
   const { pvUuid, vg } = readLvmVolumeGroup(pvReader);
   const out: LvmBrowsePartition[] = [];
   const visible = vg.lvs.filter((lv) => lv.visible);
@@ -433,11 +542,12 @@ export function listLvmBrowsePartitions(
     }
     try {
       const lvReader = openLvmLvReader(pvReader, pvUuid, vg, lv);
-      const det = detectFilesystemOnReader(lvReader);
+      const det = detectFilesystemOnReader(lvReader, luksPassphrase);
       out.push({
         ...base,
         fsType: det.fsType,
         browsable: det.browsable,
+        ...(det.luks ? { luks: det.luks } : {}),
         ...(det.browsable ? {} : { reason: det.reason ?? `Logical volume contains ${det.fsType}, which is not browsable` })
       });
     } catch (e) {
@@ -508,6 +618,7 @@ export function mbrTypeForFs(fsType: string): number {
   if (fsType === 'FAT16') return 0x06;
   if (fsType === 'FAT12') return 0x01;
   if (fsType === 'ext2' || fsType === 'ext3' || fsType === 'ext4') return 0x83;
+  if (fsType === 'LUKS1' || fsType === 'LUKS2') return 0x83;
   if (fsType === 'LVM2 PV') return 0x8e;
   return 0x07;
 }

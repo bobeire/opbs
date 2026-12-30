@@ -17,12 +17,14 @@ the chat. Update it after each approved commit.
   `860b092`, `v1.18.1` at `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at
   `f230079`, `v1.16.9` at `6784a43`; `feat/delta-restore` deleted after
   squash-merge
-- Feature branch: `feat/linux-filesystems` at `da24af7` (`feat(fs): add
-  ext2/3/4 read-only browsing and fix ext allocation-map offsets`) — local
-  commit only, not pushed, no PR
+- Feature branch: `feat/linux-filesystems` at `8788a4b` (`feat(fs): add
+  read-only LVM2 logical volume browsing`), pushed to
+  `origin/feat/linux-filesystems`; earlier commits `4b5b092` (status docs) and
+  `da24af7` (ext2/3/4); no PR
 - Version: `1.21.0` in `package.json`; released as `v1.21.0` (latest release
   `v1.21.0`)
-- Working tree: clean apart from the pre-existing untracked `release-1.0/`
+- Working tree: uncommitted LUKS slice on `feat/linux-filesystems` (pending
+  commit approval); pre-existing untracked `release-1.0/` untouched
 
 ## Done
 
@@ -44,9 +46,54 @@ the chat. Update it after each approved commit.
   ext2/3/4 across all 11 catalogs. Tests: `test/unit/ext-browse.test.ts` (10),
   `test/unit/used-blocks.test.ts` (+2), fixture `test/helpers/ext-fixture.ts`.
   `npm run verify` passed (13 files / 73 tests; i18n 2105/2105, 78/78).
-  Next slices: LVM2 metadata + volume composition, LUKS detection/unlock via
-  Linux rescue/CLI, XFS used-block map + grow + browse, ext4 shrink/grow and
-  consistency checks; Btrfs/HFS+ read-only later; raw fallback stays default.
+- Linux filesystems slice 2 (`feat/linux-filesystems`, `8788a4b`, unreleased):
+  read-only LVM2 logical volume browsing (`src/main/imaging/fs/lvm.ts`):
+  PV label scan sectors 0-3 + PV header, MDA/text VG metadata parser, linear
+  single-stripe LVs (multi-segment supported) exposed as synthetic browse
+  partitions (`LVM_LV_INDEX_BASE = 1_000_000`, stride 1000, slot per visible
+  LV), hidden LVs excluded; refuses thin/snapshot/RAID/multi-stripe/cross-PV
+  LVs per-LV with a reason; MBR 0x8e for LVM2 PV. `BrowseView` shows
+  `vg/lv — size` labels. Tests: `test/unit/lvm.test.ts` (6), fixture
+  `test/helpers/lvm-fixture.ts`; `npm run verify` passed (13 files / 73 tests).
+- Linux filesystems slice 3 (working tree, uncommitted, pending approval):
+  read-only LUKS1/LUKS2 unlock in memory (`src/main/imaging/fs/luks.ts`,
+  `src/main/imaging/fs/argon2.ts`): LUKS1/LUKS2 header parsing, LUKS2 metadata
+  checksum + config/keyslot-area bounds validation, PBKDF2 and Argon2i/Argon2id
+  keyslot KDFs, LUKS1 AF-split merge (sha1/sha224/sha256/sha384/sha512),
+  keyslot AES-XTS plain64 / AES-CBC ESSIV|plain64 decryption, volume-key
+  digest verification, data-area AES-XTS plain64 / AES-CBC ESSIV|plain64 with
+  512-4096 byte sectors, `iv_tweak` and `iv_large_sectors`; fail-closed on
+  non-AES ciphers, AEAD/dm-integrity segments, re-encryption/non-raw keyslots,
+  unsupported flags/segment types/config requirements, nested LUKS, unknown
+  or malformed metadata. Electron 45 ships BoringSSL without `aes-*-xts` or a
+  working `crypto.argon2Sync` (the function exists but throws "Argon2 algorithm
+  not supported"), so `luks.ts` implements XTS over AES-ECB and `argon2.ts`
+  provides a pure-JS Blake2b + Argon2d/i/id fallback (native Argon2 is used
+  when its probe succeeds); verified in Electron-as-Node v24.24.0 against
+  fixtures built with OpenSSL's native XTS/Argon2. Composition: LUKS wrapping
+  ext2/3/4 (and other detected filesystems) and both LUKS-on-LVM and
+  LVM-on-LUKS via optional `luksPassphrase` threaded through `file-browse.ts`
+  (`openBrowse`/`openAnyBrowse`/`detectPartitionFilesystem`/
+  `listLvmBrowsePartitions`), IPC (`browse-partitions`/`browse-list`/
+  `browse-extract`), preload + `electron.d.ts`, extraction worker,
+  `mount-manager`/helper job, CLI `--luks-passphrase-file` /
+  `OPBS_LUKS_PASSPHRASE` / `--luks-passphrase` (`resolveLuksPassphrase` in
+  `src/main/cli/passphrase.ts`) for `browse`/`extract`/`mount`, and BrowseView
+  (LUKS passphrase field + Unlock button, separate from the image passphrase
+  and only applied on submit). Detection returns `LUKS1`/`LUKS2` with
+  `luks: 1|2` and a locked/wrong-passphrase reason; with the passphrase the
+  inner fsType is reported with `luks` set; `mbrTypeForFs` maps LUKS1/LUKS2 to
+  0x83. i18n: 5 keys (`browse.luks.*`) in all 11 catalogs (English base,
+  translations pending native review). Tests: `test/unit/luks.test.ts` (12),
+  `test/unit/argon2.test.ts` (5), `test/unit/cli-passphrase.test.ts` (+3),
+  fixtures `test/helpers/luks-fixture.ts`, `lvm-fixture.ts` `rootExtents`
+  option. `npm run verify` passed (13 files / 73 tests; i18n 2109/2109, 78/78).
+  Known limits: pure-JS Argon2/XTS in Electron are slower than native (~0.6 s
+  per 64 MiB·pass Argon2id, ~80 MB/s XTS measured in Electron-as-Node) and run
+  synchronously; LUKS2 secondary-header recovery, tokens, detached headers and
+  non-AES ciphers are unsupported. Remaining slices: XFS used-block map + grow
+  + browse, ext4 shrink/grow and consistency checks; Btrfs/HFS+ read-only
+  later; raw fallback stays default.
 - Docs site updates (main, 2026-12-29): `e887a2e` new logo/favicon on all
   pages (local `docs/images/opbs-icon.png`, `docs/favicon.ico`; replaced stale
   `raw.githubusercontent.com/.../master` icon URLs); `a0d453c` refreshed

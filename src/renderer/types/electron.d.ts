@@ -446,9 +446,9 @@ declare global {
           unhealthy: boolean;
         }>
       >;
-      browsePartitions: (imagePath: string, passphrase?: string) => Promise<{ encrypted: boolean; imageFormat?: string; partitions: Array<{ partitionIndex: number; size: number; offsetOnDisk: number; blockCount: number; fsType?: string; browsable?: boolean; reason?: string; label?: string }> }>;
-      browseList: (imagePath: string, partitionIndex: number, relPath: string, passphrase?: string) => Promise<ApiBrowseNode[]>;
-      browseExtract: (imagePath: string, partitionIndex: number, relPath: string, outPath: string, passphrase?: string) => Promise<{
+      browsePartitions: (imagePath: string, passphrase?: string, luksPassphrase?: string) => Promise<{ encrypted: boolean; imageFormat?: string; partitions: Array<{ partitionIndex: number; size: number; offsetOnDisk: number; blockCount: number; fsType?: string; browsable?: boolean; reason?: string; label?: string; luks?: 1 | 2 }> }>;
+      browseList: (imagePath: string, partitionIndex: number, relPath: string, passphrase?: string, luksPassphrase?: string) => Promise<ApiBrowseNode[]>;
+      browseExtract: (imagePath: string, partitionIndex: number, relPath: string, outPath: string, passphrase?: string, luksPassphrase?: string) => Promise<{
         ok?: boolean;
         /** True when the user cancelled; `files` is how many were written first. */
         cancelled?: boolean;
@@ -583,6 +583,7 @@ declare global {
         /** Drive letter like `E:` (optional; WinFsp auto-assigns when omitted). */
         driveLetter?: string;
         passphrase?: string;
+        luksPassphrase?: string;
       }) => Promise<{ ok: boolean; id?: string; mountPoint?: string; error?: string }>;
       unmountImage: (id: string) => Promise<{ ok: boolean; error?: string }>;
       onMountStatus: (callback: (status: any) => void) => () => void;

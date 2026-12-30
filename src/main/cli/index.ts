@@ -54,7 +54,7 @@ import { runDiskPerfTest, assessWriteSpeed } from '../utils/disk-perf';
 import { queryVssServiceState, normalizeVolumeRoot, VssJob, VssJobResult } from '../utils/vss';
 import { flagValue, flagValues } from './flags';
 import { systemPower } from '../utils/system-power';
-import { resolvePassphrase } from './passphrase';
+import { resolvePassphrase, resolveLuksPassphrase } from './passphrase';
 import { cmdRepo, finalizeBackupRepo, parseLockDays } from './repo';
 import { cmdFleet } from './fleet';
 import { collectDoctorReport, formatDoctorReport } from '../utils/doctor';
@@ -499,10 +499,12 @@ Commands:
   recovery status                        Show whether a recovery restore is staged and any
                                          pending result of the last recovery-environment run.
   recovery reboot                        Reboot into the staged recovery environment.
-  browse <image> [--partition N] [--path DIR] [--passphrase p]
+  browse <image> [--partition N] [--path DIR] [--passphrase p] [--luks-passphrase p]
                                          List files/directories in an image (no elevation).
                                          Accepts .opbs, .mrimgx, and .mrimg (Reflect 7/8).
-  extract <image> --partition N --path DIR --out DEST [--passphrase p]
+                                         --luks-passphrase-file <path|-> or OPBS_LUKS_PASSPHRASE
+                                         supplies the passphrase for LUKS-encrypted partitions.
+  extract <image> --partition N --path DIR --out DEST [--passphrase p] [--luks-passphrase p]
                                          Extract a file/folder from an image (no elevation).
    mrimg info <image.mrimgx|image.mrimg> [--blocks]
                                           Show the structure of a Macrium Reflect image
@@ -3651,7 +3653,7 @@ function parsePartitionIndex(argv: string[]): number | null {
 async function cmdBrowse(ctx: CommandContext): Promise<number> {
   const imagePath = ctx.argv[0];
   if (!imagePath) {
-    console.error('Usage: browse <image> [--partition N] [--path DIR] [--passphrase p]');
+    console.error('Usage: browse <image> [--partition N] [--path DIR] [--passphrase p] [--luks-passphrase p]');
     return 1;
   }
   const partitionIndex = parsePartitionIndex(ctx.argv);
@@ -3661,9 +3663,10 @@ async function cmdBrowse(ctx: CommandContext): Promise<number> {
   }
   const relPath = flagValue(ctx.argv, '--path') ?? '';
   const passphrase = resolvePassphrase(ctx.argv).value;
+  const luksPassphrase = resolveLuksPassphrase(ctx.argv).value;
 
   try {
-    const session = openAnyBrowse(imagePath, partitionIndex, passphrase);
+    const session = openAnyBrowse(imagePath, partitionIndex, passphrase, luksPassphrase);
     const entries = listDirectory(session, relPath);
     if (ctx.opts.json) {
       console.log(
@@ -3704,7 +3707,7 @@ async function cmdExtract(ctx: CommandContext): Promise<number> {
   const relPath = flagValue(ctx.argv, '--path');
   const outPath = flagValue(ctx.argv, '--out');
   if (!imagePath || !relPath || !outPath) {
-    console.error('Usage: extract <image> --partition N --path DIR --out DEST [--passphrase p]');
+    console.error('Usage: extract <image> --partition N --path DIR --out DEST [--passphrase p] [--luks-passphrase p]');
     return 1;
   }
   const partitionIndex = parsePartitionIndex(ctx.argv);
@@ -3713,9 +3716,10 @@ async function cmdExtract(ctx: CommandContext): Promise<number> {
     return 1;
   }
   const passphrase = resolvePassphrase(ctx.argv).value;
+  const luksPassphrase = resolveLuksPassphrase(ctx.argv).value;
 
   try {
-    const session = openAnyBrowse(imagePath, partitionIndex, passphrase);
+    const session = openAnyBrowse(imagePath, partitionIndex, passphrase, luksPassphrase);
     const rec = resolvePath(session, relPath);
     if (!rec) {
       console.error(`Path not found: ${relPath}`);
@@ -3866,7 +3870,7 @@ async function cmdMount(ctx: CommandContext): Promise<number> {
 
   const imagePath = ctx.argv[0];
   if (!imagePath) {
-    console.error('Usage: mount <image> --partition N [--letter X:] [--label L] [--passphrase p] [--check]');
+    console.error('Usage: mount <image> --partition N [--letter X:] [--label L] [--passphrase p] [--luks-passphrase p] [--check]');
     return 1;
   }
   const partitionIndex = parsePartitionIndex(ctx.argv);
@@ -3877,6 +3881,7 @@ async function cmdMount(ctx: CommandContext): Promise<number> {
   const letter = flagValue(ctx.argv, '--letter');
   const label = flagValue(ctx.argv, '--label');
   const passphrase = resolvePassphrase(ctx.argv).value;
+  const luksPassphrase = resolveLuksPassphrase(ctx.argv).value;
   if (letter && !/^[A-Za-z]:$/.test(letter)) {
     console.error('--letter must look like "X:"');
     return 1;
@@ -3902,7 +3907,8 @@ async function cmdMount(ctx: CommandContext): Promise<number> {
     partitionIndex,
     driveLetter: letter,
     label,
-    ...(mountKey ? { macriumKey: mountKey } : { passphrase })
+    ...(mountKey ? { macriumKey: mountKey } : { passphrase }),
+    ...(luksPassphrase ? { luksPassphrase } : {})
   };
 
   try {
