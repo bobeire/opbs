@@ -17,11 +17,12 @@ the chat. Update it after each approved commit.
   `860b092`, `v1.18.1` at `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at
   `f230079`, `v1.16.9` at `6784a43`; `feat/delta-restore` deleted after
   squash-merge
-- Feature branch: `feat/linux-filesystems` at `4cb30a3` (`feat(fs): add ext4
-  grow/shrink and ext allocation-map consistency`), pushed to
-  `origin/feat/linux-filesystems`; earlier commits `0011562` (XFS status),
-  `74b3643` (XFS), `e15b5f8` (LUKS status), `1966b49` (LUKS), `8788a4b`
-  (LVM2), `4b5b092` (status docs), `da24af7` (ext2/3/4); no PR
+- Feature branch: `feat/linux-filesystems` at `fc08917` (`feat(fs): add
+  read-only single-device Btrfs browsing`), pushed to
+  `origin/feat/linux-filesystems`; earlier commits `b3de4a1` (ext4 status),
+  `4cb30a3` (ext4 grow/shrink/consistency), `0011562` (XFS status), `74b3643`
+  (XFS), `e15b5f8` (LUKS status), `1966b49` (LUKS), `8788a4b` (LVM2),
+  `4b5b092` (status docs), `da24af7` (ext2/3/4); no PR
 - Version: `1.21.0` in `package.json`; released as `v1.21.0` (latest release
   `v1.21.0`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
@@ -179,8 +180,45 @@ the chat. Update it after each approved commit.
     (1 KiB blocks, configurable groups/GDT reservations/metadata_csum, corrupt
     and tail-allocation cases). `npm run verify` passed (13 files / 73 tests;
     i18n 2110/2110, 78/78); full `npx vitest run` passed (212 files passed,
-    3 skipped; 2223 tests passed, 28 skipped). Later slices: Btrfs/HFS+
-    read-only; raw fallback stays default.
+    3 skipped; 2223 tests passed, 28 skipped).
+- Linux filesystems slice 6 (`feat/linux-filesystems`, `fc08917`, unreleased):
+  read-only Btrfs browsing/extraction (`src/main/imaging/fs/btrfs.ts`,
+  `file-browse.ts` `BtrfsBrowseSession`):
+  - Layout/parser: primary superblock at 64 KiB with CRC32C checksum (checksum
+    field padding checked), magic/geometry/feature validation, sys_chunk_array
+    parsing, chunk tree/root tree/FS tree traversal via logical->physical chunk
+    maps, B-tree leaf/node checksum + fsid/bytenr/owner/level/item-bounds/order
+    checks, multi-level nodes and default-subvolume selection from the root
+    tree `default` DIR_ITEM (falls back to FS tree 5), metadata_uuid support.
+    Single-device only; allows single and DUP chunks (DUP reads first stripe,
+    verifies both stripe ranges in the partition); refuses multi-device,
+    RAID/other profiles, encryption, zoned, remap-tree, unknown incompat flags,
+    non-CRC32C checksums and unreplayed log trees.
+  - Files/directories: INODE_ITEM mode/size/mtime (FILETIME + Unix seconds),
+    DIR_ITEM iteration and name resolution, inline and regular/prealloc file
+    extents, holes/sparse gaps, zlib-compressed extents (eager bounded cache),
+    symlink kind flagged and skipped on extraction (single extract throws);
+    LZO/ZSTD-compressed extents fail with a clear unsupported error; other
+    encoding/encryption refused. Btrfs subvolume directory entries are skipped
+    on listing/extraction. Used-blocks capture remains a full capture for
+    Btrfs (no allocation-map reader yet). `detectFilesystemOnReader` returns
+    `Btrfs` browsable (or `Btrfs` + reason), `mbrTypeForFs('Btrfs') = 0x83`.
+  - Browse hints (`browse.partitionHint`,
+    `browse.error.noBrowsablePartitions`) in all 11 catalogs now include
+    `ext2/3/4/XFS/Btrfs` (used-data hint unchanged because Btrfs has no
+    used-block map; translations pending native review). README updated
+    (Btrfs support and limitations). Tests: `test/unit/btrfs.test.ts` (6),
+    `test/unit/btrfs-browse.test.ts` (5), fixture
+    `test/helpers/btrfs-fixture.ts` (16 MiB single-device image, system +
+    DUP metadata + data chunks, 4 KiB nodes, inline/regular/sparse/zlib files,
+    nested dir, symlink, default subvol, two-level FS tree, distinct
+    metadata_uuid, refusal options), validated against btrfs-progs UAPI struct
+    offsets compiled locally. `npm run verify` passed (13 files / 73 tests;
+    i18n 2110/2110, 78/78); full `npx vitest run` passed (214 files passed,
+    3 skipped; 2234 tests passed, 28 skipped). Known limits: no data-checksum
+    verification on file reads, no multi-device/RAID or nested subvolume
+    traversal, no LZO/ZSTD file extent decompression, no Btrfs used-block map,
+    no Btrfs grow/shrink. Next: HFS+ read-only; raw fallback stays default.
 - Docs site updates (main, 2026-12-29): `e887a2e` new logo/favicon on all
   pages (local `docs/images/opbs-icon.png`, `docs/favicon.ico`; replaced stale
   `raw.githubusercontent.com/.../master` icon URLs); `a0d453c` refreshed
