@@ -735,7 +735,7 @@ export const fr: PartialMessageCatalog = {
   'backup.options.verify': 'Vérifier la sauvegarde à la fin',
   'backup.options.usedData': 'Ne sauvegarder que les données utilisées (ignorer l’espace libre)',
   'backup.options.usedDataHint':
-    'Lit la carte d’allocation du système de fichiers (NTFS, FAT32, exFAT, ext2/3/4) pour ignorer entièrement l’espace libre — un disque de 256 Go presque vide est sauvegardé en quelques Go au lieu du disque entier.',
+    'Lit la carte d’allocation du système de fichiers (NTFS, FAT32, exFAT, ext2/3/4/XFS) pour ignorer entièrement l’espace libre — un disque de 256 Go presque vide est sauvegardé en quelques Go au lieu du disque entier.',
   'backup.linux.warningTitle': 'Capture en direct sous Linux',
   'backup.linux.warningBody':
     'Linux n’a pas de fournisseur d’instantanés VSS. Une sauvegarde de disque lit les partitions sélectionnées pendant que le système fonctionne : l’image est donc cohérente en cas de crash (sans instant précis garanti) et marquée comme incohérente dans son en-tête. Activez l’option ci-dessous pour l’accepter.',
@@ -2193,10 +2193,10 @@ export const fr: PartialMessageCatalog = {
   'browse.partitionOption': 'Partition {index} — {size}',
   'browse.partitionFs': ' ({fs})',
   'browse.partitionNotBrowsable': ' — non explorable',
-  'browse.partitionHint': 'La partition {index} utilise {fs} — seules les partitions NTFS, FAT32, exFAT et ext2/3/4 peuvent être explorées.',
+  'browse.partitionHint': 'La partition {index} utilise {fs} — seules les partitions NTFS, FAT32, exFAT et ext2/3/4/XFS peuvent être explorées.',
   'browse.partitionUnsupported': 'un type non pris en charge',
   'browse.imageUnlocked': 'Image déverrouillée.',
-  'browse.error.noBrowsablePartitions': 'Aucune partition explorable dans cette image. Seules les partitions NTFS, FAT32, exFAT et ext2/3/4 peuvent être explorées.',
+  'browse.error.noBrowsablePartitions': 'Aucune partition explorable dans cette image. Seules les partitions NTFS, FAT32, exFAT et ext2/3/4/XFS peuvent être explorées.',
   'browse.error.noPartitions': 'Cette image n’a pas de partitions.',
   'browse.error.readFailed': 'Impossible de lire l’image',
   'browse.error.listFailed': 'Impossible de lister le répertoire',

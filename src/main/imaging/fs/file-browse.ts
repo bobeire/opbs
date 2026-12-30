@@ -10,6 +10,17 @@ import { parseExfatBootSector, listExfatDirectory, readExfatFileData, forEachExf
 import { EXT_ROOT_INODE, ExtDirRecord, ExtInode, ExtLayout, forEachExtFileChunk, isExtVolume, parseExtSuperblock, readExtDirectoryEntries, readExtFileData, readExtInode } from './ext';
 import { isLvmLvReadable, isLvmPv, openLvmLvReader, readLvmVolumeGroup } from './lvm';
 import { detectLuksVersion, openLuksVolume } from './luks';
+import {
+  XfsDirEntry,
+  XfsInode,
+  XfsSuperblock,
+  forEachXfsFileChunk,
+  isXfsVolume,
+  parseXfsSuperblock,
+  readXfsDirectory,
+  readXfsFileData,
+  readXfsInode
+} from './xfs';
 import { detectMacriumFormat, readMacriumImage, openMacriumPartitionReader, MacriumUnsupportedError, MacriumPasswordError, MacriumUnlock } from '../mrimg';
 
 /**
@@ -84,7 +95,26 @@ export interface ExtBrowseSession {
   rootInode: number;
 }
 
-export type BrowseSession = NtfsBrowseSession | Fat32BrowseSession | ExfatBrowseSession | ExtBrowseSession;
+export interface XfsBrowseSession {
+  filesystem: 'xfs';
+  imagePath: string;
+  chain: string[];
+  partitionIndex: number;
+  reader: PartitionReader;
+  superblock: XfsSuperblock;
+  /** Cached inodes keyed by inode number. */
+  inodes: Map<number, XfsInode>;
+  /** Cached directory entries keyed by directory inode number. */
+  directories: Map<number, XfsDirEntry[]>;
+  rootInode: number;
+}
+
+export type BrowseSession =
+  | NtfsBrowseSession
+  | Fat32BrowseSession
+  | ExfatBrowseSession
+  | ExtBrowseSession
+  | XfsBrowseSession;
 
 /**
  * The `.opbs` reader wants a raw passphrase; a Macrium unlock can also be
@@ -236,6 +266,9 @@ export function openBrowseFromReader(
   if (detectExfat(bpb)) {
     return openExfatBrowse(imagePath, partitionIndex, reader);
   }
+  if (isXfsVolume(reader)) {
+    return openXfsBrowse(imagePath, partitionIndex, reader);
+  }
   if (isExtVolume(reader)) {
     return openExtBrowse(imagePath, partitionIndex, reader);
   }
@@ -290,6 +323,46 @@ function openExfatBrowse(
   // Pre-cache the root directory.
   directories.set(layout.rootDirCluster, listExfatDirectory(reader, layout, layout.rootDirCluster));
   return { filesystem: 'exfat', imagePath, chain: [imagePath], partitionIndex, reader, layout, directories, rootCluster: layout.rootDirCluster };
+}
+
+function openXfsBrowse(
+  imagePath: string,
+  partitionIndex: number,
+  reader: PartitionReader
+): XfsBrowseSession {
+  const superblock = parseXfsSuperblock(reader);
+  const session: XfsBrowseSession = {
+    filesystem: 'xfs',
+    imagePath,
+    chain: [imagePath],
+    partitionIndex,
+    reader,
+    superblock,
+    inodes: new Map(),
+    directories: new Map(),
+    rootInode: superblock.rootino
+  };
+  const root = getXfsInode(session, session.rootInode);
+  if (root.kind !== 'dir') {
+    throw new Error(`Cannot browse partition ${partitionIndex}: the XFS root inode is not a directory`);
+  }
+  return session;
+}
+
+function getXfsInode(session: XfsBrowseSession, ino: number): XfsInode {
+  const cached = session.inodes.get(ino);
+  if (cached) return cached;
+  const inode = readXfsInode(session.reader, session.superblock, ino);
+  session.inodes.set(ino, inode);
+  return inode;
+}
+
+function getXfsDirectoryEntries(session: XfsBrowseSession, inode: XfsInode): XfsDirEntry[] {
+  const cached = session.directories.get(inode.ino);
+  if (cached) return cached;
+  const entries = readXfsDirectory(session.reader, session.superblock, inode);
+  session.directories.set(inode.ino, entries);
+  return entries;
 }
 
 function openExtBrowse(
@@ -432,6 +505,14 @@ function detectFilesystemOnReader(reader: PartitionReader, luksPassphrase?: stri
   if (fatType === 'FAT16') return { fsType: 'FAT16', browsable: false };
   if (fatType === 'FAT12') return { fsType: 'FAT12', browsable: false };
   if (detectExfat(bpb)) return { fsType: 'exFAT', browsable: true };
+  if (isXfsVolume(reader)) {
+    try {
+      parseXfsSuperblock(reader);
+      return { fsType: 'XFS', browsable: true };
+    } catch (e) {
+      return { fsType: 'XFS', browsable: false, reason: e instanceof Error ? e.message : String(e) };
+    }
+  }
   if (isExtVolume(reader)) {
     try {
       return { fsType: parseExtSuperblock(reader).version, browsable: true };
@@ -618,6 +699,7 @@ export function mbrTypeForFs(fsType: string): number {
   if (fsType === 'FAT16') return 0x06;
   if (fsType === 'FAT12') return 0x01;
   if (fsType === 'ext2' || fsType === 'ext3' || fsType === 'ext4') return 0x83;
+  if (fsType === 'XFS') return 0x83;
   if (fsType === 'LUKS1' || fsType === 'LUKS2') return 0x83;
   if (fsType === 'LVM2 PV') return 0x8e;
   return 0x07;
@@ -788,8 +870,42 @@ function resolveExtRecord(
   return null;
 }
 
+/** Resolve a relative path to an XFS inode plus its displayed name and parent id. */
+function resolveXfsRecord(
+  session: XfsBrowseSession,
+  relPath: string
+): { inode: XfsInode; name: string; parentId: number } | null {
+  const segs = splitPath(relPath);
+  const root = getXfsInode(session, session.rootInode);
+  if (segs.length === 0) return { inode: root, name: '', parentId: session.rootInode };
+  let dir = root;
+  for (let i = 0; i < segs.length; i++) {
+    if (dir.kind !== 'dir') return null;
+    const entries = getXfsDirectoryEntries(session, dir);
+    const match = entries.find((entry) => entry.name === segs[i]);
+    if (!match) return null;
+    const child = getXfsInode(session, match.ino);
+    if (i === segs.length - 1) return { inode: child, name: match.name, parentId: dir.ino };
+    if (child.kind !== 'dir') return null;
+    dir = child;
+  }
+  return null;
+}
+
 /** Resolve a relative path to a browse node (filesystem-agnostic). */
 export function resolvePath(session: BrowseSession, relPath: string): BrowseNode | null {
+  if (session.filesystem === 'xfs') {
+    const rec = resolveXfsRecord(session, relPath);
+    if (!rec) return null;
+    return {
+      name: rec.name,
+      isDirectory: rec.inode.kind === 'dir',
+      size: rec.inode.kind === 'dir' ? 0 : rec.inode.size,
+      modified: rec.inode.mtimeT100ns,
+      id: rec.inode.ino,
+      parentId: rec.parentId
+    };
+  }
   if (session.filesystem === 'ext') {
     const rec = resolveExtRecord(session, relPath);
     if (!rec) return null;
@@ -861,10 +977,42 @@ export function listDirectory(session: BrowseSession, relPath = ''): BrowseNode[
   if (session.filesystem === 'exfat') {
     return listExfat(session, relPath);
   }
+  if (session.filesystem === 'xfs') {
+    return listXfs(session, relPath);
+  }
   if (session.filesystem === 'ext') {
     return listExt(session, relPath);
   }
   return listNtfs(session, relPath);
+}
+
+function listXfs(session: XfsBrowseSession, relPath: string): BrowseNode[] {
+  const target = relPath.trim().length > 0 ? resolveXfsRecord(session, relPath) : null;
+  if (relPath.trim().length > 0 && !target) throw new Error(`Directory not found: ${relPath}`);
+  const dir = target ? target.inode : getXfsInode(session, session.rootInode);
+  if (dir.kind !== 'dir') throw new Error(`Directory not found: ${relPath}`);
+  const nodes: BrowseNode[] = [];
+  for (const entry of getXfsDirectoryEntries(session, dir)) {
+    let inode: XfsInode;
+    try {
+      inode = getXfsInode(session, entry.ino);
+    } catch (error) {
+      logger.warn(
+        `listXfs: skipping "${entry.name}" in "${relPath || '/'}": ` +
+          `${error instanceof Error ? error.message : String(error)}`
+      );
+      continue;
+    }
+    nodes.push({
+      name: entry.name,
+      isDirectory: inode.kind === 'dir',
+      size: inode.kind === 'dir' ? 0 : inode.size,
+      modified: inode.mtimeT100ns,
+      id: inode.ino,
+      parentId: dir.ino
+    });
+  }
+  return nodes.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
 
 function listExt(session: ExtBrowseSession, relPath: string): BrowseNode[] {
@@ -1009,6 +1157,13 @@ function listExfat(session: ExfatBrowseSession, relPath: string): BrowseNode[] {
 
 /** Read the bytes of a file path. */
 export function readPath(session: BrowseSession, relPath: string): Buffer {
+  if (session.filesystem === 'xfs') {
+    const rec = resolveXfsRecord(session, relPath);
+    if (!rec) throw new Error(`File not found: ${relPath}`);
+    if (rec.inode.kind === 'dir') throw new Error(`Is a directory: ${relPath}`);
+    if (rec.inode.kind !== 'file') throw new Error(`Not a regular file: ${relPath}`);
+    return readXfsFileData(session.reader, session.superblock, rec.inode);
+  }
   if (session.filesystem === 'ext') {
     const rec = resolveExtRecord(session, relPath);
     if (!rec) throw new Error(`File not found: ${relPath}`);
@@ -1288,6 +1443,8 @@ export function extractPath(
       extractFat32(session, relPath, outPath, ex);
     } else if (session.filesystem === 'exfat') {
       extractExfat(session, relPath, outPath, ex);
+    } else if (session.filesystem === 'xfs') {
+      extractXfs(session, relPath, outPath, ex);
     } else if (session.filesystem === 'ext') {
       extractExt(session, relPath, outPath, ex);
     } else {
@@ -1551,6 +1708,61 @@ function extractExtDir(
         return false;
       }
       copyExtFile(session, inode, dest, ex);
+      return true;
+    });
+  }
+}
+
+function copyXfsFile(session: XfsBrowseSession, inode: XfsInode, dest: string, ex: Extraction): void {
+  if (inode.kind === 'symlink') throw new Error('Symbolic links are not extracted.');
+  if (inode.kind !== 'file') throw new Error('Not a regular file.');
+  writeStreamed(dest, (emit) => forEachXfsFileChunk(session.reader, session.superblock, inode, emit), ex);
+  applyTimes(dest, ntfsToUnixSeconds(inode.mtimeT100ns));
+}
+
+function extractXfs(session: XfsBrowseSession, relPath: string, outPath: string, ex: Extraction): void {
+  const rec = resolveXfsRecord(session, relPath);
+  if (!rec) throw new Error(`Path not found: ${relPath}`);
+  if (rec.inode.kind === 'dir') {
+    const isRoot = rec.inode.ino === session.rootInode;
+    const dir = isRoot ? outPath : path.join(outPath, safeFileName(rec.name));
+    mkdirpSafe(dir);
+    extractXfsDir(session, rec.inode.ino, dir, relPath, ex, new Set());
+    applyTimes(dir, ntfsToUnixSeconds(rec.inode.mtimeT100ns));
+  } else {
+    mkdirpSafe(path.dirname(outPath));
+    copyXfsFile(session, rec.inode, outPath, ex);
+    ex.count = 1;
+  }
+}
+
+function extractXfsDir(
+  session: XfsBrowseSession,
+  ino: number,
+  outDir: string,
+  shownDir: string,
+  ex: Extraction,
+  ancestors: Set<number>
+): void {
+  const dirInode = getXfsInode(session, ino);
+  const entries = getXfsDirectoryEntries(session, dirInode);
+  const here = new Set(ancestors).add(ino);
+  const names = new DirectoryNames();
+  for (const entry of entries) {
+    const shown = joinShown(shownDir, entry.name);
+    ex.attempt(shown, () => {
+      const inode = getXfsInode(session, entry.ino);
+      const dest = ex.place(outDir, names, entry.name, shown);
+      if (inode.kind === 'dir') {
+        if (here.has(inode.ino)) {
+          throw new Error('This folder loops back to one of its parent folders.');
+        }
+        mkdirpSafe(dest);
+        extractXfsDir(session, inode.ino, dest, shown, ex, here);
+        applyTimes(dest, ntfsToUnixSeconds(inode.mtimeT100ns));
+        return false;
+      }
+      copyXfsFile(session, inode, dest, ex);
       return true;
     });
   }

@@ -50,6 +50,7 @@ import { checkLinuxRestoreTarget, releaseOwnMediaMounts } from '../imaging/linux
 import { validateRestoredFilesystem, FsValidation } from '../imaging/drill-validation';
 import { computeChangedBlockIndices } from '../imaging/usn-tracking';
 import { planNtfsGrow, MAX_METADATA_BYTES } from '../imaging/fs/ntfs-resize';
+import { planXfsGrow } from '../imaging/fs/xfs-grow';
 import { dirtyVolumeWarning } from '../imaging/fs/ntfs';
 import {
   validateSnapshotHooks,
@@ -3140,8 +3141,17 @@ export async function runRestoreJob(
           throw new CancelledError();
         }
         try {
-          const metadata = readPartitionMetadata(sources, infos, target.partitionIndex, MAX_METADATA_BYTES, sourceKeys);
-          const plan = planNtfsGrow(metadata, Math.floor(target.size / SECTOR_SIZE));
+          // XFS needs random access to the last AG's headers and btree roots;
+          // NTFS uses the leading metadata bytes only.
+          const growReader = new ChainPartitionReader(
+            sources.map((imagePath, i) => ({ imagePath, info: infos[i] })),
+            capturedPartition,
+            sourceKeys
+          );
+          const metadata =
+            readGrowMetadataPrefix(growReader) ??
+            readPartitionMetadata(sources, infos, target.partitionIndex, MAX_METADATA_BYTES, sourceKeys);
+          const plan = planFilesystemGrow(growReader, metadata, Math.floor(target.size / SECTOR_SIZE));
           for (const region of plan.regions) {
             if (isCancelled()) {
               throw new CancelledError();
@@ -3155,7 +3165,7 @@ export async function runRestoreJob(
           }
           warnings.push(
             `Grew filesystem on ${target.label} from ${capturedPartition.size} to ${target.size} bytes ` +
-              `(${plan.newTotalClusters} clusters)`
+              `(${plan.description})`
           );
         } catch (error) {
           warnings.push(`Could not grow filesystem on ${target.label} to ${target.size} bytes: ${errorMessage(error)}`);
@@ -3825,8 +3835,9 @@ async function runMacriumRestoreJob(
           throw new CancelledError();
         }
         try {
-          const metadata = reader.read(0, Math.min(MAX_METADATA_BYTES, writeLen));
-          const growPlan = planNtfsGrow(metadata, Math.floor(target.size / SECTOR_SIZE));
+          const metadata =
+            readGrowMetadataPrefix(reader) ?? reader.read(0, Math.min(MAX_METADATA_BYTES, writeLen));
+          const growPlan = planFilesystemGrow(reader, metadata, Math.floor(target.size / SECTOR_SIZE));
           for (const region of growPlan.regions) {
             if (isCancelled()) {
               throw new CancelledError();
@@ -3840,7 +3851,7 @@ async function runMacriumRestoreJob(
           }
           warnings.push(
             `Grew filesystem on ${target.label} from ${capturedSize} to ${target.size} bytes ` +
-              `(${growPlan.newTotalClusters} clusters)`
+              `(${growPlan.description})`
           );
         } catch (error) {
           warnings.push(`Could not grow filesystem on ${target.label} to ${target.size} bytes: ${errorMessage(error)}`);
@@ -4335,14 +4346,21 @@ export async function runCloneJob(
         progress.currentPartition = `${target.label}: growing`;
         writeProgress('writing');
         try {
-          const metadata = readLivePartitionMetadata(
-            native,
-            source.device,
-            source.baseOffset,
-            Math.min(MAX_METADATA_BYTES, part.size),
-            part.size
-          );
-          const plan = planNtfsGrow(metadata, Math.floor(target.size / SECTOR_SIZE));
+          const liveReader: PartitionReader = {
+            size: part.size,
+            read: (offset: number, length: number) =>
+              Buffer.from(native.readBlocks(source.device, source.baseOffset + BigInt(offset), BigInt(length)))
+          };
+          const metadata =
+            readGrowMetadataPrefix(liveReader) ??
+            readLivePartitionMetadata(
+              native,
+              source.device,
+              source.baseOffset,
+              Math.min(MAX_METADATA_BYTES, part.size),
+              part.size
+            );
+          const plan = planFilesystemGrow(liveReader, metadata, Math.floor(target.size / SECTOR_SIZE));
           for (const region of plan.regions) {
             if (isCancelled()) {
               throw new CancelledError();
@@ -4351,7 +4369,7 @@ export async function runCloneJob(
           }
           warnings.push(
             `Grew filesystem on ${target.label} from ${part.size} to ${target.size} bytes ` +
-              `(${plan.newTotalClusters} clusters)`
+              `(${plan.description})`
           );
         } catch (error) {
           warnings.push(`Could not grow filesystem on ${target.label} to ${target.size} bytes: ${errorMessage(error)}`);
@@ -4714,6 +4732,44 @@ function errorMessage(error: unknown): string {
     return error.message;
   }
   return String(error);
+}
+
+interface FilesystemGrowPlan {
+  regions: Array<{ relativeOffset: number; data: Buffer }>;
+  /** Parenthetical summary for the "Grew filesystem" warning. */
+  description: string;
+}
+
+/**
+ * For XFS, return the leading bytes (superblock sector) so the caller can skip
+ * the larger NTFS metadata read; null means "not XFS, read metadata normally".
+ */
+function readGrowMetadataPrefix(reader: PartitionReader): Buffer | null {
+  try {
+    const head = reader.read(0, Math.min(512, reader.size));
+    if (head.length >= 4 && head.toString('ascii', 0, 4) === 'XFSB') return head;
+  } catch {
+    // fall back to the normal metadata path
+  }
+  return null;
+}
+
+/**
+ * Pick the grow planner for a partition from its leading metadata bytes:
+ * XFS (superblock magic "XFSB") uses the random-access reader; everything else
+ * goes through the NTFS grow planner, which throws for non-NTFS volumes.
+ */
+function planFilesystemGrow(
+  reader: PartitionReader,
+  metadata: Buffer,
+  newTotalSectors: number
+): FilesystemGrowPlan {
+  if (metadata.length >= 4 && metadata.toString('ascii', 0, 4) === 'XFSB') {
+    const plan = planXfsGrow(reader, newTotalSectors);
+    return { regions: plan.regions, description: `XFS, ${plan.addedBlocks} blocks added` };
+  }
+  const plan = planNtfsGrow(metadata, newTotalSectors);
+  return { regions: plan.regions, description: `${plan.newTotalClusters} clusters` };
 }
 
 /**

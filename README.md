@@ -113,7 +113,7 @@ Scope of this policy: [opbs.rhitcs.com/code-signing.html](https://opbs.rhitcs.co
 - **Compression**: Zstandard (zstd) with multithreaded worker-thread compression, plus classic zlib deflate for backward compatibility; multiple levels to balance speed vs. size
 - **Incremental backups**: deltas capture only changed blocks against a base image; restore chains replay base + deltas in order. Optionally the NTFS **USN journal** (`useUsnJournal`) is used to read only the blocks touched by changed files instead of scanning the whole volume — with per-partition cursors in a `.usn` sidecar and a configurable `usnFullScanThreshold` that reverts to a full scan when too much of the volume changed (falls back to a full scan whenever the journal is unavailable or uncertain).
 - **Resumable imaging**: `resume` (CLI `--resume`) continues an interrupted local backup from the partial image already at the target path — completed partitions are kept and the run resumes at the next partition boundary instead of restarting from scratch.
-- **Used-blocks-only capture**: `usedBlocksOnly` (CLI `--used-blocks-only`) reads the NTFS `$Bitmap` and stores only blocks containing allocated clusters, dropping free space; non-NTFS partitions fall back to a full capture.
+- **Used-blocks-only capture**: `usedBlocksOnly` (CLI `--used-blocks-only`) reads the filesystem allocation map (NTFS `$Bitmap`, FAT32/exFAT allocation tables, ext2/3/4 block bitmaps, XFS free-space btrees) and stores only blocks containing allocated data, dropping free space; unsupported or unreadable layouts fall back to a full capture.
 - **Read-only mount via WinFsp**: mount a partition from a `.opbs` or Macrium image as a virtual drive letter with **zero extra disk usage** — file reads are served lazily by decompressing only the covering blocks. Requires the free WinFsp runtime (https://winfsp.dev). Works for standard (non-admin) users through WinFsp's per-LUID volume namespace; a live smoke test covers mount → cross-process probe → unmount.
 - **Restore from Macrium Reflect images**: `restore` also accepts Macrium `.mrimgx` (Reflect X) and `.mrimg` (Reflect 7/8) containers — placement is read from the image's own geometry/table entries, every block is decompressed and MD5-verified before it lands on the target, and unsupported variants (split Reflect X containers, file-and-folder backups, chain members with files missing from disk, unverified password-protected encryption layouts) are refused up front instead of touching the disk. **Macrium Reflect 7/8 v7 split sets** (multi-part `-00-00`, `-00-01`, … images) are routed across their sibling parts and browse/restore like single-file images. **Password-protected Reflect X (`.mrimgx`) images open with their passphrase** — browsing, extraction, mounting and restore, including delta backup sets. **Password-protected Reflect 7/8 (`.mrimg`)** images open with a passphrase on the sample-verified low-iteration v7 and verifier-gated Reflect 8 (262,144-iteration) variants: browse/mount and block decrypt were verified against Macrium's stored MD5s; full encrypted-image restore/extract has not been separately runtime-verified. v7 (`.mrimg`) **and mrimgx (Reflect X) delta** differential/incremental chains browse and restore when the base images / backup set are on disk — the member is resolved against its chain so you always see/restore the full logical volume state. Works from the CLI, the restore wizard and the Config Builder.
 - **Disk-to-disk clone**: `clone` copies selected live partitions straight onto a different local disk (VSS snapshots, optional dissimilar layout + fresh GPT/MBR table, optional grow-on-restore), with no image file or cloud upload. The GUI **Partition Copy** screen makes this drag-and-drop: pick a target disk, drag partition chips onto it (or “Copy all partitions”), preview the auto-sequential 1 MiB-aligned layout with optional grow-to-fill, confirm the erase warning, and watch live progress.
@@ -684,7 +684,7 @@ prompts and real different-hardware validation remain planned in
 still only for WinPE's own `boot.wim` and is unrelated to this restored-OS
 step.
 
-### Filesystem grow-on-restore (NTFS)
+### Filesystem grow-on-restore (NTFS and XFS)
 
 A layout entry may also specify a **larger size** — `targetLayout[].size` or a
 third field in `--layout` — so a captured partition can be expanded onto a
@@ -698,10 +698,15 @@ OPBS.exe --cli restore job-restore.json --layout 0:2097152:34359738368 --confirm
 After the partition blocks are written, OPBS grows the NTFS volume in place:
 the boot sector's total-sector field, the `$Bitmap` file (run + allocated/valid
 sizes, with the newly added clusters marked free) and the `$BadClus` sparse run
-are patched from the image's metadata. Growing is **grow-only** — a size below
-the captured size is refused at job-build time; a target that is not
-cluster-aligned, or a filesystem that is not a simple single-run NTFS layout,
-is reported as a warning and the restore still completes.
+are patched from the image's metadata. For XFS (v4/v5), a larger target grows
+the filesystem by extending its last allocation group: the last AG's
+single-block free-space btrees, AGF/AGI headers and free counters, and all
+superblock copies are updated (with CRC32c checksums on v5). Growing is
+**grow-only** - a size below the captured size is refused at job-build time;
+a target that is not cluster-aligned, an NTFS layout that is not a simple
+single-run volume, or an XFS volume that would need a new allocation group,
+has multi-level free-space btrees or a full btree leaf is reported as a
+warning and the restore still completes with the original filesystem size.
 
 ### Restore into a virtual disk (VHD/VHDX)
 
@@ -830,7 +835,13 @@ OPBS.exe --cli extract img.opbs --partition 2 --path "Users\me" --out D:\restore
 For encrypted images pass `--passphrase p`. The NTFS reader supports directory
 trees, resident and non-resident files (via data runlists), chains of
 full + delta images, sparse runs, LZNT1-compressed files, alternate data
-streams, and EFS. EFS-encrypted files are flagged with a 🔒 and are decrypted
+streams, and EFS. FAT32, exFAT, ext2/3/4 and XFS (v4/v5, including shortform,
+block, leaf and node directories, extent lists and BMBT trees) are browsed
+read-only too, as are linear LVM2 logical volumes and LUKS1/LUKS2 containers
+unlocked in memory with `--luks-passphrase-file`, `OPBS_LUKS_PASSPHRASE` or
+`--luks-passphrase`. LUKS XTS is implemented over AES-ECB and Argon2 falls
+back to pure JavaScript when the runtime lacks native support (Electron/
+BoringSSL lacks both), so high-cost Argon2 keyslots unlock more slowly there. EFS-encrypted files are flagged with a 🔒 and are decrypted
 when this machine holds a private key matching one of the file's certificate
 thumbprints (unwrapped through Windows CryptoAPI in the native addon, then
 AES-256/3DES/DES/DESX sector decryption in `src/main/imaging/fs/efs.ts`).

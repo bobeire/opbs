@@ -739,7 +739,7 @@ export const de: PartialMessageCatalog = {
   'backup.options.verify': 'Sicherung nach Abschluss überprüfen',
   'backup.options.usedData': 'Nur belegte Daten sichern (freien Speicher überspringen)',
   'backup.options.usedDataHint':
-    'Liest die Belegungskarte des Dateisystems (NTFS, FAT32, exFAT, ext2/3/4), sodass freier Speicher vollständig übersprungen wird – ein überwiegend leeres 256-GB-Laufwerk wird als wenige GB statt als ganzer Datenträger gesichert.',
+    'Liest die Belegungskarte des Dateisystems (NTFS, FAT32, exFAT, ext2/3/4/XFS), sodass freier Speicher vollständig übersprungen wird – ein überwiegend leeres 256-GB-Laufwerk wird als wenige GB statt als ganzer Datenträger gesichert.',
   'backup.linux.warningTitle': 'Linux-Liveaufnahme',
   'backup.linux.warningBody':
     'Linux hat keinen VSS-Snapshot-Anbieter. Eine Datenträgersicherung liest die ausgewählten Partitionen, während das System läuft; das Image ist daher crash-konsistent (kein garantierter Zeitpunkt) und wird im Header als inkonsistent markiert. Aktivieren Sie die Option unten, um dies zu akzeptieren.',
@@ -2200,10 +2200,10 @@ export const de: PartialMessageCatalog = {
   'browse.partitionOption': 'Partition {index} – {size}',
   'browse.partitionFs': ' ({fs})',
   'browse.partitionNotBrowsable': ' – nicht durchsuchbar',
-  'browse.partitionHint': 'Partition {index} verwendet {fs} – nur NTFS-, FAT32-, exFAT- und ext2/3/4-Partitionen können durchsucht werden.',
+  'browse.partitionHint': 'Partition {index} verwendet {fs} – nur NTFS-, FAT32-, exFAT- und ext2/3/4/XFS-Partitionen können durchsucht werden.',
   'browse.partitionUnsupported': 'ein nicht unterstütztes',
   'browse.imageUnlocked': 'Image entsperrt.',
-  'browse.error.noBrowsablePartitions': 'Keine durchsuchbaren Partitionen in diesem Image. Nur NTFS-, FAT32-, exFAT- und ext2/3/4-Partitionen können durchsucht werden.',
+  'browse.error.noBrowsablePartitions': 'Keine durchsuchbaren Partitionen in diesem Image. Nur NTFS-, FAT32-, exFAT- und ext2/3/4/XFS-Partitionen können durchsucht werden.',
   'browse.error.noPartitions': 'Dieses Image hat keine Partitionen.',
   'browse.error.readFailed': 'Image konnte nicht gelesen werden',
   'browse.error.listFailed': 'Verzeichnis konnte nicht aufgelistet werden',

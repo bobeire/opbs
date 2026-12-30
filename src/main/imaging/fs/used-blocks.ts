@@ -2,6 +2,7 @@ import { PartitionReader } from '../image-browse';
 import { parseBootSector, readNtfsBitmap } from './ntfs';
 import { detectFatType, readFat32UsedBlocks } from './fat32';
 import { detectExfat, readExfatUsedBlocks } from './exfat';
+import { parseXfsSuperblock, readXfsAgf, readXfsAllocBtree, xfsAgBaseByte, xfsAgLength } from './xfs';
 import { logger } from '../../utils/logger';
 
 /**
@@ -38,10 +39,65 @@ export function readUsedBlockIndexes(
   if (detectExfat(bpb)) {
     return readExfatUsedBlocks(reader, partitionSize, blockSize);
   }
+  if (bpb.length >= 4 && bpb.toString('ascii', 0, 4) === 'XFSB') {
+    return readXfsUsedBlocks(reader, partitionSize, blockSize);
+  }
   const ext = readExtUsedBlocks(reader, partitionSize, blockSize);
   if (ext) return ext;
   logger.warn(`used-blocks: unrecognised filesystem (OEM="${oem}")`);
   return null;
+}
+
+/**
+ * XFS: every block that is not covered by a free-space extent in the per-AG
+ * by-block-number btrees is needed (metadata, inodes, file data). Any layout
+ * or metadata problem returns null so the caller captures the whole partition.
+ */
+function readXfsUsedBlocks(
+  reader: PartitionReader,
+  partitionSize: number,
+  blockSize: number
+): Set<number> | null {
+  try {
+    if (blockSize <= 0) return null;
+    const sb = parseXfsSuperblock(reader);
+    if (sb.dblocks * sb.blocksize > partitionSize) {
+      logger.warn('used-blocks: XFS filesystem is larger than its partition');
+      return null;
+    }
+    const imageBlockCount = Math.ceil(partitionSize / blockSize);
+    const used = new Set<number>();
+    const markBytes = (start: number, end: number): void => {
+      if (end <= start) return;
+      const first = Math.floor(start / blockSize);
+      const last = Math.min(imageBlockCount - 1, Math.ceil(end / blockSize) - 1);
+      for (let b = first; b <= last; b++) used.add(b);
+    };
+    for (let agno = 0; agno < sb.agcount; agno++) {
+      const { agf } = readXfsAgf(reader, sb, agno);
+      const free = readXfsAllocBtree(reader, sb, agno, agf.bnoRoot, agf.bnoLevel - 1, 'bno');
+      const agLength = xfsAgLength(sb, agno);
+      const agBase = xfsAgBaseByte(sb, agno);
+      let cursor = 0;
+      for (const extent of free) {
+        if (extent.count <= 0 || extent.start + extent.count > agLength || extent.start < cursor) {
+          logger.warn(`used-blocks: invalid free-space extent in XFS AG ${agno}`);
+          return null;
+        }
+        if (extent.start > cursor) {
+          markBytes(agBase + cursor * sb.blocksize, agBase + extent.start * sb.blocksize);
+        }
+        cursor = extent.start + extent.count;
+      }
+      if (cursor < agLength) {
+        markBytes(agBase + cursor * sb.blocksize, agBase + agLength * sb.blocksize);
+      }
+    }
+    return used;
+  } catch (e) {
+    logger.warn(`used-blocks: XFS scan failed: ${e instanceof Error ? e.message : e}`);
+    return null;
+  }
 }
 
 /**

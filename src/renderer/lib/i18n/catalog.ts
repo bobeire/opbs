@@ -829,7 +829,7 @@ export const en = {
   'backup.options.verify': 'Verify backup after completion',
   'backup.options.usedData': 'Only back up used data (skip free space)',
   'backup.options.usedDataHint':
-    'Reads the filesystem allocation map (NTFS, FAT32, exFAT, ext2/3/4) so free space is skipped entirely — a mostly-empty 256 GB drive backs up as a few GB instead of the whole disk.',
+    'Reads the filesystem allocation map (NTFS, FAT32, exFAT, ext2/3/4/XFS) so free space is skipped entirely — a mostly-empty 256 GB drive backs up as a few GB instead of the whole disk.',
   'backup.linux.warningTitle': 'Linux live capture',
   'backup.linux.warningBody':
     'Linux has no VSS snapshot provider. A disk backup reads the selected partitions while the system is running, so the image is crash-consistent (no guaranteed point in time) and is marked inconsistent in its header. Enable the option below to accept this.',
@@ -2068,10 +2068,10 @@ export const en = {
   'browse.partitionOption': 'Partition {index} — {size}',
   'browse.partitionFs': ' ({fs})',
   'browse.partitionNotBrowsable': ' — not browsable',
-  'browse.partitionHint': 'Partition {index} uses {fs} — only NTFS, FAT32, exFAT and ext2/3/4 partitions can be browsed.',
+  'browse.partitionHint': 'Partition {index} uses {fs} — only NTFS, FAT32, exFAT and ext2/3/4/XFS partitions can be browsed.',
   'browse.partitionUnsupported': 'an unsupported',
   'browse.imageUnlocked': 'Image unlocked.',
-  'browse.error.noBrowsablePartitions': 'No browsable partitions in this image. Only NTFS, FAT32, exFAT and ext2/3/4 partitions can be browsed.',
+  'browse.error.noBrowsablePartitions': 'No browsable partitions in this image. Only NTFS, FAT32, exFAT and ext2/3/4/XFS partitions can be browsed.',
   'browse.error.noPartitions': 'This image has no partitions.',
   'browse.error.readFailed': 'Failed to read the image',
   'browse.error.listFailed': 'Failed to list directory',
