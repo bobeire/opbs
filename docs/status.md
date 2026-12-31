@@ -17,12 +17,13 @@ the chat. Update it after each approved commit.
   `860b092`, `v1.18.1` at `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at
   `f230079`, `v1.16.9` at `6784a43`; `feat/delta-restore` deleted after
   squash-merge
-- Feature branch: `feat/linux-filesystems` at `fc08917` (`feat(fs): add
-  read-only single-device Btrfs browsing`), pushed to
-  `origin/feat/linux-filesystems`; earlier commits `b3de4a1` (ext4 status),
-  `4cb30a3` (ext4 grow/shrink/consistency), `0011562` (XFS status), `74b3643`
-  (XFS), `e15b5f8` (LUKS status), `1966b49` (LUKS), `8788a4b` (LVM2),
-  `4b5b092` (status docs), `da24af7` (ext2/3/4); no PR
+- Feature branch: `feat/linux-filesystems` at `40b75ee` (`feat(fs): add
+  read-only HFS+/HFSX browsing and used-block map`), pushed to
+  `origin/feat/linux-filesystems`; earlier commits `721ad7c` (Btrfs status),
+  `fc08917` (Btrfs), `b3de4a1` (ext4 status), `4cb30a3` (ext4
+  grow/shrink/consistency), `0011562` (XFS status), `74b3643` (XFS),
+  `e15b5f8` (LUKS status), `1966b49` (LUKS), `8788a4b` (LVM2), `4b5b092`
+  (status docs), `da24af7` (ext2/3/4); no PR
 - Version: `1.21.0` in `package.json`; released as `v1.21.0` (latest release
   `v1.21.0`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
@@ -218,7 +219,49 @@ the chat. Update it after each approved commit.
     3 skipped; 2234 tests passed, 28 skipped). Known limits: no data-checksum
     verification on file reads, no multi-device/RAID or nested subvolume
     traversal, no LZO/ZSTD file extent decompression, no Btrfs used-block map,
-    no Btrfs grow/shrink. Next: HFS+ read-only; raw fallback stays default.
+    no Btrfs grow/shrink.
+- Linux filesystems slice 7 (`feat/linux-filesystems`, `40b75ee`, unreleased):
+  read-only HFS+/HFSX browsing, extraction and used-block map
+  (`src/main/imaging/fs/hfsplus.ts`, `file-browse.ts`
+  `HfsplusBrowseSession`, `used-blocks.ts`):
+  - Volume/forks: HFS+ volume header at byte 1024, signatures H+ (0x482b)
+    and HX (0x4858), version 4/5, block-size/geometry validation, inconsistent
+    attribute bit refusal, inline 8-extent fork headers, extents-overflow
+    B-tree lookup for fragmented forks (catalog/extents/allocation/data
+    forks), volume-size vs partition bounds checks.
+  - B-trees: header-node parsing with 16-bit record-offset tables, node
+    type/height/key-length/bounds validation, leaf and index nodes, leaf
+    chains with loop guards, depth-2+ catalog traversal (tested with a
+    two-level catalog), extents-overflow exact key lookup, catalog range scan
+    by parent CNID (numeric parent component, no HFS+ name-collation needed),
+    HFS+ case-insensitive vs HFSX binary/case-sensitive key mode.
+  - Files: catalog folder/file records, `.` thread records ignored, file data
+    forks streamed in chunks across fragmented extents, HFS epoch → Unix /
+    FILETIME conversion, symlinks detected by POSIX mode or `slnk`/`rhap`
+    Finder type and skipped on extraction (single extract throws), HFS+
+    hard-link records (`hlnk`/`hfs+`) flagged as non-regular/other rather
+    than guessed. No journal replay, resource forks, xattr/decmpfs-compressed
+    files, classic HFS, embedded HFS+ wrappers or attribute-file parsing.
+  - Integration: `isHfsPlusVolume` backed detection returns `HFS+`/`HFSX`
+    browsable or unbrowsable + reason; `mbrTypeForFs('HFS+'|'HFSX') = 0xaf`;
+    `openAnyBrowse`/list/resolve/read/extract dispatch with case-insensitive
+    HFS+ name lookup and case-sensitive HFSX lookup. Used-blocks capture reads
+    the allocation file bitmap (MSB-first bits) through the same fork/extents
+    machinery and maps allocated allocation blocks to capture blocks; any
+    failure returns null → full capture. Hints: `backup.options.usedDataHint`
+    plus the two browse hints in all 11 catalogs now include `HFS+`
+    (translations pending native review); README updated.
+  - Tests: `test/unit/hfsplus.test.ts` (6), `test/unit/hfsplus-browse.test.ts`
+    (5), fixture `test/helpers/hfsplus-fixture.ts` (4 MiB HFS+/HFSX volume,
+    4 KiB blocks, extents-overflow fragmented file, nested folder, symlink,
+    case-lookup file, two-level catalog, HFSX, inconsistent/corrupt options).
+    On-disk struct offsets validated with a local gcc compile against the
+    kernel HFS+ UAPI definitions. `npm run verify` passed (13 files / 73 tests;
+    i18n 2110/2110, 78/78); full `npx vitest run` passed (216 files passed,
+    3 skipped; 2245 tests passed, 28 skipped). Known limits: no
+    xattr/decmpfs decompression, no hard-link resolving, no resource forks, no
+    journal replay, no HFS+ consistency/grow/shrink helpers. All planned
+    filesystem slices done; raw fallback stays default.
 - Docs site updates (main, 2026-12-29): `e887a2e` new logo/favicon on all
   pages (local `docs/images/opbs-icon.png`, `docs/favicon.ico`; replaced stale
   `raw.githubusercontent.com/.../master` icon URLs); `a0d453c` refreshed
