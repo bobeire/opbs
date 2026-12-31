@@ -92,6 +92,12 @@ import { isExtVolume } from '../imaging/fs/ext';
 import { detectFatType } from '../imaging/fs/fat32';
 import { readUsedBlockIndexes } from '../imaging/fs/used-blocks';
 import { BlockPrefetcher, MAX_READ_LANES } from './read-prefetcher';
+import {
+  CaptureTiming,
+  formatCaptureMainLoop,
+  formatCaptureSettings,
+  formatCaptureWriter
+} from './capture-timing';
 import { verifyImageAsync, verifyWorkerAvailable } from '../imaging/verify-runner';
 import { mountImage, winfspAvailable, type MountConfig } from '../imaging/mount-manager';
 import { PartitionReader, ChainPartitionReader } from '../imaging/image-browse';
@@ -1086,6 +1092,16 @@ export async function runBackupJob(
         parityWriter = null;
       }
     }
+    logger.info(
+      formatCaptureSettings({
+        compression: compressionTypeOf(compressionId),
+        level: job.compressionLevel,
+        threads: pool ? pool.threads : 1,
+        readLanes: Math.max(1, Math.min(MAX_READ_LANES, Math.floor(job.readLanes ?? 1))),
+        blockSize,
+        parity: parityWriter !== null
+      })
+    );
 
     // Multi-volume: open the next volume when the current one exceeds maxVolumeSize.
     function openNextVolume(): void {
@@ -1375,20 +1391,10 @@ export async function runBackupJob(
     // phase totals people compare between runs, but it can jump backwards and
     // is too coarse to attribute seconds to individual block operations.
     const captureClockStartedAt = performance.now();
+    const captureTiming = new CaptureTiming(captureClockStartedAt);
     let bytesCaptured = 0;
-    let captureReadMs = 0;
-    let captureCrcMs = 0;
-    let captureCompressMs = 0;
-    let captureEncodeMs = 0;
-    let captureWriteMs = 0;
-    const crc32Timed = (data: Buffer): number => {
-      const crcStartedAt = performance.now();
-      try {
-        return crc32(data);
-      } finally {
-        captureCrcMs += performance.now() - crcStartedAt;
-      }
-    };
+    const crc32Timed = (data: Buffer): number =>
+      captureTiming.timeMainSync('crc', () => crc32(data));
 
     for (let pi = 0; pi < job.partitions.length; pi++) {
       const part = job.partitions[pi];
@@ -1600,11 +1606,12 @@ export async function runBackupJob(
                 throw writeErr;
               }
             } finally {
-              captureWriteMs += performance.now() - writeStartedAt;
+              captureTiming.addWriter('write', performance.now() - writeStartedAt);
             }
             setCursor(cursor + frame.length);
 
             if (parityWriter) {
+              const parityStartedAt = performance.now();
               try {
                 parityWriter.add(
                   {
@@ -1626,6 +1633,8 @@ export async function runBackupJob(
                 );
                 parityWriter.abort();
                 parityWriter = null;
+              } finally {
+                captureTiming.addWriter('parity', performance.now() - parityStartedAt);
               }
             }
 
@@ -1663,7 +1672,7 @@ export async function runBackupJob(
         writeQueuedBytes += queued.frame.length;
         void runWriter();
         while (writeQueuedBytes > WRITE_QUEUE_MAX_BYTES && !writeError) {
-          await waitForWriteSpace();
+          await captureTiming.timeMain('queueWait', () => waitForWriteSpace());
         }
         if (writeError) throw writeError;
       };
@@ -1671,7 +1680,7 @@ export async function runBackupJob(
       /** Wait until every queued frame has been written (or failed). */
       const flushWrites = async (): Promise<void> => {
         while (!writerStopped && (writerRunning || writeQueue.length > 0)) {
-          await waitForWriteSpace();
+          await captureTiming.timeMain('queueWait', () => waitForWriteSpace());
         }
         if (writeError) throw writeError;
       };
@@ -1680,9 +1689,9 @@ export async function runBackupJob(
         item: { raw: Buffer; blockIndex: number; rawSize: number; rawCrc: number },
         compressed: Buffer
       ): Promise<void> => {
-        const encodeStartedAt = performance.now();
-        const frame = encodeBlockFrame(item.raw, compressed, cipher, { rawSize: item.rawSize, rawCrc: item.rawCrc });
-        captureEncodeMs += performance.now() - encodeStartedAt;
+        const frame = await captureTiming.timeMain('encode', () =>
+          encodeBlockFrame(item.raw, compressed, cipher, { rawSize: item.rawSize, rawCrc: item.rawCrc })
+        );
         await enqueueFrame({
           frame,
           blockIndex: item.blockIndex,
@@ -1706,19 +1715,11 @@ export async function runBackupJob(
           // Awaiting the pool result includes worker queue/wait time as well as
           // the compression itself; that is the time the capture loop is
           // blocked on this block's compressed bytes.
-          const compressionStartedAt = performance.now();
-          try {
-            compressed = await item.promise;
-          } finally {
-            captureCompressMs += performance.now() - compressionStartedAt;
-          }
+          compressed = await captureTiming.timeMain('compress', () => item.promise!);
         } else {
-          const compressionStartedAt = performance.now();
-          try {
-            compressed = compressBlock(item.raw, compressionId, job.compressionLevel);
-          } finally {
-            captureCompressMs += performance.now() - compressionStartedAt;
-          }
+          compressed = captureTiming.timeMainSync('compress', () =>
+            compressBlock(item.raw, compressionId, job.compressionLevel)
+          );
         }
         await finalizeBlock(item, compressed);
       };
@@ -1756,18 +1757,19 @@ export async function runBackupJob(
         }
 
         let raw: Buffer;
-        const readStartedAt = performance.now();
         try {
           const readOffset = baseOffset + BigInt(partitionBytes);
-          // Use async I/O when available — frees the event loop during disk
+          // Use async I/O when available - frees the event loop during disk
           // reads so compression workers and progress callbacks can run. With
           // lanes enabled the read was already issued ahead of time and this
           // resolves in source order.
-          raw = prefetcher
-            ? await prefetcher.read(blockIndex)
-            : native.readBlocksAsync
-              ? await native.readBlocksAsync(device, readOffset, readLength)
-              : Buffer.from(native.readBlocks(device, readOffset, readLength));
+          raw = await captureTiming.timeMain('read', () =>
+            prefetcher
+              ? prefetcher.read(blockIndex)
+              : native.readBlocksAsync
+                ? native.readBlocksAsync(device, readOffset, readLength)
+                : Promise.resolve(Buffer.from(native.readBlocks(device, readOffset, readLength)))
+          );
         } catch (error) {
           // A read failure must ABORT, not warn and stop reading. The old
           // behaviour pushed a warning and `break`-ed out of the loop, so the
@@ -1790,8 +1792,6 @@ export async function runBackupJob(
               `restoring it would write a truncated partition.${platformHint}`,
             { cause: error }
           );
-        } finally {
-          captureReadMs += performance.now() - readStartedAt;
         }
 
         // Reading is the work the plan accounts for. Advance source-side
@@ -1831,22 +1831,16 @@ export async function runBackupJob(
           rawCrc = rawCrc ?? crc32Timed(raw);
           // submit() copies the block into a transferable buffer; that copy is
           // part of the compression cost from the capture loop's point of view.
-          const submitStartedAt = performance.now();
-          const promise = pool.compress(raw);
-          captureCompressMs += performance.now() - submitStartedAt;
+          const promise = captureTiming.timeMainSync('compress', () => pool.compress(raw));
           inFlight.push({ raw, blockIndex, rawSize, rawCrc, promise });
           while (shouldDrain()) {
             const item = inFlight.shift()!;
             await drainOne(item);
           }
         } else {
-          const compressionStartedAt = performance.now();
-          let compressed: Buffer;
-          try {
-            compressed = compressBlock(raw, compressionId, job.compressionLevel);
-          } finally {
-            captureCompressMs += performance.now() - compressionStartedAt;
-          }
+          const compressed = captureTiming.timeMainSync('compress', () =>
+            compressBlock(raw, compressionId, job.compressionLevel)
+          );
           await finalizeBlock({ raw, blockIndex, rawSize: raw.length, rawCrc: rawCrc ?? crc32Timed(raw) }, compressed);
         }
 
@@ -1860,11 +1854,13 @@ export async function runBackupJob(
     }
 
     if (parityWriter) {
+      const finishStartedAt = performance.now();
       try {
         const parityReport = parityWriter.finish();
         logger.info(
           `Parity sidecar written during capture: ${parityReport.groups} group(s), ` +
-            `${parityReport.blocksProtected} block(s) protected`
+            `${parityReport.blocksProtected} block(s) protected, ` +
+            `${parityReport.parityBytes} parity byte(s)`
         );
       } catch (parityError) {
         const detail = errorMessage(parityError);
@@ -1874,32 +1870,25 @@ export async function runBackupJob(
         );
         parityWriter.abort();
         parityWriter = null;
+      } finally {
+        captureTiming.addWriter('parity', performance.now() - finishStartedAt);
       }
     }
 
-    // Per-phase timing for field reports: the old log jumped straight from
-    // the capture plan to the end of the job, so a slow run looked like one
-    // slow transfer even when verification/consistency dominated.
+    // Per-phase timing for field reports. Main-loop phases are sequential and
+    // account for the capture clock; writer phases run concurrently on the same
+    // event loop, so they are reported separately instead of inflating a single
+    // "sub-phases" sum past 100%.
     const captureMs = Date.now() - captureStartedAt;
-    const captureClockMs = performance.now() - captureClockStartedAt;
-    const accountedMs = captureReadMs + captureCrcMs + captureCompressMs + captureEncodeMs + captureWriteMs;
-    const otherMs = Math.max(0, captureClockMs - accountedMs);
+    const captureSnapshot = captureTiming.snapshot();
     const seconds = (ms: number): string => (ms / 1000).toFixed(1);
-    const share = (ms: number): string => `${((ms / Math.max(captureClockMs, 0.001)) * 100).toFixed(1)}%`;
     logger.info(
       `Timing: capture ${seconds(captureMs)}s, ` +
         `${(bytesCaptured / 1024 / 1024 / Math.max(captureMs / 1000, 0.001)).toFixed(1)} MB/s capture throughput ` +
         `(source bytes / capture time, ${blocksWritten} block(s), ${bytesCaptured} bytes)`
     );
-    logger.info(
-      `Timing: capture sub-phases (${seconds(captureClockMs)}s): ` +
-        `read ${seconds(captureReadMs)}s (${share(captureReadMs)}), ` +
-        `crc ${seconds(captureCrcMs)}s (${share(captureCrcMs)}), ` +
-        `compress ${seconds(captureCompressMs)}s (${share(captureCompressMs)}; incl. pool wait), ` +
-        `encode ${seconds(captureEncodeMs)}s (${share(captureEncodeMs)}), ` +
-        `write ${seconds(captureWriteMs)}s (${share(captureWriteMs)}), ` +
-        `other ${seconds(otherMs)}s (${share(otherMs)})`
-    );
+    logger.info(formatCaptureMainLoop(captureSnapshot));
+    logger.info(formatCaptureWriter(captureSnapshot));
 
     // No shadow copy was available (Linux live capture, skip-snapshot volumes
     // or an explicit live fallback): the application stayed quiesced through
@@ -1941,6 +1930,11 @@ export async function runBackupJob(
     fs.writeSync(currentFd, patchedHeader, 0, HEADER_SIZE, 0);
 
     fs.closeSync(currentFd);
+    const imageBytes = volumePaths.reduce(
+      (sum, p) => (p && fs.existsSync(p) ? sum + fs.statSync(p).size : sum),
+      0
+    );
+    logger.info(`Timing: image size ${imageBytes} bytes (${volumePaths.length} volume(s))`);
 
     // Multi-volume: patch the header AND partition table on each earlier volume.
     if (isMultiVolume && volumePaths.length > 1) {
