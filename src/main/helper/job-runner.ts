@@ -14,7 +14,7 @@ import {
   encodeHeader,
   encodePartitionEntry,
   encodeBlockIndexEntry,
-  encodeBlockFrame,
+  encodeBlockFrameParts,
   verifyImage,
   readImageInfo,
   readBlockDataFromImage,
@@ -44,7 +44,7 @@ import {
   resolveImageChain,
   baseImageHeaderValue
 } from '../imaging/image-format';
-import { CompressionPool } from '../imaging/compression-pool';
+import { CompressionPool, type CompressedBlock } from '../imaging/compression-pool';
 import { ParityWriter } from '../imaging/parity';
 import { checkLinuxRestoreTarget, releaseOwnMediaMounts } from '../imaging/linux-restore-guard';
 import { validateRestoredFilesystem, FsValidation } from '../imaging/drill-validation';
@@ -212,6 +212,9 @@ interface PartitionPlan {
  *
  * `nativeApi` is optional and injectable for testing.
  */
+/** Placeholder raw input when only precomputed sizes/CRCs are needed. */
+const EMPTY_RAW = Buffer.alloc(0);
+
 export async function runBackupJob(
   jobPath: string,
   resultPath: string,
@@ -1439,11 +1442,9 @@ export async function runBackupJob(
       // Reads advance `partitionBytes` immediately (source bytes); frame writes
       // advance the file `cursor` strictly in order via `finalizeBlock`.
       const inFlight: {
-        raw: Buffer;
         blockIndex: number;
         rawSize: number;
-        rawCrc: number;
-        promise?: Promise<Buffer>;
+        promise: Promise<CompressedBlock>;
       }[] = [];
       const windowSize = pool ? Math.max(2, pool.threads * 4) : 1;
 
@@ -1490,7 +1491,9 @@ export async function runBackupJob(
       // recovery are owned by the single writer below.
       const WRITE_QUEUE_MAX_BYTES = 64 * 1024 * 1024;
       interface QueuedFrame {
-        frame: Buffer;
+        /** Frame header plus payload parts; written with writev, not re-copied. */
+        parts: Buffer[];
+        frameLength: number;
         blockIndex: number;
         rawSize: number;
         rawCrc: number;
@@ -1517,9 +1520,11 @@ export async function runBackupJob(
         wakeWriteWaiters();
       };
 
-      const writeFrameAsync = (frame: Buffer, offset: number): Promise<number> =>
+      const writeFrameAsync = (parts: Buffer[], offset: number): Promise<number> =>
         new Promise<number>((resolve, reject) => {
-          fs.write(currentFd, frame, 0, frame.length, offset, (err, written) => {
+          // writev keeps the frame payload in place (no full-frame copy) and
+          // the single callback/short-write semantics match the old fs.write.
+          fs.writev(currentFd, parts, offset, (err, written) => {
             if (err) reject(err);
             else resolve(written);
           });
@@ -1531,22 +1536,21 @@ export async function runBackupJob(
         try {
           while (!writerStopped && writeQueue.length > 0) {
             const queued = writeQueue[0];
-            const frame = queued.frame;
 
             // Multi-volume: if this frame would exceed the current volume's
             // size limit, close this volume and open the next one.
-            if (isMultiVolume && maxVolumeSize > 0 && cursor + frame.length > maxVolumeSize && cursor > dataOffset) {
+            if (isMultiVolume && maxVolumeSize > 0 && cursor + queued.frameLength > maxVolumeSize && cursor > dataOffset) {
               openNextVolume();
             }
 
             let frameOffset = cursor;
             const writeStartedAt = performance.now();
             try {
-              const written = await writeFrameAsync(frame, frameOffset);
-              if (written !== frame.length) {
+              const written = await writeFrameAsync(queued.parts, frameOffset);
+              if (written !== queued.frameLength) {
                 // Short write: treat like ENOSPC so we roll to the next volume
                 // instead of silently corrupting the frame stream.
-                const shortErr = new Error(`Short write (${written}/${frame.length})`) as NodeJS.ErrnoException;
+                const shortErr = new Error(`Short write (${written}/${queued.frameLength})`) as NodeJS.ErrnoException;
                 shortErr.code = 'ENOSPC';
                 throw shortErr;
               }
@@ -1585,8 +1589,8 @@ export async function runBackupJob(
                 openNextVolume();
                 frameOffset = cursor;
                 try {
-                  const retried = await writeFrameAsync(frame, frameOffset);
-                  if (retried !== frame.length) {
+                  const retried = await writeFrameAsync(queued.parts, frameOffset);
+                  if (retried !== queued.frameLength) {
                     throw writeErr;
                   }
                 } catch (retryErr) {
@@ -1608,7 +1612,7 @@ export async function runBackupJob(
             } finally {
               captureTiming.addWriter('write', performance.now() - writeStartedAt);
             }
-            setCursor(cursor + frame.length);
+            setCursor(cursor + queued.frameLength);
 
             if (parityWriter) {
               const parityStartedAt = performance.now();
@@ -1617,10 +1621,10 @@ export async function runBackupJob(
                   {
                     blockIndex: queued.blockIndex,
                     fileOffset: frameOffset,
-                    frameLen: frame.length,
+                    frameLen: queued.frameLength,
                     volumeIndex: isMultiVolume ? currentVolume : undefined
                   },
-                  frame
+                  queued.parts
                 );
               } catch (parityError) {
                 // Parity is recovery data, not the backup itself: a full or
@@ -1652,7 +1656,7 @@ export async function runBackupJob(
             blocksWritten++;
             bytesWritten += queued.rawSize;
             writeQueue.shift();
-            writeQueuedBytes -= frame.length;
+            writeQueuedBytes -= queued.frameLength;
             wakeWriteWaiters();
           }
         } catch (error) {
@@ -1669,7 +1673,7 @@ export async function runBackupJob(
       const enqueueFrame = async (queued: QueuedFrame): Promise<void> => {
         if (writeError) throw writeError;
         writeQueue.push(queued);
-        writeQueuedBytes += queued.frame.length;
+        writeQueuedBytes += queued.frameLength;
         void runWriter();
         while (writeQueuedBytes > WRITE_QUEUE_MAX_BYTES && !writeError) {
           await captureTiming.timeMain('queueWait', () => waitForWriteSpace());
@@ -1686,17 +1690,22 @@ export async function runBackupJob(
       };
 
       const finalizeBlock = async (
-        item: { raw: Buffer; blockIndex: number; rawSize: number; rawCrc: number },
+        item: { blockIndex: number; rawSize: number; rawCrc: number; compCrc?: number },
         compressed: Buffer
       ): Promise<void> => {
-        const frame = await captureTiming.timeMain('encode', () =>
-          encodeBlockFrame(item.raw, compressed, cipher, { rawSize: item.rawSize, rawCrc: item.rawCrc })
+        const encoded = captureTiming.timeMainSync('encode', () =>
+          encodeBlockFrameParts(EMPTY_RAW, compressed, cipher, {
+            rawSize: item.rawSize,
+            rawCrc: item.rawCrc,
+            ...(item.compCrc !== undefined ? { compCrc: item.compCrc } : {})
+          })
         );
         await enqueueFrame({
-          frame,
+          parts: encoded.parts,
+          frameLength: encoded.length,
           blockIndex: item.blockIndex,
           rawSize: item.rawSize,
-          rawCrc: item.rawCrc,
+          rawCrc: encoded.rawCrc,
           compSize: compressed.length,
           entry,
           partitionIndex: part.partitionIndex
@@ -1704,24 +1713,23 @@ export async function runBackupJob(
       };
 
       const drainOne = async (item: {
-        raw: Buffer;
         blockIndex: number;
         rawSize: number;
-        rawCrc: number;
-        promise?: Promise<Buffer>;
+        promise: Promise<CompressedBlock>;
       }): Promise<void> => {
-        let compressed: Buffer;
-        if (item.promise) {
-          // Awaiting the pool result includes worker queue/wait time as well as
-          // the compression itself; that is the time the capture loop is
-          // blocked on this block's compressed bytes.
-          compressed = await captureTiming.timeMain('compress', () => item.promise!);
-        } else {
-          compressed = captureTiming.timeMainSync('compress', () =>
-            compressBlock(item.raw, compressionId, job.compressionLevel)
-          );
-        }
-        await finalizeBlock(item, compressed);
+        // Awaiting the pool result includes worker queue/wait time as well as
+        // the compression itself; that is the time the capture loop is blocked
+        // on this block's compressed bytes and CRCs.
+        const result = await captureTiming.timeMain('compress', () => item.promise);
+        await finalizeBlock(
+          {
+            blockIndex: item.blockIndex,
+            rawSize: item.rawSize,
+            rawCrc: result.rawCrc,
+            compCrc: result.compCrc
+          },
+          result.data
+        );
       };
 
       const drainAll = async (): Promise<void> => {
@@ -1825,14 +1833,16 @@ export async function runBackupJob(
         // With the pool, defer compression/write until the window fills; the
         // pool resolves in submission order, so draining stays sequential.
         if (pool) {
-          // Pre-compute CRC before handing the buffer to the pool. The pool
-          // copies before transferring, but the raw bytes are needed here too.
           const rawSize = raw.length;
-          rawCrc = rawCrc ?? crc32Timed(raw);
-          // submit() copies the block into a transferable buffer; that copy is
-          // part of the compression cost from the capture loop's point of view.
-          const promise = captureTiming.timeMainSync('compress', () => pool.compress(raw));
-          inFlight.push({ raw, blockIndex, rawSize, rawCrc, promise });
+          // Incrementals already computed rawCrc above to decide whether to
+          // skip the block. Full backups let the worker compute both CRCs
+          // alongside compression, keeping them off the main thread.
+          // The raw buffer is handed to the pool and not touched here again;
+          // the pool copies it once into a transferable buffer at dispatch.
+          const promise = captureTiming.timeMainSync('compress', () =>
+            pool.compressWithCrc(raw, rawCrc)
+          );
+          inFlight.push({ blockIndex, rawSize, promise });
           while (shouldDrain()) {
             const item = inFlight.shift()!;
             await drainOne(item);
@@ -1841,7 +1851,10 @@ export async function runBackupJob(
           const compressed = captureTiming.timeMainSync('compress', () =>
             compressBlock(raw, compressionId, job.compressionLevel)
           );
-          await finalizeBlock({ raw, blockIndex, rawSize: raw.length, rawCrc: rawCrc ?? crc32Timed(raw) }, compressed);
+          await finalizeBlock(
+            { blockIndex, rawSize: raw.length, rawCrc: rawCrc ?? crc32Timed(raw) },
+            compressed
+          );
         }
 
         if (Date.now() - lastProgressWrite > 100) {

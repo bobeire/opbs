@@ -4,12 +4,28 @@ import * as path from 'path';
 import type { CompressionType } from './image-format';
 import { logger } from '../utils/logger';
 
+interface PoolResult {
+  data: Buffer;
+  rawCrc?: number;
+  compCrc?: number;
+}
+
+/** Compressed block plus the CRCs the frame header needs. */
+export interface CompressedBlock {
+  data: Buffer;
+  rawCrc: number;
+  compCrc: number;
+}
+
 interface PendingOp {
   seq: number;
-  resolve: (b: Buffer) => void;
+  resolve: (r: PoolResult) => void;
   reject: (e: Error) => void;
   done: boolean;
+  withCrc: boolean;
   result?: Buffer;
+  rawCrc?: number;
+  compCrc?: number;
   error?: Error;
 }
 
@@ -18,8 +34,10 @@ type PoolOp = 'compress' | 'decompress';
 interface WorkerResultMessage {
   seq: number;
   ok: boolean;
-  data?: Buffer;
+  data?: Uint8Array | Buffer;
   error?: string;
+  rawCrc?: number;
+  compCrc?: number;
 }
 
 interface CodecStatusMessage {
@@ -85,7 +103,13 @@ export class CompressionPool {
   private nextResolve = 0;
   private inFlight = 0;
   private readonly pending = new Map<number, PendingOp>();
-  private readonly queue: { data: Uint8Array; seq: number; op: PoolOp }[] = [];
+  private readonly queue: {
+    data: Uint8Array;
+    seq: number;
+    op: PoolOp;
+    withCrc: boolean;
+    rawCrc?: number;
+  }[] = [];
   private stopped = false;
   private readonly addonPath: string | undefined;
   private readonly workerPath: string;
@@ -102,23 +126,44 @@ export class CompressionPool {
   }
 
   compress(raw: Uint8Array): Promise<Buffer> {
-    return this.submit(raw, 'compress');
+    return this.submit(raw, 'compress', false).then((r) => r.data);
+  }
+
+  /**
+   * Compress and compute CRC32 of both the raw block and the compressed result
+   * in the worker thread, so the capture loop no longer hashes on its own
+   * thread. `rawCrc` can be supplied when the caller already computed it (the
+   * incremental skip path).
+   */
+  compressWithCrc(raw: Uint8Array, rawCrc?: number): Promise<CompressedBlock> {
+    return this.submit(raw, 'compress', true, rawCrc).then((r) => ({
+      data: r.data,
+      rawCrc: r.rawCrc ?? rawCrc ?? 0,
+      compCrc: r.compCrc ?? 0
+    }));
   }
 
   decompress(compressed: Uint8Array): Promise<Buffer> {
-    return this.submit(compressed, 'decompress');
+    return this.submit(compressed, 'decompress', false).then((r) => r.data);
   }
 
-  private submit(data: Uint8Array, op: PoolOp): Promise<Buffer> {
+  private submit(
+    data: Uint8Array,
+    op: PoolOp,
+    withCrc: boolean,
+    rawCrc?: number
+  ): Promise<PoolResult> {
     if (this.stopped) {
       throw new Error('CompressionPool already stopped');
     }
-    return new Promise<Buffer>((resolve, reject) => {
+    return new Promise<PoolResult>((resolve, reject) => {
       const seq = this.nextSeq++;
-      const pending: PendingOp = { seq, resolve, reject, done: false };
+      const pending: PendingOp = { seq, resolve, reject, done: false, withCrc };
       this.pending.set(seq, pending);
-      // Defensive copy removed — data is transferred to the worker, not cloned.
-      this.queue.push({ data: Buffer.from(data), seq, op });
+      // The caller must not modify `data` until the promise settles. The single
+      // copy into a detachable transferable buffer happens in pump() when the
+      // job is actually dispatched, instead of copying here and again there.
+      this.queue.push({ data, seq, op, withCrc, rawCrc });
       this.pump();
     });
   }
@@ -136,7 +181,7 @@ export class CompressionPool {
           if (msg.type === 'codec-status') this.onCodecStatus(msg);
           return;
         }
-        this.onResult(msg.seq, msg.ok, msg.data, msg.error);
+        this.onResult(msg.seq, msg.ok, msg.data, msg.error, msg.rawCrc, msg.compCrc);
       });
       worker.on('error', (err) => this.onWorkerError(err));
       worker.on('exit', (code) => {
@@ -157,15 +202,26 @@ export class CompressionPool {
       const job = this.queue.shift()!;
       const worker = this.getWorker();
       this.inFlight++;
-      // Transfer the buffer to the worker (zero-copy). The raw block data
-      // may have a shared/pooled ArrayBuffer (e.g. from fs.readSync or
-      // native.readBlocks) — copy to a fresh ArrayBuffer so the transfer
-      // succeeds reliably. One copy here, but zero copies on the return
-      // path (the worker transfers back its own fresh buffer).
-      const transferable = Buffer.alloc(job.data.length);
-      Buffer.from(job.data).copy(transferable, 0);
+      // Transfer the buffer to the worker (zero-copy). The raw block data may
+      // have a shared/pooled ArrayBuffer (e.g. from fs.readSync or native reads)
+      // or be a transferred view itself, so copy once into an unpooled
+      // detachable buffer. The worker does the same once on the way back, and
+      // the parent wraps the received ArrayBuffer in a Buffer view.
+      const source = Buffer.isBuffer(job.data)
+        ? job.data
+        : Buffer.from(job.data.buffer, job.data.byteOffset, job.data.byteLength);
+      const transferable = Buffer.allocUnsafeSlow(source.length);
+      source.copy(transferable, 0);
       worker.postMessage(
-        { seq: job.seq, data: transferable, op: job.op, codec: this.codec, level: this.level },
+        {
+          seq: job.seq,
+          data: transferable,
+          op: job.op,
+          codec: this.codec,
+          level: this.level,
+          withCrc: job.withCrc,
+          ...(job.rawCrc !== undefined ? { rawCrc: job.rawCrc } : {})
+        },
         [transferable.buffer]
       );
     }
@@ -210,14 +266,29 @@ export class CompressionPool {
     logger.info(`Codec status: ${parts.join(', ')}`);
   }
 
-  private onResult(seq: number, ok: boolean, data?: Buffer, error?: string): void {
+  private onResult(
+    seq: number,
+    ok: boolean,
+    data?: Uint8Array | Buffer,
+    error?: string,
+    rawCrc?: number,
+    compCrc?: number
+  ): void {
     const op = this.pending.get(seq);
     if (!op) return;
     this.inFlight = Math.max(0, this.inFlight - 1);
     op.done = true;
     if (ok && data) {
-      // The worker already transferred the compressed buffer to us (zero-copy).
-      op.result = Buffer.isBuffer(data) ? data : Buffer.from(data);
+      // Wrap the transferred ArrayBuffer as a Buffer without copying: Node
+      // delivers a transferred Buffer as a Uint8Array view.
+      op.result = Buffer.isBuffer(data)
+        ? data
+        : Buffer.from(data.buffer, data.byteOffset, data.byteLength);
+      op.rawCrc = rawCrc;
+      op.compCrc = compCrc;
+      if (op.withCrc && (typeof rawCrc !== 'number' || typeof compCrc !== 'number')) {
+        op.error = new Error('Compression worker returned no CRC values');
+      }
     } else {
       op.error = new Error(error ?? 'Compression worker failed');
     }
@@ -245,7 +316,7 @@ export class CompressionPool {
         if (op.error) {
           op.reject(op.error);
         } else {
-          op.resolve(op.result!);
+          op.resolve({ data: op.result!, rawCrc: op.rawCrc, compCrc: op.compCrc });
         }
         this.pending.delete(this.nextResolve);
         this.nextResolve++;

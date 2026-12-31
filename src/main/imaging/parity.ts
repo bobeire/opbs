@@ -189,16 +189,31 @@ export class ParityWriter {
     fs.writeSync(this.fd, this.header, 0, this.header.length, 0);
   }
 
-  /** Add one written frame: its index metadata and the exact stored bytes. */
-  add(member: ParityMember, frame: Buffer): void {
+  /**
+   * Add one written frame: its index metadata and the exact stored bytes.
+   * `frame` may be one Buffer or the header/payload parts that writev stores,
+   * so the capture path does not have to copy a frame into one contiguous
+   * buffer before writing it.
+   */
+  add(member: ParityMember, frame: Buffer | readonly Buffer[]): void {
     if (this.closed) return;
-    const len = Math.min(member.frameLen, frame.length);
+    const parts: readonly Buffer[] = Buffer.isBuffer(frame) ? [frame] : frame;
+    let available = 0;
+    for (const part of parts) available += part.length;
+    const len = Math.min(member.frameLen, available);
     if (len > this.xor.length) {
       const grown = Buffer.alloc(len);
       this.xor.copy(grown);
       this.xor = grown;
     }
-    this.xorFn(this.xor, frame, len);
+    let pos = 0;
+    for (const part of parts) {
+      if (pos >= len) break;
+      const n = Math.min(part.length, len - pos);
+      if (n <= 0) continue;
+      this.xorFn(this.xor.subarray(pos, pos + n), part, n);
+      pos += n;
+    }
     this.members.push(member);
     if (len > this.maxLen) this.maxLen = len;
     if (this.members.length >= PARITY_GROUP_SIZE) this.flushGroup();
