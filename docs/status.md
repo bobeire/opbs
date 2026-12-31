@@ -7,21 +7,64 @@ the chat. Update it after each approved commit.
 
 ## Snapshot
 
-- Branch: `main` at `04e5f73` (`chore(winget): update manifests to 1.22.0`)
-  after release commit `e5f68e2` (`chore: release 1.22.0`) and fast-forward
-  merge `f5796d9` of `feat/linux-filesystems` (13 commits, slices 1-7);
-  annotated tag `v1.22.0` at `e5f68e2`; earlier tags `v1.21.0` at `48d51fa`,
-  `v1.20.0` at `2717339`, `v1.19.1` at `a860d0b`, `v1.19.0` at `860b092`,
-  `v1.18.1` at `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at `f230079`,
-  `v1.16.9` at `6784a43`; `feat/delta-restore` deleted after squash-merge
-- Feature branch: `feat/linux-filesystems` at `f5796d9`, merged into `main`
-  by fast-forward; branch still exists on origin
+- Branch: `main` at `0032725` (`docs(status): record v1.22.0 release`)
+  after `04e5f73` (`chore(winget): update manifests to 1.22.0`), release
+  commit `e5f68e2` (`chore: release 1.22.0`) and fast-forward merge `f5796d9`
+  of `feat/linux-filesystems` (13 commits, slices 1-7); annotated tag `v1.22.0`
+  at `e5f68e2`; earlier tags `v1.21.0` at `48d51fa`, `v1.20.0` at `2717339`,
+  `v1.19.1` at `a860d0b`, `v1.19.0` at `860b092`, `v1.18.1` at `61431ea`,
+  `v1.18.0` at `9cb7821`, `v1.17.0` at `f230079`, `v1.16.9` at `6784a43`;
+  `feat/delta-restore` deleted after squash-merge
+- Feature branches: `feat/linux-filesystems` at `f5796d9`, merged into `main`
+  by fast-forward; `perf/backup-capture-pipeline` at `2e50c95` (4 code commits
+  `b6fe1ee`, `c97cf8d`, `22653ba`, `2e50c95` on top of `main`; not yet pushed)
 - Version: `1.22.0` in `package.json`; released as `v1.22.0` (latest release
-  `v1.22.0`)
+  `v1.22.0`); `perf/backup-capture-pipeline` keeps `1.22.0` with no tag
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
+- Backup capture pipeline performance (`perf/backup-capture-pipeline`,
+  unreleased, on top of `v1.22.0`; triggered by a field log showing 227.5 GB
+  captured in 24 min 46 s at 146 MiB/s, with parity XOR, two main-thread CRC32
+  passes, redundant block copies and single-frame writes on the hot path):
+  - `b6fe1ee` `perf(capture): measure pipeline stages and log capture
+    settings`: new `src/main/helper/capture-timing.ts` separates sequential
+    main-loop phases (read/crc/compress/encode/queue wait/other) from the
+    concurrent writer (write/parity) instead of clamping `other` to 0; logs
+    compression type/level/threads, read lanes, block size, parity on/off
+    (`Capture settings`), parity bytes and total image size. Tests:
+    `test/unit/capture-timing.test.ts` (5) + job-runner log assertion.
+  - `c97cf8d` `perf(parity): vectorize parity XOR and batch sidecar writes`:
+    native `xorInto` (`src/native/src/xor.cpp`, 64-bit word loop, registered
+    in `addon.cpp`/`binding.gyp`, JS fallback `xorIntoFallback`; ~17 GB/s vs
+    ~0.76 GB/s JS locally), `ParityWriter` accepts frame part arrays and writes
+    each group in one buffered `writeSync`; `buildParity` likewise batches
+    group metadata + parity. `.opar` bytes unchanged. Tests: native/fallback
+    equality across lengths/alignments, byte-identical sidecar with native vs
+    fallback XOR, group boundaries/tail drops, existing parity suites.
+  - `22653ba` `perf(capture): move CRC work off the main thread and cut block
+    copies`: `CompressionPool.compressWithCrc` returns raw + compressed CRC32
+    computed in the worker (`src/main/imaging/crc32.ts` shared module,
+    `compression-worker.ts`); `encodeBlockFrameParts` frames header + payload
+    (or header/iv/tag/ciphertext) without copying the payload; writer uses
+    `fs.writev`; pool copies the raw block once into an unpooled transferable
+    buffer and wraps the returned ArrayBuffer zero-copy; parity XORs parts.
+    Synchronous/non-pool path still computes CRCs as before. Tests:
+    compression-pool CRC tests, `encodeBlockFrameParts` plain/precomputed/
+    encrypted tests, parity/job-runner suites.
+  - `2e50c95` `perf(capture): coalesce frame writes and raise default
+    compression workers`: writer batches consecutive queued frames (up to
+    4 MiB / 64 parts, never across a volume boundary) into one `writev`, with
+    ENOSPC truncation + single-frame retry on the next volume; default
+    compression threads raised from `min(4, cpus-1)` to `min(8, cpus-1)` in
+    `backup-engine.ts`, BackupWizard and Schedules. Tests: pooled multi-volume
+    rollover with incompressible frames (`job-runner.test.ts`), ENOSPC mock
+    extended to `fs.writev`.
+  - Verification: `npm run build:native` (rebuilt `opbs_native.node`),
+    `npm run verify` passed (13 files / 73 tests; i18n 2110/2110, 78/78); full
+    `npx vitest run` passed (217 files passed, 3 skipped; 2259 tests passed,
+    28 skipped). No renderer strings added; no on-disk format change.
 - Linux filesystems slice 1 (`feat/linux-filesystems`, `da24af7`, unreleased):
   ext2/3/4 read-only file browsing/extraction in the image browser and CLI
   (`src/main/imaging/fs/ext.ts`, `file-browse.ts` `ExtBrowseSession`):
