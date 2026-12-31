@@ -3,6 +3,7 @@ import { parseBootSector, readNtfsBitmap } from './ntfs';
 import { detectFatType, readFat32UsedBlocks } from './fat32';
 import { detectExfat, readExfatUsedBlocks } from './exfat';
 import { parseXfsSuperblock, readXfsAgf, readXfsAllocBtree, xfsAgBaseByte, xfsAgLength } from './xfs';
+import { isHfsPlusVolume, readHfsPlusUsedBlocks } from './hfsplus';
 import { logger } from '../../utils/logger';
 
 /**
@@ -41,6 +42,9 @@ export function readUsedBlockIndexes(
   }
   if (bpb.length >= 4 && bpb.toString('ascii', 0, 4) === 'XFSB') {
     return readXfsUsedBlocks(reader, partitionSize, blockSize);
+  }
+  if (isHfsPlusVolume(reader)) {
+    return readHfsPlusUsedBlocks(reader, partitionSize, blockSize);
   }
   const ext = readExtUsedBlocks(reader, partitionSize, blockSize);
   if (ext) return ext;

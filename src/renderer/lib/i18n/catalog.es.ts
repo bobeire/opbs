@@ -738,7 +738,7 @@ export const es: PartialMessageCatalog = {
   'backup.options.verify': 'Verificar la copia al terminar',
   'backup.options.usedData': 'Copiar solo los datos usados (omitir espacio libre)',
   'backup.options.usedDataHint':
-    'Lee el mapa de asignación del sistema de archivos (NTFS, FAT32, exFAT, ext2/3/4/XFS) para omitir por completo el espacio libre: una unidad de 256 GB mayormente vacía se copia como unos pocos GB en lugar del disco entero.',
+    'Lee el mapa de asignación del sistema de archivos (NTFS, FAT32, exFAT, ext2/3/4/XFS/HFS+) para omitir por completo el espacio libre: una unidad de 256 GB mayormente vacía se copia como unos pocos GB en lugar del disco entero.',
   'backup.linux.warningTitle': 'Captura en vivo de Linux',
   'backup.linux.warningBody':
     'Linux no tiene proveedor de instantáneas VSS. Una copia de disco lee las particiones seleccionadas mientras el sistema está en ejecución, por lo que la imagen es coherente tras fallo (sin un punto en el tiempo garantizado) y se marca como inconsistente en su cabecera. Active la opción de abajo para aceptarlo.',
@@ -2199,10 +2199,10 @@ export const es: PartialMessageCatalog = {
   'browse.partitionOption': 'Partición {index} — {size}',
   'browse.partitionFs': ' ({fs})',
   'browse.partitionNotBrowsable': ' — no se puede examinar',
-  'browse.partitionHint': 'La partición {index} usa {fs}: solo se pueden examinar particiones NTFS, FAT32, exFAT y ext2/3/4/XFS/Btrfs.',
+  'browse.partitionHint': 'La partición {index} usa {fs}: solo se pueden examinar particiones NTFS, FAT32, exFAT y ext2/3/4/XFS/Btrfs/HFS+.',
   'browse.partitionUnsupported': 'uno no compatible',
   'browse.imageUnlocked': 'Imagen desbloqueada.',
-  'browse.error.noBrowsablePartitions': 'No hay particiones examinables en esta imagen. Solo se pueden examinar particiones NTFS, FAT32, exFAT y ext2/3/4/XFS/Btrfs.',
+  'browse.error.noBrowsablePartitions': 'No hay particiones examinables en esta imagen. Solo se pueden examinar particiones NTFS, FAT32, exFAT y ext2/3/4/XFS/Btrfs/HFS+.',
   'browse.error.noPartitions': 'Esta imagen no tiene particiones.',
   'browse.error.readFailed': 'No se pudo leer la imagen',
   'browse.error.listFailed': 'No se pudo listar el directorio',

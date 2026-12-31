@@ -113,7 +113,7 @@ Scope of this policy: [opbs.rhitcs.com/code-signing.html](https://opbs.rhitcs.co
 - **Compression**: Zstandard (zstd) with multithreaded worker-thread compression, plus classic zlib deflate for backward compatibility; multiple levels to balance speed vs. size
 - **Incremental backups**: deltas capture only changed blocks against a base image; restore chains replay base + deltas in order. Optionally the NTFS **USN journal** (`useUsnJournal`) is used to read only the blocks touched by changed files instead of scanning the whole volume — with per-partition cursors in a `.usn` sidecar and a configurable `usnFullScanThreshold` that reverts to a full scan when too much of the volume changed (falls back to a full scan whenever the journal is unavailable or uncertain).
 - **Resumable imaging**: `resume` (CLI `--resume`) continues an interrupted local backup from the partial image already at the target path — completed partitions are kept and the run resumes at the next partition boundary instead of restarting from scratch.
-- **Used-blocks-only capture**: `usedBlocksOnly` (CLI `--used-blocks-only`) reads the filesystem allocation map (NTFS `$Bitmap`, FAT32/exFAT allocation tables, ext2/3/4 block bitmaps, XFS free-space btrees) and stores only blocks containing allocated data, dropping free space; unsupported or unreadable layouts fall back to a full capture.
+- **Used-blocks-only capture**: `usedBlocksOnly` (CLI `--used-blocks-only`) reads the filesystem allocation map (NTFS `$Bitmap`, FAT32/exFAT allocation tables, ext2/3/4 block bitmaps, HFS+ allocation bitmaps, XFS free-space btrees) and stores only blocks containing allocated data, dropping free space; unsupported or unreadable layouts fall back to a full capture.
 - **Read-only mount via WinFsp**: mount a partition from a `.opbs` or Macrium image as a virtual drive letter with **zero extra disk usage** — file reads are served lazily by decompressing only the covering blocks. Requires the free WinFsp runtime (https://winfsp.dev). Works for standard (non-admin) users through WinFsp's per-LUID volume namespace; a live smoke test covers mount → cross-process probe → unmount.
 - **Restore from Macrium Reflect images**: `restore` also accepts Macrium `.mrimgx` (Reflect X) and `.mrimg` (Reflect 7/8) containers — placement is read from the image's own geometry/table entries, every block is decompressed and MD5-verified before it lands on the target, and unsupported variants (split Reflect X containers, file-and-folder backups, chain members with files missing from disk, unverified password-protected encryption layouts) are refused up front instead of touching the disk. **Macrium Reflect 7/8 v7 split sets** (multi-part `-00-00`, `-00-01`, … images) are routed across their sibling parts and browse/restore like single-file images. **Password-protected Reflect X (`.mrimgx`) images open with their passphrase** — browsing, extraction, mounting and restore, including delta backup sets. **Password-protected Reflect 7/8 (`.mrimg`)** images open with a passphrase on the sample-verified low-iteration v7 and verifier-gated Reflect 8 (262,144-iteration) variants: browse/mount and block decrypt were verified against Macrium's stored MD5s; full encrypted-image restore/extract has not been separately runtime-verified. v7 (`.mrimg`) **and mrimgx (Reflect X) delta** differential/incremental chains browse and restore when the base images / backup set are on disk — the member is resolved against its chain so you always see/restore the full logical volume state. Works from the CLI, the restore wizard and the Config Builder.
 - **Disk-to-disk clone**: `clone` copies selected live partitions straight onto a different local disk (VSS snapshots, optional dissimilar layout + fresh GPT/MBR table, optional grow-on-restore), with no image file or cloud upload. The GUI **Partition Copy** screen makes this drag-and-drop: pick a target disk, drag partition chips onto it (or “Copy all partitions”), preview the auto-sequential 1 MiB-aligned layout with optional grow-to-fill, confirm the erase warning, and watch live progress.
@@ -396,9 +396,10 @@ as OK.
 
 A backup (or clone) can drop free space: `usedBlocksOnly` reads the filesystem
 allocation map from the snapshot/volume - NTFS `$Bitmap`, FAT32/exFAT
-allocation tables, ext2/3/4 block bitmaps or XFS per-AG free-space btrees - and
-stores only blocks that contain at least one allocated cluster/block (unknown
-or unreadable layouts fall back to a full capture).
+allocation tables, ext2/3/4 block bitmaps, HFS+ allocation bitmaps or XFS
+per-AG free-space btrees - and stores only blocks that contain at least one
+allocated cluster/block (unknown or unreadable layouts fall back to a full
+capture).
 Skipped blocks are simply absent from the image (the same gap mechanism
 incrementals already use), so the `.opbs` format is unchanged. On restore,
 blocks that are **not** in the image chain are zero-filled on the target by
@@ -864,8 +865,14 @@ inline/regular/prealloc extents, sparse holes, zlib-compressed extents and
 two-level+ trees) are browsed read-only too; Btrfs multi-device volumes, RAID
 chunk profiles, zoned/encrypted/remap-tree filesystems, unreplayed log trees
 and LZO/ZSTD-compressed extents are refused rather than guessed, and
-used-blocks-only capture falls back to a full capture for Btrfs. Linear LVM2
-logical volumes and LUKS1/LUKS2 containers
+used-blocks-only capture falls back to a full capture for Btrfs. HFS+ and HFSX
+volumes are browsed read-only too (catalog and extents-overflow B-trees,
+multi-level catalog trees, fragmented forks, allocation-bitmap used blocks,
+case-insensitive HFS+ vs case-sensitive HFSX lookup, symlinks flagged and
+skipped); classic HFS, embedded HFS+ wrappers, inconsistent volumes,
+resource/attribute forks, decmpfs/xattr-compressed files and HFS+ hard-link
+record resolution are not supported, and no journal replay is attempted.
+Linear LVM2 logical volumes and LUKS1/LUKS2 containers
 unlocked in memory with `--luks-passphrase-file`, `OPBS_LUKS_PASSPHRASE` or
 `--luks-passphrase`. LUKS XTS is implemented over AES-ECB and Argon2 falls
 back to pure JavaScript when the runtime lacks native support (Electron/
