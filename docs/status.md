@@ -7,27 +7,60 @@ the chat. Update it after each approved commit.
 
 ## Snapshot
 
-- Branch: `main` at `0032725` (`docs(status): record v1.22.0 release`)
-  after `04e5f73` (`chore(winget): update manifests to 1.22.0`), release
-  commit `e5f68e2` (`chore: release 1.22.0`) and fast-forward merge `f5796d9`
-  of `feat/linux-filesystems` (13 commits, slices 1-7); annotated tag `v1.22.0`
-  at `e5f68e2`; earlier tags `v1.21.0` at `48d51fa`, `v1.20.0` at `2717339`,
-  `v1.19.1` at `a860d0b`, `v1.19.0` at `860b092`, `v1.18.1` at `61431ea`,
-  `v1.18.0` at `9cb7821`, `v1.17.0` at `f230079`, `v1.16.9` at `6784a43`;
-  `feat/delta-restore` deleted after squash-merge
+- Branch: `main` at `b2cf9cd` (`chore(winget): update manifests to 1.23.0`)
+  after release commit `2b7adff` (`chore: release 1.23.0`), `25502dc`
+  (`docs(status): record backup capture pipeline performance work`), the perf
+  commits `1f97062`, `eafe6f2`, `f1648bf`, `4a91566` and `3b96963`
+  (`Delete opencode.jsonc`) on top of `0032725` (`docs(status): record
+  v1.22.0 release`), `04e5f73` (`chore(winget): update manifests to 1.22.0`),
+  release commit `e5f68e2` (`chore: release 1.22.0`) and fast-forward merge
+  `f5796d9` of `feat/linux-filesystems`; annotated tag `v1.23.0` at `2b7adff`,
+  earlier `v1.22.0` at `e5f68e2`, `v1.21.0` at `48d51fa`, `v1.20.0` at
+  `2717339`, `v1.19.1` at `a860d0b`, `v1.19.0` at `860b092`, `v1.18.1` at
+  `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at `f230079`, `v1.16.9` at
+  `6784a43`; `feat/delta-restore` deleted after squash-merge
 - Feature branches: `feat/linux-filesystems` at `f5796d9`, merged into `main`
-  by fast-forward; `perf/backup-capture-pipeline` at `2e50c95` (4 code commits
-  `b6fe1ee`, `c97cf8d`, `22653ba`, `2e50c95` on top of `main`; not yet pushed)
-- Version: `1.22.0` in `package.json`; released as `v1.22.0` (latest release
-  `v1.22.0`); `perf/backup-capture-pipeline` keeps `1.22.0` with no tag
+  by fast-forward; `perf/backup-capture-pipeline` at `71bd7fd` (pushed
+  pre-rebase; its 5 commits were rebased onto `origin/main` `3b96963` as
+  `1f97062`, `eafe6f2`, `f1648bf`, `4a91566`, `25502dc` and merged into
+  `main`; branch ref itself not updated)
+- Version: `1.23.0` in `package.json`; released as `v1.23.0` (latest release
+  `v1.23.0`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
+- `v1.23.0` released (release commit `2b7adff`, annotated tag `v1.23.0` at
+  `2b7adff`): backup capture pipeline performance work (5 commits rebased
+  onto `3b96963` as `1f97062`, `eafe6f2`, `f1648bf`, `4a91566`, `25502dc`:
+  separated capture timing/log settings, native parity XOR + batched sidecar
+  writes, worker-side CRC32 + zero-copy frame writing, coalesced 4 MiB frame
+  writes, default compression threads raised to `min(8, cpus-1)`; details in
+  the entry below). 11 assets published: Windows NSIS/portable/ZIP/latest.yml/
+  blockmap built locally with `--publish never` and uploaded with hyphenated
+  names; Linux AppImage/deb/latest-linux.yml and amd64/arm64 rescue ISOs +
+  `OPBS-Rescue-SHA256SUMS` from `release-linux` run `53030304186`. The first
+  run's `rescue-iso-amd64` failed in the known QEMU/OVMF Secure Boot smoke
+  (QEMU segfault, exit 139, before `OPBS-RESCUE-OK`); `gh run rerun --failed`
+  passed, and the run is green (appimage + both rescue-iso jobs +
+  rescue-publish). Release notes edited to cover highlights, tests and
+  compatibility; builds remain unsigned. `npm run build:native` rebuilt the
+  addon; `npm run verify` passed (13 files / 73 tests; i18n 2110/2110,
+  78/78); full `npx vitest run` passed (217 files passed, 3 skipped; 2259
+  tests passed, 28 skipped). Winget manifests updated to `1.23.0` (commit
+  `b2cf9cd`; `InstallerSha256`
+  `3AE6433A18ABE50F278BAC53969BABB5F60463C2354A2031C63B5F9D24F8679C`,
+  release date 2026-12-31, `winget validate` passed); fork branch
+  `bobeire:rhitcs-opbs-1.18.0` advanced to manifest commit `7af35b94` and
+  upstream PR microsoft/winget-pkgs#520063 title/body updated to 1.23.0 (CLA
+  still unsigned). Docs-site pages unchanged; Releases page picks up the
+  GitHub release dynamically.
 - Backup capture pipeline performance (`perf/backup-capture-pipeline`,
-  unreleased, on top of `v1.22.0`; triggered by a field log showing 227.5 GB
-  captured in 24 min 46 s at 146 MiB/s, with parity XOR, two main-thread CRC32
-  passes, redundant block copies and single-frame writes on the hot path):
+  released in `v1.23.0`; hashes below are the pre-rebase branch commits, also
+  reachable as `1f97062`/`eafe6f2`/`f1648bf`/`4a91566`/`25502dc` on `main`;
+  triggered by a field log showing 227.5 GB captured in 24 min 46 s at
+  146 MiB/s, with parity XOR, two main-thread CRC32 passes, redundant block
+  copies and single-frame writes on the hot path):
   - `b6fe1ee` `perf(capture): measure pipeline stages and log capture
     settings`: new `src/main/helper/capture-timing.ts` separates sequential
     main-loop phases (read/crc/compress/encode/queue wait/other) from the
