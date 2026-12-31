@@ -8,7 +8,7 @@ import { runBackupJob, runRestoreJob } from '../../src/main/helper/job-runner';
 import { readMacriumImage, openMacriumPartitionReader, macriumPartitionSize } from '../../src/main/imaging/mrimg';
 import { buildMrimgxImage } from '../helpers/mrimg-image';
 import { verifyImage, readImageInfo, readBlockDataFromImage, resolveImageChain, clearImageInfoCache, encodeHeader, encodeBlockFrame, encodePartitionEntry, encodeBlockIndexEntry, HEADER_SIZE, PARTITION_TABLE_ENTRY_SIZE, BLOCK_INDEX_ENTRY_SIZE, IMAGE_VERSION, FLAG_HAS_BLOCK_INDEX, FLAG_INCONSISTENT_CAPTURE, FLAG_VERIFIED, FLAGS_OFFSET, FLAG_INCREMENTAL, FLAG_RESUMED, COMPRESSION_DEFLATE, COMPRESSION_ZSTD, crc32, newImageCipher, metadataFromCipher, scanPartialImage, compressBlock, PartitionEntryMeta, BlockRecord, ImageHeader } from '../../src/main/imaging/image-format';
-import { readParity } from '../../src/main/imaging/parity';
+import { readParity, verifyParity, paritySidecarPath } from '../../src/main/imaging/parity';
 import { logger } from '../../src/main/utils/logger';
 import { ImagingJob, RestoreJob, NativeImagingApi, JobResult, RestoreJobResult } from '../../src/main/imaging/imaging-job';
 import { buildNtfsVolumeData, CLUSTER as NTFS_CLUSTER } from '../helpers/ntfs-fixture';
@@ -378,6 +378,54 @@ describe('runBackupJob', () => {
     // it would cross the destination filesystem's file size limit.
     expect(fs.existsSync(`${imagePath}.opar`)).toBe(true);
     await expect(verifyImage(imagePath)).resolves.toMatchObject({ ok: true });
+  });
+
+  it('coalesces pooled frame writes and still rolls volumes cleanly', async () => {
+    writeJob({
+      type: 'backup',
+      imagePath,
+      blockSize: BLOCK,
+      compressionLevel: 3,
+      compressionType: 'zstd',
+      compressionThreads: 2,
+      verificationEnabled: false,
+      maxVolumeSize: HEADER_SIZE + PARTITION_TABLE_ENTRY_SIZE + BLOCK * 8,
+      partitions: [
+        {
+          diskIndex: 0,
+          partitionIndex: 2,
+          size: BLOCK * 36,
+          offset: 122683392,
+          label: 'Partition 2',
+          readSource: 'physical'
+        }
+      ]
+    });
+
+    // Incompressible pseudo-random data keeps stored frames large enough to
+    // force volume rolls with the two-block cap, while multiple frames still
+    // queue and get coalesced into one write per volume.
+    const native = createMockNative();
+    native.readBlocks = vi.fn((_device: string, offset: bigint, length: bigint): Buffer => {
+      const buf = Buffer.alloc(Number(length));
+      let x = (Number(offset) + 0x9e3779b9) >>> 0;
+      for (let i = 0; i < buf.length; i++) {
+        x = (Math.imul(x, 1664525) + 1013904223) >>> 0;
+        buf[i] = (x >>> 24) & 0xff;
+      }
+      return buf;
+    });
+    await runBackupJob(jobPath, resultPath, progressPath, cancelPath, native);
+    const jobResult = readResult();
+    expect(jobResult.ok).toBe(true);
+    expect(jobResult.blocksWritten).toBe(36);
+    // The cap forces several rolls, with several frames stored per volume and
+    // coalesced batches stopping at the volume boundary.
+    expect(fs.existsSync(`${imagePath}.001`)).toBe(true);
+    expect(fs.existsSync(`${imagePath}.010`)).toBe(false);
+    expect(fs.existsSync(paritySidecarPath(imagePath))).toBe(true);
+    await expect(verifyImage(imagePath)).resolves.toMatchObject({ ok: true, blocksVerified: 36 });
+    expect(verifyParity(imagePath).ok).toBe(true);
   });
 
   it('rejects a negative partition index before touching the disk', async () => {

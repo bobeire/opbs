@@ -105,11 +105,49 @@ vi.mock('fs', async (importOriginal) => {
     return actual.write(...args);
   }) as typeof actual.write;
 
+  const writev = ((...args: Parameters<typeof actual.writev>) => {
+    const buffers = args[1] as readonly ArrayBufferView[];
+    const position = typeof args[2] === 'number' ? args[2] : null;
+    const callback = (
+      typeof args[2] === 'function' ? args[2] : args[3]
+    ) as (err: NodeJS.ErrnoException | null, written?: number, buffers?: readonly ArrayBufferView[]) => void;
+    const length = buffers.reduce((sum, b) => sum + b.byteLength, 0);
+    const failAsync = (): void => {
+      const err = new Error('ENOSPC: no space left on device') as NodeJS.ErrnoException;
+      err.code = 'ENOSPC';
+      process.nextTick(() => callback(err));
+    };
+    if (enospcControl.mode === 'always' && isFrameWrite(position, length)) {
+      failAsync();
+      return;
+    }
+    if (
+      enospcControl.mode === 'once' &&
+      !enospcControl.injected &&
+      isFrameWrite(position, length)
+    ) {
+      enospcControl.frameWrites += 1;
+      if (enospcControl.frameWrites === enospcControl.failOnFrameWrite) {
+        enospcControl.injected = true;
+        try {
+          const first = buffers[0] as Buffer;
+          actual.writeSync(args[0], first, 0, Math.min(24, first.length), position as number);
+        } catch {
+          /* best-effort partial frame */
+        }
+        failAsync();
+        return;
+      }
+    }
+    return (actual.writev as (...a: unknown[]) => void)(...args);
+  }) as typeof actual.writev;
+
   return {
     ...actual,
     writeSync,
     write,
-    default: { ...actual, writeSync, write }
+    writev,
+    default: { ...actual, writeSync, write, writev }
   };
 });
 

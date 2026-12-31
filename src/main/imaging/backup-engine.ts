@@ -443,7 +443,7 @@ export class ImagingEngine implements BackupCoordinator {
     // runner keeps a synchronous path for tests and callers that request 0/1.
     let compressionThreads = config.compressionThreads;
     if (compressionThreads === undefined && compressionLevel > 0) {
-      compressionThreads = Math.max(1, Math.min(4, os.cpus().length - 1));
+      compressionThreads = Math.max(1, Math.min(8, os.cpus().length - 1));
     }
 
     // USN-based changed-block tracking for incrementals. Every volume-backed
