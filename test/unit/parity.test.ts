@@ -34,7 +34,9 @@ import {
   readParity,
   frameLength,
   ParityWriter,
-  PARITY_GROUP_SIZE
+  PARITY_GROUP_SIZE,
+  xorInto,
+  xorIntoFallback
 } from '../../src/main/imaging/parity';
 import { classifyImage } from '../../src/main/imaging/scrub';
 import { writeMultiVolumeImage } from '../helpers/opbs-image';
@@ -133,6 +135,89 @@ function corruptFrame(imagePath: string, block: BlockRecord, byteOffset: number)
   fs.writeSync(fd, buf, 0, 1, pos);
   fs.closeSync(fd);
 }
+
+describe('parity XOR', () => {
+  it('native xorInto matches the JS fallback across lengths and alignments', () => {
+    const seed = Buffer.alloc(4096 + 37);
+    for (let i = 0; i < seed.length; i++) seed[i] = (i * 73 + 19) & 0xff;
+    for (const length of [0, 1, 2, 7, 8, 15, 16, 31, 32, 33, 255, 256, 4096, seed.length]) {
+      const src = Buffer.alloc(length);
+      seed.copy(src, 0, 0, length);
+      const nativeTarget = Buffer.alloc(length, 0x5a);
+      const jsTarget = Buffer.alloc(length, 0x5a);
+      xorInto(nativeTarget, src, length);
+      xorIntoFallback(jsTarget, src, length);
+      expect(nativeTarget.equals(jsTarget)).toBe(true);
+    }
+    // Offset (unaligned) slices exercise the word loop on shifted addresses.
+    const src = seed.subarray(13, 13 + 1000);
+    const a = Buffer.alloc(1000, 0x33);
+    const b = Buffer.alloc(1000, 0x33);
+    xorInto(a.subarray(1), src, 998);
+    xorIntoFallback(b.subarray(1), src, 998);
+    expect(a.equals(b)).toBe(true);
+  });
+
+  it('incremental ParityWriter is byte-identical with native and fallback XOR', () => {
+    const nativeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opbs-parity-native-'));
+    const jsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opbs-parity-js-'));
+    try {
+      const frames: Buffer[] = [];
+      const members = [];
+      for (let i = 0; i < 70; i++) {
+        const frame = Buffer.alloc(300 + ((i * 197) % 1400));
+        for (let j = 0; j < frame.length; j++) frame[j] = (i * 31 + j * 13) & 0xff;
+        frames.push(frame);
+        members.push({
+          blockIndex: i,
+          fileOffset: 256 + i * 100000,
+          frameLen: frame.length,
+          volumeIndex: i >= 60 ? 1 : undefined
+        });
+      }
+      const writeSidecar = (root: string, useFallback: boolean): string => {
+        const p = path.join(root, 'img.opbs');
+        const writer = new ParityWriter(p, 65536, useFallback ? { xor: xorIntoFallback } : {});
+        for (let i = 0; i < frames.length; i++) writer.add(members[i], frames[i]);
+        const report = writer.finish();
+        expect(report.groups).toBe(3);
+        expect(report.blocksProtected).toBe(70);
+        return fs.readFileSync(paritySidecarPath(p)).toString('base64');
+      };
+      expect(writeSidecar(nativeDir, false)).toBe(writeSidecar(jsDir, true));
+      const parsed = readParity(path.join(nativeDir, 'img.opbs'));
+      expect(parsed.groups.map((g) => g.members.length)).toEqual([31, 31, 8]);
+      expect(parsed.groups[2].members[5].volumeIndex).toBe(1);
+    } finally {
+      fs.rmSync(nativeDir, { recursive: true, force: true });
+      fs.rmSync(jsDir, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps group boundaries and tail drops unchanged across batching', () => {
+    for (const blocks of [1, 2, 30, 31, 32, 61, 62, 63]) {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opbs-parity-bounds-'));
+      try {
+        const p = path.join(dir, 'bounds.opbs');
+        const writer = new ParityWriter(p, 4096);
+        const frame = Buffer.alloc(128, 0x7c);
+        for (let i = 0; i < blocks; i++) {
+          writer.add({ blockIndex: i, fileOffset: i * 128, frameLen: frame.length }, frame);
+        }
+        const report = writer.finish();
+        const full = Math.floor(blocks / PARITY_GROUP_SIZE);
+        const tail = blocks % PARITY_GROUP_SIZE;
+        const expectedGroups = full + (tail >= 2 ? 1 : 0);
+        const expectedProtected = full * PARITY_GROUP_SIZE + (tail >= 2 ? tail : 0);
+        expect(report.groups).toBe(expectedGroups);
+        expect(report.blocksProtected).toBe(expectedProtected);
+        expect(readParity(p).groups).toHaveLength(report.groups);
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    }
+  });
+});
 
 describe('parity (XOR repair)', () => {
   let dir: string;

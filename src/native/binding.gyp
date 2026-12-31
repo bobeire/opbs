@@ -5,6 +5,7 @@
       "sources": [
         "src/addon.cpp",
         "src/zstd.cpp",
+        "src/xor.cpp",
         "src/partition_table.cpp",
         "vendor/zstd/common/entropy_common.c",
         "vendor/zstd/common/error_private.c",

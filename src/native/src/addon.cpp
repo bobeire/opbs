@@ -15,6 +15,7 @@ void RegisterEfs(Napi::Env env, Napi::Object exports);
 #endif
 
 Napi::Object RegisterZstd(Napi::Env env, Napi::Object exports);
+Napi::Object RegisterXor(Napi::Env env, Napi::Object exports);
 
 #ifndef _WIN32
 #include "posix_io.h"
@@ -529,6 +530,7 @@ Napi::Value CloseAllHandlesPosix(const Napi::CallbackInfo& info) {
 
 Napi::Object Init(Napi::Env env, Napi::Object exports) {
     RegisterZstd(env, exports);
+    RegisterXor(env, exports);
     RegisterPartitionTable(env, exports);
 #ifndef _WIN32
     exports.Set("readBlocks", Napi::Function::New(env, ReadBlocksPosix));

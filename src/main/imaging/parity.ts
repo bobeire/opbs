@@ -10,6 +10,7 @@ import {
   resolveVolumePath
 } from './image-format';
 import { logger } from '../utils/logger';
+import { loadNative } from '../utils/native-loader';
 
 /**
  * Per-image XOR parity (PAR2-lite) for self-healing against bit-rot.
@@ -86,10 +87,53 @@ export function frameLength(compSize: number, cipherId: number): number {
   return 16 + (cipherId !== CIPHER_NONE ? GCM_IV_LENGTH + GCM_TAG_LENGTH : 0) + compSize;
 }
 
-function xorInto(target: Buffer, src: Buffer, length: number): void {
+/** Pure-JS fallback used when the native addon is unavailable (and by tests). */
+export function xorIntoFallback(target: Buffer, src: Buffer, length: number): void {
   for (let i = 0; i < length; i++) {
     target[i] ^= src[i];
   }
+}
+
+export type XorFn = (target: Buffer, src: Buffer, length: number) => void;
+
+interface NativeXorApi {
+  xorInto?: (target: Uint8Array, src: Uint8Array, length?: number) => void;
+}
+
+let nativeXor: XorFn | null | undefined;
+
+function getNativeXor(): XorFn | null {
+  if (nativeXor === undefined) {
+    try {
+      const fn = loadNative<NativeXorApi>().xorInto;
+      nativeXor =
+        typeof fn === 'function'
+          ? (target, src, length) => fn(target, src, length)
+          : null;
+    } catch {
+      nativeXor = null;
+    }
+  }
+  return nativeXor;
+}
+
+/**
+ * XOR `length` bytes of `src` into `target`. Uses the native 64-bit word loop
+ * when the addon is available; parity XOR runs on the event loop between frame
+ * writes, where the JS byte loop costs minutes over a large image.
+ */
+export function xorInto(target: Buffer, src: Buffer, length: number): void {
+  if (length <= 0) return;
+  const native = getNativeXor();
+  if (native) {
+    try {
+      native(target, src, length);
+      return;
+    } catch {
+      /* fall back to the JS loop */
+    }
+  }
+  xorIntoFallback(target, src, length);
 }
 
 /**
@@ -117,9 +161,15 @@ export class ParityWriter {
   private closed = false;
   /** Optional cap on the sidecar's size (a FAT32 file stops at 4 GB). */
   private readonly maxBytes?: number;
+  private readonly xorFn: XorFn;
 
-  constructor(imagePath: string, blockSize: number, options: { maxBytes?: number } = {}) {
+  constructor(
+    imagePath: string,
+    blockSize: number,
+    options: { maxBytes?: number; xor?: XorFn } = {}
+  ) {
     this.maxBytes = options.maxBytes;
+    this.xorFn = options.xor ?? xorInto;
     this.sidecarPath = paritySidecarPath(imagePath);
     const nameBuf = Buffer.from(path.basename(imagePath), 'utf-8');
     this.headerLen = 24 + nameBuf.length;
@@ -148,7 +198,7 @@ export class ParityWriter {
       this.xor.copy(grown);
       this.xor = grown;
     }
-    xorInto(this.xor, frame, len);
+    this.xorFn(this.xor, frame, len);
     this.members.push(member);
     if (len > this.maxLen) this.maxLen = len;
     if (this.members.length >= PARITY_GROUP_SIZE) this.flushGroup();
@@ -171,25 +221,25 @@ export class ParityWriter {
         `parity sidecar would exceed the ${(this.maxBytes / (1024 * 1024 * 1024)).toFixed(0)} GB file size limit`
       );
     }
-    const groupHead = Buffer.alloc(GROUP_HEADER_SIZE);
-    groupHead.writeUInt16LE(members.length, 0);
-    groupHead.writeUInt16LE(0, 2);
-    groupHead.writeUInt32LE(parityLen, 4);
-    fs.writeSync(this.fd, groupHead, 0, GROUP_HEADER_SIZE, this.cursor);
-    this.cursor += GROUP_HEADER_SIZE;
-
-    const memberBuf = Buffer.alloc(MEMBER_ENTRY_SIZE);
+    // One buffer and one write per group: the old path issued a separate sync
+    // write for the group header, each member record and the parity block.
+    const metaLen = GROUP_HEADER_SIZE + members.length * MEMBER_ENTRY_SIZE;
+    const group = Buffer.allocUnsafe(metaLen + parityLen);
+    group.writeUInt16LE(members.length, 0);
+    group.writeUInt16LE(0, 2);
+    group.writeUInt32LE(parityLen, 4);
+    let pos = GROUP_HEADER_SIZE;
     for (const member of members) {
-      memberBuf.writeUInt32LE(member.blockIndex, 0);
-      memberBuf.writeBigUInt64LE(BigInt(member.fileOffset), 4);
-      memberBuf.writeUInt32LE(member.frameLen, 12);
-      memberBuf.writeUInt32LE(member.volumeIndex ?? 0, 16);
-      fs.writeSync(this.fd, memberBuf, 0, MEMBER_ENTRY_SIZE, this.cursor);
-      this.cursor += MEMBER_ENTRY_SIZE;
-      this.blocksProtected++;
+      group.writeUInt32LE(member.blockIndex, pos);
+      group.writeBigUInt64LE(BigInt(member.fileOffset), pos + 4);
+      group.writeUInt32LE(member.frameLen, pos + 12);
+      group.writeUInt32LE(member.volumeIndex ?? 0, pos + 16);
+      pos += MEMBER_ENTRY_SIZE;
     }
-    fs.writeSync(this.fd, this.xor, 0, parityLen, this.cursor);
-    this.cursor += parityLen;
+    this.xor.copy(group, metaLen, 0, parityLen);
+    fs.writeSync(this.fd, group, 0, group.length, this.cursor);
+    this.cursor += group.length;
+    this.blocksProtected += members.length;
     this.parityBytes += parityLen;
     this.groups++;
     this.xor.fill(0);
@@ -309,7 +359,6 @@ export function buildParity(
     fs.writeSync(outFd, headerBuf, 0, headerBuf.length, 0);
 
     let cursor = headerBufferLen;
-    const memberBuf = Buffer.alloc(MEMBER_ENTRY_SIZE);
     const parityBuf = Buffer.alloc(4 * 1024 * 1024);
     const frameBuf = Buffer.alloc(4 * 1024 * 1024);
 
@@ -330,26 +379,24 @@ export function buildParity(
         xorInto(parityBuf, frameBuf, member.frameLen);
       }
 
-      const groupHead = Buffer.alloc(GROUP_HEADER_SIZE);
-      groupHead.writeUInt16LE(group.members.length, 0);
-      groupHead.writeUInt16LE(0, 2);
-      groupHead.writeUInt32LE(group.parityLen, 4);
-      fs.writeSync(outFd, groupHead, 0, GROUP_HEADER_SIZE, cursor);
-      cursor += GROUP_HEADER_SIZE;
-
+      const metaLen = GROUP_HEADER_SIZE + group.members.length * MEMBER_ENTRY_SIZE;
+      const groupBuf = Buffer.allocUnsafe(metaLen + group.parityLen);
+      groupBuf.writeUInt16LE(group.members.length, 0);
+      groupBuf.writeUInt16LE(0, 2);
+      groupBuf.writeUInt32LE(group.parityLen, 4);
+      let pos = GROUP_HEADER_SIZE;
       for (const member of group.members) {
-        memberBuf.writeUInt32LE(member.blockIndex, 0);
-        memberBuf.writeBigUInt64LE(BigInt(member.fileOffset), 4);
-        memberBuf.writeUInt32LE(member.frameLen, 12);
-        memberBuf.writeUInt32LE(member.volumeIndex ?? 0, 16);
-        fs.writeSync(outFd, memberBuf, 0, MEMBER_ENTRY_SIZE, cursor);
-        cursor += MEMBER_ENTRY_SIZE;
+        groupBuf.writeUInt32LE(member.blockIndex, pos);
+        groupBuf.writeBigUInt64LE(BigInt(member.fileOffset), pos + 4);
+        groupBuf.writeUInt32LE(member.frameLen, pos + 12);
+        groupBuf.writeUInt32LE(member.volumeIndex ?? 0, pos + 16);
+        pos += MEMBER_ENTRY_SIZE;
         blocksProtected++;
       }
-
-      group.parityOffset = cursor;
-      fs.writeSync(outFd, parityBuf, 0, group.parityLen, cursor);
-      cursor += group.parityLen;
+      parityBuf.copy(groupBuf, metaLen, 0, group.parityLen);
+      group.parityOffset = cursor + metaLen;
+      fs.writeSync(outFd, groupBuf, 0, groupBuf.length, cursor);
+      cursor += groupBuf.length;
       parityBytes += group.parityLen;
       groupsDone++;
       onProgress?.(groupsDone, groups.length);
