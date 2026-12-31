@@ -13,6 +13,7 @@ import {
   encodeBlockIndexEntry,
   parseBlockIndexEntry,
   encodeBlockFrame,
+  encodeBlockFrameParts,
   verifyImage,
   readImageInfo,
   clearImageInfoCache,
@@ -919,5 +920,59 @@ describe('readImageInfo (multi-volume)', () => {
     const result = await verifyImage(base);
     expect(result.ok).toBe(true);
     expect(result.blocksVerified).toBe(3);
+  });
+});
+describe('encodeBlockFrameParts', () => {
+  it('produces the same bytes as encodeBlockFrame for plaintext frames', () => {
+    const raw = randomData(4096);
+    const comp = compressBlock(raw, COMPRESSION_ZSTD, 3);
+    const parts = encodeBlockFrameParts(raw, comp);
+    expect(parts.length).toBe(16 + comp.length);
+    expect(parts.parts).toHaveLength(2);
+    expect(Buffer.concat(parts.parts, parts.length)).toEqual(encodeBlockFrame(raw, comp));
+    expect(parts.rawCrc).toBe(crc32(raw));
+    expect(parts.compCrc).toBe(crc32(comp));
+    const header = parts.parts[0];
+    expect(header.readUInt32LE(0)).toBe(raw.length);
+    expect(header.readUInt32LE(4)).toBe(comp.length);
+    expect(header.readUInt32LE(8)).toBe(crc32(raw));
+    expect(header.readUInt32LE(12)).toBe(crc32(comp));
+  });
+
+  it('accepts precomputed sizes and CRCs without touching a raw buffer', () => {
+    const comp = compressBlock(randomData(2048), COMPRESSION_DEFLATE, 3);
+    const parts = encodeBlockFrameParts(Buffer.alloc(0), comp, null, {
+      rawSize: 2048,
+      rawCrc: 0x12345678,
+      compCrc: 0x9abcdef0
+    });
+    const header = parts.parts[0];
+    expect(header.readUInt32LE(0)).toBe(2048);
+    expect(header.readUInt32LE(4)).toBe(comp.length);
+    expect(header.readUInt32LE(8)).toBe(0x12345678);
+    expect(header.readUInt32LE(12)).toBe(0x9abcdef0);
+    expect(parts.parts[1]).toBe(comp);
+  });
+
+  it('emits header/iv/tag/ciphertext parts for encrypted frames', () => {
+    const raw = randomData(3000);
+    const comp = compressBlock(raw, COMPRESSION_ZSTD, 3);
+    const cipher = newImageCipher('parts passphrase');
+    const parts = encodeBlockFrameParts(raw, comp, cipher);
+    expect(parts.parts).toHaveLength(4);
+    const [header, iv, tag, ciphertext] = parts.parts;
+    expect(header.length).toBe(16);
+    expect(iv.length).toBe(GCM_IV_LENGTH);
+    expect(tag.length).toBe(GCM_TAG_LENGTH);
+    expect(ciphertext.length).toBe(comp.length);
+    expect(parts.length).toBe(16 + GCM_IV_LENGTH + GCM_TAG_LENGTH + comp.length);
+    expect(parts.compCrc).toBe(crc32(comp));
+    expect(header.readUInt32LE(8)).toBe(crc32(raw));
+    expect(header.readUInt32LE(12)).toBe(crc32(comp));
+
+    const decipher = crypto.createDecipheriv('aes-256-gcm', cipher.key, iv);
+    decipher.setAuthTag(tag);
+    const plain = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
+    expect(plain.equals(comp)).toBe(true);
   });
 });

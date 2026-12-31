@@ -4,6 +4,9 @@ import * as path from 'path';
 import * as crypto from 'crypto';
 import * as fzstd from 'fzstd';
 import { loadNative } from '../utils/native-loader';
+import { crc32 } from './crc32';
+
+export { crc32 } from './crc32';
 
 /**
  * zstdify ships ESM-only ("type": "module"), which Electron 28's Node 18
@@ -88,7 +91,6 @@ export const SOURCE_DISK_SERIAL_OFFSET = 100;
 export const SOURCE_DISK_IDENTITY_LENGTH = 28;
 
 export const DEFAULT_BLOCK_SIZE = 1024 * 1024;
-const CRC_TABLE = buildCrcTable();
 
 export interface ImageHeader {
   version: number;
@@ -306,37 +308,6 @@ function decodeAsciiField(buf: Buffer): string {
   return buf.toString('ascii', 0, len);
 }
 
-function buildCrcTable(): Uint32Array {
-  const table = new Uint32Array(256);
-  for (let n = 0; n < 256; n++) {
-    let c = n;
-    for (let k = 0; k < 8; k++) {
-      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    }
-    table[n] = c >>> 0;
-  }
-  return table;
-}
-
-interface NativeCrc32Function {
-  crc32?: (data: Uint8Array, seed?: number) => number;
-}
-
-let nativeCrc32: ((data: Uint8Array, seed?: number) => number) | null | undefined;
-
-function getNativeCrc32(): ((data: Uint8Array, seed?: number) => number) | null {
-  if (nativeCrc32 === undefined) {
-    try {
-      // Lazy: only load the addon when a CRC is computed, and fall back to the
-      // JS table if it is unavailable (e.g. tests, non-native contexts).
-      nativeCrc32 = loadNative<NativeCrc32Function>().crc32 ?? null;
-    } catch {
-      nativeCrc32 = null;
-    }
-  }
-  return nativeCrc32;
-}
-
 interface NativeZstdFunctions {
   zstdCompress?: (data: Uint8Array, level?: number) => Uint8Array;
   zstdDecompress?: (data: Uint8Array, maxOutput?: number) => Uint8Array;
@@ -357,22 +328,6 @@ function getNativeZstdFunctions(): NativeZstdFunctions | null {
     }
   }
   return nativeZstd;
-}
-
-export function crc32(data: Uint8Array, seed = 0): number {
-  const native = getNativeCrc32();
-  if (native) {
-    try {
-      return native(data, seed) >>> 0;
-    } catch {
-      /* fall back to the JS implementation */
-    }
-  }
-  let crc = seed ^ -1;
-  for (let i = 0; i < data.length; i++) {
-    crc = CRC_TABLE[(crc ^ data[i]) & 0xff] ^ (crc >>> 8);
-  }
-  return (crc ^ -1) >>> 0;
 }
 
 export function encodeHeader(header: ImageHeader): Buffer {
@@ -548,38 +503,72 @@ export function parseBlockIndexEntry(buf: Buffer, version: number = IMAGE_VERSIO
   return record;
 }
 
-export function encodeBlockFrame(
+export interface EncodedBlockFrameParts {
+  /** Frame header, then payload parts (IV/tag/ciphertext when encrypted). */
+  parts: Buffer[];
+  /** Total stored frame length (sum of parts). */
+  length: number;
+  rawCrc: number;
+  compCrc: number;
+}
+
+/**
+ * Encode a frame as a header plus payload buffers without copying the payload
+ * into one contiguous allocation. The writer can hand the parts straight to
+ * writev and the parity writer XORs them in order.
+ */
+export function encodeBlockFrameParts(
   raw: Uint8Array,
   compressed: Uint8Array,
   cipher?: ImageCipher | null,
-  precomputed?: { rawSize: number; rawCrc: number }
-): Buffer {
+  precomputed?: { rawSize: number; rawCrc: number; compCrc?: number }
+): EncodedBlockFrameParts {
   const encrypted = cipher && cipher.cipherId !== CIPHER_NONE;
-  const extra = encrypted ? GCM_IV_LENGTH + GCM_TAG_LENGTH : 0;
   const rawSize = precomputed?.rawSize ?? raw.length;
   const rawCrc = precomputed?.rawCrc ?? crc32(raw);
-  const frame = Buffer.alloc(16 + extra + compressed.length);
-  frame.writeUInt32LE(rawSize, 0);
-  frame.writeUInt32LE(compressed.length, 4);
-  frame.writeUInt32LE(rawCrc, 8);
-  frame.writeUInt32LE(crc32(compressed), 12);
+  const compCrc = precomputed?.compCrc ?? crc32(compressed);
+  const header = Buffer.allocUnsafe(16);
+  header.writeUInt32LE(rawSize, 0);
+  header.writeUInt32LE(compressed.length, 4);
+  header.writeUInt32LE(rawCrc, 8);
+  header.writeUInt32LE(compCrc, 12);
 
   if (!encrypted) {
-    Buffer.from(compressed).copy(frame, 16);
-    return frame;
+    const payload = Buffer.isBuffer(compressed) ? compressed : Buffer.from(compressed);
+    return {
+      parts: [header, payload],
+      length: 16 + compressed.length,
+      rawCrc,
+      compCrc
+    };
   }
 
   const iv = crypto.randomBytes(GCM_IV_LENGTH);
   const gcm = crypto.createCipheriv('aes-256-gcm', cipher!.key, iv);
-  const ciphertext = Buffer.concat([gcm.update(compressed), gcm.final()]);
+  const first = gcm.update(compressed);
+  const last = gcm.final();
+  const ciphertext = last.length === 0 ? first : Buffer.concat([first, last]);
   const tag = gcm.getAuthTag();
   if (tag.length !== GCM_TAG_LENGTH) {
     throw new Error('Unexpected GCM tag length');
   }
-  iv.copy(frame, 16);
-  tag.copy(frame, 16 + GCM_IV_LENGTH);
-  ciphertext.copy(frame, 16 + GCM_IV_LENGTH + GCM_TAG_LENGTH);
-  return frame;
+  const parts = [header, iv, tag, ciphertext];
+  return {
+    parts,
+    length: header.length + GCM_IV_LENGTH + GCM_TAG_LENGTH + ciphertext.length,
+    rawCrc,
+    compCrc
+  };
+}
+
+export function encodeBlockFrame(
+  raw: Uint8Array,
+  compressed: Uint8Array,
+  cipher?: ImageCipher | null,
+  precomputed?: { rawSize: number; rawCrc: number; compCrc?: number }
+): Buffer {
+  const encoded = encodeBlockFrameParts(raw, compressed, cipher, precomputed);
+  return Buffer.concat(encoded.parts, encoded.length);
 }
 
 /**

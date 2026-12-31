@@ -1,5 +1,6 @@
 import { parentPort, workerData } from 'worker_threads';
 import * as zlib from 'zlib';
+import { crc32 } from './crc32';
 
 // Load native zstd from the addon (passed by the main process).
 // Falls back to zstdify (JS) if the native addon is unavailable.
@@ -47,10 +48,18 @@ parentPort?.postMessage({
   ...(addonError ? { error: addonError } : {})
 });
 
-function compress(data: Uint8Array, level: number, codec: string): Buffer {
+/** Zero-copy Buffer view over a transferred Uint8Array. */
+function view(data: Uint8Array): Buffer {
+  return Buffer.isBuffer(data) ? data : Buffer.from(data.buffer, data.byteOffset, data.byteLength);
+}
+
+function compress(data: Buffer, level: number, codec: string): Buffer {
   if (codec === 'zstd') {
     if (nativeCompress) {
-      return Buffer.from(nativeCompress(data, level));
+      // The native binding returns a Buffer already; copying it here only
+      // created an extra full-block copy before the transfer copy below.
+      const out = nativeCompress(data, level);
+      return Buffer.isBuffer(out) ? out : view(out);
     }
     // JS fallback: zstdify with level fallback for known FSE bugs.
     // Lazy require: zstdify is the JS fallback, loaded only when the native
@@ -69,34 +78,57 @@ function compress(data: Uint8Array, level: number, codec: string): Buffer {
     }
   }
   // deflate
-  return zlib.deflateRawSync(Buffer.from(data), { level });
+  return zlib.deflateRawSync(data, { level });
 }
 
-function decompress(data: Uint8Array, codec: string): Buffer {
+function decompress(data: Buffer, codec: string): Buffer {
   if (codec === 'zstd') {
     if (nativeDecompress) {
-      return Buffer.from(nativeDecompress(data));
+      const out = nativeDecompress(data);
+      return Buffer.isBuffer(out) ? out : view(out);
     }
     if (fzstdDecompress) {
       return Buffer.from(fzstdDecompress(data));
     }
     throw new Error('No zstd decompressor available');
   }
-  return zlib.inflateRawSync(Buffer.from(data));
+  return zlib.inflateRawSync(data);
 }
 
-parentPort?.on('message', (msg: { seq: number; data: Uint8Array; op: 'compress' | 'decompress'; codec: string; level: number } | 'term') => {
+interface WorkerRequest {
+  seq: number;
+  data: Uint8Array;
+  op: 'compress' | 'decompress';
+  codec: string;
+  level: number;
+  /** Compute CRC32 of the input (and output for compress) in the worker. */
+  withCrc?: boolean;
+  /** Raw CRC already computed on the main thread (incremental skip path). */
+  rawCrc?: number;
+}
+
+parentPort?.on('message', (msg: WorkerRequest | 'term') => {
   if (msg === 'term') { parentPort?.postMessage('bye'); return; }
   try {
+    const input = view(msg.data);
     const out = msg.op === 'decompress'
-      ? decompress(msg.data, msg.codec)
-      : compress(msg.data, msg.level, msg.codec);
-    // Transfer the buffer to the parent (zero-copy). The compressed/decompressed
-    // output from zstdify/fzstd may have a shared/pooled ArrayBuffer that can't
-    // be transferred — copy to a fresh ArrayBuffer first.
-    const transferable = Buffer.alloc(out.length);
+      ? decompress(input, msg.codec)
+      : compress(input, msg.level, msg.codec);
+    let rawCrc: number | undefined;
+    let compCrc: number | undefined;
+    if (msg.withCrc && msg.op === 'compress') {
+      rawCrc = msg.rawCrc ?? crc32(input);
+      compCrc = crc32(out);
+    }
+    // Transfer the buffer to the parent (zero-copy). Allocating an unpooled
+    // Buffer guarantees a detachable ArrayBuffer (pooled small Buffers share
+    // one, and native codec results are external/non-detachable).
+    const transferable = Buffer.allocUnsafeSlow(out.length);
     out.copy(transferable, 0);
-    parentPort?.postMessage({ seq: msg.seq, ok: true, data: transferable }, [transferable.buffer]);
+    parentPort?.postMessage(
+      { seq: msg.seq, ok: true, data: transferable, rawCrc, compCrc },
+      [transferable.buffer]
+    );
   } catch (err) {
     parentPort?.postMessage({
       seq: msg.seq,

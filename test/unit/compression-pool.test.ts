@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'child_process';
 import * as path from 'path';
 import { CompressionPool } from '../../src/main/imaging/compression-pool';
-import { compressBlock, decompressBlock, COMPRESSION_ZSTD, COMPRESSION_DEFLATE } from '../../src/main/imaging/image-format';
+import { compressBlock, decompressBlock, crc32, COMPRESSION_ZSTD, COMPRESSION_DEFLATE } from '../../src/main/imaging/image-format';
 
 function blockPattern(seed: number, size: number): Buffer {
   const buf = Buffer.alloc(size);
@@ -53,6 +53,23 @@ describe('CompressionPool', () => {
     for (let i = 0; i < count; i++) {
       expect(decompressBlock(results[i], COMPRESSION_ZSTD)).toEqual(blocks[i]);
     }
+    pool.stop();
+  });
+
+  it('computes raw and compressed CRCs in the worker', async () => {
+    const pool = new CompressionPool(3, 3, 'zstd');
+    const blocks = [40, 41, 42, 43].map((seed) => blockPattern(seed, 24 * 1024));
+    const results = await Promise.all(blocks.map((raw) => pool.compressWithCrc(raw)));
+    for (let i = 0; i < blocks.length; i++) {
+      expect(results[i].rawCrc).toBe(crc32(blocks[i]));
+      expect(results[i].compCrc).toBe(crc32(results[i].data));
+      expect(decompressBlock(results[i].data, COMPRESSION_ZSTD)).toEqual(blocks[i]);
+    }
+    // A caller-supplied raw CRC (incremental skip path) is returned unchanged.
+    const supplied = 0x12345678;
+    const one = await pool.compressWithCrc(blocks[0], supplied);
+    expect(one.rawCrc).toBe(supplied);
+    expect(one.compCrc).toBe(crc32(one.data));
     pool.stop();
   });
 
