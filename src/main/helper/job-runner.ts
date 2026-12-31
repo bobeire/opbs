@@ -1530,43 +1530,71 @@ export async function runBackupJob(
           });
         });
 
+      const WRITE_BATCH_MAX_BYTES = 4 * 1024 * 1024;
+      const WRITE_BATCH_MAX_PARTS = 64;
+
       const runWriter = async (): Promise<void> => {
         if (writerRunning) return;
         writerRunning = true;
         try {
           while (!writerStopped && writeQueue.length > 0) {
-            const queued = writeQueue[0];
-
-            // Multi-volume: if this frame would exceed the current volume's
-            // size limit, close this volume and open the next one.
-            if (isMultiVolume && maxVolumeSize > 0 && cursor + queued.frameLength > maxVolumeSize && cursor > dataOffset) {
+            // Multi-volume: if the next frame alone would exceed the current
+            // volume's size limit, close this volume and open the next one.
+            const head = writeQueue[0];
+            if (isMultiVolume && maxVolumeSize > 0 && cursor + head.frameLength > maxVolumeSize && cursor > dataOffset) {
               openNextVolume();
             }
 
-            let frameOffset = cursor;
+            // Coalesce consecutive queued frames that fit in the current volume
+            // and the batch caps into one writev call. Each frame still gets its
+            // own block record, parity entry and byte offset below.
+            const batchParts: Buffer[] = [];
+            let batchFrames = 0;
+            let batchBytes = 0;
+            for (let i = 0; i < writeQueue.length; i++) {
+              const q = writeQueue[i];
+              if (batchFrames > 0 && batchBytes + q.frameLength > WRITE_BATCH_MAX_BYTES) break;
+              if (batchFrames > 0 && batchParts.length + q.parts.length > WRITE_BATCH_MAX_PARTS) break;
+              if (
+                isMultiVolume &&
+                maxVolumeSize > 0 &&
+                cursor + batchBytes + q.frameLength > maxVolumeSize &&
+                cursor + batchBytes > dataOffset
+              ) {
+                break;
+              }
+              batchFrames++;
+              batchBytes += q.frameLength;
+              for (const part of q.parts) batchParts.push(part);
+              if (batchBytes >= WRITE_BATCH_MAX_BYTES || batchParts.length >= WRITE_BATCH_MAX_PARTS) break;
+            }
+
+            let completedFrames = batchFrames;
+            let completedBytes = batchBytes;
             const writeStartedAt = performance.now();
             try {
-              const written = await writeFrameAsync(queued.parts, frameOffset);
-              if (written !== queued.frameLength) {
+              const written = await writeFrameAsync(batchParts, cursor);
+              if (written !== batchBytes) {
                 // Short write: treat like ENOSPC so we roll to the next volume
                 // instead of silently corrupting the frame stream.
-                const shortErr = new Error(`Short write (${written}/${queued.frameLength})`) as NodeJS.ErrnoException;
+                const shortErr = new Error(`Short write (${written}/${batchBytes})`) as NodeJS.ErrnoException;
                 shortErr.code = 'ENOSPC';
                 throw shortErr;
               }
             } catch (writeErr) {
               // ENOSPC on FAT32/exFAT (or a full disk): the write failed,
-              // possibly after a partial frame was left on this volume.
-              // Truncate back to the last complete frame, switch to
-              // multi-volume, and retry on the next volume. Without the
-              // truncate, verifyImage streams the partial frame and fails with
-              // "Decompressed size mismatch".
+              // possibly after a partial batch was left on this volume.
+              // Truncate back to the batch start (cursor has not advanced yet),
+              // switch to multi-volume, and retry just the first queued frame on
+              // the next volume. Remaining frames follow through the normal
+              // loop. Without the truncate, verifyImage streams the partial
+              // frame and fails with "Decompressed size mismatch".
               if ((writeErr as NodeJS.ErrnoException).code === 'ENOSPC') {
                 const wasSingle = !isMultiVolume;
                 logger.info(
                   wasSingle
-                    ? 'ENOSPC on write — switching to multi-volume mode'
-                    : `ENOSPC on write — rolling from volume ${currentVolume} to ${currentVolume + 1}`
+                    ? 'ENOSPC on write - switching to multi-volume mode'
+                    : `ENOSPC on write - rolling from volume ${currentVolume} to ${currentVolume + 1}`
                 );
                 try {
                   fs.ftruncateSync(currentFd, cursor);
@@ -1579,7 +1607,7 @@ export async function runBackupJob(
                 }
                 if (wasSingle) {
                   isMultiVolume = true;
-                  // Do not derive maxVolumeSize from `cursor` — an early
+                  // Do not derive maxVolumeSize from `cursor` - an early
                   // ENOSPC would cap later volumes to a few frames. Leave the
                   // cap at 0 so further rolls are driven only by ENOSPC.
                   header.maxVolumeSize = maxVolumeSize;
@@ -1587,10 +1615,10 @@ export async function runBackupJob(
                 }
                 volumePaths[0] = job.imagePath;
                 openNextVolume();
-                frameOffset = cursor;
+                const first = writeQueue[0];
                 try {
-                  const retried = await writeFrameAsync(queued.parts, frameOffset);
-                  if (retried !== queued.frameLength) {
+                  const retried = await writeFrameAsync(first.parts, cursor);
+                  if (retried !== first.frameLength) {
                     throw writeErr;
                   }
                 } catch (retryErr) {
@@ -1606,57 +1634,67 @@ export async function runBackupJob(
                   }
                   throw retryErr;
                 }
+                completedFrames = 1;
+                completedBytes = first.frameLength;
               } else {
                 throw writeErr;
               }
             } finally {
               captureTiming.addWriter('write', performance.now() - writeStartedAt);
             }
-            setCursor(cursor + queued.frameLength);
 
-            if (parityWriter) {
-              const parityStartedAt = performance.now();
-              try {
-                parityWriter.add(
-                  {
-                    blockIndex: queued.blockIndex,
-                    fileOffset: frameOffset,
-                    frameLen: queued.frameLength,
-                    volumeIndex: isMultiVolume ? currentVolume : undefined
-                  },
-                  queued.parts
-                );
-              } catch (parityError) {
-                // Parity is recovery data, not the backup itself: a full or
-                // unwritable destination must not destroy an otherwise good
-                // image. Drop the sidecar; the parent retries after the run.
-                const detail = errorMessage(parityError);
-                logger.warn(`Parity sidecar disabled: ${detail}`);
-                warnings.push(
-                  `Parity recovery data was not built: ${detail}. The backup itself is complete.`
-                );
-                parityWriter.abort();
-                parityWriter = null;
-              } finally {
-                captureTiming.addWriter('parity', performance.now() - parityStartedAt);
+            // Commit the frames this write actually stored, in queue order.
+            let frameOffset = cursor;
+            for (let i = 0; i < completedFrames; i++) {
+              const queued = writeQueue[0];
+              const frameLen = queued.frameLength;
+
+              if (parityWriter) {
+                const parityStartedAt = performance.now();
+                try {
+                  parityWriter.add(
+                    {
+                      blockIndex: queued.blockIndex,
+                      fileOffset: frameOffset,
+                      frameLen,
+                      volumeIndex: isMultiVolume ? currentVolume : undefined
+                    },
+                    queued.parts
+                  );
+                } catch (parityError) {
+                  // Parity is recovery data, not the backup itself: a full or
+                  // unwritable destination must not destroy an otherwise good
+                  // image. Drop the sidecar; the parent retries after the run.
+                  const detail = errorMessage(parityError);
+                  logger.warn(`Parity sidecar disabled: ${detail}`);
+                  warnings.push(
+                    `Parity recovery data was not built: ${detail}. The backup itself is complete.`
+                  );
+                  parityWriter.abort();
+                  parityWriter = null;
+                } finally {
+                  captureTiming.addWriter('parity', performance.now() - parityStartedAt);
+                }
               }
-            }
 
-            const block: BlockRecord = {
-              partitionIndex: queued.partitionIndex,
-              blockIndex: queued.blockIndex,
-              fileOffset: frameOffset,
-              rawSize: queued.rawSize,
-              compSize: queued.compSize,
-              rawCrc32: queued.rawCrc,
-              volumeIndex: isMultiVolume ? currentVolume : undefined
-            };
-            blocks.push(block);
-            queued.entry.blockCount++;
-            blocksWritten++;
-            bytesWritten += queued.rawSize;
-            writeQueue.shift();
-            writeQueuedBytes -= queued.frameLength;
+              const block: BlockRecord = {
+                partitionIndex: queued.partitionIndex,
+                blockIndex: queued.blockIndex,
+                fileOffset: frameOffset,
+                rawSize: queued.rawSize,
+                compSize: queued.compSize,
+                rawCrc32: queued.rawCrc,
+                volumeIndex: isMultiVolume ? currentVolume : undefined
+              };
+              blocks.push(block);
+              queued.entry.blockCount++;
+              blocksWritten++;
+              bytesWritten += queued.rawSize;
+              writeQueue.shift();
+              writeQueuedBytes -= frameLen;
+              frameOffset += frameLen;
+            }
+            setCursor(cursor + completedBytes);
             wakeWriteWaiters();
           }
         } catch (error) {

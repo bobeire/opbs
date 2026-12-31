@@ -230,7 +230,7 @@ function Schedules() {
     destinationPath: defaults.backupLocation || '',
     compressionLevel: defaults.defaultCompression,
     compressionType: 'zstd',
-    compressionThreads: Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1)),
+    compressionThreads: Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 4) - 1)),
     readLanes: 1,
     verificationEnabled: defaults.defaultVerification,
     allowInconsistentCapture: false,

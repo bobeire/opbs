@@ -214,7 +214,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
   const [compressionLevel, setCompressionLevel] = useState(3);
   const [compressionType, setCompressionType] = useState<'deflate' | 'zstd'>('zstd');
   const [compressionThreads, setCompressionThreads] = useState(() =>
-    Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1))
+    Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 4) - 1))
   );
   // Opt-in until a build with it has been measured outside this project.
   const [readLanes, setReadLanes] = useState(1);
@@ -524,7 +524,7 @@ function BackupWizard({ onComplete, initialDestination, initialAllDisks, activeP
     setCompressionLevel(profile.compressionLevel ?? 3);
     setCompressionType(profile.compressionType ?? 'zstd');
     setCompressionThreads(
-      profile.compressionThreads || Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1))
+      profile.compressionThreads || Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 4) - 1))
     );
     setReadLanes(profile.readLanes ?? 1);
     setVerificationEnabled(profile.verificationEnabled ?? true);
