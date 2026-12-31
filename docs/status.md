@@ -1,31 +1,23 @@
 # OPBS status
 
-Last updated: 2026-12-30
+Last updated: 2026-12-31
 
 Use this file to resume work in a fresh session: it is the durable state, not
 the chat. Update it after each approved commit.
 
 ## Snapshot
 
-- Branch: `main` at `fa07e8d` (`docs(pages): localize the site into 10
-  languages`) after `a0d453c` (site feature/guide update), `e887a2e` (site
-  logo/favicon), `504c4ec` (`docs(status): record v1.21.0 release`),
-  `b1f5bc3` (`chore(winget): update manifests to 1.21.0`), release commit
-  `48d51fa` (`chore: release 1.21.0`) and squash-merged PR #33 `b54b5ba`
-  (`feat(restore): destination-delta restore modes`); tags `v1.21.0` at
-  `48d51fa`, `v1.20.0` at `2717339`, `v1.19.1` at `a860d0b`, `v1.19.0` at
-  `860b092`, `v1.18.1` at `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at
-  `f230079`, `v1.16.9` at `6784a43`; `feat/delta-restore` deleted after
-  squash-merge
-- Feature branch: `feat/linux-filesystems` at `40b75ee` (`feat(fs): add
-  read-only HFS+/HFSX browsing and used-block map`), pushed to
-  `origin/feat/linux-filesystems`; earlier commits `721ad7c` (Btrfs status),
-  `fc08917` (Btrfs), `b3de4a1` (ext4 status), `4cb30a3` (ext4
-  grow/shrink/consistency), `0011562` (XFS status), `74b3643` (XFS),
-  `e15b5f8` (LUKS status), `1966b49` (LUKS), `8788a4b` (LVM2), `4b5b092`
-  (status docs), `da24af7` (ext2/3/4); no PR
-- Version: `1.21.0` in `package.json`; released as `v1.21.0` (latest release
-  `v1.21.0`)
+- Branch: `main` at `04e5f73` (`chore(winget): update manifests to 1.22.0`)
+  after release commit `e5f68e2` (`chore: release 1.22.0`) and fast-forward
+  merge `f5796d9` of `feat/linux-filesystems` (13 commits, slices 1-7);
+  annotated tag `v1.22.0` at `e5f68e2`; earlier tags `v1.21.0` at `48d51fa`,
+  `v1.20.0` at `2717339`, `v1.19.1` at `a860d0b`, `v1.19.0` at `860b092`,
+  `v1.18.1` at `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at `f230079`,
+  `v1.16.9` at `6784a43`; `feat/delta-restore` deleted after squash-merge
+- Feature branch: `feat/linux-filesystems` at `f5796d9`, merged into `main`
+  by fast-forward; branch still exists on origin
+- Version: `1.22.0` in `package.json`; released as `v1.22.0` (latest release
+  `v1.22.0`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
@@ -276,6 +268,28 @@ the chat. Update it after each approved commit.
   canonicals and 220-URL sitemap. Translations are AI-generated and pending
   native-speaker review (terminology notes recorded in chat).
 
+- `v1.22.0` released (release commit `e5f68e2`, annotated tag `v1.22.0` at
+  `e5f68e2`, merged to `main` by fast-forward `f5796d9`): Linux filesystem
+  support across slices 1-7 — ext2/3/4, linear LVM2, LUKS1/LUKS2, XFS v4/v5
+  browsing/used blocks/last-AG grow, ext4 grow/shrink + allocation-map
+  consistency, single-device Btrfs browsing, HFS+/HFSX browsing and used-block
+  map (details in slices above). 11 assets published: Windows NSIS/portable/
+  ZIP/latest.yml/blockmap uploaded with hyphenated names after local
+  `--publish never` build; Linux AppImage/deb/latest-linux.yml and amd64/arm64
+  rescue ISOs + `OPBS-Rescue-SHA256SUMS` from `release-linux` run `52872448575`
+  (green; appimage + both rescue-iso jobs + rescue-publish). Release notes
+  edited to cover highlights, tests and limitations; builds remain unsigned.
+  `npm run verify` passed (13 files / 73 tests; i18n 2110/2110, 78/78); full
+  `npx vitest run` passed on the merged feature tree (216 files passed,
+  3 skipped; 2245 tests passed, 28 skipped). Winget manifests updated to
+  `1.22.0` (commit `04e5f73`; `InstallerSha256`
+  `5A7F1D2EC5488CF9F4A7421E5A6A984F3BDCFC605DA73815A33250A39F80A681`,
+  release date 2026-12-31, `winget validate` passed); fork branch
+  `bobeire:rhitcs-opbs-1.18.0` advanced to manifest commit `c4440b61` and
+  upstream PR microsoft/winget-pkgs#520063 title/body updated to 1.22.0 (CLA
+  still unsigned). Docs-site feature pages were not changed for this release
+  (README, release notes and status only); site Releases page picks up the
+  GitHub release dynamically.
 - `v1.21.0` released (release commit `48d51fa`, annotated tag `v1.21.0`):
   destination-delta restore (PR #33 squash-merged as `b54b5ba`): `restoreMode`
   `full` (default) / `delta-exact` / `delta-ntfs` + CLI `--restore-delta`,
