@@ -44,6 +44,8 @@ declare module 'opbs-native' {
   export function writeBlocksAsync(devicePath: string, offset: bigint, data: Buffer): Promise<number>;
   export function openImageForWrite(path: string): number;
   export function closeAllHandles(): void;
+  /** XORs `length` bytes (default: min length) of `source` into `target`. */
+  export function xorInto(target: Buffer, source: Buffer, length?: number): void;
 
   export interface VirtualDiskInfo {
     virtualSize: number;
