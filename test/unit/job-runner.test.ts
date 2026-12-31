@@ -9,6 +9,7 @@ import { readMacriumImage, openMacriumPartitionReader, macriumPartitionSize } fr
 import { buildMrimgxImage } from '../helpers/mrimg-image';
 import { verifyImage, readImageInfo, readBlockDataFromImage, resolveImageChain, clearImageInfoCache, encodeHeader, encodeBlockFrame, encodePartitionEntry, encodeBlockIndexEntry, HEADER_SIZE, PARTITION_TABLE_ENTRY_SIZE, BLOCK_INDEX_ENTRY_SIZE, IMAGE_VERSION, FLAG_HAS_BLOCK_INDEX, FLAG_INCONSISTENT_CAPTURE, FLAG_VERIFIED, FLAGS_OFFSET, FLAG_INCREMENTAL, FLAG_RESUMED, COMPRESSION_DEFLATE, COMPRESSION_ZSTD, crc32, newImageCipher, metadataFromCipher, scanPartialImage, compressBlock, PartitionEntryMeta, BlockRecord, ImageHeader } from '../../src/main/imaging/image-format';
 import { readParity } from '../../src/main/imaging/parity';
+import { logger } from '../../src/main/utils/logger';
 import { ImagingJob, RestoreJob, NativeImagingApi, JobResult, RestoreJobResult } from '../../src/main/imaging/imaging-job';
 import { buildNtfsVolumeData, CLUSTER as NTFS_CLUSTER } from '../helpers/ntfs-fixture';
 import { buildCanonicalNtfsVolumeData, GR_CLUSTER, GR_SPC } from '../helpers/ntfs-resize-fixture';
@@ -129,6 +130,50 @@ describe('runBackupJob', () => {
 
     // The runner consumes job.json on read so a crashed helper cannot leave it behind.
     expect(fs.existsSync(jobPath)).toBe(false);
+  });
+
+  it('logs capture settings and keeps main-loop and writer timings separate', async () => {
+    writeJob({
+      type: 'backup',
+      imagePath,
+      blockSize: BLOCK,
+      compressionLevel: 3,
+      compressionType: 'zstd',
+      compressionThreads: 2,
+      verificationEnabled: false,
+      partitions: [
+        {
+          diskIndex: 0,
+          partitionIndex: 2,
+          size: BLOCK * 2,
+          offset: 122683392,
+          label: 'Partition 2',
+          readSource: 'volume',
+          volumeDevicePath: '\\\\?\\Volume{vol-1}\\'
+        }
+      ]
+    });
+
+    const messages: string[] = [];
+    const spy = vi.spyOn(logger, 'info').mockImplementation((message: string) => {
+      messages.push(message);
+    });
+    try {
+      await runBackupJob(jobPath, resultPath, progressPath, cancelPath, createMockNative());
+    } finally {
+      spy.mockRestore();
+    }
+
+    expect(readResult().ok).toBe(true);
+    expect(messages).toContain(
+      `Capture settings: compression=zstd level=3 threads=2 readLanes=1 blockSize=${BLOCK} parity=on`
+    );
+    expect(messages.some((m) => m.startsWith('Timing: capture main loop ('))).toBe(true);
+    expect(messages.some((m) => m.includes('queue wait '))).toBe(true);
+    expect(messages.some((m) => m.startsWith('Timing: capture writer (concurrent with main loop): write '))).toBe(true);
+    expect(messages.some((m) => m.includes('parity '))).toBe(true);
+    expect(messages.some((m) => m.startsWith('Timing: image size ') && m.includes('volume(s)'))).toBe(true);
+    expect(messages.some((m) => m.includes('Timing: capture sub-phases'))).toBe(false);
   });
 
   it('writes the parity sidecar during capture instead of re-reading the image', async () => {
