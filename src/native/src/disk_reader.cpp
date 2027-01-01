@@ -802,64 +802,6 @@ std::vector<UsnRecord> DiskReader::QueryUsnJournal(const std::string& volumePath
     return records;
 }
 
-uint32_t DiskReader::Crc32(const uint8_t* data, size_t length, uint32_t seed) {
-    // Slice-by-8 CRC32: same polynomial (0xEDB88320, reflected CRC-32/ISO-HDLC)
-    // and same output as the standard byte-at-a-time table, but processes 8
-    // bytes per iteration using 8 precomputed lookup tables. ~8x fewer loop
-    // iterations for large buffers (1MB blocks).
-    static uint32_t table[8][256];
-    static bool init = false;
-    if (!init) {
-        // Table 0: standard byte-at-a-time CRC table.
-        for (uint32_t i = 0; i < 256; i++) {
-            uint32_t c = i;
-            for (int k = 0; k < 8; k++) {
-                c = (c & 1) ? (0xEDB88320u ^ (c >> 1)) : (c >> 1);
-            }
-            table[0][i] = c;
-        }
-        // Tables 1-7: derived from table 0 by feeding zero bytes.
-        for (uint32_t i = 0; i < 256; i++) {
-            uint32_t c = table[0][i];
-            for (int t = 1; t < 8; t++) {
-                c = table[0][(c & 0xFF)] ^ (c >> 8);
-                table[t][i] = c;
-            }
-        }
-        init = true;
-    }
-
-    uint32_t crc = seed ^ 0xFFFFFFFFu;
-
-    // Process 8 bytes at a time.
-    const uint8_t* p = data;
-    while (length >= 8) {
-        uint32_t one, two;
-        std::memcpy(&one, p, 4);
-        std::memcpy(&two, p + 4, 4);
-        one ^= crc;
-        crc = table[0][(two >> 24) & 0xFF]
-            ^ table[1][(two >> 16) & 0xFF]
-            ^ table[2][(two >> 8) & 0xFF]
-            ^ table[3][two & 0xFF]
-            ^ table[4][(one >> 24) & 0xFF]
-            ^ table[5][(one >> 16) & 0xFF]
-            ^ table[6][(one >> 8) & 0xFF]
-            ^ table[7][one & 0xFF];
-        p += 8;
-        length -= 8;
-    }
-
-    // Remaining bytes (0-7): standard byte-at-a-time.
-    while (length > 0) {
-        crc = table[0][(crc ^ *p) & 0xFF] ^ (crc >> 8);
-        p++;
-        length--;
-    }
-
-    return crc ^ 0xFFFFFFFFu;
-}
-
 UsnJournalInfo DiskReader::GetUsnJournalInfo(const std::string& volumePath) {
     HANDLE hVolume = CreateFileW(
         std::wstring(volumePath.begin(), volumePath.end()).c_str(),

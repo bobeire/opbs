@@ -3,6 +3,7 @@
 // The partition-table builder is portable. The disk, VSS, WinFsp, EFS and
 // virtual-disk bindings are Win32-only.
 #include "partition_table.h"
+#include "crc32.h"
 
 #ifdef _WIN32
 #include "disk_reader.h"
@@ -131,19 +132,6 @@ Napi::Value UpdateDiskProperties(const Napi::CallbackInfo& info) {
     }
     std::string devicePath = info[0].As<Napi::String>().Utf8Value();
     return Napi::Boolean::New(env, DiskReader::UpdateDiskProperties(devicePath));
-}
-
-// Compute a CRC-32 of a buffer (matches the JS implementation).
-Napi::Value Crc32(const Napi::CallbackInfo& info) {
-    Napi::Env env = info.Env();
-    if (info.Length() < 1 || !info[0].IsBuffer()) {
-        Napi::TypeError::New(env, "crc32 expects a Buffer").ThrowAsJavaScriptException();
-        return env.Null();
-    }
-    Napi::Buffer<uint8_t> buf = info[0].As<Napi::Buffer<uint8_t>>();
-    uint32_t seed = info.Length() > 1 ? info[1].As<Napi::Number>().Uint32Value() : 0;
-    uint32_t crc = DiskReader::Crc32(buf.Data(), buf.Length(), seed);
-    return Napi::Number::New(env, crc);
 }
 
 // Return the USN journal cursor info (first/next/lowest-valid USN).
@@ -485,6 +473,20 @@ Napi::Value WriteBlocksAsync(const Napi::CallbackInfo& info) {
 
 #endif  // _WIN32
 
+// Compute a CRC-32 of a buffer (matches the JS implementation). Portable:
+// x86-64 uses PCLMULQDQ folding, other architectures use slice-by-8.
+Napi::Value Crc32(const Napi::CallbackInfo& info) {
+    Napi::Env env = info.Env();
+    if (info.Length() < 1 || !info[0].IsBuffer()) {
+        Napi::TypeError::New(env, "crc32 expects a Buffer").ThrowAsJavaScriptException();
+        return env.Null();
+    }
+    Napi::Buffer<uint8_t> buf = info[0].As<Napi::Buffer<uint8_t>>();
+    uint32_t seed = info.Length() > 1 ? info[1].As<Napi::Number>().Uint32Value() : 0;
+    uint32_t crc = OpbsCrc32::Compute(buf.Data(), buf.Length(), seed);
+    return Napi::Number::New(env, crc);
+}
+
 #ifndef _WIN32
 // POSIX raw I/O: /dev/sdX and regular files are both just files there.
 Napi::Value ReadBlocksPosix(const Napi::CallbackInfo& info) {
@@ -532,6 +534,7 @@ Napi::Object Init(Napi::Env env, Napi::Object exports) {
     RegisterZstd(env, exports);
     RegisterXor(env, exports);
     RegisterPartitionTable(env, exports);
+    exports.Set("crc32", Napi::Function::New(env, Crc32));
 #ifndef _WIN32
     exports.Set("readBlocks", Napi::Function::New(env, ReadBlocksPosix));
     exports.Set("writeBlocks", Napi::Function::New(env, WriteBlocksPosix));
@@ -554,7 +557,6 @@ Napi::Object Init(Napi::Env env, Napi::Object exports) {
     exports.Set("updateDiskProperties", Napi::Function::New(env, UpdateDiskProperties));
     exports.Set("queryUsnJournal", Napi::Function::New(env, QueryUsnJournal));
     exports.Set("getUsnJournalInfo", Napi::Function::New(env, GetUsnJournalInfo));
-    exports.Set("crc32", Napi::Function::New(env, Crc32));
     exports.Set("createSnapshot", Napi::Function::New(env, CreateSnapshot));
     exports.Set("createSnapshotSet", Napi::Function::New(env, CreateSnapshotSet));
     exports.Set("deleteSnapshot", Napi::Function::New(env, DeleteSnapshot));

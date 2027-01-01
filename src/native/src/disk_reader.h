@@ -56,7 +56,6 @@ public:
     static std::string GetVolumePathForOffset(int diskIndex, uint64_t partitionOffset);
     static std::vector<UsnRecord> QueryUsnJournal(const std::string& volumePath, uint64_t startUsn);
     static UsnJournalInfo GetUsnJournalInfo(const std::string& volumePath);
-    static uint32_t Crc32(const uint8_t* data, size_t length, uint32_t seed = 0);
 
     // Lock + dismount a mounted volume and hold the lock handle so raw
     // physical-drive writes are not racing the filesystem cache.
