@@ -1,6 +1,6 @@
 # OPBS status
 
-Last updated: 2026-12-31
+Last updated: 2027-01-01
 
 Use this file to resume work in a fresh session: it is the durable state, not
 the chat. Update it after each approved commit.
@@ -23,13 +23,36 @@ the chat. Update it after each approved commit.
   by fast-forward; `perf/backup-capture-pipeline` at `71bd7fd` (pushed
   pre-rebase; its 5 commits were rebased onto `origin/main` `3b96963` as
   `1f97062`, `eafe6f2`, `f1648bf`, `4a91566`, `25502dc` and merged into
-  `main`; branch ref itself not updated)
+  `main`; branch ref itself not updated); `perf/hardware-crc32` at `e13152e`
+  (1 code commit on top of `main` `6af7a1f`; not yet pushed)
 - Version: `1.23.0` in `package.json`; released as `v1.23.0` (latest release
-  `v1.23.0`)
+  `v1.23.0`); `perf/hardware-crc32` keeps `1.23.0` with no tag
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
+- Hardware-accelerated CRC32 (`perf/hardware-crc32`, unreleased, on top of
+  `v1.23.0`; keeps every existing OPBS check, only makes CRC faster):
+  `e13152e` `perf(crc): hardware-accelerated CRC32 with PCLMULQDQ`: new
+  portable `src/native/src/crc32.{h,cpp}` implementing CRC-32/ISO-HDLC
+  (0xEDB88320, same output as the JS/native slice-by-8) with an x86-64
+  PCLMULQDQ folding path (adapted from Chromium's BSD-licensed
+  `third_party/zlib/crc32_simd.c` / Intel's folding paper, attribution in the
+  file) and a runtime CPUID check; slice-by-8 fallback for non-x86-64, CPUs
+  without PCLMUL and short/tail buffers. The `crc32` addon export moved out of
+  `#ifdef _WIN32` to the common Init, so Linux/macOS now get native CRC
+  instead of the JS table loop; old Windows-only `DiskReader::Crc32` removed;
+  `binding.gyp` includes `src/crc32.cpp`. Tests:
+  `test/unit/crc32-native.test.ts` (3: standard vector, JS-reference across
+  lengths/seeds around the 64-byte SIMD threshold and tails, unaligned views +
+  seeded chaining; 1,590 correctness cases checked with 0 mismatches outside
+  vitest). Local benchmark 1 MiB: 25,037 MB/s native vs 360 MB/s JS fallback
+  (~17x faster than the ~1.45 GB/s slice-by-8 implied by the v1.22 field log).
+  `npm run build:native` passed; `npm run verify` passed (13 files / 73 tests;
+  i18n 2110/2110, 78/78); full `npx vitest run` passed (218 files passed,
+  3 skipped; 2262 tests passed, 28 skipped). No format or check-strength
+  change; keep in mind the CRC is the same CRC-32 as before, parity/
+  consistency/verification untouched.
 - `v1.23.0` released (release commit `2b7adff`, annotated tag `v1.23.0` at
   `2b7adff`): backup capture pipeline performance work (5 commits rebased
   onto `3b96963` as `1f97062`, `eafe6f2`, `f1648bf`, `4a91566`, `25502dc`:
