@@ -7,34 +7,58 @@ the chat. Update it after each approved commit.
 
 ## Snapshot
 
-- Branch: `main` at `2c7e01d` (`chore(winget): update manifests to 1.24.0`)
-  after release commit `5b0153b` (`chore: release 1.24.0`), `45a1bbb`
-  (`docs(status): record hardware CRC32 work`), `e13152e` (hardware CRC32)
-  and `6af7a1f` (`docs(status): record v1.23.0 release`) on top of `b2cf9cd`
-  (`chore(winget): update manifests to 1.23.0`), `2b7adff` (`chore: release
-  1.23.0`), `25502dc` (perf status), the perf commits `1f97062`, `eafe6f2`,
-  `f1648bf`, `4a91566`, `3b96963` (`Delete opencode.jsonc`) and earlier
-  `v1.22.0`/filesystem history; annotated tag `v1.24.0` at `5b0153b`, earlier
-  `v1.23.0` at `2b7adff`, `v1.22.0` at `e5f68e2`, `v1.21.0` at `48d51fa`,
-  `v1.20.0` at `2717339`, `v1.19.1` at `a860d0b`, `v1.19.0` at `860b092`,
-  `v1.18.1` at `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at `f230079`,
-  `v1.16.9` at `6784a43`; `feat/delta-restore` deleted after squash-merge
+- Branch: `main` at `ad87f9d` (`chore(winget): update manifests to 1.24.1`)
+  after release commit `ba38dc1` (`chore: release 1.24.1`), `f3c634a`
+  (`docs(status): record portable auto-update fix`), `8a95720` (`fix(updater):
+  never auto-install updates from portable builds`), `4efb686` (`docs(status):
+  record v1.24.0 release`), `2c7e01d` (`chore(winget): update manifests to
+  1.24.0`), `5b0153b` (`chore: release 1.24.0`), `45a1bbb` (hardware CRC32
+  status), `e13152e` (hardware CRC32) and earlier `v1.23.0`/perf/filesystem
+  history; annotated tag `v1.24.1` at `ba38dc1`, earlier `v1.24.0` at
+  `5b0153b`, `v1.23.0` at `2b7adff`, `v1.22.0` at `e5f68e2`, `v1.21.0` at
+  `48d51fa`, `v1.20.0` at `2717339`, `v1.19.1` at `a860d0b`, `v1.19.0` at
+  `860b092`, `v1.18.1` at `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at
+  `f230079`, `v1.16.9` at `6784a43`; `feat/delta-restore` deleted after
+  squash-merge
 - Feature branches: `feat/linux-filesystems` at `f5796d9`, merged into `main`
   by fast-forward; `perf/backup-capture-pipeline` at `71bd7fd` (pushed
   pre-rebase; its 5 commits were rebased onto `origin/main` `3b96963` as
   `1f97062`, `eafe6f2`, `f1648bf`, `4a91566`, `25502dc` and merged into
   `main`; branch ref itself not updated); `perf/hardware-crc32` at `45a1bbb`,
-  merged into `main` by fast-forward (`45a1bbb`); `fix/portable-auto-update`
-  at `8a95720` (1 code commit on top of `main` `4efb686`; not yet pushed)
-- Version: `1.24.0` in `package.json`; released as `v1.24.0` (latest release
-  `v1.24.0`); `fix/portable-auto-update` keeps `1.24.0` with no tag
+  merged into `main` by fast-forward; `fix/portable-auto-update` at `f3c634a`,
+  merged into `main` by fast-forward (`f3c634a`)
+- Version: `1.24.1` in `package.json`; released as `v1.24.1` (latest release
+  `v1.24.1`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
-- Portable auto-update fix (`fix/portable-auto-update`, unreleased, on top of
-  `v1.24.0`; issue #35 - portable ZIP/SFX builds silently downloaded the NSIS
-  installer and auto-installed it on quit into `%LOCALAPPDATA%\Programs\OPBS`):
+- `v1.24.1` released (release commit `ba38dc1`, annotated tag `v1.24.1` at
+  `ba38dc1`): portable auto-update fix (issue #35 - details in the entry
+  below). 11 assets published: Windows NSIS/portable/ZIP/latest.yml/blockmap
+  built locally with `--publish never` and uploaded with hyphenated names;
+  Linux AppImage/deb/latest-linux.yml and amd64/arm64 rescue ISOs +
+  `OPBS-Rescue-SHA256SUMS` from `release-linux` run `53161290359`.
+  `rescue-iso-amd64` hit the known QEMU/OVMF Secure Boot flake (QEMU segfault
+  exit 139 loading grubx64.efi) on the first and second attempts; two
+  `gh run rerun --failed` attempts later it passed and `rescue-publish`
+  completed green (arm64 and appimage green on first try). Release notes
+  edited to cover highlights, tests and compatibility; builds remain
+  unsigned. `npm run verify` passed (13 files / 73 tests; i18n 2111/2111,
+  78/78); full `npx vitest run` passed (220 files passed, 3 skipped; 2271
+  tests passed, 28 skipped). Winget manifests updated to `1.24.1` (commit
+  `ad87f9d`; `InstallerSha256`
+  `2041043D38C135625ECF6B83C0D8410333AF835BCA5F1B9453028CE65B1FA433`,
+  release date 2027-01-01, `winget validate` passed); fork branch
+  `bobeire:rhitcs-opbs-1.18.0` advanced to manifest commit `b076cd43` and
+  upstream PR microsoft/winget-pkgs#520063 title/body updated to 1.24.1 (CLA
+  still unsigned). Docs-site pages unchanged; Releases page picks up the
+  GitHub release dynamically. Issue #35 reply posted before release
+  (comment 8284730550); left open for reporter verification.
+- Portable auto-update fix (`fix/portable-auto-update`, released in `v1.24.1`,
+  merged into `main` by fast-forward `f3c634a`; issue #35 - portable ZIP/SFX
+  builds silently downloaded the NSIS installer and auto-installed it on quit
+  into `%LOCALAPPDATA%\Programs\OPBS`):
   `8a95720` `fix(updater): never auto-install updates from portable builds`:
   new pure `src/main/utils/portable.ts` (`detectPortableBuild`: packaged
   win32 + `PORTABLE_EXECUTABLE_DIR/FILE` env or missing `Uninstall OPBS.exe`
