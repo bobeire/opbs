@@ -24,13 +24,40 @@ the chat. Update it after each approved commit.
   pre-rebase; its 5 commits were rebased onto `origin/main` `3b96963` as
   `1f97062`, `eafe6f2`, `f1648bf`, `4a91566`, `25502dc` and merged into
   `main`; branch ref itself not updated); `perf/hardware-crc32` at `45a1bbb`,
-  merged into `main` by fast-forward (`45a1bbb`)
+  merged into `main` by fast-forward (`45a1bbb`); `fix/portable-auto-update`
+  at `8a95720` (1 code commit on top of `main` `4efb686`; not yet pushed)
 - Version: `1.24.0` in `package.json`; released as `v1.24.0` (latest release
-  `v1.24.0`)
+  `v1.24.0`); `fix/portable-auto-update` keeps `1.24.0` with no tag
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
+- Portable auto-update fix (`fix/portable-auto-update`, unreleased, on top of
+  `v1.24.0`; issue #35 - portable ZIP/SFX builds silently downloaded the NSIS
+  installer and auto-installed it on quit into `%LOCALAPPDATA%\Programs\OPBS`):
+  `8a95720` `fix(updater): never auto-install updates from portable builds`:
+  new pure `src/main/utils/portable.ts` (`detectPortableBuild`: packaged
+  win32 + `PORTABLE_EXECUTABLE_DIR/FILE` env or missing `Uninstall OPBS.exe`
+  beside `process.execPath`; `releasePageUrl`; `updaterCacheDir`;
+  `clearPortableUpdaterCache`) and `portable-runtime.ts` wrapper.
+  `auto-updater.ts`: portable sets `autoInstallOnAppQuit = false`, never calls
+  `downloadUpdate()`, ignores `update-downloaded`, sends
+  `portable-available` (version + release URL) instead of `available`,
+  refuses `quitAndInstall()`, clears cached
+  `%LOCALAPPDATA%\opbs-updater` installer/pending files on init; new
+  `openUpdateReleasePage()` + `open-update-page` IPC/preload; ToastHost shows
+  portable-available toast with new `toast.available.portableBody` and opens
+  the release page on click. `settings-manager.ts`: packaged portable builds
+  default `checkForUpdatesOnStartup` to off (installed builds keep default on);
+  setting hint updated in all 11 renderer catalogs (translations pending
+  review). Tests: `test/unit/portable-update.test.ts` (6),
+  `test/unit/auto-updater-portable.test.ts` (2, mocked electron/electron-updater
+  proving portable never downloads/installs and installed still does), +
+  portable-default case in `settings-update-check.test.ts` (4 total).
+  `npm run verify` passed (13 files / 73 tests; i18n main 78/78, renderer
+  2111/2111); full `npx vitest run` passed (220 files passed, 3 skipped; 2271
+  tests passed, 28 skipped). No version bump/tag; current 1.24.0 still has the
+  old behavior until next release.
 - `v1.24.0` released (release commit `5b0153b`, annotated tag `v1.24.0` at
   `5b0153b`): hardware-accelerated CRC32 (PCLMULQDQ on x86-64, slice-by-8
   fallback, native export on all platforms; details in the entry below). 11
