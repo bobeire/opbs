@@ -26,13 +26,47 @@ the chat. Update it after each approved commit.
   `1f97062`, `eafe6f2`, `f1648bf`, `4a91566`, `25502dc` and merged into
   `main`; branch ref itself not updated); `perf/hardware-crc32` at `45a1bbb`,
   merged into `main` by fast-forward; `fix/portable-auto-update` at `f3c634a`,
-  merged into `main` by fast-forward (`f3c634a`)
+  merged into `main` by fast-forward (`f3c634a`); `fix/parity-fat32-retry` at
+  `7c739b2` (1 code commit on top of `main` `a5d4c4f`; not yet pushed)
 - Version: `1.24.1` in `package.json`; released as `v1.24.1` (latest release
-  `v1.24.1`)
+  `v1.24.1`); `fix/parity-fat32-retry` keeps `1.24.1` with no tag
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
+- Parity FAT32 retry fix (`fix/parity-fat32-retry`, unreleased, on top of
+  `v1.24.1`; field report: 390.8 GB C: backup to FAT32 `E:` wrote 75 volumes
+  (312 GB) in 49m52s then spent 23m42s retrying parity that cannot exceed
+  FAT32's 4 GB per-file limit, failing ENOSPC): `7c739b2`
+  `fix(parity): stop retrying parity that cannot fit FAT32`:
+  - Helper (`job-runner.ts`): derives parity cap from destination filesystem
+    (`getMaxFileSizeForFs(detectFilesystemType(job.imagePath))`) instead of
+    `maxVolumeSize > 0`; tracks `paritySkipped` (`'size-limit'` when the
+    inline writer stops on the file-size limit, `'error'` for other parity
+    failures) and returns it in `JobResult` (`imaging-job.ts`); creation
+    failures now also warn.
+  - `BackupManager` (`backup/manager.ts`): when `paritySkipped` is set, logs
+    `Timing: parity 0.0s (skipped during capture: ...)` and emits `completed`
+    directly - no finalizing phase and no pointless rebuild. Genuine fallback
+    rebuilds (resume/legacy) pass the destination's max file size to
+    `buildParityAsync`; failures append a `Parity recovery data was not
+    built: ...` warning to `result.warnings`.
+  - `buildParity(imagePath, onProgress?, { maxBytes })` computes the exact
+    sidecar size from the block index (`header + sum(group header + member
+    entries + parityLen)`) before creating the file and throws
+    `parity sidecar would exceed the X GB file size limit (needs Y GB)` when
+    over; `buildParityAsync`/`parity-worker.ts` forward `maxBytes`;
+    `compact-engine.ts` and CLI `parity build` pass the FS limit too.
+  - `location.ts`: `FAT32_MAX_FILE_BYTES = 0xffffffff` and
+    `getMaxFileSizeForFs()`.
+  - Tests: new `test/unit/backup-manager-parity.test.ts` (3: skip without
+    retry, FAT32 maxBytes passed to fallback, fast preflight failure surfaces
+    as warning without failing backup) + `parity.test.ts` (+2: sync/async
+    maxBytes preflight, no sidecar created). `npm run verify` passed (13 files
+    / 73 tests; i18n main 78/78, renderer 2111/2111); full `npx vitest run`
+    passed (221 files passed, 3 skipped; 2276 tests passed, 28 skipped). No
+    format change or new UI strings; current `1.24.1` still retries parity
+    until next release.
 - `v1.24.1` released (release commit `ba38dc1`, annotated tag `v1.24.1` at
   `ba38dc1`): portable auto-update fix (issue #35 - details in the entry
   below). 11 assets published: Windows NSIS/portable/ZIP/latest.yml/blockmap
