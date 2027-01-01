@@ -128,6 +128,7 @@ export const zh: PartialMessageCatalog = {
   'toast.checking.body': '正在连接 GitHub releases。',
   'toast.available.title': '有可用更新 v{version}',
   'toast.available.body': '正在后台下载——您可以继续使用。',
+  'toast.available.portableBody': '您正在使用便携版。点击打开发布页面并下载新的便携版 ZIP。',
   'toast.upToDate.title': '已是最新版本',
   'toast.upToDate.body': 'OPBS v{version} 是最新版本。',
   'toast.downloaded.title': '更新已可安装',
@@ -533,7 +534,7 @@ export const zh: PartialMessageCatalog = {
     'Windows ADK 提示会提供安装构建恢复介质所需 ADK 的选项。如果您只备份、浏览和还原镜像，可以在此关闭提示。',
   'settings.startup.checkUpdates': '启动时检查更新',
   'settings.startup.checkUpdatesHelp':
-    '开启时，OPBS 会在启动时静默检查新版本并在后台下载，退出时安装。关闭时，OPBS 绝不主动连接 GitHub — 没有启动检查，防火墙拦截时也不会弹出错误提示。手动“检查更新”按钮始终可用。下次启动时生效。',
+    '开启后，OPBS 会在启动时静默检查新版本。安装版会在后台下载更新并在退出时安装；便携版仅显示发布页面链接。关闭后，OPBS 绝不会自行联系 GitHub——没有启动检查，防火墙阻止时也没有错误提示。手动“检查更新”按钮始终可用。下次启动时生效。',
 
   'settings.settingsBackup.title': '设置备份',
   'settings.settingsBackup.help':

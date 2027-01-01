@@ -131,6 +131,7 @@ export const fr: PartialMessageCatalog = {
   'toast.checking.body': 'Contact de GitHub releases.',
   'toast.available.title': 'Mise à jour v{version} disponible',
   'toast.available.body': 'Téléchargement en arrière-plan — vous pouvez continuer à travailler.',
+  'toast.available.portableBody': 'Vous utilisez la version portable. Cliquez pour ouvrir la page des versions et télécharger le nouveau ZIP portable.',
   'toast.upToDate.title': 'Vous êtes à jour',
   'toast.upToDate.body': 'OPBS v{version} est la dernière version.',
   'toast.downloaded.title': 'Mise à jour prête à installer',
@@ -566,7 +567,7 @@ export const fr: PartialMessageCatalog = {
     'L’invite Windows ADK propose d’installer le ADK nécessaire pour créer des supports de récupération. Si vous ne faites que sauvegarder, parcourir et restaurer des images, vous pouvez désactiver l’invite ici.',
   'settings.startup.checkUpdates': 'Rechercher des mises à jour au démarrage',
   'settings.startup.checkUpdatesHelp':
-    'Lorsque c’est activé, OPBS recherche discrètement de nouvelles versions au démarrage et en télécharge une en arrière-plan pour l’installer à la fermeture. Lorsque c’est désactivé, OPBS ne contacte jamais GitHub de lui-même — pas de contrôle au démarrage et pas de notification d’erreur si un pare-feu le bloque. Le bouton « Rechercher des mises à jour » fonctionne toujours. Prend effet au prochain lancement.',
+    'Lorsque c\'est activé, OPBS recherche discrètement de nouvelles versions au démarrage. Les versions installées téléchargent la mise à jour en arrière-plan pour l\'installer à la fermeture ; les versions portables affichent seulement un lien vers la page des versions. Lorsque c\'est désactivé, OPBS ne contacte jamais GitHub de lui-même - pas de contrôle au démarrage et pas de notification d\'erreur si un pare-feu le bloque. Le bouton « Rechercher des mises à jour » fonctionne toujours. Prend effet au prochain lancement.',
 
   'settings.settingsBackup.title': 'Sauvegarde des paramètres',
   'settings.settingsBackup.help':

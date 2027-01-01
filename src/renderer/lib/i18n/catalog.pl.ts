@@ -130,6 +130,7 @@ export const pl: PartialMessageCatalog = {
   'toast.checking.body': 'Łączenie z wydaniami GitHub.',
   'toast.available.title': 'Dostępna aktualizacja v{version}',
   'toast.available.body': 'Pobieranie w tle — możesz kontynuować pracę.',
+  'toast.available.portableBody': 'Używasz wersji przenośnej. Kliknij, aby otworzyć stronę wydań i pobrać nowy przenośny plik ZIP.',
   'toast.upToDate.title': 'Wszystko jest aktualne',
   'toast.upToDate.body': 'OPBS v{version} to najnowsza wersja.',
   'toast.downloaded.title': 'Aktualizacja gotowa do instalacji',
@@ -563,7 +564,7 @@ export const pl: PartialMessageCatalog = {
     'Monit Windows ADK proponuje instalację ADK potrzebnego do tworzenia nośników odzyskiwania. Jeśli tylko tworzysz kopie, przeglądasz i przywracasz obrazy, możesz tutaj wyłączyć monit.',
   'settings.startup.checkUpdates': 'Sprawdzaj aktualizacje przy starcie',
   'settings.startup.checkUpdatesHelp':
-    'Po włączeniu OPBS po cichu sprawdza nowe wersje przy starcie i pobiera je w tle, aby zainstalować przy zamykaniu. Po wyłączeniu OPBS nigdy sam nie łączy się z GitHubem — bez sprawdzania przy starcie i bez powiadomienia o błędzie, jeśli zapora je zablokuje. Przycisk „Sprawdź aktualizacje” zawsze działa. Zmiana zadziała przy następnym uruchomieniu.',
+    'Po włączeniu OPBS po cichu sprawdza nowe wersje przy starcie. Wersje instalowane pobierają aktualizację w tle, aby zainstalować ją przy zamykaniu; wersje przenośne pokazują tylko link do strony wydań. Po wyłączeniu OPBS nigdy sam nie łączy się z GitHubem - bez sprawdzania przy starcie i bez powiadomienia o błędzie, jeśli zapora je zablokuje. Przycisk "Sprawdź aktualizacje" zawsze działa. Zmiana zadziała przy następnym uruchomieniu.',
 
   'settings.settingsBackup.title': 'Kopia ustawień',
   'settings.settingsBackup.help':

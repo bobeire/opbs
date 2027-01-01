@@ -133,6 +133,7 @@ export const ga: PartialMessageCatalog = {
   'toast.checking.body': 'Ag teagmháil le heisiúintí GitHub.',
   'toast.available.title': 'Nuashonrú v{version} ar fáil',
   'toast.available.body': 'Á íoslódáil sa chúlra — is féidir leat leanúint den obair.',
+  'toast.available.portableBody': 'Tá tú ag úsáid an leagain iniompartha. Cliceáil chun leathanach na n-eisiúintí a oscailt agus an ZIP iniompartha nua a íoslódáil.',
   'toast.upToDate.title': 'Tá tú cothrom le dáta',
   'toast.upToDate.body': 'Is é OPBS v{version} an leagan is déanaí.',
   'toast.downloaded.title': 'Nuashonrú réidh le suiteáil',
@@ -567,7 +568,7 @@ export const ga: PartialMessageCatalog = {
     'Tairgeann leid Windows ADK an ADK atá de dhíth chun meán aisghabhála a chruthú a shuiteáil. Mura ndéanann tú ach cúltacaí, brabhsáil agus athchóiriú íomhánna, is féidir leat an leid a mhúchadh anseo.',
   'settings.startup.checkUpdates': 'Seiceáil nuashonruithe ag am tosaithe',
   'settings.startup.checkUpdatesHelp':
-    'Nuair atá sé ar siúl, seiceálann OPBS go ciúin le haghaidh leaganacha nua agus íoslódálann sé ceann sa chúlra chun é a shuiteáil nuair a scoirfidh tú. Nuair atá sé as, ní théann OPBS i dteagmháil le GitHub as a stuaim riamh — gan seiceáil ag am tosaithe agus gan tosta earráide má chuireann balla dóiteáin bac air. Oibríonn an cnaipe “Seiceáil nuashonruithe” de láimh i gcónaí. Téann sé i bhfeidhm ag an gcéad tosú eile.',
+    'Nuair atá sé ar siúl, seiceálann OPBS go ciúin le haghaidh leaganacha nua agus é ag tosú. Íoslódálann leaganacha suiteáilte an nuashonrú sa chúlra chun é a shuiteáil nuair a scorann tú; ní thaispeánann leaganacha iniompartha ach nasc chuig leathanach na n-eisiúintí. Nuair atá sé as, ní dhéanann OPBS teagmháil le GitHub as a stuaim riamh - gan seiceáil ag am tosaithe agus gan tosta earráide má chuireann balla dóiteáin bac air. Oibríonn an cnaipe "Seiceáil nuashonruithe" de lámh i gcónaí. Téann sé i bhfeidhm ag an gcéad tosú eile.',
 
   'settings.settingsBackup.title': 'Cúltaca na socruithe',
   'settings.settingsBackup.help':

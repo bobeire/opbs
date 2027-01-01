@@ -13,7 +13,7 @@ import type { SnapshotHooksSpec } from './imaging/snapshot-hooks';
 import type { SnapshotAdapterSpec } from './imaging/snapshot-adapters';
 import type { DatabaseScanMode } from './backup/database-footprints';
 import { logger } from './utils/logger';
-import { initAutoUpdater, checkForUpdates, quitAndInstall } from './utils/auto-updater';
+import { initAutoUpdater, checkForUpdates, quitAndInstall, openUpdateReleasePage } from './utils/auto-updater';
 import { discoverNetworkMachines, enumerateShares, testNetworkDestination } from './utils/network';
 import { ImagingEngine } from './imaging/backup-engine';
 import { RestoreEngine } from './imaging/restore-engine';
@@ -1828,8 +1828,11 @@ function setupIpcHandlers(): void {
   });
 
   ipcMain.handle('install-update', async () => {
-    quitAndInstall();
-    return { ok: true };
+    return { ok: quitAndInstall() };
+  });
+
+  ipcMain.handle('open-update-page', async (_, version?: unknown) => {
+    return { ok: await openUpdateReleasePage(typeof version === 'string' ? version : undefined) };
   });
 
   ipcMain.handle('get-version', async () => {

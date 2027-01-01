@@ -131,6 +131,7 @@ export const de: PartialMessageCatalog = {
   'toast.checking.body': 'GitHub-Releases werden kontaktiert.',
   'toast.available.title': 'Update v{version} verfügbar',
   'toast.available.body': 'Wird im Hintergrund heruntergeladen – Sie können weiterarbeiten.',
+  'toast.available.portableBody': 'Sie verwenden die portable Version. Klicken Sie hier, um die Releases-Seite zu öffnen und die neue portable ZIP-Datei herunterzuladen.',
   'toast.upToDate.title': 'Sie sind auf dem neuesten Stand',
   'toast.upToDate.body': 'OPBS v{version} ist die neueste Version.',
   'toast.downloaded.title': 'Update bereit zur Installation',
@@ -570,7 +571,7 @@ export const de: PartialMessageCatalog = {
     'Der Windows-ADK-Hinweis bietet die Installation des ADK an, das zum Erstellen von Wiederherstellungsmedien nötig ist. Wenn Sie Images nur sichern, durchsuchen und wiederherstellen, können Sie den Hinweis hier abschalten.',
   'settings.startup.checkUpdates': 'Beim Start nach Updates suchen',
   'settings.startup.checkUpdatesHelp':
-    'Wenn aktiviert, sucht OPBS beim Start still nach neuen Versionen und lädt eine im Hintergrund herunter, die beim Beenden installiert wird. Wenn deaktiviert, kontaktiert OPBS GitHub nie von selbst – keine Startprüfung und kein Fehler-Toast, falls eine Firewall es blockiert. Die Schaltfläche „Nach Updates suchen“ funktioniert immer. Wirkt beim nächsten Start.',
+    'Wenn aktiviert, sucht OPBS beim Start still nach neuen Versionen. Installierte Versionen laden das Update im Hintergrund herunter und installieren es beim Beenden; portable Versionen zeigen nur einen Link zur Releases-Seite. Wenn deaktiviert, kontaktiert OPBS GitHub nie von selbst - keine Startprüfung und kein Fehler-Toast, falls eine Firewall es blockiert. Die Schaltfläche "Nach Updates suchen" funktioniert immer. Wirkt beim nächsten Start.',
 
   'settings.settingsBackup.title': 'Einstellungen sichern',
   'settings.settingsBackup.help':

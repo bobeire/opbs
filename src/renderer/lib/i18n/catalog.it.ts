@@ -131,6 +131,7 @@ export const it: PartialMessageCatalog = {
   'toast.checking.body': 'Connessione alle release di GitHub.',
   'toast.available.title': 'Aggiornamento v{version} disponibile',
   'toast.available.body': 'Download in background — puoi continuare a lavorare.',
+  'toast.available.portableBody': 'Stai usando la versione portabile. Clicca per aprire la pagina delle release e scaricare il nuovo ZIP portabile.',
   'toast.upToDate.title': 'Sei aggiornato',
   'toast.upToDate.body': 'OPBS v{version} è l’ultima versione.',
   'toast.downloaded.title': 'Aggiornamento pronto per l’installazione',
@@ -565,7 +566,7 @@ export const it: PartialMessageCatalog = {
     'L’avviso di Windows ADK propone di installare l’ADK necessario per creare supporti di ripristino. Se esegui solo backup, sfogli e ripristini immagini, puoi disattivare l’avviso qui.',
   'settings.startup.checkUpdates': 'Controlla gli aggiornamenti all’avvio',
   'settings.startup.checkUpdatesHelp':
-    'Se attivo, OPBS controlla silenziosamente nuove versioni all’avvio e ne scarica una in background per installarla all’uscita. Se disattivo, OPBS non contatta mai GitHub da solo — nessun controllo all’avvio e nessun avviso di errore se un firewall lo blocca. Il pulsante “Controlla aggiornamenti” funziona sempre. Ha effetto al prossimo avvio.',
+    'Se attivo, OPBS controlla silenziosamente nuove versioni all\'avvio. Le versioni installate scaricano l\'aggiornamento in background per installarlo all\'uscita; le versioni portabili mostrano solo un link alla pagina delle release. Se disattivo, OPBS non contatta mai GitHub da solo - nessun controllo all\'avvio e nessun avviso di errore se un firewall lo blocca. Il pulsante "Controlla aggiornamenti" funziona sempre. Ha effetto al prossimo avvio.',
 
   'settings.settingsBackup.title': 'Backup delle impostazioni',
   'settings.settingsBackup.help':

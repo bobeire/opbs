@@ -131,6 +131,7 @@ export const ja: PartialMessageCatalog = {
   'toast.checking.body': 'GitHub のリリースに接続しています。',
   'toast.available.title': 'アップデート v{version} が利用可能です',
   'toast.available.body': 'バックグラウンドでダウンロード中です — 作業を続けられます。',
+  'toast.available.portableBody': 'ポータブル版を使用しています。クリックしてリリースページを開き、新しいポータブル ZIP をダウンロードしてください。',
   'toast.upToDate.title': '最新の状態です',
   'toast.upToDate.body': 'OPBS v{version} が最新バージョンです。',
   'toast.downloaded.title': 'アップデートの準備ができました',
@@ -564,7 +565,7 @@ export const ja: PartialMessageCatalog = {
     'Windows ADK のプロンプトは回復メディア作成に必要な ADK のインストールを提案します。イメージのバックアップ、参照、復元だけを行う場合は、ここでプロンプトをオフにできます。',
   'settings.startup.checkUpdates': '起動時にアップデートを確認する',
   'settings.startup.checkUpdatesHelp':
-    'オンの場合、OPBS は起動時に静かに新しいバージョンを確認し、バックグラウンドでダウンロードして終了時にインストールします。オフの場合、OPBS は決して自力で GitHub に接続しません — 起動時の確認も、ファイアウォールでブロックされた場合のエラー トーストもありません。手動の「アップデートを確認」ボタンは常に機能します。次回起動時に反映されます。',
+    '有効にすると、OPBS は起動時に新しいバージョンを静かに確認します。インストール版は更新をバックグラウンドでダウンロードし、終了時にインストールします。ポータブル版はリリースページへのリンクのみを表示します。無効にすると、OPBS は自分から GitHub に一切接続しません - 起動時の確認も、ファイアウォールでブロックされた場合のエラートーストもありません。手動の「アップデートを確認」ボタンは常に動作します。次回起動時に反映されます。',
 
   'settings.settingsBackup.title': '設定のバックアップ',
   'settings.settingsBackup.help':

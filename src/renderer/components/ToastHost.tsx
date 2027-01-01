@@ -6,6 +6,9 @@ interface Toast {
   kind: 'info' | 'success' | 'error' | 'update';
   title: string;
   body: string;
+  /** Optional click action; plain toasts dismiss on click. */
+  action?: 'install' | 'open-release';
+  version?: string;
 }
 
 interface UpdateStatus {
@@ -13,6 +16,7 @@ interface UpdateStatus {
   version?: string;
   message?: string;
   manual?: boolean;
+  url?: string;
 }
 
 /** Payload of the 'activity' event (subset of ActivityEvent in main's scheduler, as used here). */
@@ -75,6 +79,17 @@ function ToastHost() {
             body: t('toast.available.body')
           });
           break;
+        case 'portable-available':
+          // Portable copies never install updates; clicking opens the release
+          // page where the new portable build can be downloaded.
+          show({
+            kind: 'info',
+            title: t('toast.available.title', { version: status.version ?? '' }),
+            body: t('toast.available.portableBody'),
+            action: 'open-release',
+            version: status.version
+          });
+          break;
         case 'not-available':
           if (status.manual) {
             show({
@@ -88,7 +103,8 @@ function ToastHost() {
           show({
             kind: 'update',
             title: t('toast.downloaded.title'),
-            body: t('toast.downloaded.body', { version: status.version ?? '' })
+            body: t('toast.downloaded.body', { version: status.version ?? '' }),
+            action: 'install'
           });
           break;
         case 'error':
@@ -115,10 +131,21 @@ function ToastHost() {
     }
   };
 
+  const activate = (toast: Toast): void => {
+    if (toast.action === 'install') {
+      void window.electronAPI.installUpdate();
+      return;
+    }
+    if (toast.action === 'open-release') {
+      void window.electronAPI.openUpdatePage(toast.version);
+    }
+    dismiss(toast.id);
+  };
+
   return (
     <div className="toast-host">
       {toasts.map((toast) => (
-        <div key={toast.id} className={`toast ${kit(toast.kind)}`} onClick={() => toast.kind === 'update' ? void window.electronAPI.installUpdate() : dismiss(toast.id)}>
+        <div key={toast.id} className={`toast ${kit(toast.kind)}`} onClick={() => activate(toast)}>
           <div className="toast-title">{toast.title}</div>
           <div className="toast-body">{toast.body}</div>
           <button className="toast-close" onClick={(e) => { e.stopPropagation(); dismiss(toast.id); }}>

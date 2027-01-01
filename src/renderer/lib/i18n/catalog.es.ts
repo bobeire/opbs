@@ -131,6 +131,7 @@ export const es: PartialMessageCatalog = {
   'toast.checking.body': 'Contactando con las versiones de GitHub.',
   'toast.available.title': 'Actualización v{version} disponible',
   'toast.available.body': 'Descargando en segundo plano: puede seguir trabajando.',
+  'toast.available.portableBody': 'Está usando la versión portable. Haga clic para abrir la página de versiones y descargar el nuevo ZIP portable.',
   'toast.upToDate.title': 'Está al día',
   'toast.upToDate.body': 'OPBS v{version} es la última versión.',
   'toast.downloaded.title': 'Actualización lista para instalar',
@@ -569,7 +570,7 @@ export const es: PartialMessageCatalog = {
     'El aviso de Windows ADK ofrece instalar el ADK necesario para crear medios de recuperación. Si solo hace copias, examina y restaura imágenes, puede desactivar el aviso aquí.',
   'settings.startup.checkUpdates': 'Buscar actualizaciones al iniciar',
   'settings.startup.checkUpdatesHelp':
-    'Cuando está activado, OPBS busca silenciosamente nuevas versiones al iniciar y descarga una en segundo plano para instalarla al salir. Cuando está desactivado, OPBS nunca contacta con GitHub por su cuenta: sin comprobación al iniciar y sin aviso de error si un cortafuegos lo bloquea. El botón «Buscar actualizaciones» siempre funciona. Se aplica en el próximo inicio.',
+    'Cuando está activado, OPBS busca silenciosamente nuevas versiones al iniciar. Las versiones instaladas descargan la actualización en segundo plano para instalarla al salir; las versiones portables solo muestran un enlace a la página de versiones. Cuando está desactivado, OPBS nunca contacta con GitHub por su cuenta - sin comprobación al iniciar y sin aviso de error si un cortafuegos lo bloquea. El botón "Buscar actualizaciones" siempre funciona. Se aplica en el próximo inicio.',
 
   'settings.settingsBackup.title': 'Copia de la configuración',
   'settings.settingsBackup.help':

@@ -3,11 +3,14 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 
-const mocks = vi.hoisted(() => ({ userData: '' }));
+const mocks = vi.hoisted(() => ({ userData: '', packaged: false }));
 
 vi.mock('electron', () => ({
   app: {
     getPath: () => mocks.userData,
+    get isPackaged() {
+      return mocks.packaged;
+    },
     isReady: () => true,
     getVersion: () => '0.0.0-test',
     getName: () => 'opbs'
@@ -58,4 +61,19 @@ describe('checkForUpdatesOnStartup', () => {
     expect(settings.checkForUpdatesOnStartup).toBe(true);
     expect(settings.theme).toBe('light');
   });
+
+  it.skipIf(process.platform !== 'win32')(
+    'defaults off for a packaged portable Windows build (issue #35)',
+    () => {
+      mocks.packaged = true;
+      process.env.PORTABLE_EXECUTABLE_DIR = dir;
+      try {
+        const settings = new SettingsManager().getSettings();
+        expect(settings.checkForUpdatesOnStartup).toBe(false);
+      } finally {
+        delete process.env.PORTABLE_EXECUTABLE_DIR;
+        mocks.packaged = false;
+      }
+    }
+  );
 });

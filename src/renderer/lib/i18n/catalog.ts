@@ -487,7 +487,7 @@ export const en = {
     'The Windows ADK prompt offers to install the ADK needed to build recovery media. If you only back up, browse and restore images, you can switch the prompt off here.',
   'settings.startup.checkUpdates': 'Check for updates at startup',
   'settings.startup.checkUpdatesHelp':
-    'When on, OPBS silently checks for new versions when it starts and downloads one in the background to install when you quit. When off, OPBS never contacts GitHub on its own — no startup check and no error toast if a firewall blocks it. The manual "Check for updates" button always works. Takes effect on the next launch.',
+    'When on, OPBS silently checks for new versions when it starts. Installed builds download the update in the background and install it when you quit; portable builds only show a link to the releases page. When off, OPBS never contacts GitHub on its own - no startup check and no error toast if a firewall blocks it. The manual "Check for updates" button always works. Takes effect on the next launch.',
 
   'settings.settingsBackup.title': 'Settings Backup',
   'settings.settingsBackup.help':
@@ -2395,6 +2395,7 @@ export const en = {
   'toast.checking.body': 'Contacting GitHub releases.',
   'toast.available.title': 'Update v{version} available',
   'toast.available.body': 'Downloading in the background — you can keep working.',
+  'toast.available.portableBody': 'You\'re using the portable build. Click to open the releases page and download the new portable ZIP.',
   'toast.upToDate.title': "You're up to date",
   'toast.upToDate.body': 'OPBS v{version} is the latest version.',
   'toast.downloaded.title': 'Update ready to install',

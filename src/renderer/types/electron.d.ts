@@ -607,6 +607,7 @@ declare global {
       }) => Promise<{ ok: boolean; error?: string }>;
       checkForUpdates: () => Promise<{ ok: boolean }>;
       installUpdate: () => Promise<{ ok: boolean }>;
+      openUpdatePage: (version?: string) => Promise<{ ok: boolean }>;
       getVersion: () => Promise<string>;
       platform: string;
       takeStartupNav: () => Promise<'browse' | 'backup' | 'restore' | 'schedules' | 'vss' | 'copy' | 'disks' | 'repositories' | null>;

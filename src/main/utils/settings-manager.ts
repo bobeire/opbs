@@ -9,6 +9,7 @@ import { GDriveProfileSettings } from './gdrive';
 import { ErrorReportingConfig } from './error-reporter';
 import { encryptSecret, decryptSecret, isSecretEncrypted } from './secret-store';
 import { logger } from './logger';
+import { isPortableBuild } from './portable-runtime';
 import { JobPriority, normalizeJobPriority } from './process-priority';
 import type { SnapshotHooksSpec } from '../imaging/snapshot-hooks';
 import type { SnapshotAdapterSpec } from '../imaging/snapshot-adapters';
@@ -463,6 +464,19 @@ const DEFAULT_SETTINGS: AppSettings = {
 };
 
 /**
+ * Effective defaults for this run. Portable Windows copies default the startup
+ * update check to off: they must not silently contact GitHub or (in older
+ * builds) download and install the NSIS installer (issue #35). The manual
+ * "Check for updates" action still works and only links to the release page.
+ */
+function defaultSettings(): AppSettings {
+  return {
+    ...DEFAULT_SETTINGS,
+    checkForUpdatesOnStartup: DEFAULT_SETTINGS.checkForUpdatesOnStartup && !isPortableBuild()
+  };
+}
+
+/**
  * Every secret-bearing field of the settings object. Secrets live as `enc:v1:`
  * blobs on disk and as plaintext in memory — this walks them in either
  * direction (encrypt before writing, decrypt after reading).
@@ -516,14 +530,14 @@ export class SettingsManager {
     // No settings file means a genuinely fresh install. The fallbacks below
     // are for files that already existed, which must keep the Advanced view.
     if (!fs.existsSync(this.settingsFile)) {
-      return { ...DEFAULT_SETTINGS };
+      return { ...defaultSettings() };
     }
 
     try {
       const data = fs.readFileSync(this.settingsFile, 'utf-8');
       const parsed = JSON.parse(data);
       return {
-        ...DEFAULT_SETTINGS,
+        ...defaultSettings(),
         ...parsed,
         cloud: {
           ...DEFAULT_SETTINGS.cloud,
@@ -575,7 +589,7 @@ export class SettingsManager {
       // A damaged file almost certainly belongs to an existing install. Do not
       // surprise that user with a different shell while their settings are
       // preserved for repair.
-      return { ...DEFAULT_SETTINGS, interfaceMode: 'advanced' };
+      return { ...defaultSettings(), interfaceMode: 'advanced' };
     }
   }
 

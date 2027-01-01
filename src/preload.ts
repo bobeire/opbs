@@ -233,6 +233,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Auto-update
   checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),
   installUpdate: () => ipcRenderer.invoke('install-update'),
+  openUpdatePage: (version?: string) => ipcRenderer.invoke('open-update-page', version),
   getVersion: () => ipcRenderer.invoke('get-version'),
   /** The platform the app runs on ('win32', 'linux', 'darwin'). */
   platform: process.platform,
