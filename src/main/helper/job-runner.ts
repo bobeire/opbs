@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { createHash } from 'crypto';
 import { logger } from '../utils/logger';
+import { detectFilesystemType, getMaxFileSizeForFs } from '../utils/location';
 import { collectAndWriteSidecar } from '../utils/bitlocker-capture';
 import { loadNative } from '../utils/native-loader';
 import type { PipeClient } from '../utils/pipe-ipc';
@@ -981,6 +982,7 @@ export async function runBackupJob(
   // Writes the parity sidecar from the frames as they are stored, so the
   // parent does not have to re-read the whole image afterwards.
   let parityWriter: ParityWriter | null = null;
+  let paritySkipped: 'size-limit' | 'error' | undefined;
 
   try {
     // Resume support: when a partial image exists at the destination, keep the
@@ -1087,11 +1089,17 @@ export async function runBackupJob(
     // built, but stops with a notice before it would cross that limit.
     if (!isResume) {
       try {
+        // The sidecar is a separate file, so only its own destination's
+        // per-file limit matters (FAT32 4 GB); a small maxVolumeSize chosen
+        // for splitting NTFS images must not cap it.
         parityWriter = new ParityWriter(job.imagePath, blockSize, {
-          maxBytes: maxVolumeSize > 0 ? 0xffffffff : undefined
+          maxBytes: getMaxFileSizeForFs(detectFilesystemType(job.imagePath)) || undefined
         });
       } catch (error) {
-        logger.warn(`Could not start the parity sidecar: ${errorMessage(error)}`);
+        const detail = errorMessage(error);
+        logger.warn(`Could not start the parity sidecar: ${detail}`);
+        warnings.push(`Parity recovery data was not built: ${detail}. The backup itself is complete.`);
+        paritySkipped = 'error';
         parityWriter = null;
       }
     }
@@ -1670,6 +1678,7 @@ export async function runBackupJob(
                   warnings.push(
                     `Parity recovery data was not built: ${detail}. The backup itself is complete.`
                   );
+                  paritySkipped = /file size limit/i.test(detail) ? 'size-limit' : 'error';
                   parityWriter.abort();
                   parityWriter = null;
                 } finally {
@@ -1919,6 +1928,7 @@ export async function runBackupJob(
         warnings.push(
           `Parity recovery data was not built: ${detail}. The backup itself is complete.`
         );
+        paritySkipped = 'error';
         parityWriter.abort();
         parityWriter = null;
       } finally {
@@ -2264,6 +2274,7 @@ export async function runBackupJob(
       incremental: !!job.baseImagePath,
       resumed: isResume,
       parityBuilt: parityWriter !== null,
+      ...(parityWriter === null && paritySkipped ? { paritySkipped } : {}),
       ...guardOutcomes(),
       consistency: computeBackupConsistency(),
       ...(databaseFootprints.length > 0 ? { databaseFootprints } : {}),

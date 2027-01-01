@@ -46,7 +46,7 @@ import {
 import type { S3Config } from '../utils/s3';
 import type { CloudStoreOptions } from '../utils/cloud-store';
 import { writeManifest } from '../backup/retention';
-import { detectFilesystemType, getMaxVolumeSizeForFs } from '../utils/location';
+import { detectFilesystemType, getMaxFileSizeForFs, getMaxVolumeSizeForFs } from '../utils/location';
 import {
   readBitlockerSidecar,
   writeBitlockerSidecar,
@@ -879,7 +879,9 @@ export async function compactChain(options: CompactOptions): Promise<CompactResu
 
     // Fresh parity for the new image, best-effort (same as post-backup).
     try {
-      await buildParityAsync(finalPath);
+      await buildParityAsync(finalPath, undefined, {
+        maxBytes: getMaxFileSizeForFs(detectFilesystemType(finalPath)) || undefined
+      });
     } catch (e) {
       warnings.push(`could not build parity for the compacted image: ${errText(e)}`);
     }

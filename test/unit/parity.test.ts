@@ -445,6 +445,37 @@ describe('parity (multi-volume images)', () => {
   });
 });
 
+describe('parity build size-limit preflight', () => {
+  let dir: string;
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opbs-parity-limit-'));
+  });
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('refuses before writing when the sidecar cannot fit maxBytes', () => {
+    const imagePath = path.join(dir, 'img.opbs');
+    writeImageFromBytes(imagePath, makeRaw(20), BLOCK);
+    expect(() => buildParity(imagePath, undefined, { maxBytes: 128 })).toThrow(/file size limit/i);
+    expect(fs.existsSync(paritySidecarPath(imagePath))).toBe(false);
+
+    // A sufficient limit still builds normally.
+    const report = buildParity(imagePath, undefined, { maxBytes: 1024 * 1024 });
+    expect(report.groups).toBe(1);
+    expect(fs.existsSync(paritySidecarPath(imagePath))).toBe(true);
+  });
+
+  it('passes maxBytes through the async worker and fails fast', async () => {
+    const imagePath = path.join(dir, 'img.opbs');
+    writeImageFromBytes(imagePath, makeRaw(20), BLOCK);
+    await expect(buildParityAsync(imagePath, undefined, { maxBytes: 128 })).rejects.toThrow(
+      /file size limit/i
+    );
+    expect(fs.existsSync(paritySidecarPath(imagePath))).toBe(false);
+  });
+});
+
 describe('parity async (worker thread)', () => {
   let dir: string;
 

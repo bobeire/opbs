@@ -331,9 +331,15 @@ function openVolumeReader(baseImagePath: string): {
  * `(groupsDone, groupsTotal)` — every sync call site can ignore it; the
  * worker-thread wrapper uses it to stream progress to the main process.
  */
+export interface ParityBuildOptions {
+  /** Refuse before writing when the complete sidecar would exceed this size. */
+  maxBytes?: number;
+}
+
 export function buildParity(
   imagePath: string,
-  onProgress?: (groupsDone: number, groupsTotal: number) => void
+  onProgress?: (groupsDone: number, groupsTotal: number) => void,
+  options: ParityBuildOptions = {}
 ): ParityBuildReport {
   const info = readImageInfo(imagePath);
   const nameBuf = Buffer.from(path.basename(imagePath), 'utf-8');
@@ -352,6 +358,22 @@ export function buildParity(
     }));
     const maxLen = Math.max(...members.map((m) => m.frameLen));
     groups.push({ members, parityOffset: 0, parityLen: maxLen });
+  }
+
+  // Exact sidecar size is known from the block index before any payload is
+  // read. Refuse up front when it cannot fit the destination filesystem's
+  // per-file limit: previously a FAT32 rebuild wrote ~4 GB over many minutes
+  // and only then failed with ENOSPC (field report 2027-01-01).
+  let requiredBytes = headerBufferLen;
+  for (const group of groups) {
+    requiredBytes += GROUP_HEADER_SIZE + group.members.length * MEMBER_ENTRY_SIZE + group.parityLen;
+  }
+  if (options.maxBytes !== undefined && requiredBytes > options.maxBytes) {
+    const limitGb = (options.maxBytes / (1024 * 1024 * 1024)).toFixed(2);
+    const neededGb = (requiredBytes / (1024 * 1024 * 1024)).toFixed(2);
+    throw new Error(
+      `parity sidecar would exceed the ${limitGb} GB file size limit (needs ${neededGb} GB)`
+    );
   }
 
   const volumes = openVolumeReader(imagePath);
@@ -658,11 +680,12 @@ function resolveParityWorkerPath(): string {
  */
 export function buildParityAsync(
   imagePath: string,
-  onProgress?: (groupsDone: number, groupsTotal: number) => void
+  onProgress?: (groupsDone: number, groupsTotal: number) => void,
+  options: ParityBuildOptions = {}
 ): Promise<ParityBuildReport> {
   return new Promise<ParityBuildReport>((resolve, reject) => {
     const worker = new Worker(resolveParityWorkerPath(), {
-      workerData: { imagePath }
+      workerData: { imagePath, maxBytes: options.maxBytes }
     });
     let settled = false;
     const settle = (fn: () => void) => {

@@ -135,6 +135,18 @@ export function getMaxVolumeSizeForFs(fsType: string | null): number {
   return 0;
 }
 
+/** FAT32's per-file limit is 4 GiB - 1 byte. */
+export const FAT32_MAX_FILE_BYTES = 0xffffffff;
+
+/**
+ * Maximum size of a single file on the filesystem, or 0 when the filesystem
+ * has no small per-file limit. Used to fail fast before writing a huge parity
+ * sidecar that can never fit (e.g. FAT32).
+ */
+export function getMaxFileSizeForFs(fsType: string | null): number {
+  return fsType === 'FAT32' ? FAT32_MAX_FILE_BYTES : 0;
+}
+
 /** True when a location points at a network share (UNC or SMB). */
 export function isNetworkLocation(location: string): boolean {
   const t = (location || '').trim();

@@ -391,6 +391,14 @@ export interface JobResult {
   resumed?: boolean;
   /** The helper already wrote the `.opar` parity sidecar during capture. */
   parityBuilt?: boolean;
+  /**
+   * Set when the helper tried to build parity during capture but stopped:
+   * 'size-limit' when the sidecar cannot fit the destination's per-file limit
+   * (FAT32 4 GB), 'error' for any other helper-side parity failure. Absent
+   * for resumed images, where the helper does not attempt parity and the
+   * parent rebuilds it.
+   */
+  paritySkipped?: 'size-limit' | 'error';
   /** Outcome of local `snapshotHooks` when configured for this backup. */
   snapshotHooks?: {
     pre: 'completed' | 'failed' | 'skipped';

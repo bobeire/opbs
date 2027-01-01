@@ -7,15 +7,19 @@ import { buildParity } from './parity';
  * error) back. Keeps the Electron main thread responsive while every frame
  * of a just-written image is re-read for the XOR parity sidecar.
  */
-const { imagePath } = (workerData ?? {}) as { imagePath?: string };
+const { imagePath, maxBytes } = (workerData ?? {}) as { imagePath?: string; maxBytes?: number };
 
 if (!imagePath) {
   parentPort?.postMessage({ type: 'error', error: 'parity-worker: no imagePath in workerData' });
 } else {
   try {
-    const report = buildParity(imagePath, (groupsDone, groupsTotal) => {
-      parentPort?.postMessage({ type: 'progress', groupsDone, groupsTotal });
-    });
+    const report = buildParity(
+      imagePath,
+      (groupsDone, groupsTotal) => {
+        parentPort?.postMessage({ type: 'progress', groupsDone, groupsTotal });
+      },
+      maxBytes !== undefined ? { maxBytes } : {}
+    );
     parentPort?.postMessage({ type: 'done', report });
   } catch (err) {
     parentPort?.postMessage({

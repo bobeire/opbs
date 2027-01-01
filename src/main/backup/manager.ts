@@ -11,7 +11,7 @@ import { recordBackupDestination } from '../utils/recent';
 import { recordBackupAnalytics } from '../utils/backup-analytics';
 import { buildParityAsync } from '../imaging/parity';
 import { checkMediaHealth } from '../utils/media-health';
-import { isNonFilesystemLocation } from '../utils/location';
+import { isNonFilesystemLocation, detectFilesystemType, getMaxFileSizeForFs } from '../utils/location';
 import { isVirtualDiskPath } from '../utils/virtual-disk';
 import { logger } from '../utils/logger';
 
@@ -113,6 +113,18 @@ export class BackupManager extends EventEmitter {
       const parityStartedAt = Date.now();
       if (result.parityBuilt) {
         logger.info('Timing: parity 0.0s (written during capture by the helper)');
+      } else if (result.paritySkipped) {
+        // The helper already attempted inline parity and stopped (for example
+        // the sidecar would exceed FAT32's 4 GB per-file limit). Retrying the
+        // full rebuild here can never succeed and used to burn ~24 minutes
+        // before failing with ENOSPC (field report 2027-01-01).
+        logger.info(
+          `Timing: parity 0.0s (skipped during capture: ${
+            result.paritySkipped === 'size-limit'
+              ? 'parity sidecar exceeds the destination file size limit'
+              : 'parity sidecar could not be written'
+          })`
+        );
       } else {
         this.emitProgress({
           phase: 'finalizing',
@@ -121,24 +133,33 @@ export class BackupManager extends EventEmitter {
           totalBytes: result.totalBytes,
           speed: 0,
           estimatedTimeRemaining: 0,
-          currentPartition: 'Building parity recovery data…'
+          currentPartition: 'Building parity recovery data.'
         });
         await new Promise<void>((resolve) => setImmediate(resolve));
+        const maxFileBytes = getMaxFileSizeForFs(detectFilesystemType(config.destinationPath));
         try {
-          await buildParityAsync(result.imagePath, (groupsDone, groupsTotal) => {
-            const pct = groupsTotal > 0 ? Math.round((groupsDone / groupsTotal) * 100) : 100;
-            this.emitProgress({
-              phase: 'finalizing',
-              percentComplete: 100,
-              bytesProcessed: result.bytesWritten,
-              totalBytes: result.totalBytes,
-              speed: 0,
-              estimatedTimeRemaining: 0,
-              currentPartition: `Building parity recovery data… ${pct}%`
-            });
-          });
+          await buildParityAsync(
+            result.imagePath,
+            (groupsDone, groupsTotal) => {
+              const pct = groupsTotal > 0 ? Math.round((groupsDone / groupsTotal) * 100) : 100;
+              this.emitProgress({
+                phase: 'finalizing',
+                percentComplete: 100,
+                bytesProcessed: result.bytesWritten,
+                totalBytes: result.totalBytes,
+                speed: 0,
+                estimatedTimeRemaining: 0,
+                currentPartition: `Building parity recovery data. ${pct}%`
+              });
+            },
+            { maxBytes: maxFileBytes || undefined }
+          );
         } catch (error) {
-          logger.warn(`Could not build parity for ${result.imagePath}: ${error instanceof Error ? error.message : error}`);
+          const detail = error instanceof Error ? error.message : String(error);
+          logger.warn(`Could not build parity for ${result.imagePath}: ${detail}`);
+          result.warnings.push(
+            `Parity recovery data was not built: ${detail}. The backup itself is complete.`
+          );
         }
         logger.info(`Timing: parity ${((Date.now() - parityStartedAt) / 1000).toFixed(1)}s`);
       }

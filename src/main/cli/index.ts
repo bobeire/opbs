@@ -38,7 +38,7 @@ import { FtpStore } from '../utils/ftp';
 import { WebDavStore } from '../utils/webdav';
 import { OneDriveStore } from '../utils/onedrive';
 import { GDriveStore } from '../utils/gdrive';
-import { isNonFilesystemLocation } from '../utils/location';
+import { isNonFilesystemLocation, detectFilesystemType, getMaxFileSizeForFs } from '../utils/location';
 import { cloudStoreFromLocation } from '../utils/cloud-store';
 import { materializeImageFromCloud, isCloudImageLocation, type StagedCloudImage } from '../imaging/cloud-restore';
 import { applyRetentionS3, planRetentionS3 } from '../backup/retention-s3';
@@ -2450,7 +2450,9 @@ async function cmdParity(ctx: CommandContext): Promise<number> {
 
   switch (action) {
     case 'build': {
-      const report = buildParity(imagePath);
+      const report = buildParity(imagePath, undefined, {
+        maxBytes: getMaxFileSizeForFs(detectFilesystemType(imagePath)) || undefined
+      });
       console.log(
         `Built ${report.groups} parity group(s) covering ${report.blocksProtected} block(s) ` +
           `(${report.parityBytes} parity bytes) -> ${paritySidecarPath(imagePath)}`
