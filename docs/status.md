@@ -7,38 +7,56 @@ the chat. Update it after each approved commit.
 
 ## Snapshot
 
-- Branch: `main` at `ad87f9d` (`chore(winget): update manifests to 1.24.1`)
-  after release commit `ba38dc1` (`chore: release 1.24.1`), `f3c634a`
-  (`docs(status): record portable auto-update fix`), `8a95720` (`fix(updater):
-  never auto-install updates from portable builds`), `4efb686` (`docs(status):
-  record v1.24.0 release`), `2c7e01d` (`chore(winget): update manifests to
-  1.24.0`), `5b0153b` (`chore: release 1.24.0`), `45a1bbb` (hardware CRC32
-  status), `e13152e` (hardware CRC32) and earlier `v1.23.0`/perf/filesystem
-  history; annotated tag `v1.24.1` at `ba38dc1`, earlier `v1.24.0` at
-  `5b0153b`, `v1.23.0` at `2b7adff`, `v1.22.0` at `e5f68e2`, `v1.21.0` at
-  `48d51fa`, `v1.20.0` at `2717339`, `v1.19.1` at `a860d0b`, `v1.19.0` at
-  `860b092`, `v1.18.1` at `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at
-  `f230079`, `v1.16.9` at `6784a43`; `feat/delta-restore` deleted after
-  squash-merge
+- Branch: `main` at `7ff672a` (`chore(winget): update manifests to 1.24.2`)
+  after release commit `3d621f1` (`chore: release 1.24.2`), `88957d4`
+  (`docs(status): record parity FAT32 skip fix`), `7c739b2` (`fix(parity):
+  stop retrying parity that cannot fit FAT32`), `a5d4c4f` (`docs(status):
+  record v1.24.1 release`), `ad87f9d`, `ba38dc1`, `f3c634a`, `8a95720`,
+  `4efb686`, `2c7e01d`, `5b0153b`, `45a1bbb`, `e13152e` and earlier
+  `v1.23.0`/perf/filesystem history; annotated tag `v1.24.2` at `3d621f1`,
+  earlier `v1.24.1` at `ba38dc1`, `v1.24.0` at `5b0153b`, `v1.23.0` at
+  `2b7adff`, `v1.22.0` at `e5f68e2`, `v1.21.0` at `48d51fa`, `v1.20.0` at
+  `2717339`, `v1.19.1` at `a860d0b`, `v1.19.0` at `860b092`, `v1.18.1` at
+  `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at `f230079`, `v1.16.9` at
+  `6784a43`; `feat/delta-restore` deleted after squash-merge
 - Feature branches: `feat/linux-filesystems` at `f5796d9`, merged into `main`
   by fast-forward; `perf/backup-capture-pipeline` at `71bd7fd` (pushed
   pre-rebase; its 5 commits were rebased onto `origin/main` `3b96963` as
   `1f97062`, `eafe6f2`, `f1648bf`, `4a91566`, `25502dc` and merged into
   `main`; branch ref itself not updated); `perf/hardware-crc32` at `45a1bbb`,
   merged into `main` by fast-forward; `fix/portable-auto-update` at `f3c634a`,
-  merged into `main` by fast-forward (`f3c634a`); `fix/parity-fat32-retry` at
-  `7c739b2` (1 code commit on top of `main` `a5d4c4f`; not yet pushed)
-- Version: `1.24.1` in `package.json`; released as `v1.24.1` (latest release
-  `v1.24.1`); `fix/parity-fat32-retry` keeps `1.24.1` with no tag
+  merged into `main` by fast-forward; `fix/parity-fat32-retry` at `88957d4`,
+  merged into `main` by fast-forward (`88957d4`)
+- Version: `1.24.2` in `package.json`; released as `v1.24.2` (latest release
+  `v1.24.2`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
-- Parity FAT32 retry fix (`fix/parity-fat32-retry`, unreleased, on top of
-  `v1.24.1`; field report: 390.8 GB C: backup to FAT32 `E:` wrote 75 volumes
-  (312 GB) in 49m52s then spent 23m42s retrying parity that cannot exceed
-  FAT32's 4 GB per-file limit, failing ENOSPC): `7c739b2`
-  `fix(parity): stop retrying parity that cannot fit FAT32`:
+- `v1.24.2` released (release commit `3d621f1`, annotated tag `v1.24.2` at
+  `3d621f1`): parity FAT32 retry fix (details in the entry below). 11 assets
+  published: Windows NSIS/portable/ZIP/latest.yml/blockmap built locally with
+  `--publish never` and uploaded with hyphenated names; Linux AppImage/deb/
+  latest-linux.yml and amd64/arm64 rescue ISOs + `OPBS-Rescue-SHA256SUMS` from
+  `release-linux` run `53214531193` (green first attempt: appimage, both
+  rescue-iso jobs and rescue-publish). Release notes edited to cover the FAT32
+  parity fix, tests and compatibility; builds remain unsigned. `npm run
+  verify` passed (13 files / 73 tests; i18n 2111/2111, 78/78); full `npx
+  vitest run` passed (221 files passed, 3 skipped; 2276 tests passed, 28
+  skipped). Winget manifests updated to `1.24.2` (commit `7ff672a`;
+  `InstallerSha256`
+  `5A3D514167DF08255853932F282EC82513840030B724731880AFD3737DC3F635`,
+  release date 2027-01-01, `winget validate` passed); fork branch
+  `bobeire:rhitcs-opbs-1.18.0` advanced to manifest commit `557b5782` and
+  upstream PR microsoft/winget-pkgs#520063 title/body updated to 1.24.2 (CLA
+  still unsigned; PR body CodeFlow link corrected). Docs-site pages unchanged;
+  Releases page picks up the GitHub release dynamically.
+- Parity FAT32 retry fix (`fix/parity-fat32-retry`, released in `v1.24.2`,
+  merged into `main` by fast-forward `88957d4`; field report: 390.8 GB C:
+  backup to FAT32 `E:` wrote 75 volumes (312 GB) in 49m52s then spent 23m42s
+  retrying parity that cannot exceed FAT32's 4 GB per-file limit, failing
+  ENOSPC): `7c739b2` `fix(parity): stop retrying parity that cannot fit
+  FAT32`:
   - Helper (`job-runner.ts`): derives parity cap from destination filesystem
     (`getMaxFileSizeForFs(detectFilesystemType(job.imagePath))`) instead of
     `maxVolumeSize > 0`; tracks `paritySkipped` (`'size-limit'` when the
