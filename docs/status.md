@@ -7,32 +7,52 @@ the chat. Update it after each approved commit.
 
 ## Snapshot
 
-- Branch: `main` at `b2cf9cd` (`chore(winget): update manifests to 1.23.0`)
-  after release commit `2b7adff` (`chore: release 1.23.0`), `25502dc`
-  (`docs(status): record backup capture pipeline performance work`), the perf
-  commits `1f97062`, `eafe6f2`, `f1648bf`, `4a91566` and `3b96963`
-  (`Delete opencode.jsonc`) on top of `0032725` (`docs(status): record
-  v1.22.0 release`), `04e5f73` (`chore(winget): update manifests to 1.22.0`),
-  release commit `e5f68e2` (`chore: release 1.22.0`) and fast-forward merge
-  `f5796d9` of `feat/linux-filesystems`; annotated tag `v1.23.0` at `2b7adff`,
-  earlier `v1.22.0` at `e5f68e2`, `v1.21.0` at `48d51fa`, `v1.20.0` at
-  `2717339`, `v1.19.1` at `a860d0b`, `v1.19.0` at `860b092`, `v1.18.1` at
-  `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at `f230079`, `v1.16.9` at
-  `6784a43`; `feat/delta-restore` deleted after squash-merge
+- Branch: `main` at `2c7e01d` (`chore(winget): update manifests to 1.24.0`)
+  after release commit `5b0153b` (`chore: release 1.24.0`), `45a1bbb`
+  (`docs(status): record hardware CRC32 work`), `e13152e` (hardware CRC32)
+  and `6af7a1f` (`docs(status): record v1.23.0 release`) on top of `b2cf9cd`
+  (`chore(winget): update manifests to 1.23.0`), `2b7adff` (`chore: release
+  1.23.0`), `25502dc` (perf status), the perf commits `1f97062`, `eafe6f2`,
+  `f1648bf`, `4a91566`, `3b96963` (`Delete opencode.jsonc`) and earlier
+  `v1.22.0`/filesystem history; annotated tag `v1.24.0` at `5b0153b`, earlier
+  `v1.23.0` at `2b7adff`, `v1.22.0` at `e5f68e2`, `v1.21.0` at `48d51fa`,
+  `v1.20.0` at `2717339`, `v1.19.1` at `a860d0b`, `v1.19.0` at `860b092`,
+  `v1.18.1` at `61431ea`, `v1.18.0` at `9cb7821`, `v1.17.0` at `f230079`,
+  `v1.16.9` at `6784a43`; `feat/delta-restore` deleted after squash-merge
 - Feature branches: `feat/linux-filesystems` at `f5796d9`, merged into `main`
   by fast-forward; `perf/backup-capture-pipeline` at `71bd7fd` (pushed
   pre-rebase; its 5 commits were rebased onto `origin/main` `3b96963` as
   `1f97062`, `eafe6f2`, `f1648bf`, `4a91566`, `25502dc` and merged into
-  `main`; branch ref itself not updated); `perf/hardware-crc32` at `e13152e`
-  (1 code commit on top of `main` `6af7a1f`; not yet pushed)
-- Version: `1.23.0` in `package.json`; released as `v1.23.0` (latest release
-  `v1.23.0`); `perf/hardware-crc32` keeps `1.23.0` with no tag
+  `main`; branch ref itself not updated); `perf/hardware-crc32` at `45a1bbb`,
+  merged into `main` by fast-forward (`45a1bbb`)
+- Version: `1.24.0` in `package.json`; released as `v1.24.0` (latest release
+  `v1.24.0`)
 - Working tree: clean apart from the pre-existing untracked `release-1.0/`
 
 ## Done
 
-- Hardware-accelerated CRC32 (`perf/hardware-crc32`, unreleased, on top of
-  `v1.23.0`; keeps every existing OPBS check, only makes CRC faster):
+- `v1.24.0` released (release commit `5b0153b`, annotated tag `v1.24.0` at
+  `5b0153b`): hardware-accelerated CRC32 (PCLMULQDQ on x86-64, slice-by-8
+  fallback, native export on all platforms; details in the entry below). 11
+  assets published: Windows NSIS/portable/ZIP/latest.yml/blockmap built
+  locally with `--publish never` and uploaded with hyphenated names; Linux
+  AppImage/deb/latest-linux.yml and amd64/arm64 rescue ISOs +
+  `OPBS-Rescue-SHA256SUMS` from `release-linux` run `53059488738` (green
+  first attempt: appimage + both rescue-iso jobs + rescue-publish). Release
+  notes edited to cover highlights, tests and compatibility; builds remain
+  unsigned. `npm run build:native` passed; `npm run verify` passed (13 files
+  / 73 tests; i18n 2110/2110, 78/78); full `npx vitest run` passed (218 files
+  passed, 3 skipped; 2262 tests passed, 28 skipped). Winget manifests updated
+  to `1.24.0` (commit `2c7e01d`; `InstallerSha256`
+  `74B80B8975220D356A3E10046C859FF54805469BA60CAFE6D54EDB59029E1B0A`,
+  release date 2027-01-01, `winget validate` passed); fork branch
+  `bobeire:rhitcs-opbs-1.18.0` advanced to manifest commit `fae13f85` and
+  upstream PR microsoft/winget-pkgs#520063 title/body updated to 1.24.0 (CLA
+  still unsigned). Docs-site pages unchanged; Releases page picks up the
+  GitHub release dynamically.
+- Hardware-accelerated CRC32 (`perf/hardware-crc32`, released in `v1.24.0`,
+  merged into `main` by fast-forward `45a1bbb`; keeps every existing OPBS
+  check, only makes CRC faster):
   `e13152e` `perf(crc): hardware-accelerated CRC32 with PCLMULQDQ`: new
   portable `src/native/src/crc32.{h,cpp}` implementing CRC-32/ISO-HDLC
   (0xEDB88320, same output as the JS/native slice-by-8) with an x86-64
